@@ -234,7 +234,9 @@
   }
   .unica-tags-input-spinner {
     position: absolute;
-    inset: 0;
+    inset-block: 0;
+    inset-inline-end: 0;
+    inline-size: min(100%, var(--_tags-action-min));
     display: grid;
     place-items: center;
     pointer-events: none;

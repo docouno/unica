@@ -544,6 +544,9 @@ export default {
           const button = row.querySelector('button');
           const label = button.firstElementChild;
           const action = button.getBoundingClientRect();
+          const spinner = button
+            .querySelector('[data-unica-activity-spinner]')
+            ?.getBoundingClientRect();
           const input = node.getBoundingClientRect();
           const style = getComputedStyle(node);
           const usable =
@@ -553,6 +556,7 @@ export default {
             reserve: parseFloat(style.paddingLeft),
             gutter: node.offsetWidth - node.clientWidth,
             action: [action.x, action.y, action.width, action.height],
+            spinnerEndInset: spinner ? spinner.left + spinner.width / 2 - action.left : null,
             inside: action.left >= shell.left && action.right <= shell.right,
             disjoint:
               input.left + node.clientLeft + parseFloat(style.paddingLeft) >= action.right - 1,
@@ -564,9 +568,25 @@ export default {
             transition: getComputedStyle(button).transitionDuration,
           };
         });
+      const pause = () => activateWithoutFocus(scope, 'Pause geometry');
+      const checkBusy = async (idle, maxInset) => {
+        await pause();
+        assert.equal(await add.getAttribute('aria-disabled'), 'true');
+        const busy = await geometry();
+        assert.deepEqual(busy.action, idle.action);
+        assert.equal(busy.reserve, idle.reserve);
+        assert.ok(
+          busy.spinnerEndInset !== null &&
+            busy.spinnerEndInset > 0 &&
+            busy.spinnerEndInset <= maxInset,
+          `Loading indicator should stay by the action's inline end (inset: ${busy.spinnerEndInset}px)`,
+        );
+      };
       const compact = await geometry();
       assert.ok(compact.inside && compact.ellipsis && compact.disjoint && compact.usable > 80);
       assert.equal(compact.transition, '0s');
+      await checkBusy(compact, 20);
+      await pause();
       await editor.click();
       assert.equal((await geometry()).outline, 'none');
       await editor.press('Escape');
@@ -584,11 +604,7 @@ export default {
         node.scrollTop = 40;
       });
       assert.deepEqual((await geometry()).action, multiline.action);
-      await activateWithoutFocus(scope, 'Pause geometry');
-      assert.equal(await add.getAttribute('aria-disabled'), 'true');
-      const busy = await geometry();
-      assert.deepEqual(busy.action, multiline.action);
-      assert.equal(busy.reserve, multiline.reserve);
+      await checkBusy(multiline, 24);
       await editor.fill('A');
       const shrunk = await geometry();
       assert.equal(shrunk.scroll, false);
