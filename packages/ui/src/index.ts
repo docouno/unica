@@ -460,6 +460,8 @@ export type {
   TagSize,
   TagStatus,
 } from './components/Tag/index.js';
+export { TagsInput } from './components/TagsInput/index.js';
+export type { TagsInputProps } from './components/TagsInput/index.js';
 export { Text } from './components/Text/index.js';
 export type {
   TextAlign,

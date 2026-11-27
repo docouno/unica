@@ -1,8 +1,17 @@
-import { TagsInput } from '../../prototypes/tags-input/tags-input.proto.js';
-import { size, variant, status, disabled, readOnly, eventProp } from '../control-props.js';
+import { FormField, TagsInput } from '@docouno/unica';
+import type { TagsInputProps } from '@docouno/unica';
+import {
+  size,
+  variant,
+  status,
+  disabled,
+  readOnly,
+  required,
+  loading,
+  eventProp,
+} from '../control-props.js';
 import { defineComponent } from '../../workbench/types.js';
 import { previewProps } from '../preview-code.js';
-import { ExampleSurface } from '../shared/example-surface.js';
 import { withOverlaySurface } from '../shared/with-overlay-surface.js';
 import {
   TagsAnatomy,
@@ -35,10 +44,11 @@ export default defineComponent({
   id: 'tags-input',
   title: 'TagsInput',
   category: 'Selection & Pickers',
-  status: 'Proto',
+  status: 'UI',
   summary:
     'Edit an ordered set of free-form tags. Enter or Add accepts the draft. Rejected batches stay available for correction.',
   componentName: 'TagsInput',
+  form: 'owned',
   props: {
     size,
     variant,
@@ -49,19 +59,54 @@ export default defineComponent({
       description:
         'Project the committed values as selectable text and preserve any unadded draft separately.',
     },
-    initialValues: {
+    required,
+    loading: {
+      ...loading,
+      description:
+        'Pause adding and removing tags. The draft stays editable and accepted tags stay in FormData.',
+    },
+    value: {
+      kind: 'slot',
+      group: 'Value',
+      publicType: 'readonly string[]',
+      default: 'local',
+      description:
+        'An ordered list held by the application. This example logs the request and keeps the list fixed.',
+      choices: [
+        { value: 'local', label: 'Local list', code: 'undefined' },
+        {
+          value: 'topics',
+          label: 'Owner holds Design and Research',
+          code: "['Design', 'Research']",
+        },
+        { value: 'empty', label: 'Owner holds an empty list', code: '[]' },
+      ],
+    },
+    defaultValue: {
       kind: 'slot',
       group: 'Content',
       publicType: 'readonly string[]',
       default: 'topics',
       description:
-        'The example starts with Design and Research. Omitting initialValues starts an empty field. For controlled tags, pass values and handle onValuesChange.',
+        'Initial accepted tags and the native reset baseline. Omit to start with an empty list.',
       choices: [
         { value: 'topics', label: 'Design and Research', code: "['Design', 'Research']" },
         { value: 'empty', label: 'No topics', code: '[]' },
       ],
     },
-    initialDraft: {
+    inputValue: {
+      kind: 'slot',
+      group: 'Value',
+      publicType: 'string',
+      default: 'local',
+      description: 'The application owns the draft independently of the list.',
+      choices: [
+        { value: 'local', label: 'Local draft', code: 'undefined' },
+        { value: 'notes', label: 'Owner holds Field notes', code: "'Field notes'" },
+        { value: 'empty', label: 'Owner holds an empty draft', code: "''" },
+      ],
+    },
+    defaultInputValue: {
       kind: 'string',
       group: 'Content',
       default: '',
@@ -77,12 +122,61 @@ export default defineComponent({
       description:
         'This example allows five tags. Omit maxTags for unlimited capacity. Limits round down to a minimum of zero. Lowering the limit keeps existing tags.',
     },
-    onValuesChange: eventProp(
-      'Receives all committed tags in order after a successful addition or removal.',
+    name: {
+      kind: 'string',
+      group: 'Form',
+      default: 'topic',
+      description: 'One native form entry per accepted value, in acceptance order.',
+    },
+    placeholder: {
+      kind: 'string',
+      group: 'Content',
+      default: '',
+      description: 'Hint shown by the draft editor when it is empty.',
+    },
+    normalizeTag: {
+      kind: 'slot',
+      group: 'Validation',
+      default: 'none',
+      publicType: '(value: string) => string',
+      description: 'Normalize each trimmed candidate before duplicate detection and validation.',
+      choices: [
+        { value: 'none', label: 'Keep case', code: 'undefined' },
+        { value: 'lowercase', label: 'Lowercase', code: '(value) => value.toLowerCase()' },
+      ],
+    },
+    validate: {
+      kind: 'slot',
+      group: 'Validation',
+      default: 'none',
+      publicType: '(value: string) => string | undefined',
+      description: 'Return a readable reason to reject the whole batch.',
+      choices: [
+        { value: 'none', label: 'Any topic', code: 'undefined' },
+        {
+          value: 'length',
+          label: 'Limit each topic to 40 characters',
+          code: "(value) => value.length > 40 ? 'Use 40 or fewer characters.' : undefined",
+        },
+      ],
+    },
+    messages: {
+      kind: 'slot',
+      group: 'Content',
+      default: 'standard',
+      publicType: "TagsInputProps['messages']",
+      description: 'Override action, feedback, capacity and announcement strings.',
+      choices: [
+        { value: 'standard', label: 'Standard copy', code: 'undefined' },
+        { value: 'topic', label: 'Topic action', code: "{ add: 'Add topic' }" },
+      ],
+    },
+    onValueChange: eventProp(
+      'Receives an ordered proposal after addition or removal.',
       '(values) => console.log(values)',
       '(values: readonly string[]) => void',
     ),
-    onDraftChange: eventProp(
+    onInputValueChange: eventProp(
       'Receives the current uncommitted text, including the empty string after acceptance.',
       '(draft) => console.log(draft)',
       '(draft: string) => void',
@@ -90,46 +184,141 @@ export default defineComponent({
   },
   constraints: [
     {
-      kind: 'precedence',
+      kind: 'ignored',
       when: { disabled: true },
-      affects: ['info', 'success', 'warning', 'danger'].map((value) => ({ key: 'status', value })),
-      reason: 'A disabled field suppresses status feedback and keeps its accepted values visible.',
+      affects: ['status', 'loading', 'required'],
+      reason: 'A disabled field keeps accepted values visible and leaves native validation.',
     },
+    {
+      kind: 'ignored',
+      when: { readOnly: true },
+      affects: ['loading', 'required'],
+      reason: 'A read-only field projects the accepted values and submits them without validation.',
+    },
+    ...(['topics', 'empty'] as const).map((value) => ({
+      kind: 'precedence' as const,
+      when: { value },
+      affects: ['defaultValue'],
+      reason: 'A controlled list has no separate default.',
+    })),
+    ...(['notes', 'empty'] as const).map((inputValue) => ({
+      kind: 'precedence' as const,
+      when: { inputValue },
+      affects: ['defaultInputValue'],
+      reason: 'A controlled draft has no separate default.',
+    })),
   ],
-  render: ({ values: { initialValues, initialDraft, ...values }, ctx }) => (
-    <ExampleSurface surface={ctx.surface} sizing="border-box">
-      <TagsInput
-        {...values}
-        {...ctx.subject}
-        id={ctx.id}
-        label="Topics"
-        key={JSON.stringify([initialValues, initialDraft])}
-        initialValues={startingTopics[initialValues]}
-        initialDraft={initialDraft}
-        message={messages[values.status]}
-        onValuesChange={ctx.action('onValuesChange')}
-        onDraftChange={ctx.action('onDraftChange')}
-      />
-    </ExampleSurface>
-  ),
-  code: ({ initialValues, maxTags, ...values }) => {
+  render: withOverlaySurface(({ values, ctx }) => {
+    const {
+      value,
+      inputValue,
+      defaultValue,
+      defaultInputValue,
+      normalizeTag,
+      validate,
+      messages: copy,
+      ...props
+    } = values;
+    const tags =
+      value === 'local'
+        ? { defaultValue: startingTopics[defaultValue] }
+        : { value: startingTopics[value] };
+    const draft =
+      inputValue === 'local'
+        ? { defaultInputValue }
+        : { inputValue: inputValue === 'notes' ? 'Field notes' : '' };
+    const callbacks: Pick<TagsInputProps, 'normalizeTag' | 'validate'> = {
+      normalizeTag: normalizeTag === 'lowercase' ? (tag) => tag.toLowerCase() : undefined,
+      validate:
+        validate === 'length'
+          ? (tag) => (tag.length > 40 ? 'Use 40 or fewer characters.' : undefined)
+          : undefined,
+    };
+    return (
+      <form {...ctx.form}>
+        <FormField
+          controlId={ctx.id}
+          label="Topics"
+          message={messages[values.status] && <bdi>{messages[values.status]}</bdi>}
+          required={values.required}
+          status={values.status}
+          size={values.size}
+          disabled={values.disabled}
+        >
+          <TagsInput
+            {...props}
+            {...tags}
+            {...draft}
+            {...callbacks}
+            {...ctx.subject}
+            data-tags-input-example=""
+            key={JSON.stringify([value, inputValue, defaultValue, defaultInputValue])}
+            messages={copy === 'topic' ? { add: 'Add topic' } : undefined}
+            onValueChange={ctx.action('onValueChange')}
+            onInputValueChange={ctx.action('onInputValueChange')}
+          />
+        </FormField>
+      </form>
+    );
+  }, 'border-box'),
+  code: ({
+    value,
+    inputValue,
+    defaultValue,
+    defaultInputValue,
+    maxTags,
+    normalizeTag,
+    validate,
+    messages: copy,
+    status,
+    disabled,
+    required,
+    ...values
+  }) => {
     const attrs = previewProps(values, {
       size: 'm',
       variant: 'default',
-      status: 'neutral',
-      disabled: false,
       readOnly: false,
-      initialDraft: '',
+      loading: false,
+      placeholder: '',
     });
-    const message =
-      !values.disabled && messages[values.status]
-        ? ` message={${JSON.stringify(messages[values.status])}}`
+    const list =
+      value === 'local'
+        ? `defaultValue={${JSON.stringify(startingTopics[defaultValue])}}`
+        : `value={${JSON.stringify(startingTopics[value])}}`;
+    const draft =
+      inputValue === 'local'
+        ? defaultInputValue
+          ? ` defaultInputValue={${JSON.stringify(defaultInputValue)}}`
+          : ''
+        : ` inputValue={${JSON.stringify(inputValue === 'notes' ? 'Field notes' : '')}}`;
+    const normalize =
+      normalizeTag === 'lowercase' ? ' normalizeTag={(value) => value.toLowerCase()}' : '';
+    const check =
+      validate === 'length'
+        ? " validate={(value) => value.length > 40 ? 'Use 40 or fewer characters.' : undefined}"
         : '';
-    return `import { TagsInput } from './prototypes/tags-input/tags-input.proto.js';
+    const messageOverrides = copy === 'topic' ? ' messages={{ add: "Add topic" }}' : '';
+    const fieldAttrs = previewProps(
+      { status, disabled, required },
+      {
+        status: 'neutral',
+        disabled: false,
+        required: false,
+      },
+    );
+    const feedback = messages[status]
+      ? ` message={<bdi>{${JSON.stringify(messages[status])}}</bdi>}`
+      : '';
+    return `import { FormField, TagsInput } from '@docouno/unica';
 import '@docouno/unica/styles.css';
 
 export function TopicEditor() {
-  return <TagsInput label="Topics" initialValues={${JSON.stringify(startingTopics[initialValues])}} maxTags={${Math.max(0, Math.floor(maxTags))}}${attrs}${message} onValuesChange={(values) => console.log(values)} onDraftChange={(draft) => console.log(draft)} />;
+  return (
+    <FormField label="Topics"${fieldAttrs}${feedback}>
+      <TagsInput ${list}${draft} maxTags={${Math.max(0, Math.floor(maxTags))}}${attrs}${normalize}${check}${messageOverrides} onValueChange={(value) => console.log(value)} onInputValueChange={(input) => console.log(input)} />
+    </FormField>
+  );
 }`;
   },
   states: [
@@ -177,7 +366,7 @@ export function TopicEditor() {
       id: 'interaction',
       title: 'Hover, press & focus',
       caption:
-        'The default and ghost comparisons pin hover, press and keyboard focus. Try the last field to move between the editor, tag removal and Add.',
+        'Hover either field, then use Tab and the arrow keys to move between the editor, remove actions and Add.',
       kind: 'behavior',
       mode: 'live',
       reset: true,
@@ -187,7 +376,7 @@ export function TopicEditor() {
       id: 'feedback',
       title: 'Status & clear correction',
       caption:
-        'The five application statuses are pinned. Correct the invalid domain or the duplicate topic below, then add it. Accepted tags keep their ordinary appearance.',
+        'Compare application feedback above. Choose Add on the invalid domain or duplicate topic below to see the specific reason, then correct it. Accepted tags keep their ordinary appearance.',
       kind: 'behavior',
       mode: 'live',
       reset: true,
@@ -215,7 +404,10 @@ export function TopicEditor() {
       kind: 'behavior',
       mode: 'live',
       reset: true,
-      controls: { readOnly: { kind: 'boolean', label: 'Read only subjects', default: false } },
+      controls: {
+        readOnly: { kind: 'boolean', label: 'Read only subjects', default: false },
+        loading: { kind: 'boolean', label: 'Loading participants', default: true },
+      },
       render: withOverlaySurface(TagsAvailability, 'border-box'),
     },
     {
@@ -273,7 +465,7 @@ export function TopicEditor() {
         ({ ctx }) => <TopicFilter fieldProps={ctx.subject} />,
         'border-box',
       ),
-      code: filterSource.replaceAll('../../prototypes/', './prototypes/'),
+      code: filterSource,
     },
     {
       id: 'recipient-list',
@@ -286,7 +478,7 @@ export function TopicEditor() {
         ({ ctx }) => <RecipientList fieldProps={ctx.subject} />,
         'border-box',
       ),
-      code: recipientsSource.replaceAll('../../prototypes/', './prototypes/'),
+      code: recipientsSource,
     },
   ],
 });

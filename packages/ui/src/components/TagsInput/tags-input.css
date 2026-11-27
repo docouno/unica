@@ -1,0 +1,352 @@
+@layer unica.components {
+  .unica-tags-input {
+    display: grid;
+    gap: 6px;
+    min-inline-size: 0;
+    color: var(--fg-primary);
+    font-family: var(--font-family-base);
+  }
+
+  .unica-tags-input-shell {
+    --_tags-height: var(--size-m-height);
+    --_tags-radius: var(--size-m-radius);
+    --_tags-font: var(--text-size-body-s);
+    --_tags-line: var(--text-size-body-s-lh);
+    --_tags-padding-y: 5px;
+    --_tags-padding-x: 8px;
+    --_tags-token-radius: min(
+      var(--_tags-radius),
+      max(var(--radius-xs), calc(var(--_tags-radius) - var(--_tags-padding-y) - 1px))
+    );
+    --tag-field-radius: var(--_tags-token-radius);
+    --_tags-gap: 6px;
+    --_tags-row: 28px;
+    --_tags-editor-inset: 6px;
+    --_tags-edge: var(--control-border);
+    --_tags-focus: var(--focus-ring-color);
+    position: relative;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--_tags-gap);
+    inline-size: 100%;
+    min-inline-size: 0;
+    min-block-size: var(--_tags-height);
+    padding: var(--_tags-padding-y) var(--_tags-padding-x);
+    border: 1px solid var(--_tags-edge);
+    border-radius: var(--_tags-radius);
+    background: var(--control-bg);
+    color: var(--fg-primary);
+    font-size: var(--_tags-font);
+    line-height: var(--_tags-line);
+    cursor: text;
+  }
+
+  .unica-tags-input-shell[data-unica-tags-input-size='s'] {
+    --_tags-height: var(--size-s-height);
+    --_tags-radius: var(--size-s-radius);
+    --_tags-font: var(--size-s-control-font);
+    --_tags-row: 24px;
+    --_tags-gap: 4px;
+    --_tags-padding-y: 2px;
+    --_tags-padding-x: 4px;
+    --_tags-editor-inset: 4px;
+  }
+
+  .unica-tags-input-shell[data-unica-tags-input-size='l'] {
+    --_tags-height: var(--size-l-height);
+    --_tags-radius: var(--size-l-radius);
+    --_tags-font: var(--text-size-body-m);
+    --_tags-line: var(--text-size-body-m-lh);
+    --_tags-row: 34px;
+    --_tags-padding-y: 6px;
+    --_tags-editor-inset: 10px;
+  }
+
+  .unica-tags-input-shell[data-unica-tags-input-variant='ghost'] {
+    background: transparent;
+    border-color: transparent;
+  }
+  .unica-tags-input-shell[data-unica-tags-input-variant='ghost']::after {
+    position: absolute;
+    inset-inline: -1px;
+    inset-block-end: -1px;
+    border-block-end: 1px solid var(--_tags-edge);
+    content: '';
+    pointer-events: none;
+  }
+
+  /* Keep state colors at shell specificity for the system palette below. */
+  .unica-tags-input-shell:where(
+    [data-unica-tags-input-status='neutral']:not(
+        [data-unica-tags-input-disabled],
+        [data-unica-tags-input-readonly]
+      ):hover
+  ) {
+    --_tags-edge: var(--control-border-hover);
+  }
+  .unica-tags-input-shell:where(
+    [data-unica-tags-input-status='neutral']:not(
+        [data-unica-tags-input-disabled],
+        [data-unica-tags-input-readonly]
+      ):focus-within
+  ) {
+    --_tags-edge: var(--control-border-focus);
+  }
+  .unica-tags-input-shell:where([data-unica-tags-input-status='info']) {
+    --_tags-edge: var(--status-info-border);
+    --_tags-focus: var(--status-info-signal);
+  }
+  .unica-tags-input-shell:where([data-unica-tags-input-status='success']) {
+    --_tags-edge: var(--status-success-border);
+    --_tags-focus: var(--status-success-signal);
+  }
+  .unica-tags-input-shell:where([data-unica-tags-input-status='warning']) {
+    --_tags-edge: var(--status-warning-border);
+    --_tags-focus: var(--status-warning-signal);
+  }
+  .unica-tags-input-shell:where([data-unica-tags-input-status='danger']) {
+    --_tags-edge: var(--status-danger-border);
+    --_tags-focus: var(--status-danger-signal);
+  }
+
+  .unica-tags-input-shell:not([data-unica-tags-input-focus-origin='pointer']):has(
+      .unica-tags-input-editor:focus-visible
+    ) {
+    outline: 2px solid var(--_tags-focus);
+    outline-offset: 2px;
+  }
+
+  .unica-tags-input-tail {
+    --_tags-action-min: 36px;
+    --_tags-action-width: 44px;
+    --_tags-natural-action: 44px;
+    --_tags-native-gutter: 0px;
+    --_tags-editor-basis: calc(12ch + var(--_tags-gap) + 2 * var(--_tags-editor-inset));
+    --_tags-tail-basis: var(--_tags-editor-basis);
+    --_tags-scroll-outset: min(
+      max(0px, calc(var(--_tags-padding-x) - var(--space-4))),
+      var(--_tags-native-gutter)
+    );
+    --_tags-editor-row: max(var(--_tags-row), calc(var(--_tags-line) + 2px));
+    display: flex;
+    flex: 1 1 var(--_tags-tail-basis);
+    align-items: end;
+    gap: var(--_tags-gap);
+    min-inline-size: min(100%, var(--_tags-tail-basis));
+    max-inline-size: 100%;
+  }
+  .unica-tags-input-tail:has(> .unica-tags-input-add) {
+    --_tags-tail-basis: calc(var(--_tags-editor-basis) + var(--_tags-natural-action));
+  }
+  .unica-tags-input-tail[data-unica-tags-input-expanded] {
+    --_tags-action-min: 44px;
+    min-inline-size: 0;
+    position: relative;
+    display: grid;
+    flex-basis: 100%;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .unica-tags-input-tail[data-unica-tags-input-expanded] > .unica-tags-input-editor {
+    inline-size: calc(100% + var(--_tags-scroll-outset));
+    margin-inline-end: calc(-1 * var(--_tags-scroll-outset));
+    padding-inline-end: calc(var(--_tags-editor-inset) + var(--_tags-scroll-outset));
+  }
+  .unica-tags-input-tail[data-unica-tags-input-expanded]:has(> .unica-tags-input-add)
+    > .unica-tags-input-editor {
+    padding-inline-end: calc(
+      var(--_tags-action-width) + var(--_tags-gap) + var(--_tags-scroll-outset)
+    );
+  }
+  .unica-tags-input-tail[data-unica-tags-input-expanded] > .unica-tags-input-add {
+    position: absolute;
+    inset-inline-end: var(--_tags-native-gutter);
+    inset-block-end: 0;
+  }
+  .unica-tags-input-editor {
+    display: block;
+    flex: 1 1 0;
+    field-sizing: content;
+    min-inline-size: 0;
+    inline-size: 0;
+    min-block-size: var(--_tags-editor-row);
+    max-block-size: calc(
+      4 * var(--_tags-line) + max(0px, var(--_tags-editor-row) - var(--_tags-line))
+    );
+    margin: 0;
+    padding: max(0px, calc((var(--_tags-editor-row) - var(--_tags-line)) / 2))
+      var(--_tags-editor-inset);
+    border: 0;
+    border-radius: 0;
+    outline: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    resize: none;
+    overflow: auto;
+    scrollbar-gutter: auto;
+  }
+  .unica-tags-input-editor::placeholder {
+    color: var(--fg-muted);
+    opacity: 1;
+  }
+  .unica-tags-input-editor::selection {
+    background: var(--accent-soft-bg);
+    color: var(--accent-soft-fg);
+  }
+
+  .unica-tags-input-add {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    min-inline-size: var(--_tags-action-min);
+    max-inline-size: max(var(--_tags-action-min), calc(100% - var(--_tags-editor-basis)));
+    position: relative;
+    min-block-size: var(--_tags-editor-row);
+    padding: 0 8px;
+    border: 1px solid transparent;
+    border-radius: var(--_tags-token-radius);
+    background: transparent;
+    color: var(--accent-soft-fg);
+    font: inherit;
+    font-weight: 600;
+    text-align: center;
+    white-space: nowrap;
+    appearance: none;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background-color var(--_btn-state-duration) ease;
+  }
+  .unica-tags-input-add > :first-child {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .unica-tags-input-add[aria-disabled='true'] {
+    cursor: progress;
+  }
+  .unica-tags-input-add[data-unica-tags-input-loading] > :first-child {
+    visibility: hidden;
+  }
+  .unica-tags-input-spinner {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+  }
+
+  .unica-tags-input-add:disabled {
+    color: var(--fg-disabled);
+    cursor: default;
+  }
+  .unica-tags-input-add:focus-visible {
+    outline: 2px solid var(--focus-ring-color);
+    outline-offset: -2px;
+  }
+  .unica-tags-input-add:enabled:not([aria-disabled='true']):hover {
+    background: var(--accent-soft-bg);
+  }
+  .unica-tags-input-add:enabled:not([aria-disabled='true']):active {
+    background: var(--accent-soft-bg);
+    border-color: var(--accent-border);
+  }
+  .unica-tags-input-shell[data-unica-tags-input-readonly] .unica-tags-input-tail {
+    min-inline-size: 0;
+  }
+  .unica-tags-input-shell[data-unica-tags-input-disabled] {
+    --_tags-edge: var(--border-subtle);
+    background: var(--bg-surface-subtle);
+    color: var(--fg-disabled);
+    cursor: not-allowed;
+    outline: none;
+  }
+  .unica-tags-input-shell[data-unica-tags-input-disabled][data-unica-tags-input-variant='ghost'] {
+    background: transparent;
+  }
+  .unica-tags-input-shell[data-unica-tags-input-disabled] .unica-tags-input-editor {
+    -webkit-text-fill-color: var(--fg-disabled);
+    opacity: 1;
+    cursor: not-allowed;
+  }
+  .unica-tags-input-shell[data-unica-tags-input-disabled] .unica-tags-input-editor::placeholder {
+    color: var(--fg-disabled);
+  }
+
+  .unica-tags-input-capacity {
+    display: flex;
+    justify-content: space-between;
+    gap: 4px 12px;
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+    color: var(--fg-muted);
+    font-size: var(--text-size-caption-l);
+    line-height: 1.5;
+  }
+  .unica-tags-input-capacity > :last-child {
+    flex: none;
+    margin-inline-start: auto;
+    font-variant-numeric: tabular-nums;
+  }
+  .unica-tags-input-retained {
+    display: grid;
+    gap: 4px;
+    min-inline-size: 0;
+    padding: 8px 0;
+    border-block-end: 1px solid var(--border-subtle);
+    color: var(--fg-secondary);
+    font-size: var(--text-size-caption-l);
+    line-height: 1.6;
+  }
+  .unica-tags-input-retained > span {
+    color: var(--fg-muted);
+  }
+  .unica-tags-input-retained > bdi {
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    user-select: text;
+  }
+  @media (pointer: coarse) {
+    .unica-tags-input-tail {
+      --_tags-action-min: 44px;
+      --_tags-editor-row: max(44px, calc(var(--_tags-line) + 2px));
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .unica-tags-input-add {
+      transition: none;
+    }
+  }
+  @media (forced-colors: active) {
+    .unica-tags-input-shell {
+      --_tags-edge: ButtonText;
+      --_tags-focus: Highlight;
+      background: Canvas;
+      color: CanvasText;
+    }
+    .unica-tags-input-shell[data-unica-tags-input-disabled] {
+      --_tags-edge: GrayText;
+    }
+    .unica-tags-input-shell[data-unica-tags-input-disabled] .unica-tags-input-editor {
+      -webkit-text-fill-color: GrayText;
+    }
+    .unica-tags-input-add {
+      color: ButtonText;
+    }
+    .unica-tags-input-add:is(:disabled, [aria-disabled='true']),
+    .unica-tags-input-shell [data-unica-tag-part='remove'][aria-disabled='true'] {
+      color: GrayText;
+    }
+    .unica-tags-input-add:focus-visible {
+      outline-color: Highlight;
+    }
+  }
+
+  .unica-tags-input[hidden] {
+    display: none;
+  }
+}

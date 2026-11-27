@@ -1,7 +1,7 @@
-import { useId, useRef } from 'react';
+import { useCallback, useId, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import { cx, dataFlag } from '../../core/cx.js';
-import { FormFieldContext } from '../../core/forms/field-context.js';
+import { FormFieldContext, FormFieldFeedbackContext } from '../../core/forms/field-context.js';
 import type { FormFieldContextValue } from '../../core/forms/field-context.js';
 import { useIsoLayoutEffect } from '../../core/useIsoLayoutEffect.js';
 import { feedbackContent, hasFieldContent } from './content.js';
@@ -9,6 +9,12 @@ import { observeFeedbackGlyph } from './feedback-glyph.js';
 import { FormFieldDescription, FormFieldFeedback, FormFieldLabel } from './parts.js';
 import type { FormFieldProps } from './types.js';
 import './form-field.css';
+
+interface ControlFeedback {
+  readonly controlId: string;
+  readonly id: string;
+  readonly text: string;
+}
 
 /** Bind one editor or group to its label, instructions, and inline feedback. */
 export function FormField({
@@ -39,6 +45,23 @@ export function FormField({
   const fieldStatus = disabled ? 'neutral' : status;
   const feedback = disabled ? null : feedbackContent(fieldStatus, message, statusLabel);
   const hasMessage = feedback !== null && feedback !== '';
+  const activeControlId = target === 'control' ? (controlId ?? `${id}-control`) : undefined;
+  const [controlFeedback, setFeedback] = useState<ControlFeedback | null>(null);
+  const setControlFeedback = useCallback(
+    (owner: string, feedbackId: string, text: string | null): void => {
+      setFeedback((current) => {
+        if (text === null) {
+          return current?.controlId === owner && current.id === feedbackId ? null : current;
+        }
+        return current?.controlId === owner && current.id === feedbackId && current.text === text
+          ? current
+          : { controlId: owner, id: feedbackId, text };
+      });
+    },
+    [],
+  );
+  const localFeedback = controlFeedback?.controlId === activeControlId ? controlFeedback : null;
+  const visibleMessage = localFeedback !== null || hasMessage;
   const scope = {
     size,
     status: fieldStatus,
@@ -51,12 +74,16 @@ export function FormField({
     counterId: hasFieldContent(counter) ? `${id}-counter` : undefined,
   };
   const context: FormFieldContextValue =
-    target === 'group'
-      ? { ...scope, target }
-      : { ...scope, target, controlId: controlId ?? `${id}-control` };
+    activeControlId === undefined
+      ? { ...scope, target: 'group' }
+      : { ...scope, target: 'control', controlId: activeControlId };
   const body = useRef<HTMLDivElement>(null);
   const glyphControlId =
-    context.target === 'control' && hasMessage && feedbackIcon && fieldStatus !== 'neutral'
+    context.target === 'control' &&
+    !localFeedback &&
+    hasMessage &&
+    feedbackIcon &&
+    fieldStatus !== 'neutral'
       ? context.controlId
       : undefined;
   useIsoLayoutEffect(() => {
@@ -108,28 +135,44 @@ export function FormField({
             data-unica-form-field-auto-glyph={dataFlag(glyphControlId !== undefined)}
           >
             <div className="unica-form-field-control">
-              <FormFieldContext value={context}>{children}</FormFieldContext>
+              <FormFieldContext value={context}>
+                <FormFieldFeedbackContext
+                  value={
+                    context.target === 'control'
+                      ? { field: context, setFeedback: setControlFeedback }
+                      : null
+                  }
+                >
+                  {children}
+                </FormFieldFeedbackContext>
+              </FormFieldContext>
             </div>
-            {(scope.descriptionId || hasMessage || reserveMessage || scope.counterId) && (
+            {(scope.descriptionId || visibleMessage || reserveMessage || scope.counterId) && (
               <div className="unica-form-field-support">
                 {scope.descriptionId && (
                   <FormFieldDescription id={scope.descriptionId}>
                     {description}
                   </FormFieldDescription>
                 )}
-                {(hasMessage || reserveMessage || scope.counterId) && (
+                {(visibleMessage || reserveMessage || scope.counterId) && (
                   <div
                     className="unica-form-field-result"
                     data-unica-form-field-reserved={dataFlag(reserveMessage)}
                   >
-                    {hasMessage && (
-                      <FormFieldFeedback
-                        id={scope.messageId}
-                        status={fieldStatus}
-                        icon={feedbackIcon}
-                      >
-                        {feedback}
+                    {localFeedback ? (
+                      <FormFieldFeedback id={localFeedback.id} status="danger" icon={feedbackIcon}>
+                        <bdi>{localFeedback.text}</bdi>
                       </FormFieldFeedback>
+                    ) : (
+                      hasMessage && (
+                        <FormFieldFeedback
+                          id={scope.messageId}
+                          status={fieldStatus}
+                          icon={feedbackIcon}
+                        >
+                          {feedback}
+                        </FormFieldFeedback>
+                      )
                     )}
                     {scope.counterId && (
                       <div className="unica-form-field-counter" id={scope.counterId}>

@@ -15,7 +15,7 @@ import type { ContextMenuInvocation } from './types.js';
 const routed = new WeakSet<Event>();
 const menuBoundary = '[data-unica-menu-level], [data-unica-menu-carrier]';
 const nativeContext =
-  'a[href], area[href], input, textarea, select, img, audio[controls], video[controls], [data-native-context-region]';
+  'a[href], area[href], input, textarea, select, img, audio[controls], video[controls], [data-native-context-region], [data-unica-native-context-region]';
 
 interface ContextRoute {
   readonly targetPath: readonly Element[];

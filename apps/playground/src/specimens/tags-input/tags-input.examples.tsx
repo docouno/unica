@@ -1,11 +1,45 @@
 import { useId, useRef, useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
-import { Button, Card, FormField, Input, Stack, TagGroup, Text } from '@docouno/unica';
-import type { ControlSize } from '@docouno/unica';
-import { TagsInput } from '../../prototypes/tags-input/tags-input.proto.js';
+import {
+  Button,
+  Flex,
+  Card,
+  FormField,
+  Input,
+  Stack,
+  TagGroup,
+  TagsInput,
+  Text,
+} from '@docouno/unica';
+import type { ControlSize, TagsInputProps } from '@docouno/unica';
 import type { PreviewProps } from '../../workbench/types.js';
 import { ExampleSurface } from '../shared/example-surface.js';
 import './tags-input.examples.css';
+
+function ExampleField({
+  label,
+  description,
+  message,
+  ...props
+}: TagsInputProps & {
+  readonly label: string;
+  readonly description?: string | undefined;
+  readonly message?: string | undefined;
+}): ReactElement {
+  return (
+    <FormField
+      label={label}
+      description={description && <bdi>{description}</bdi>}
+      message={message && <bdi>{message}</bdi>}
+      status={props.status}
+      size={props.size}
+      required={props.required}
+      disabled={props.disabled}
+    >
+      <TagsInput {...props} />
+    </FormField>
+  );
+}
 
 function Example({
   title,
@@ -28,7 +62,7 @@ function Example({
 
 export function TagsRoles({ ctx }: PreviewProps): ReactElement {
   return (
-    <div className="tags-examples-proto">
+    <div className="tags-input-examples">
       {(['default', 'ghost'] as const).map((variant) => (
         <Example
           key={variant}
@@ -36,16 +70,16 @@ export function TagsRoles({ ctx }: PreviewProps): ReactElement {
         >
           <Stack gap={16}>
             {(['s', 'm', 'l'] as const).map((size) => (
-              <TagsInput
+              <ExampleField
                 {...ctx.subject}
                 key={size}
                 label={`${size.toUpperCase()} · Topics`}
                 variant={variant}
                 size={size}
-                initialValues={['Research']}
+                defaultValue={['Research']}
               />
             ))}
-            <TagsInput
+            <ExampleField
               {...ctx.subject}
               label="Empty"
               variant={variant}
@@ -78,13 +112,13 @@ function ShapeComparison({
         emptyFocusRef={editor}
         messages={{ empty: 'No subjects' }}
       />
-      <TagsInput
+      <ExampleField
         {...ctx.subject}
         ref={editor}
         size={size}
         label="Inside the field"
-        values={values}
-        onValuesChange={setValues}
+        value={values}
+        onValueChange={setValues}
         placeholder="Add a subject"
       />
     </Example>
@@ -93,7 +127,7 @@ function ShapeComparison({
 
 export function TagsShape({ ctx }: PreviewProps): ReactElement {
   return (
-    <div className="tags-examples-proto">
+    <div className="tags-input-examples">
       {(['s', 'm', 'l'] as const).map((size) => (
         <ShapeComparison key={size} size={size} ctx={ctx} />
       ))}
@@ -104,21 +138,21 @@ export function TagsShape({ ctx }: PreviewProps): ReactElement {
 export function TagsAnatomy({ ctx }: PreviewProps): ReactElement {
   const id = useId();
   return (
-    <div className="tags-examples-proto">
+    <div className="tags-input-examples">
       <Example title="One shared field">
-        <TagsInput
+        <ExampleField
           {...ctx.subject}
           label="Topics"
-          initialValues={['Research', 'Field notes', 'Paris, Texas']}
-          initialDraft="Oral history"
+          defaultValue={['Research', 'Field notes', 'Paris, Texas']}
+          defaultInputValue="Oral history"
           description="Accepted tags → draft → Add. The draft and action wrap together."
         />
       </Example>
       <Example title="No selected options or menu">
-        <TagsInput
+        <ExampleField
           {...ctx.subject}
           label="Allowed domains"
-          initialValues={['example.org', 'archive.example']}
+          defaultValue={['example.org', 'archive.example']}
           placeholder="Add a domain"
           description="A free-form set of strings. Use Combobox for suggestions or a catalog."
         />
@@ -129,7 +163,7 @@ export function TagsAnatomy({ ctx }: PreviewProps): ReactElement {
             <FormField controlId={`${id}-title-${size}`} label="Collection title" size={size}>
               <Input id={`${id}-title-${size}`} size={size} defaultValue="Field notes" />
             </FormField>
-            <TagsInput {...ctx.subject} size={size} label="Topics" initialValues={['Research']} />
+            <ExampleField {...ctx.subject} size={size} label="Topics" defaultValue={['Research']} />
             <Button size={size} variant="secondary" tone="neutral">
               Save collection
             </Button>
@@ -141,42 +175,19 @@ export function TagsAnatomy({ ctx }: PreviewProps): ReactElement {
 }
 
 export function TagsInteraction({ ctx }: PreviewProps): ReactElement {
-  const comparisons = [
-    ['Rest · empty draft', undefined, ''],
-    ['Field hover', 'hover', ''],
-    ['Pointer editing', 'pointer-focus', 'Field notes'],
-    ['Editor · keyboard focus', 'keyboard-focus', 'Field notes'],
-    ['Add · hover', 'add-hover', 'Field notes'],
-    ['Add · press', 'add-active', 'Field notes'],
-    ['Add · keyboard focus', 'add-focus', 'Field notes'],
-  ] as const;
   return (
-    <div className="tags-examples-proto">
+    <div className="tags-input-examples">
       {(['default', 'ghost'] as const).map((variant) => (
-        <Example title={variant === 'default' ? 'Default' : 'Ghost'} key={variant} inert>
-          <Stack gap={16}>
-            {comparisons.map(([label, previewState, initialDraft]) => (
-              <TagsInput
-                {...ctx.subject}
-                key={label}
-                label={label}
-                variant={variant}
-                initialValues={['Research']}
-                initialDraft={initialDraft}
-                previewState={previewState}
-              />
-            ))}
-          </Stack>
+        <Example title={variant === 'default' ? 'Default' : 'Ghost'} key={variant}>
+          <ExampleField
+            {...ctx.subject}
+            label={variant === 'default' ? 'Topics' : 'Inline topics'}
+            variant={variant}
+            defaultValue={['Research', 'Interviews']}
+            description="Tab into the editor. At its start, use the backward arrow. On an empty draft, Backspace focuses the last ×. A second press removes it. Escape returns to editing."
+          />
         </Example>
       ))}
-      <Example title="Live keyboard & pointer">
-        <TagsInput
-          {...ctx.subject}
-          label="Try it"
-          initialValues={['Research', 'Interviews']}
-          description="Tab into the editor. At its start, use the backward arrow. On an empty draft, Backspace focuses the last ×. A second press removes it. Escape returns to editing."
-        />
-      </Example>
     </div>
   );
 }
@@ -184,36 +195,36 @@ export function TagsInteraction({ ctx }: PreviewProps): ReactElement {
 export function TagsFeedback({ ctx }: PreviewProps): ReactElement {
   return (
     <Stack gap={24}>
-      <div className="tags-examples-proto" inert>
-        <TagsInput
+      <div className="tags-input-examples" inert>
+        <ExampleField
           {...ctx.subject}
           label="Info · visibility"
           status="info"
-          initialValues={['Research']}
+          defaultValue={['Research']}
           message="Topics are visible to everyone with collection access."
         />
-        <TagsInput
+        <ExampleField
           {...ctx.subject}
           label="Success · checked values"
           status="success"
-          initialValues={['example.org']}
+          defaultValue={['example.org']}
           message="All domains are verified."
         />
-        <TagsInput
+        <ExampleField
           {...ctx.subject}
           label="Warning · review before sharing"
           status="warning"
-          initialValues={['External reviewers']}
+          defaultValue={['External reviewers']}
           message="Some recipients are outside your organization."
         />
-        <TagsInput
+        <ExampleField
           {...ctx.subject}
           label="Danger · field validation"
           status="danger"
-          initialValues={['example.org']}
+          defaultValue={['example.org']}
           message="Add at least two domains before continuing."
         />
-        <TagsInput
+        <ExampleField
           {...ctx.subject}
           label="Required · empty after checking"
           required
@@ -221,23 +232,22 @@ export function TagsFeedback({ ctx }: PreviewProps): ReactElement {
           message="Add at least one topic."
         />
       </div>
-      <div className="tags-examples-proto">
-        <TagsInput
+      <div className="tags-input-examples">
+        <ExampleField
           {...ctx.subject}
           label="Ghost · invalid draft"
           variant="ghost"
-          initialDraft="example"
-          initialError="Nothing added. Line 1: Enter a complete domain."
+          defaultInputValue="example"
+
           validate={(value) =>
             /^[^\s.]+(?:\.[^\s.]+)+$/.test(value) ? undefined : 'Enter a complete domain.'
           }
         />
-        <TagsInput
+        <ExampleField
           {...ctx.subject}
           label="Duplicate · retained draft"
-          initialValues={['Research']}
-          initialDraft="Research"
-          initialError="Nothing added. Line 1: “Research” is already included."
+          defaultValue={['Research']}
+          defaultInputValue="Research"
         />
       </div>
     </Stack>
@@ -252,52 +262,51 @@ export function TagsBatches({ ctx }: PreviewProps): ReactElement {
   const action = ctx.story?.lastAction;
   const rejected = action?.id !== 'valid';
   return (
-    <div className="tags-examples-proto">
+    <div className="tags-input-examples">
       <Example title="Repair a batch · live local validation">
-        <TagsInput
+        <ExampleField
           {...ctx.subject}
           key={action?.seq ?? 0}
           label="Recipients"
-          initialValues={['team@example.org']}
-          initialDraft={
+          defaultValue={['team@example.org']}
+          defaultInputValue={
             rejected
               ? 'editor@example.org\nmissing-domain\nreviewer@example.org'
               : 'editor@example.org\nreviewer@example.org'
           }
-          initialError={rejected ? 'Nothing added. Line 2: Enter a complete email address.' : ''}
+
           validate={validateEmail}
           maxTags={8}
           description="Use one complete address per line. Correct any rejected line, then add the batch."
         />
       </Example>
       <Example title="Free text · punctuation is content">
-        <TagsInput
+        <ExampleField
           {...ctx.subject}
           label="Places"
-          initialValues={['Paris, Texas', 'New York']}
-          initialDraft="Portland, Maine"
+          defaultValue={['Paris, Texas', 'New York']}
+          defaultInputValue="Portland, Maine"
           description="Commas and spaces do not split a tag. Paste one tag per line to add a batch."
         />
       </Example>
-      <Example title="Rejected batch · capacity">
-        <TagsInput
+      <Example title="Batch at capacity">
+        <ExampleField
           {...ctx.subject}
           label="Topics"
-          initialValues={['Research']}
-          initialDraft={'History\nPhotography\nInterviews'}
+          defaultValue={['Research']}
+          defaultInputValue={'History\nPhotography\nInterviews'}
           maxTags={3}
-          initialError="Nothing added. This batch exceeds the 3-tag limit. 2 places available."
         />
       </Example>
       <Example title="Four visible lines · native scroll beyond">
-        <TagsInput
+        <ExampleField
           {...ctx.subject}
           label="Recipients"
-          initialDraft={
+          defaultInputValue={
             'one@example.org\ntwo@example.org\nincomplete\nthree@example.org\nfour@example.org\nfive@example.org'
           }
           validate={validateEmail}
-          initialError="Nothing added. Line 3: Enter a complete email address."
+
           description="The text scrolls down to the field edge. Add has its own space beside it. Shift+Enter inserts a line."
         />
       </Example>
@@ -307,31 +316,31 @@ export function TagsBatches({ ctx }: PreviewProps): ReactElement {
 
 export function TagsAvailability({ ctx }: PreviewProps): ReactElement {
   return (
-    <div className="tags-examples-proto">
+    <div className="tags-input-examples">
       <Example title="Limit reached · remove to free a place">
-        <TagsInput
+        <ExampleField
           {...ctx.subject}
           label="Topics"
-          initialValues={['Research', 'History', 'Photography']}
+          defaultValue={['Research', 'History', 'Photography']}
           maxTags={3}
           description="The field stays readable. Removal and draft editing remain available."
         />
       </Example>
       <Example title="Limit reached · keep a draft">
-        <TagsInput
+        <ExampleField
           {...ctx.subject}
           label="Topics"
-          initialValues={['Research', 'History']}
-          initialDraft="Interviews"
+          defaultValue={['Research', 'History']}
+          defaultInputValue="Interviews"
           maxTags={2}
           description="Remove either tag. Add becomes available without retyping the draft."
         />
       </Example>
       <Example title="Read only · all values, no actions">
-        <TagsInput
+        <ExampleField
           {...ctx.subject}
           label="Allowed domains"
-          initialValues={[
+          defaultValue={[
             'research.example.org',
             'digital-collections.example.org',
             'archive.example.org',
@@ -341,26 +350,26 @@ export function TagsAvailability({ ctx }: PreviewProps): ReactElement {
         />
       </Example>
       <Example title="Read only · preserved unadded text">
-        <TagsInput
+        <ExampleField
           {...ctx.subject}
           label="Topics"
-          initialValues={['Research', 'Field notes']}
-          initialDraft={'Oral history\nUnreviewed material'}
+          defaultValue={['Research', 'Field notes']}
+          defaultInputValue={'Oral history\nUnreviewed material'}
           readOnly
           description="The draft is retained separately and is not part of the accepted values."
         />
       </Example>
       <Example title="Disabled · populated">
-        <TagsInput
+        <ExampleField
           {...ctx.subject}
           label="Topics"
-          initialValues={['Research', 'Field notes']}
+          defaultValue={['Research', 'Field notes']}
           disabled
           description="Editing is unavailable while the collection is being transferred."
         />
       </Example>
       <Example title="Disabled · empty Ghost">
-        <TagsInput
+        <ExampleField
           {...ctx.subject}
           label="Topics"
           variant="ghost"
@@ -368,12 +377,23 @@ export function TagsAvailability({ ctx }: PreviewProps): ReactElement {
           description="Choose a collection before adding topics."
         />
       </Example>
+      <Example title="Live transition · loading">
+        <ExampleField
+          {...ctx.subject}
+          label="Workshop participants"
+          defaultValue={['Facilitator']}
+          defaultInputValue="Reviewer"
+          loading={ctx.story?.controls.loading === true}
+          messages={{ add: 'Add participant to the workshop' }}
+          description="Toggle loading to pause Add and removal while the draft stays editable."
+        />
+      </Example>
       <Example title="Live transition · editing ↔ reading">
-        <TagsInput
+        <ExampleField
           {...ctx.subject}
           label="Subjects"
-          initialValues={['Oral history', 'Paris, Texas']}
-          initialDraft="Not yet added"
+          defaultValue={['Oral history', 'Paris, Texas']}
+          defaultInputValue="Not yet added"
           readOnly={ctx.story?.controls.readOnly === true}
           description={
             ctx.story?.controls.readOnly
@@ -389,20 +409,20 @@ export function TagsAvailability({ ctx }: PreviewProps): ReactElement {
 export function TagsOverflow({ ctx }: PreviewProps): ReactElement {
   const address = 'digital-collections-and-research-coordination@example.org';
   return (
-    <div className="tags-examples-proto">
+    <div className="tags-input-examples">
       <Example title="Long values · readable in place">
-        <TagsInput
+        <ExampleField
           {...ctx.subject}
           label="Recipients"
-          initialValues={[address, 'editor@example.org']}
+          defaultValue={[address, 'editor@example.org']}
           description="Complete values wrap inside their tags. Hover and focus keep the layout still."
         />
       </Example>
       <Example title="Long identifier · no hidden text">
-        <TagsInput
+        <ExampleField
           {...ctx.subject}
           label="Subjects"
-          initialValues={[
+          defaultValue={[
             'Digital preservation and access to community photography collections',
             'archive_2026_11_research_materials_collection_preservation_master',
           ]}
@@ -410,10 +430,10 @@ export function TagsOverflow({ ctx }: PreviewProps): ReactElement {
         />
       </Example>
       <Example title="Many values · wrap, never hide">
-        <TagsInput
+        <ExampleField
           {...ctx.subject}
           label="Subjects"
-          initialValues={[
+          defaultValue={[
             'Research',
             'Oral history',
             'Photography',
@@ -423,51 +443,51 @@ export function TagsOverflow({ ctx }: PreviewProps): ReactElement {
             'Public archives',
             'Typography',
           ]}
-          initialDraft="New material"
+          defaultInputValue="New material"
         />
       </Example>
       <Example title="Long draft · no content loss">
-        <TagsInput
+        <ExampleField
           {...ctx.subject}
           label="Subject"
-          initialDraft="A descriptive subject with enough detail to wrap naturally within a narrow field without turning into a tiny horizontal viewport"
+          defaultInputValue="A descriptive subject with enough detail to wrap naturally within a narrow field without turning into a tiny horizontal viewport"
           description="The first wrap opens the editor across the field, with dedicated space beside the text for Add."
         />
       </Example>
       <Example title="Bounded draft · full-width scroll">
-        <TagsInput
+        <ExampleField
           {...ctx.subject}
           label="Recipients"
-          initialValues={['team@example.org']}
-          initialDraft={
+          defaultValue={['team@example.org']}
+          defaultInputValue={
             'one@example.org\ntwo@example.org\nthree@example.org\nfour@example.org\nfive@example.org\nsix@example.org\nseven@example.org'
           }
           description="Four visible lines, then native scroll. The text reaches the field edge and keeps clear of Add."
         />
       </Example>
       <Example title="Disabled · complete values stay visible">
-        <TagsInput
+        <ExampleField
           {...ctx.subject}
           label="Recipients"
-          initialValues={[address, 'editor@example.org']}
+          defaultValue={[address, 'editor@example.org']}
           disabled
           description="Editing is temporarily unavailable. Values remain readable and selectable."
         />
       </Example>
       <Example title="Mixed reading directions">
-        <TagsInput
+        <ExampleField
           {...ctx.subject}
           label="Research languages and places"
           className="tags-mixed-script-study"
-          initialValues={['Paris, Texas', 'العمارة', 'עברית', '東京']}
+          defaultValue={['Paris, Texas', 'العمارة', 'עברית', '東京']}
           description="Each accepted string keeps its own reading direction as the field mirrors."
         />
       </Example>
       <Example title="Long label and help">
-        <TagsInput
+        <ExampleField
           {...ctx.subject}
           label="Subjects used to organize the collection and its public discovery page"
-          initialValues={['Digital preservation']}
+          defaultValue={['Digital preservation']}
           description="Use specific, meaningful phrases. The label, help, feedback, and complete values all wrap at narrow widths and with larger text."
         />
       </Example>
@@ -479,36 +499,36 @@ export function TagsDrafts({ ctx }: PreviewProps): ReactElement {
   const draft =
     'one@example.org\ntwo@example.org\nthree@example.org\nfour@example.org\nfive@example.org\nsix@example.org\nseven@example.org';
   return (
-    <div className="tags-examples-proto">
+    <div className="tags-input-examples">
       {(['default', 'ghost'] as const).map((variant) => (
         <Example
           key={variant}
           title={`${variant === 'default' ? 'Default' : 'Ghost'} · full-width draft`}
         >
           <Stack gap={16}>
-            <TagsInput
+            <ExampleField
               {...ctx.subject}
               label="Short draft · no scrollbar"
               variant={variant}
-              initialValues={['team@example.org']}
-              initialDraft="one@example.org"
+              defaultValue={['team@example.org']}
+              defaultInputValue="one@example.org"
             />
-            <TagsInput
+            <ExampleField
               {...ctx.subject}
               label="Two lines · no scrollbar"
               variant={variant}
-              initialValues={['team@example.org']}
-              initialDraft={'one@example.org\ntwo@example.org'}
+              defaultValue={['team@example.org']}
+              defaultInputValue={'one@example.org\ntwo@example.org'}
             />
             {(['s', 'm', 'l'] as const).map((size) => (
-              <TagsInput
+              <ExampleField
                 {...ctx.subject}
                 key={size}
                 size={size}
                 variant={variant}
                 label={`${size.toUpperCase()} · Recipients`}
-                initialValues={['team@example.org']}
-                initialDraft={draft}
+                defaultValue={['team@example.org']}
+                defaultInputValue={draft}
                 description="Text scrolls to the field edge. Add keeps its own space."
               />
             ))}
@@ -522,24 +542,24 @@ export function TagsDrafts({ ctx }: PreviewProps): ReactElement {
 export function TagsSurfaces({ ctx }: PreviewProps): ReactElement {
   const id = useId();
   return (
-    <div className="tags-examples-proto">
+    <div className="tags-input-examples">
       {(['base', 'overlay'] as const).map((surface) => {
         const fields = (
           <Example title={surface === 'base' ? 'Base · a form slot' : 'Overlay · the same field'}>
             <FormField controlId={`${id}-${surface}`} label="Collection">
               <Input id={`${id}-${surface}`} defaultValue="Field notes" />
             </FormField>
-            <TagsInput
+            <ExampleField
               {...ctx.subject}
               label="Topics"
-              initialValues={['Research', 'Oral history']}
+              defaultValue={['Research', 'Oral history']}
               placeholder="Add a topic"
             />
-            <TagsInput
+            <ExampleField
               {...ctx.subject}
               variant="ghost"
               label="Inline topics"
-              initialValues={['Archive']}
+              defaultValue={['Archive']}
               placeholder="Add a topic"
             />
           </Example>
@@ -562,9 +582,10 @@ export function TagsSubmission({ ctx }: PreviewProps): ReactElement {
   const [values, setValues] = useState<readonly string[]>(['Research']);
   const [receipt, setReceipt] = useState('');
   return (
-    <div className="tags-examples-proto">
+    <div className="tags-input-examples">
       <Example title="Draft protection · local native form">
         <form
+          onReset={() => setReceipt('')}
           onSubmit={(event) => {
             event.preventDefault();
             const topics = new FormData(event.currentTarget)
@@ -578,26 +599,28 @@ export function TagsSubmission({ ctx }: PreviewProps): ReactElement {
           }}
         >
           <Stack gap={16}>
-            <TagsInput
+            <ExampleField
               {...ctx.subject}
               label="Topics"
-              values={values}
-              initialDraft="Unadded topic"
-              onValuesChange={(next) => {
+              value={values}
+              name="topic"
+              required
+              defaultInputValue="Unadded topic"
+              onValueChange={(next) => {
                 setValues(next);
                 setReceipt('');
               }}
-              onDraftChange={() => setReceipt('')}
+              onInputValueChange={() => setReceipt('')}
               description="Add or clear the draft before continuing. Leaving the field preserves the draft."
             />
-            {values.map((value) => (
-              <input key={value} type="hidden" name="topic" value={value} />
-            ))}
-            <div>
+            <Flex gap={8} wrap="wrap">
               <Button type="submit" variant="secondary" tone="neutral">
                 Continue
               </Button>
-            </div>
+              <Button type="reset" variant="ghost" tone="neutral">
+                Reset draft
+              </Button>
+            </Flex>
             <Text size="body-s" color="secondary" role="status">
               <bdi>{receipt}</bdi>
             </Text>
@@ -605,11 +628,11 @@ export function TagsSubmission({ ctx }: PreviewProps): ReactElement {
         </form>
       </Example>
       <Example title="Ghost · a compact property">
-        <TagsInput
+        <ExampleField
           {...ctx.subject}
           label="Topics"
           variant="ghost"
-          initialValues={['Research', 'Field notes']}
+          defaultValue={['Research', 'Field notes']}
           description="Add accepts the draft. Moving focus away leaves it available for editing."
         />
       </Example>

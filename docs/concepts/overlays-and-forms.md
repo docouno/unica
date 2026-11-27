@@ -53,7 +53,7 @@ Anchored panels pair native `popover` promotion with a lightweight positioning a
 
 Use a native form inside modal Body and associate a Footer submitter with `form={id}`. Form associations and accessible name references use the physical DOM tree. Keep each referenced form or label in the same document and shadow tree as the associated element. [Forms and portal hosts](../components/modal.md#forms-and-portal-hosts)
 
-Every Unica data-entry control (`Input`, `Textarea`, `NumberInput`, `Checkbox`, `Radio`, `Switch`, `Chip`, `ChipGroup`, `Listbox`, `Select`, `Combobox`, `Autocomplete`, `DatePicker`, `DateRangePicker`, `Slider`, `RangeSlider`, `SegmentedControl`, `TagsInput`, `FileInput`, `Dropzone`, and `*Card` choices) behaves as a native `<form>` participant:
+Every Unica data-entry control (`Input`, `Textarea`, `NumberInput`, `Checkbox`, `Radio`, `Switch`, `Chip`, `ChipGroup`, `Listbox`, `Select`, `Combobox`, `Autocomplete`, `DatePicker`, `DateRangePicker`, `Slider`, `RangeSlider`, `SegmentedControl`, [`TagsInput`](../components/tags-input.md), `FileInput`, `Dropzone`, and `*Card` choices) behaves as a native `<form>` participant:
 
 1. **`FormData` & constraint validation**
    Controls use a native `<input>`, `<textarea>`, or `<select>` with the applicable `name`, `form`, and constraint attributes. A composite keeps its visually hidden native control mounted when its popup closes or its visible options change. A single-choice control with no selected value omits its entry. A native binary input contributes a value only when it is checked, enabled, and named. An explicitly selected empty string contributes an empty value. Repeated binary entries follow document order. Composite `select` carriers retain accepted selections even when options are absent from the visible catalog. A `select multiple` carrier submits repeated entries in committed order.
@@ -65,7 +65,7 @@ Every Unica data-entry control (`Input`, `Textarea`, `NumberInput`, `Checkbox`, 
 
    Listbox and Select keep one native carrier per field. A multiple selection submits in the committed selection order. A completed native reset restores the default order in time for a synchronous form read. [Listbox](../components/listbox.md#native-forms) · [Select](../components/select.md#placement-and-forms)
 
-   `checkValidity()` leaves focus in place. During interactive validation, the browser chooses the first invalid control in form order. A binary input receives focus directly and paints a visible ring on its indicator. A composite that delegates focus sends it from its hidden control to the visible field or trigger. The application owns any persistent error copy.
+   `checkValidity()` leaves focus in place. During interactive validation, the browser chooses the first invalid control in form order. A binary input receives focus directly and paints a visible ring on its indicator. A composite that delegates focus sends it from its hidden control to the visible field or trigger. [TagsInput](../components/tags-input.md#form-behavior) supplies feedback for an unaccepted draft or a missing required tag.
 
 2. **Deterministic `<form>` `reset`**
    A completed native reset of the current owning form restores the uncontrolled control's mount-time `defaultValue` or `defaultChecked`. Controlled controls retain the latest committed `value` or `checked`. A cancelled reset or a script-dispatched `reset` event preserves the committed value. Reset never emits a user change callback.

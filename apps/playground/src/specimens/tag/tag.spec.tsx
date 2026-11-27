@@ -198,7 +198,7 @@ export default defineComponent({
       mode: 'live',
       reset: true,
       caption:
-        'The standalone value clips. In the TagsInput prototype the same value wraps, stays selectable and shares the field’s corner geometry.',
+        'The standalone value clips. In TagsInput the same value wraps, stays selectable and shares the field’s corner geometry.',
       render: withOverlaySurface(EmbeddedTag, 'border-box'),
     },
     tagGroupCases.removal,
