@@ -544,6 +544,7 @@ export default {
           const button = row.querySelector('button');
           const label = button.firstElementChild;
           const action = button.getBoundingClientRect();
+          const labelBox = label.getBoundingClientRect();
           const spinner = button
             .querySelector('[data-unica-activity-spinner]')
             ?.getBoundingClientRect();
@@ -551,12 +552,23 @@ export default {
           const style = getComputedStyle(node);
           const usable =
             node.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+          const bottomRowCenter =
+            input.bottom - parseFloat(style.paddingBottom) - parseFloat(style.lineHeight) / 2;
           return {
             usable,
             reserve: parseFloat(style.paddingLeft),
             gutter: node.offsetWidth - node.clientWidth,
             action: [action.x, action.y, action.width, action.height],
-            spinnerEndInset: spinner ? spinner.left + spinner.width / 2 - action.left : null,
+            scrollbarGap: action.left - (input.left + node.clientLeft),
+            spinner: spinner
+              ? {
+                  labelEdge: spinner.left - labelBox.left,
+                  labelCenter:
+                    spinner.top + spinner.height / 2 - (labelBox.top + labelBox.height / 2),
+                  bottomRow: spinner.top + spinner.height / 2 - bottomRowCenter,
+                  fitsLine: spinner.top >= labelBox.top && spinner.bottom <= labelBox.bottom,
+                }
+              : null,
             inside: action.left >= shell.left && action.right <= shell.right,
             disjoint:
               input.left + node.clientLeft + parseFloat(style.paddingLeft) >= action.right - 1,
@@ -569,23 +581,25 @@ export default {
           };
         });
       const pause = () => activateWithoutFocus(scope, 'Pause geometry');
-      const checkBusy = async (idle, maxInset) => {
+      const checkBusy = async (idle) => {
         await pause();
         assert.equal(await add.getAttribute('aria-disabled'), 'true');
         const busy = await geometry();
         assert.deepEqual(busy.action, idle.action);
         assert.equal(busy.reserve, idle.reserve);
+        assert.ok(busy.spinner, 'Loading indicator should be mounted');
         assert.ok(
-          busy.spinnerEndInset !== null &&
-            busy.spinnerEndInset > 0 &&
-            busy.spinnerEndInset <= maxInset,
-          `Loading indicator should stay by the action's inline end (inset: ${busy.spinnerEndInset}px)`,
+          Math.abs(busy.spinner.labelEdge) <= 1,
+          `Loading indicator should share Add's content edge (delta: ${busy.spinner.labelEdge}px)`,
         );
+        assert.ok(Math.abs(busy.spinner.labelCenter) <= 1);
+        assert.ok(Math.abs(busy.spinner.bottomRow) <= 1);
+        assert.ok(busy.spinner.fitsLine, 'Loading indicator fits with custom font scales');
       };
       const compact = await geometry();
       assert.ok(compact.inside && compact.ellipsis && compact.disjoint && compact.usable > 80);
       assert.equal(compact.transition, '0s');
-      await checkBusy(compact, 20);
+      await checkBusy(compact);
       await pause();
       await editor.click();
       assert.equal((await geometry()).outline, 'none');
@@ -598,18 +612,27 @@ export default {
           multiline.ellipsis &&
           multiline.disjoint &&
           multiline.scroll &&
+          multiline.gutter > 0 &&
+          multiline.scrollbarGap >= 0 &&
+          multiline.scrollbarGap <= 5 &&
           multiline.usable > 80,
       );
       await editor.evaluate((node) => {
         node.scrollTop = 40;
       });
       assert.deepEqual((await geometry()).action, multiline.action);
-      await checkBusy(multiline, 24);
+      await checkBusy(multiline);
       await editor.fill('A');
       const shrunk = await geometry();
       assert.equal(shrunk.scroll, false);
       assert.equal(shrunk.gutter, 0);
       assert.ok(shrunk.inside && shrunk.disjoint);
+
+      await pause();
+      await editor.evaluate((node) => {
+        node.closest('[data-theme]').style.setProperty('--font-scale', '0.5');
+      });
+      await checkBusy(await geometry());
     },
 
   'TagsInput sizes the native editor through the fallback and remeasures inherited font and width':

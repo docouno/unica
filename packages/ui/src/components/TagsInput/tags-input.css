@@ -219,8 +219,12 @@
     touch-action: manipulation;
     transition: background-color var(--_btn-state-duration) ease;
   }
-  .unica-tags-input-add > :first-child {
-    min-inline-size: 0;
+  .unica-tags-input-add-content {
+    --_tags-add-line: max(var(--_tags-line), var(--size-s-icon));
+    position: relative;
+    min-inline-size: var(--size-s-icon);
+    min-block-size: var(--_tags-add-line);
+    line-height: var(--_tags-add-line);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -229,16 +233,17 @@
   .unica-tags-input-add[aria-disabled='true'] {
     cursor: progress;
   }
-  .unica-tags-input-add[data-unica-tags-input-loading] > :first-child {
+  .unica-tags-input-add[data-unica-tags-input-loading] .unica-tags-input-add-content {
+    text-overflow: clip;
+  }
+  .unica-tags-input-add[data-unica-tags-input-loading] .unica-tags-input-add-text {
     visibility: hidden;
   }
   .unica-tags-input-spinner {
     position: absolute;
     inset-block: 0;
     inset-inline-end: 0;
-    inline-size: min(100%, var(--_tags-action-min));
-    display: grid;
-    place-items: center;
+    margin-block: auto;
     pointer-events: none;
   }
 

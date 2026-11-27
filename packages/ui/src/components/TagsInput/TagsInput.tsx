@@ -577,12 +577,10 @@ export function TagsInput({
                 }
               }}
             >
-              <span>{messages.add}</span>
-              {loading && (
-                <span className="unica-tags-input-spinner" aria-hidden="true">
-                  <Spinner size="s" tone="inherit" />
-                </span>
-              )}
+              <span className="unica-tags-input-add-content">
+                <span className="unica-tags-input-add-text">{messages.add}</span>
+                {loading && <Spinner className="unica-tags-input-spinner" size="s" />}
+              </span>
             </button>
           )}
         </div>

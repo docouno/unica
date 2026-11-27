@@ -382,10 +382,10 @@ export function TagsAvailability({ ctx }: PreviewProps): ReactElement {
           {...ctx.subject}
           label="Workshop participants"
           defaultValue={['Facilitator']}
-          defaultInputValue="Reviewer"
+          defaultInputValue={'Reviewer\nObserver\nContributor\nEditor\nCoordinator\nArchivist'}
           loading={ctx.story?.controls.loading === true}
           messages={{ add: 'Add participant to the workshop' }}
-          description="Toggle loading to pause Add and removal while the draft stays editable."
+          description="Toggle loading and scroll the draft to compare Add and the spinner."
         />
       </Example>
       <Example title="Live transition · editing ↔ reading">
