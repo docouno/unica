@@ -1,30 +1,35 @@
 import type { ReactElement } from 'react';
-import { Text } from '@docouno/unica';
-import { Combobox } from '../../prototypes/combobox/combobox.proto.js';
-import { Study } from '../../prototypes/combobox/combobox.study.js';
+import { Combobox, FormField, Text } from '@docouno/unica';
+import type { ComboboxProps } from '@docouno/unica';
 import type { PreviewProps } from '../../workbench/types.js';
-import { teams } from './team-options.js';
+import { PickerStudy } from '../shared/picker-study.js';
 import { longTeam, regionalTeams } from './regional-teams.js';
+import { TeamAssignment } from './team-assignment.js';
+import { teams } from './team-options.js';
 
 export function Roles({ ctx }: PreviewProps): ReactElement {
   return (
-    <div className="suggestion-study-grid-proto">
+    <div className="picker-study-grid">
       {(['default', 'ghost'] as const).map((variant) => (
-        <div className="suggestion-study-proto" key={variant}>
+        <div className="picker-study" key={variant}>
           <Text size="caption-l" color="secondary">
             {variant === 'default' ? 'Form field' : 'Inline field'}
           </Text>
           {(['s', 'm', 'l'] as const).map((size) => (
-            <Combobox
-              {...ctx.subject}
+            <FormField
               key={size}
-              variant={variant}
-              size={size}
-              width={size === 'l' ? 'auto' : 'full'}
               label={`Owning team · ${size.toUpperCase()}`}
-              options={teams}
-              defaultSelection={variant === 'ghost' ? teams[0] : undefined}
-            />
+              size={size}
+              data-picker-intrinsic={size === 'l' ? '' : undefined}
+            >
+              <Combobox
+                {...ctx.subject}
+                variant={variant}
+                width={size === 'l' ? 'auto' : 'full'}
+                options={teams}
+                defaultValue={variant === 'ghost' ? 'data' : undefined}
+              />
+            </FormField>
           ))}
         </div>
       ))}
@@ -34,213 +39,114 @@ export function Roles({ ctx }: PreviewProps): ReactElement {
 
 export function Choices({ ctx }: PreviewProps): ReactElement {
   return (
-    <div className="suggestion-study-grid-proto">
-      <Study surface={ctx.surface} title="Catalog reopened">
-        <Combobox
-          {...ctx.subject}
-          label="Owning team"
-          options={[teams[0]!, teams[1]!, teams[4]!]}
-          defaultSelection={teams[0]}
-          previewOpen
-          previewActive="network"
-        />
-      </Study>
-      <Study surface={ctx.surface} title="Replacement in progress">
-        <Combobox
-          {...ctx.subject}
-          label="Owning team"
-          options={teams}
-          defaultSelection={teams[0]}
-          previewDraft="cloud"
-          previewOpen
-          previewActive="cloud"
-        />
-      </Study>
-      <Study surface={ctx.surface} title="Replacement after dismissal">
-        <Combobox
-          {...ctx.subject}
-          label="Owning team"
-          options={teams}
-          defaultSelection={teams[0]}
-          previewDraft="cloud"
-        />
-      </Study>
-      <Study surface={ctx.surface} title="Replacement after validation">
-        <Combobox
-          {...ctx.subject}
-          label="Owning team"
-          options={teams}
-          defaultSelection={teams[0]}
-          previewDraft="cloud"
-          status="danger"
-          message={<bdi>Choose a team from the list before saving.</bdi>}
-          required
-        />
-      </Study>
+    <div className="picker-stage">
+      <TeamAssignment fieldProps={ctx.subject} formProps={ctx.form} surface={ctx.surface} />
     </div>
   );
 }
 
 export function Availability({ ctx }: PreviewProps): ReactElement {
+  const examples = [
+    { title: 'Read-only', readOnly: true, description: 'Managed by the workspace policy.' },
+    { title: 'Disabled', disabled: true, description: 'Select a workspace first.' },
+    { title: 'Information', status: 'info', message: 'Inherited from the workspace.' },
+    { title: 'Confirmed', status: 'success', message: 'This team can receive escalations.' },
+    {
+      title: 'Warning',
+      variant: 'ghost',
+      defaultValue: 'network',
+      status: 'warning',
+      message: 'This team has limited weekend coverage.',
+    },
+    {
+      title: 'Required',
+      defaultValue: null,
+      required: true,
+      status: 'danger',
+      message: 'Choose an owning team.',
+    },
+  ] satisfies readonly {
+    title: string;
+    defaultValue?: ComboboxProps['defaultValue'];
+    variant?: ComboboxProps['variant'];
+    disabled?: boolean;
+    readOnly?: boolean;
+    required?: boolean;
+    status?: ComboboxProps['status'];
+    description?: string;
+    message?: string;
+  }[];
   return (
-    <div className="suggestion-study-grid-proto">
-      <Study surface={ctx.surface} title="Read-only">
-        <Combobox
-          {...ctx.subject}
-          label="Owning team"
-          options={teams}
-          defaultSelection={teams[0]}
-          readOnly
-          description={<bdi>Managed by the workspace policy.</bdi>}
-        />
-      </Study>
-      <Study surface={ctx.surface} title="Disabled">
-        <Combobox
-          {...ctx.subject}
-          label="Owning team"
-          options={teams}
-          defaultSelection={teams[0]}
-          disabled
-          description={<bdi>Select a workspace first.</bdi>}
-        />
-      </Study>
-      <Study surface={ctx.surface} title="Information">
-        <Combobox
-          {...ctx.subject}
-          label="Owning team"
-          options={teams}
-          defaultSelection={teams[0]}
-          status="info"
-          message={<bdi>Inherited from the workspace.</bdi>}
-        />
-      </Study>
-      <Study surface={ctx.surface} title="Confirmed">
-        <Combobox
-          {...ctx.subject}
-          label="Owning team"
-          options={teams}
-          defaultSelection={teams[0]}
-          status="success"
-          message={<bdi>This team can receive escalations.</bdi>}
-        />
-      </Study>
-      <Study surface={ctx.surface} title="Warning">
-        <Combobox
-          {...ctx.subject}
-          label="Owning team"
-          options={teams}
-          defaultSelection={teams[1]}
-          variant="ghost"
-          status="warning"
-          message={<bdi>This team has limited weekend coverage.</bdi>}
-        />
-      </Study>
-      <Study surface={ctx.surface} title="Required">
-        <Combobox
-          {...ctx.subject}
-          label="Owning team"
-          options={teams}
-          required
-          status="danger"
-          message={<bdi>Choose an owning team.</bdi>}
-        />
-      </Study>
+    <div className="picker-study-grid">
+      {examples.map(({ title, defaultValue = 'data', variant, ...field }) => (
+        <PickerStudy key={title} title={title}>
+          <FormField label="Owning team" {...field}>
+            <Combobox
+              {...ctx.subject}
+              options={teams}
+              defaultValue={defaultValue}
+              variant={variant}
+            />
+          </FormField>
+        </PickerStudy>
+      ))}
     </div>
   );
 }
 
 export function Responses({ ctx }: PreviewProps): ReactElement {
+  const unavailableGroup = teams.find((section) => section.label === 'Operations')!;
+  const unavailable = {
+    ...unavailableGroup,
+    options: unavailableGroup.options.filter((option) => option.disabled),
+  };
+  const examples = [
+    { title: 'Waiting for a query', minimumQueryLength: 2 },
+    { title: 'Searching', defaultInputValue: 'edge', loading: true },
+    { title: 'No matches', defaultInputValue: 'mobile' },
+    {
+      title: 'Results unavailable',
+      defaultInputValue: 'edge',
+      searchError: 'The team directory is temporarily unavailable.',
+    },
+    { title: 'Empty catalog', options: [] },
+    { title: 'Current result unavailable', options: [unavailable], defaultValue: 'office' },
+  ] satisfies readonly (Partial<ComboboxProps> & { title: string })[];
   return (
-    <div className="suggestion-study-grid-proto">
-      <Study surface={ctx.surface} title="Waiting for a query">
-        <Combobox
-          {...ctx.subject}
-          label="Owning team"
-          options={teams}
-          minimumQueryLength={2}
-          previewOpen
-        />
-      </Study>
-      <Study surface={ctx.surface} title="Searching during replacement">
-        <Combobox
-          {...ctx.subject}
-          label="Owning team"
-          options={teams}
-          defaultSelection={teams[0]}
-          previewDraft="edge"
-          searchState="loading"
-          previewOpen
-        />
-      </Study>
-      <Study surface={ctx.surface} title="No matches">
-        <Combobox
-          {...ctx.subject}
-          label="Owning team"
-          options={teams}
-          defaultSelection={teams[0]}
-          previewDraft="mobile"
-          previewOpen
-        />
-      </Study>
-      <Study surface={ctx.surface} title="Results unavailable">
-        <Combobox
-          {...ctx.subject}
-          label="Owning team"
-          options={teams}
-          defaultSelection={teams[0]}
-          previewDraft="edge"
-          searchState="error"
-          previewOpen
-        />
-      </Study>
-      <Study surface={ctx.surface} title="Empty catalog">
-        <Combobox
-          {...ctx.subject}
-          label="Owning team"
-          options={[]}
-          previewOpen
-          listMessage={<bdi>Add teams in workspace settings.</bdi>}
-        />
-      </Study>
-      <Study surface={ctx.surface} title="Current result unavailable">
-        <Combobox
-          {...ctx.subject}
-          label="Owning team"
-          options={[teams[4]!]}
-          defaultSelection={teams[4]}
-          previewOpen
-        />
-      </Study>
+    <div className="picker-study-grid">
+      {examples.map(({ title, options = teams, ...field }) => (
+        <PickerStudy key={title} title={title}>
+          <FormField label="Owning team">
+            <Combobox {...ctx.subject} options={options} {...field} />
+          </FormField>
+        </PickerStudy>
+      ))}
     </div>
   );
 }
 
 export function Overflow({ ctx }: PreviewProps): ReactElement {
-  const options = [longTeam, ...teams, ...regionalTeams];
   return (
-    <div className="suggestion-study-grid-proto">
-      <Study surface={ctx.surface} title="Wrapping rows in a capped panel">
-        <Combobox
-          {...ctx.subject}
-          label="Escalation team"
-          size="s"
-          options={options}
-          defaultSelection={longTeam}
-          previewOpen
-          previewActive={longTeam.value}
-        />
-      </Study>
-      <Study surface={ctx.surface} title="Large field and wrapped details">
-        <Combobox
-          {...ctx.subject}
-          label="Escalation team"
-          size="l"
-          variant="ghost"
-          options={[longTeam]}
-          defaultSelection={longTeam}
-          previewOpen
-        />
-      </Study>
+    <div className="picker-study-grid">
+      <PickerStudy title="Wrapping rows in a capped panel">
+        <FormField label="Escalation team" size="s">
+          <Combobox
+            {...ctx.subject}
+            options={[longTeam, ...teams, regionalTeams]}
+            defaultValue={longTeam.value}
+          />
+        </FormField>
+      </PickerStudy>
+      <PickerStudy title="Large field and wrapped details">
+        <FormField label="Escalation team" size="l">
+          <Combobox
+            {...ctx.subject}
+            options={[longTeam]}
+            defaultValue={longTeam.value}
+            variant="ghost"
+          />
+        </FormField>
+      </PickerStudy>
     </div>
   );
 }

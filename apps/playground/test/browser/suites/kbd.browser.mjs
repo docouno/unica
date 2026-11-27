@@ -447,12 +447,34 @@ export default {
       await mount('kbd', { direction });
       await page.getByRole('button', { name: 'Show suggestions' }).click();
       const list = page.getByRole('listbox', { name: 'Suggestions' });
-      const panel = page.locator('.suggestion-panel-proto:popover-open');
-      const option = list.getByRole('option', { name: /International release checklist/u });
+      const panel = page.locator('[popover="manual"]:popover-open').filter({ has: list });
+      const option = list.getByRole('option', { name: 'International release checklist' });
       const cap = option.locator('kbd');
       await cap.waitFor();
       assert.equal(await cap.locator(face).textContent(), '/release');
       assert.equal(await cap.evaluate((node) => getComputedStyle(node).direction), 'ltr');
+      const accessibility = await page.context().newCDPSession(page);
+      try {
+        const { nodes } = await accessibility.send('Accessibility.getFullAXTree');
+        const listNode = nodes.find(
+          (node) => node.role?.value === 'listbox' && node.name?.value === 'Suggestions',
+        );
+        assert.ok(listNode);
+        assert.deepEqual(
+          nodes
+            .filter((node) => node.parentId === listNode.nodeId && node.role?.value === 'option')
+            .map((node) => [node.name?.value, node.description?.value]),
+          [
+            [
+              'International release checklist',
+              'Track deployment readiness, rollback owners, and follow-up checks. /release',
+            ],
+            ['Locked checklist', '/locked'],
+          ],
+        );
+      } finally {
+        await accessibility.detach();
+      }
       for (const width of [280, 256, 230]) {
         await panel.evaluate((node, width) => {
           node.style.boxSizing = 'content-box';
@@ -460,9 +482,9 @@ export default {
         }, width);
         // Read both boxes atomically while the anchored panel is free to reposition.
         const { captionBox, capBox, measuredWidth } = await option.evaluate((node) => {
-          const caption = node.querySelector('.suggestion-option-copy-proto');
+          const caption = node.querySelector('.unica-listbox-copy');
           const cap = node.querySelector('kbd');
-          const panel = node.closest('.suggestion-panel-proto');
+          const panel = node.closest('[popover]');
           return {
             captionBox: caption.getBoundingClientRect().toJSON(),
             capBox: cap.getBoundingClientRect().toJSON(),

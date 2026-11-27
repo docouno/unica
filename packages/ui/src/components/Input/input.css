@@ -180,7 +180,7 @@
     color: var(--_status);
   }
 
-  .unica-input-clear {
+  :is(.unica-input-clear, .unica-input-action) {
     display: inline-flex;
     flex: none;
     align-items: center;
@@ -198,20 +198,23 @@
     touch-action: manipulation;
   }
 
-  .unica-input-clear:last-child {
+  :is(.unica-input-clear, .unica-input-action):last-child {
     margin-inline-end: calc(-1 * var(--_clear-inset));
   }
 
-  .unica-input-clear:enabled:not([aria-disabled='true']):hover {
+  :is(.unica-input-clear, .unica-input-action):enabled:not([aria-disabled='true']):is(
+      :hover,
+      [aria-expanded='true']
+    ) {
     background: var(--bg-surface-subtle);
     color: var(--fg-primary);
   }
 
-  .unica-input-clear:enabled:not([aria-disabled='true']):active {
+  :is(.unica-input-clear, .unica-input-action):enabled:not([aria-disabled='true']):active {
     border-color: var(--control-border-hover);
   }
 
-  .unica-input-clear:focus-visible {
+  :is(.unica-input-clear, .unica-input-action):focus-visible {
     outline: 2px solid var(--focus-ring-color);
     outline-offset: 0;
   }
@@ -259,7 +262,8 @@
       --_clear-size: 44px;
     }
 
-    .unica-input[data-unica-input-size='l'] .unica-input-clear:focus-visible {
+    .unica-input[data-unica-input-size='l']
+      :is(.unica-input-clear, .unica-input-action):focus-visible {
       outline-offset: -2px;
     }
   }
@@ -282,7 +286,7 @@
       outline-offset: 2px;
     }
 
-    .unica-input-clear:focus-visible {
+    :is(.unica-input-clear, .unica-input-action):focus-visible {
       outline-color: Highlight;
     }
 

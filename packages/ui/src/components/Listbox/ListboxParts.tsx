@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import type { JSX } from 'react';
+import type { JSX, ReactNode } from 'react';
 import { cx, dataFlag } from '../../core/cx.js';
 import { guardActivation } from '../../core/guardActivation.js';
 import { isInertElement } from '../../core/dom.js';
@@ -8,8 +8,13 @@ import { Icon } from '../Icon/index.js';
 import type { ListboxGroupProps, ListboxOptionProps } from './types.js';
 import './listbox.css';
 
-/** A visible option row with an independent accessible label and description. */
-export function ListboxOption({
+interface OptionRowProps extends ListboxOptionProps {
+  readonly check?: boolean;
+  readonly trailing?: ReactNode;
+  readonly trailingDescription?: string | undefined;
+}
+
+export function ListboxOptionRow({
   label,
   description,
   iconLeft,
@@ -18,10 +23,13 @@ export function ListboxOption({
   active = false,
   size = 'm',
   reserveIconSpace = Boolean(iconLeft),
+  check = true,
+  trailing,
+  trailingDescription,
   className,
   'aria-describedby': describedBy,
   ...props
-}: ListboxOptionProps): JSX.Element {
+}: OptionRowProps): JSX.Element {
   Reflect.deleteProperty(props, 'value');
   const id = useId();
   const labelId = `${id}-label`;
@@ -38,7 +46,9 @@ export function ListboxOption({
       tabIndex={undefined}
       aria-label={undefined}
       aria-labelledby={labelId}
-      aria-describedby={[describedBy, descriptionId].filter(Boolean).join(' ') || undefined}
+      aria-describedby={
+        [describedBy, descriptionId, trailingDescription].filter(Boolean).join(' ') || undefined
+      }
       aria-selected={selected}
       aria-disabled={disabled || undefined}
       className={cx('unica-listbox-option', className)}
@@ -61,11 +71,19 @@ export function ListboxOption({
           </span>
         )}
       </span>
-      <span className="unica-listbox-check" aria-hidden="true">
-        <CheckGlyph />
-      </span>
+      {trailing}
+      {check && (
+        <span className="unica-listbox-check" aria-hidden="true">
+          <CheckGlyph />
+        </span>
+      )}
     </div>
   );
+}
+
+/** A visible option row with an independent accessible label and description. */
+export function ListboxOption(props: ListboxOptionProps): JSX.Element {
+  return <ListboxOptionRow {...props} check trailing={undefined} trailingDescription={undefined} />;
 }
 
 /** A named, one-level group of option rows. */

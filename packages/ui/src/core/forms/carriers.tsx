@@ -15,7 +15,7 @@ function joinClassName(className: string | undefined, extra: string): string {
 
 type FocusTarget = () => HTMLElement | null;
 
-function delegateFocus(event: FocusEvent<HTMLElement>, getFocusTarget: FocusTarget): void {
+export function delegateFocus(event: FocusEvent<HTMLElement>, getFocusTarget: FocusTarget): void {
   const carrier = event.currentTarget;
   queueMicrotask(() => {
     const doc = getOwnerDocument(carrier);

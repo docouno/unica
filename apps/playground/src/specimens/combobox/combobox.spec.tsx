@@ -1,23 +1,16 @@
-import {
-  size,
-  variant,
-  status,
-  width,
-  disabled,
-  readOnly,
-  required,
-  eventProp,
-} from '../control-props.js';
+import { Combobox, FormField } from '@docouno/unica';
 import { defineComponent } from '../../workbench/types.js';
-import { Combobox } from '../../prototypes/combobox/combobox.proto.js';
+import { eventProp } from '../control-props.js';
+import { previewProps } from '../preview-code.js';
+import { editablePickerConstraints, editablePickerControls } from '../shared/picker-controls.js';
 import { withOverlaySurface } from '../shared/with-overlay-surface.js';
-import { previewProps, previewText } from '../preview-code.js';
-import { Roles, Choices, Availability, Responses, Overflow } from './combobox.examples.js';
+import { Availability, Choices, Overflow, Responses, Roles } from './combobox.examples.js';
+import { RemoteTeam } from './remote-team.js';
+import { TeamAssignment } from './team-assignment.js';
 import { teams } from './team-options.js';
+import assignmentSource from './team-assignment.tsx?raw';
 import teamsSource from './team-options.ts?raw';
 import regionsSource from './regional-teams.ts?raw';
-import { TeamAssignment } from './team-assignment.js';
-import assignmentSource from './team-assignment.tsx?raw';
 import './combobox-matrix.css';
 
 const messages = {
@@ -32,92 +25,89 @@ export default defineComponent({
   id: 'combobox',
   title: 'Combobox',
   category: 'Selection & Pickers',
-  status: 'Proto',
+  status: 'UI',
   summary:
     'Search a catalog and confirm an option, or restore the previous selection after editing.',
   componentName: 'Combobox',
+  form: 'owned',
   props: {
-    size,
-    variant,
-    status: {
-      ...status,
-      description: 'Field feedback. Each non-neutral status demonstrates a fixed message.',
-    },
-    width,
-    disabled,
-    readOnly,
-    required,
-    searchState: {
-      kind: 'enum',
-      group: 'Interaction',
-      default: 'ready',
-      description: 'Open the catalog to inspect ready, loading or failed results.',
-      choices: [
-        { value: 'ready', label: 'Ready', omit: true },
-        { value: 'loading', label: 'Loading' },
-        { value: 'error', label: 'Error' },
-      ],
-    },
-    onSelectionChange: eventProp(
-      'Receives the confirmed option or null when the selection is cleared. The event log shows its stable value.',
-      '(selection) => console.log(selection?.value ?? null)',
-      '(selection: Suggestion | null) => void',
+    ...editablePickerControls,
+    onValueChange: eventProp(
+      'Receives the confirmed option ID or null when the selection is cleared.',
+      '(value) => console.log(value)',
+      '(value: string | null) => void',
     ),
-    onQueryChange: eventProp(
-      'Receives the displayed search text when it is edited or a selection is confirmed.',
-      '(text) => console.log(text)',
-      '(text: string) => void',
+    onInputValueChange: eventProp(
+      'Receives the search draft when it changes. Accepting an option clears the draft.',
+      '(query) => console.log(query)',
+      '(query: string) => void',
     ),
   },
-  constraints: [
-    {
-      kind: 'ignored',
-      when: { disabled: true },
-      affects: ['searchState', 'status'],
-      reason: 'Disabled fields suppress result and feedback visuals.',
-    },
-    {
-      kind: 'ignored',
-      when: { readOnly: true },
-      affects: ['searchState'],
-      reason: 'Read-only fields keep the catalog closed.',
-    },
-  ],
+  constraints: editablePickerConstraints,
   render: withOverlaySurface(({ values, ctx }) => {
-    const { searchState, ...field } = values;
-    const message = !values.disabled && messages[values.status];
+    const { size, status, disabled, readOnly, required, ...picker } = values;
     return (
-      <Combobox
-        {...field}
-        {...ctx.subject}
-        data-combobox-comparison=""
-        label="Owning team"
-        options={teams}
-        {...(searchState === 'ready' ? {} : { searchState })}
-        message={message ? <bdi>{message}</bdi> : undefined}
-        onSelectionChange={(option) => ctx.action('onSelectionChange')(option?.value ?? null)}
-        onQueryChange={ctx.action('onQueryChange')}
-      />
+      <form {...ctx.form} style={{ inlineSize: '100%' }}>
+        <FormField
+          controlId={ctx.id}
+          label="Owning team"
+          size={size}
+          status={status}
+          disabled={disabled}
+          readOnly={readOnly}
+          required={required}
+          message={messages[status]}
+        >
+          <Combobox
+            {...picker}
+            {...ctx.subject}
+            data-combobox-comparison=""
+            name="team"
+            placeholder="Search options"
+            options={teams}
+            onValueChange={ctx.action('onValueChange')}
+            onInputValueChange={ctx.action('onInputValueChange')}
+          />
+        </FormField>
+      </form>
     );
   }, 'border-box'),
-  code: (values) => {
-    const attrs = previewProps(values, {
-      size: 'm',
+  code: ({ size, status, disabled, readOnly, required, ...picker }) => {
+    const fieldAttrs = previewProps(
+      { size, status, disabled, readOnly, required, message: messages[status] },
+      {
+        size: 'm',
+        status: 'neutral',
+        disabled: false,
+        readOnly: false,
+        required: false,
+        message: '',
+      },
+    );
+    const pickerAttrs = previewProps(picker, {
       variant: 'default',
-      status: 'neutral',
       width: 'full',
-      disabled: false,
-      readOnly: false,
-      required: false,
-      searchState: 'ready',
+      clearable: true,
+      loading: false,
+      minimumQueryLength: 0,
+      searchError: '',
     });
-    const message = !values.disabled && messages[values.status];
-    return `import { Combobox } from './prototypes/combobox/combobox.proto.js';
+    return `import { Combobox, FormField } from '@docouno/unica';
 import '@docouno/unica/styles.css';
 ${teamsSource.trim()}
 
 export function OwningTeam() {
-  return <Combobox label="Owning team" options={teams}${attrs}${message ? ` message={<bdi>${previewText(message)}</bdi>}` : ''} onSelectionChange={(option) => console.log(option?.value ?? null)} onQueryChange={(text) => console.log(text)} />;
+  return (
+    <FormField label="Owning team"${fieldAttrs}>
+      <Combobox
+        name="team"
+        placeholder="Search options"
+        options={teams}${pickerAttrs}
+        onValueChange={(value) => console.log(value)}
+        onInputValueChange={(query) => console.log(query)}
+      />
+    </FormField>
+  );
 }`;
   },
   states: [
@@ -146,9 +136,10 @@ export function OwningTeam() {
       title: 'Selection and replacement',
       surface: 'overlay',
       kind: 'behavior',
-      mode: 'pinned',
+      mode: 'live',
+      reset: true,
       caption:
-        'Compare a reopened catalog, an active replacement, a dismissed draft and a rejected draft. The check identifies a confirmed team, and the active row marks a keyboard destination.',
+        'Open the catalog to see the check beside Data Platform. Type a replacement and press Escape. Save shows the validation message and Restore returns the previous selection.',
       render: Choices,
     },
     {
@@ -158,27 +149,49 @@ export function OwningTeam() {
       mode: 'pinned',
       caption:
         'Compare read-only and disabled assignments with informational, confirmed, warning and required field feedback.',
-      render: Availability,
+      render: withOverlaySurface(Availability, 'border-box'),
     },
     {
       id: 'responses',
       title: 'Search feedback',
       surface: 'overlay',
       kind: 'behavior',
-      mode: 'pinned',
+      mode: 'live',
       caption:
-        'Inspect the minimum query, searching, no matches, failed lookup, empty catalog and unavailable selection. The field keeps the current query or confirmed label visible.',
-      render: Responses,
+        'Open each field to inspect the minimum query, searching, no matches, failed lookup, empty catalog and unavailable selection.',
+      render: withOverlaySurface(Responses, 'border-box'),
     },
     {
       id: 'overflow',
       title: 'Long labels and bounded panels',
       surface: 'overlay',
       kind: 'content',
-      mode: 'pinned',
+      mode: 'live',
       caption:
-        'The compact panel shows the top of a catalog at its height limit. The large inline field shows a long confirmed name and wrapping details. Scroll the live catalog in Team assignment.',
-      render: Overflow,
+        'Open the catalogs to compare wrapping details beside a long confirmed label. Scroll the compact catalog within its height limit.',
+      render: withOverlaySurface(Overflow, 'border-box'),
+    },
+    {
+      id: 'remote-search',
+      title: 'Remote team directory',
+      kind: 'behavior',
+      mode: 'live',
+      reset: true,
+      controls: {
+        queryPolicy: {
+          kind: 'enum',
+          label: 'Query handling',
+          default: 'accept',
+          choices: [
+            { value: 'accept', label: 'Accept as typed' },
+            { value: 'trim', label: 'Trim whitespace' },
+            { value: 'keep', label: 'Keep current query' },
+          ],
+        },
+      },
+      caption:
+        'Search for “dns” to find Edge Networking, or type “offline” and retry. The lookup follows the search text accepted by the controlled field.',
+      render: withOverlaySurface(RemoteTeam, 'border-box'),
     },
   ],
   compositions: [
@@ -191,15 +204,14 @@ export function OwningTeam() {
       caption:
         'Save the assigned team, then type a replacement. An unconfirmed draft cannot be saved. Restore the previous selection or choose another team and save its assignment.',
       code: assignmentSource
-        .replaceAll('../../prototypes/', './prototypes/')
         .replace("import { teams } from './team-options.js';", teamsSource.trim())
         .replace(
           "import { longTeam, regionalTeams } from './regional-teams.js';",
           regionsSource.replace("import { CloudIcon } from '@phosphor-icons/react';", '').trim(),
         ),
       render: ({ ctx }) => (
-        <div className="suggestion-live-stage-proto">
-          <TeamAssignment fieldProps={ctx.subject} surface={ctx.surface} />
+        <div className="picker-stage">
+          <TeamAssignment fieldProps={ctx.subject} formProps={ctx.form} surface={ctx.surface} />
         </div>
       ),
     },

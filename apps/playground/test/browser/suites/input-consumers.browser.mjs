@@ -114,9 +114,8 @@ export default {
           [free, 'Entry title', 'Clear text', 'Show suggestions'],
         ]) {
           const input = picker.getByRole('combobox', { name });
-          // The built-in field glyph is the last glyph inside the editor frame.
-          const status = input.locator('..').locator('svg').last();
-          const pending = picker.locator('.suggestion-spinner-proto');
+          const status = picker.locator('.unica-input-status');
+          const pending = picker.locator('[data-unica-activity-spinner]');
           const centers = await logicalCenters(
             [input, pending, status],
             [
@@ -147,22 +146,27 @@ export default {
         assert.equal(await dateEditor.evaluate((node) => getComputedStyle(node).direction), 'ltr');
       }
 
+      const catalogInput = catalog.getByRole('combobox', { name: 'Catalog entry' });
+      const form = page.getByTestId('picker-form');
+      assert.deepEqual(await form.evaluate((form) => [...new FormData(form)]), [
+        ['catalog', 'notes'],
+        ['title', 'Draft title'],
+      ]);
       const clearCatalog = catalog.getByRole('button', { name: 'Clear selection and search text' });
+      await catalogInput.fill('Unconfirmed entry');
       await clearCatalog.click();
-      await assertFocused(catalog.getByRole('combobox', { name: 'Catalog entry' }));
-      assert.equal(await catalog.getByRole('combobox').inputValue(), '');
-      assert.equal(await catalog.getByRole('combobox').getAttribute('aria-expanded'), 'false');
+      await assertFocused(catalogInput);
+      assert.equal(await catalogInput.inputValue(), '');
+      assert.equal(await catalogInput.getAttribute('aria-expanded'), 'false');
       assert.equal(await clearCatalog.count(), 0);
 
       await free.getByRole('button', { name: 'Clear text' }).click();
       await assertFocused(free.getByRole('combobox', { name: 'Entry title' }));
-      assert.deepEqual(
-        await page.getByTestId('picker-form').evaluate((form) => [...new FormData(form)]),
-        [['title', '']],
-      );
+      assert.deepEqual(await form.evaluate((form) => [...new FormData(form)]), [['title', '']]);
       assert.deepEqual(JSON.parse(await page.getByTestId('picker-updates').textContent()), [
-        ['query', ''],
         ['selection', null],
+        ['query', 'Unconfirmed entry'],
+        ['query', ''],
         ['title', ''],
       ]);
 

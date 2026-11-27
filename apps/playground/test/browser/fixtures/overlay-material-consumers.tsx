@@ -1,4 +1,5 @@
 import {
+  Combobox,
   DatePicker,
   DateRangePicker,
   FormField,
@@ -11,10 +12,9 @@ import {
 } from '@docouno/unica';
 import { UserIcon } from '@phosphor-icons/react';
 import type { JSX } from 'react';
-import { Combobox } from '../../../src/prototypes/combobox/combobox.proto.js';
 
 const roles = [
-  { value: 'viewer', label: 'Viewer', icon: UserIcon },
+  { value: 'viewer', label: 'Viewer', iconLeft: UserIcon },
   { value: 'editor', label: 'Editor', description: 'Edit pages and publish changes' },
 ];
 
@@ -31,7 +31,7 @@ export default function OverlayMaterialConsumersFixture(): JSX.Element {
     >
       <Select aria-label="Workspace role" options={roles} />
       <Select aria-label="Project role" options={roles} searchable />
-      <Combobox label="Assigned role" options={roles} />
+      <Combobox aria-label="Assigned role" options={roles} />
       <Popover>
         <PopoverTrigger>Open note</PopoverTrigger>
         <PopoverContent>
@@ -46,7 +46,7 @@ export default function OverlayMaterialConsumersFixture(): JSX.Element {
         <DateRangePicker today="2026-09-16" />
       </FormField>
       {(['s', 'm', 'l'] as const).map((size) => (
-        <Combobox key={size} label={`Assigned role ${size}`} options={roles} size={size} />
+        <Combobox key={size} aria-label={`Assigned role ${size}`} options={roles} size={size} />
       ))}
     </div>
   );

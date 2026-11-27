@@ -1,41 +1,17 @@
 import { useCallback, useId, useMemo, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
-import { cx } from '../../core/cx.js';
-import {
-  getDefaultView,
-  getOwnerDocument,
-  isConnectedNode,
-  isElementNode,
-  isInertElement,
-} from '../../core/dom.js';
+import { getDefaultView, getOwnerDocument } from '../../core/dom.js';
 import { FormInput } from '../../core/forms/carriers.js';
 import { fieldControlId, fieldDescription, useFormField } from '../../core/forms/field-context.js';
 import { observeFieldInput } from '../../core/forms/observeFieldInput.js';
 import { mergeRefs } from '../../core/mergeRefs.js';
-import {
-  CloseGlyph,
-  FieldDangerGlyph,
-  FieldInfoGlyph,
-  FieldSuccessGlyph,
-  FieldWarningGlyph,
-} from '../../internal/glyphs/index.js';
-import { Icon } from '../Icon/index.js';
+import { CloseGlyph } from '../../internal/glyphs/index.js';
 import { Spinner } from '../Progress/index.js';
 import { INPUT_TYPE } from './consts.js';
 import type { InputProps } from './types.js';
 import { useInputValue } from './use-input-value.js';
+import { canFocusInput, InputFrame } from './InputFrame.js';
 import './input.css';
-
-const statusGlyphs = {
-  info: FieldInfoGlyph,
-  success: FieldSuccessGlyph,
-  warning: FieldWarningGlyph,
-  danger: FieldDangerGlyph,
-};
-
-function canFocus(input: HTMLInputElement): boolean {
-  return isConnectedNode(input) && !input.matches(':disabled') && !isInertElement(input);
-}
 
 /** A single-line native field with decorative adornments and optional local clearing. */
 export function Input({
@@ -116,7 +92,6 @@ export function Input({
   const unavailable = disabled || nativeDisabled;
   const busy = Boolean(loading && !unavailable);
   const effectiveStatus = unavailable ? 'neutral' : status;
-  const StatusGlyph = effectiveStatus === 'neutral' ? null : statusGlyphs[effectiveStatus];
   // A nonempty placeholder keeps :placeholder-shown working in older WebKit.
   const nativePlaceholder = placeholder || ' ';
 
@@ -138,7 +113,7 @@ export function Input({
       loading ||
       node.readOnly ||
       isComposing() ||
-      !canFocus(node)
+      !canFocusInput(node)
     ) {
       return;
     }
@@ -156,46 +131,56 @@ export function Input({
     onClear?.();
     // The callbacks can remove or disable the input in the same discrete update.
     queueMicrotask(() => {
-      if (input.current === node && canFocus(node)) {
+      if (input.current === node && canFocusInput(node)) {
         node.focus();
       }
     });
   }
 
   return (
-    <span
-      className={cx('unica-input', className)}
-      data-unica-form-field-glyph={
-        StatusGlyph && field?.status === effectiveStatus ? field.controlId : undefined
-      }
-      data-unica-input-size={size}
-      data-unica-input-variant={variant}
-      data-unica-input-status={effectiveStatus}
-      data-unica-input-width={width}
+    <InputFrame
+      input={input}
+      className={className}
+      feedbackId={field?.status === effectiveStatus ? field.controlId : undefined}
+      size={size}
+      variant={variant}
+      status={effectiveStatus}
+      width={width}
       dir={dir}
       hidden={hidden}
       inert={inert}
       style={style}
-      onClick={(event) => {
-        const target = event.target;
-        const node = input.current;
-        if (
-          !event.defaultPrevented &&
-          isElementNode(target) &&
-          !target.closest('input, button') &&
-          node &&
-          canFocus(node)
-        ) {
-          node.focus();
-        }
-      }}
+      iconLeft={iconLeft}
+      iconRight={busy ? undefined : iconRight}
+      prefix={prefix}
+      suffix={suffix}
+      beforeStatus={
+        clearable && (
+          <button
+            type="button"
+            className="unica-input-clear"
+            aria-controls={inputId}
+            aria-label={clearLabel?.trim() || 'Clear value'}
+            aria-disabled={busy || undefined}
+            disabled={unavailable || readOnly}
+            onPointerDown={(event) => {
+              if (event.button === 0) {
+                event.preventDefault();
+              }
+            }}
+            onMouseDown={(event) => {
+              if (event.button === 0) {
+                event.preventDefault();
+              }
+            }}
+            onClick={clearValue}
+          >
+            <CloseGlyph className="unica-input-glyph" />
+          </button>
+        )
+      }
+      afterStatus={busy && <Spinner className="unica-input-spinner" size={size} tone="muted" />}
     >
-      {iconLeft && <Icon className="unica-input-icon" usage="slot" icon={iconLeft} size={size} />}
-      {prefix && (
-        <span className="unica-input-affix" aria-hidden="true" dir="auto">
-          {prefix}
-        </span>
-      )}
       <FormInput
         {...native}
         ref={mergedRef}
@@ -218,39 +203,6 @@ export function Input({
         onCompositionEnd={handleCompositionEnd}
         onBlur={handleBlur}
       />
-      {suffix && (
-        <span className="unica-input-affix" aria-hidden="true" dir="auto">
-          {suffix}
-        </span>
-      )}
-      {clearable && (
-        <button
-          type="button"
-          className="unica-input-clear"
-          aria-controls={inputId}
-          aria-label={clearLabel?.trim() || 'Clear value'}
-          aria-disabled={busy || undefined}
-          disabled={unavailable || readOnly}
-          onPointerDown={(event) => {
-            if (event.button === 0) {
-              event.preventDefault();
-            }
-          }}
-          onMouseDown={(event) => {
-            if (event.button === 0) {
-              event.preventDefault();
-            }
-          }}
-          onClick={clearValue}
-        >
-          <CloseGlyph className="unica-input-glyph" />
-        </button>
-      )}
-      {StatusGlyph && <StatusGlyph className="unica-input-glyph unica-input-status" />}
-      {busy && <Spinner className="unica-input-spinner" size={size} tone="muted" />}
-      {iconRight && !StatusGlyph && !busy && (
-        <Icon className="unica-input-icon" usage="slot" icon={iconRight} size={size} />
-      )}
-    </span>
+    </InputFrame>
   );
 }

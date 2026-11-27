@@ -33,4 +33,5 @@ During design, use these constraints to define appearance and the intended acces
 - **Lists in document flow** use [List](components/list.md) for native prose lists and records with independent actions.
 - **Dates:** [Calendar](components/calendar.md) covers single dates, continuous ranges and year views. [DatePicker](components/date-picker.md) and [DateRangePicker](components/date-range-picker.md) pair local date editing with anchored calendars and atomic ISO form values.
 - **Catalog choices:** [Listbox](components/listbox.md) keeps choices visible in the page flow. [Select](components/select.md) puts the same choices in an anchored field with optional search. Both cover single and multiple selection, availability, and native forms.
+- **Editable pickers:** [Combobox](components/combobox.md) searches for a stable catalog ID. [Autocomplete](components/autocomplete.md) offers suggestions for free text. Both cover remote results, keyboard editing, and native forms.
 - **Contributor workflow:** [`../AGENTS.md`](../AGENTS.md) defines workspace commands, Devkit rules, and Definition of Done gates.

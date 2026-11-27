@@ -1,4 +1,6 @@
 import {
+  Autocomplete,
+  Combobox,
   DatePicker,
   DateRangePicker,
   FileInput,
@@ -8,7 +10,6 @@ import {
 } from '@docouno/unica';
 import { useState } from 'react';
 import type { ReactElement } from 'react';
-import { Autocomplete, Combobox } from '../../../src/prototypes/combobox/combobox.proto.js';
 
 const choices = [
   { value: 'notes', label: 'Research notes' },
@@ -29,25 +30,26 @@ export default function InputConsumers(): ReactElement {
       >
         <div data-testid="catalog-picker">
           <Combobox
-            label="Catalog entry"
-            defaultSelection={choices[0]}
-            onSelectionChange={(option) => note(['selection', option?.value ?? null])}
-            onQueryChange={(text) => note(['query', text])}
+            aria-label="Catalog entry"
+            name="catalog"
+            defaultValue="notes"
+            onValueChange={(value) => note(['selection', value])}
+            onInputValueChange={(text) => note(['query', text])}
             options={choices}
             status="warning"
-            searchState="loading"
+            loading
           />
         </div>
         <div data-testid="free-picker">
           <Autocomplete
-            label="Entry title"
+            aria-label="Entry title"
             name="title"
             defaultValue="Draft title"
-            onTextChange={(text) => note(['title', text])}
+            onValueChange={(text) => note(['title', text])}
             options={choices}
             browsable
             status="info"
-            searchState="loading"
+            loading
           />
         </div>
         <button type="reset">Reset picker form</button>
@@ -69,7 +71,7 @@ export default function InputConsumers(): ReactElement {
         </FormField>
       </div>
       <div data-testid="search-select">
-        <Combobox label="Search choice" options={choices} defaultSelection={choices[0]} />
+        <Combobox aria-label="Search choice" options={choices} defaultValue="notes" />
       </div>
       <div data-testid="trigger-select">
         <FormField

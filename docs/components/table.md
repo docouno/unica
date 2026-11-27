@@ -132,7 +132,7 @@ A container with actual overflow on either axis becomes a named, keyboard-focusa
 
 For a sticky header, place `Table` directly inside `TableContainer`. The entire header sticks while there is room beneath it for a baseline row (32/40/48 px at S/M/L, 48 px on touch-primary devices). A taller header or shorter viewport releases it into normal flow. Resizing can enable it again. The caption scrolls away, totals stay in flow, and the header travels with the columns during horizontal scrolling.
 
-The opaque header matches the current canvas, Card, or overlay. Body focus is revealed below it. An anchored Menu or Select stays open while its trigger remains partly visible. When scrolling the table hides the entire trigger, the panel closes. Focus inside that panel moves to the scroll region. Escape from a visible trigger's panel returns focus to the trigger.
+The opaque header matches the current canvas, Card, or overlay. Body focus is revealed below it. Menu, Select, [Combobox](combobox.md), and [Autocomplete](autocomplete.md) keep their panels open while part of the trigger or field is visible. When scrolling hides it entirely, the panel closes. Focus inside a Menu or Select panel moves to the scroll region. Escape from a visible Menu or Select panel returns focus to the trigger. A focused text editor keeps its focus and draft.
 
 ## Editing and result states
 

@@ -40,6 +40,7 @@ interface Subscription {
   notify: (result: ResetResult) => void;
   readonly controls: readonly FormControl[];
   readonly prepare?: (() => () => void) | undefined;
+  readonly trackFollowOnEdit?: boolean | undefined;
 }
 
 type PendingReset = (subscription?: Subscription, editedControl?: FormControl) => void;
@@ -196,9 +197,15 @@ function handleReset(event: Event): void {
   const observations = observeReset(form, root);
   const view = getDefaultView(getOwnerDocument(form));
   let associationRecords: MutationRecord[] = [];
-  const needsAssociationWitness = [...observations.values()].some((entries) =>
+  const needsAssociationWitness = [...observations].some(([subscription, entries]) =>
     entries.some(({ control, owned }) => {
-      if (!owned || getLocalName(control) !== 'input') {
+      if (!owned) {
+        return false;
+      }
+      if (subscription.trackFollowOnEdit) {
+        return true;
+      }
+      if (getLocalName(control) !== 'input') {
         return false;
       }
       const { type } = control as HTMLInputElement;
@@ -407,10 +414,15 @@ export interface NativeResetSubscription {
   unsubscribe: () => void;
 }
 
+interface NativeResetOptions {
+  readonly prepare?: (() => () => void) | undefined;
+  readonly trackFollowOnEdit?: boolean | undefined;
+}
+
 export function subscribeNativeReset(
   input: FormControl | readonly FormControl[],
   notify: (result: ResetResult) => void,
-  prepare?: () => () => void,
+  { prepare, trackFollowOnEdit }: NativeResetOptions = {},
 ): NativeResetSubscription {
   const controls: FormControl[] = Array.isArray(input)
     ? Array.from(new Set<FormControl>(input as readonly FormControl[]))
@@ -419,6 +431,7 @@ export function subscribeNativeReset(
   const subscription: Subscription = {
     controls,
     prepare,
+    trackFollowOnEdit,
     notify(result) {
       if (active) {
         notify(result);

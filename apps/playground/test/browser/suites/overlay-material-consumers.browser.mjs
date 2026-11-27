@@ -312,11 +312,36 @@ const scenarios = {
     );
 
     const reviewer = drawer.getByRole('combobox', { name: 'Backup reviewer' });
-    await reviewer.fill('edge');
-    const choices = drawer.locator('.suggestion-native-proto:popover-open');
-    await assertInFrame(choices);
-    await choices.getByRole('option', { name: 'Edge reliability' }).click();
+    const choices = drawer.getByRole('listbox', { name: 'Matching options', exact: true });
+    const picker = drawer.locator(openSurface + '[popover="manual"]:has([role="listbox"])');
+    const toast = properties
+      .getByRole('region', { name: 'Notifications', exact: true })
+      .getByRole('group', { name: 'Document properties saved', exact: true });
+    const propertiesButton = properties.getByRole('button', { name: 'Properties', exact: true });
+    const reviewerEntries = () =>
+      submit.evaluate((button) => new FormData(button.form).getAll('reviewer'));
+
+    await reviewer.fill('Edge reliability');
+    await choices.waitFor();
+    await assertInFrame(picker);
+    await reviewer.press('Escape');
+    await choices.waitFor({ state: 'hidden' });
+    assert.equal(await drawer.isVisible(), true);
     assert.equal(await reviewer.inputValue(), 'Edge reliability');
+    assert.deepEqual(await reviewerEntries(), []);
+    assert.equal(await submit.evaluate((button) => !button.form.contains(button)), true);
+    await submit.click();
+    await assertFocused(reviewer);
+    assert.equal(await drawer.isVisible(), true);
+    assert.equal(await toast.count(), 0);
+
+    await reviewer.press('ArrowDown');
+    await choices
+      .getByRole('group', { name: 'Core Infrastructure' })
+      .getByRole('option', { name: 'Edge reliability' })
+      .click();
+    assert.equal(await reviewer.inputValue(), 'Edge reliability');
+    assert.deepEqual(await reviewerEntries(), ['edge']);
     const peer = panel(frame('pixel-dark'));
     assert.equal(
       await peer.getByRole('textbox', { name: 'Next verification date' }).inputValue(),
@@ -331,14 +356,36 @@ const scenarios = {
     await assertInWorkbenchViewport(page, submit);
     await submit.click();
     await drawer.waitFor({ state: 'hidden' });
-    const toast = properties
-      .getByRole('region', { name: 'Notifications', exact: true })
-      .getByRole('group', { name: 'Document properties saved', exact: true });
     await toast.waitFor();
     await assertInWorkbenchViewport(page, toast);
-    await properties.getByRole('button', { name: 'Properties', exact: true }).click();
+    await propertiesButton.click();
     assert.equal(await date.inputValue(), '20/01/2027');
     assert.equal(await reviewer.inputValue(), 'Edge reliability');
+
+    await reviewer.fill('Core networking');
+    await choices.waitFor();
+    await reviewer.press('Escape');
+    await choices.waitFor({ state: 'hidden' });
+    assert.equal(await drawer.isVisible(), true);
+    await reviewer.press('Escape');
+    await drawer.waitFor({ state: 'hidden' });
+    await propertiesButton.click();
+    assert.equal(await reviewer.inputValue(), 'Edge reliability');
+
+    await reviewer.fill('Core networking');
+    await choices.getByRole('option', { name: 'Core networking' }).click();
+    assert.deepEqual(await reviewerEntries(), ['network']);
+    await drawer.getByRole('button', { name: 'Cancel' }).click();
+    await drawer.waitFor({ state: 'hidden' });
+    await propertiesButton.click();
+    assert.equal(await reviewer.inputValue(), 'Edge reliability');
+
+    await drawer.getByRole('button', { name: 'Clear selection and search text' }).click();
+    assert.deepEqual(await reviewerEntries(), []);
+    await submit.click();
+    await drawer.waitFor({ state: 'hidden' });
+    await propertiesButton.click();
+    assert.equal(await reviewer.inputValue(), '');
     await date.fill('31/02/2027');
     await drawer.getByRole('button', { name: 'Cancel' }).click();
     await drawer.waitFor({ state: 'hidden' });
@@ -391,6 +438,8 @@ for (const theme of [
       await calendar.getByRole('grid').waitFor();
       assert.equal(await calendar.getAttribute('popover'), 'auto');
       await assertRadius(calendar, square ? '0px' : '12px');
+      await page.keyboard.press('Escape');
+      await calendar.waitFor({ state: 'hidden' });
     }
   };
 }
