@@ -18,7 +18,7 @@ export default defineConfig({
     include: ['@phosphor-icons/react'],
   },
   build: {
-    // The catalog loads the full packaged UI entry as one shared chunk.
+    // Keep the shared UI payload within the Workbench's chunk budget.
     chunkSizeWarningLimit: 525,
     cssTarget: [...VITE_CSS_TARGET],
     rolldownOptions: {
@@ -29,6 +29,11 @@ export default defineConfig({
           groups: [
             { name: 'react', test: /\/node_modules\/(?:react|react-dom|scheduler)\// },
             { name: 'icons', test: /\/node_modules\/@phosphor-icons\/react\// },
+            {
+              name: 'unica-ui',
+              test: /\/packages\/ui\/dist\//,
+              includeDependenciesRecursively: false,
+            },
             { name: 'jsx-parser', test: /\/node_modules\/prettier\/plugins\/babel\.mjs$/ },
             { name: 'workbench-definitions', test: /\/src\/workbench\/types\.ts$/ },
             {
