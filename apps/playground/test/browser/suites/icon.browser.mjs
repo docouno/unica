@@ -37,7 +37,7 @@ export default {
         await glyph.evaluate((svg) => parseFloat(getComputedStyle(svg.parentElement).fontSize)),
       );
     }
-    await size(page.locator('.list-leading-proto svg').first(), 16);
+    await size(page.locator('.unica-list-item-media svg').first(), 16);
   },
 
   'AppShell disclosure points down when open and toward inline end when closed': async ({

@@ -97,6 +97,7 @@ export default {
     assert.equal(await range.textContent(), 'Showing 5–6 of 6 runbooks');
     await scene.getByText(/2 selected/).waitFor();
     await scene.getByRole('radio', { name: 'Drafts (0)', exact: true }).click();
+    await range.filter({ hasText: /^Showing 0 runbooks$/ }).waitFor();
     assert.equal(await range.textContent(), 'Showing 0 runbooks');
     assert.equal(await pager.count(), 0);
     await scene.getByRole('link', { name: 'Reset', exact: true }).click();

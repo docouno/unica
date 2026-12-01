@@ -1,0 +1,103 @@
+import type { ComponentPropsWithRef, CSSProperties, MouseEventHandler, ReactElement } from 'react';
+import type { SIZE } from '../../consts.js';
+import type { AnchorProps } from '../../core/anchor.js';
+import type { ExactAxisSubset } from '../../types.js';
+import type { LIST_SIZE } from './consts.js';
+
+export type ListSize = ExactAxisSubset<typeof SIZE, typeof LIST_SIZE>[keyof typeof LIST_SIZE];
+
+type ListOwnedAttributes = 'style' | 'role' | 'dangerouslySetInnerHTML';
+
+interface ListOptions {
+  readonly size?: ListSize | undefined;
+  readonly markers?: boolean | undefined;
+  readonly dividers?: boolean | undefined;
+  readonly reserveLeading?: boolean | undefined;
+  readonly style?:
+    (CSSProperties & { readonly '--list-marker-gutter'?: string | undefined }) | undefined;
+  readonly role?: never;
+  readonly dangerouslySetInnerHTML?: never;
+}
+
+export type ListProps = ListOptions &
+  (
+    | (Omit<ComponentPropsWithRef<'ul'>, ListOwnedAttributes> & {
+        readonly as?: 'ul' | undefined;
+        readonly start?: never;
+        readonly reversed?: never;
+        readonly type?: never;
+      })
+    | (Omit<ComponentPropsWithRef<'ol'>, ListOwnedAttributes | 'type'> & {
+        readonly as: 'ol';
+        readonly type?: never;
+      })
+  );
+
+export type ListItemProps = Omit<
+  ComponentPropsWithRef<'li'>,
+  'role' | 'dangerouslySetInnerHTML'
+> & {
+  readonly role?: never;
+  readonly dangerouslySetInnerHTML?: never;
+};
+
+type ContentOwnedAttributes = 'role' | 'aria-disabled' | 'dangerouslySetInnerHTML';
+
+interface ContentOptions {
+  readonly role?: never;
+  readonly 'aria-disabled'?: never;
+  readonly dangerouslySetInnerHTML?: never;
+}
+
+interface NonLinkOptions {
+  readonly asChild?: false | undefined;
+  readonly 'aria-current'?: never;
+  readonly href?: never;
+  readonly target?: never;
+  readonly rel?: never;
+  readonly download?: never;
+}
+
+type StaticContent = Omit<
+  ComponentPropsWithRef<'div'>,
+  ContentOwnedAttributes | keyof NonLinkOptions
+> &
+  NonLinkOptions & {
+    readonly as?: 'div' | undefined;
+    readonly disabled?: never;
+  };
+
+type CommandContent = Omit<
+  ComponentPropsWithRef<'button'>,
+  ContentOwnedAttributes | keyof NonLinkOptions | 'onClick' | 'type'
+> &
+  NonLinkOptions & {
+    readonly as: 'button';
+    readonly disabled?: boolean | undefined;
+    readonly onClick: MouseEventHandler<HTMLButtonElement>;
+    readonly type?: never;
+  };
+
+type LinkContent = Omit<AnchorProps, ContentOwnedAttributes | 'href' | 'children'> & {
+  readonly disabled?: boolean | undefined;
+} & (
+    | {
+        readonly as: 'a';
+        readonly asChild?: false | undefined;
+        readonly href: string;
+        readonly children?: AnchorProps['children'];
+      }
+    | {
+        readonly as?: never;
+        readonly asChild: true;
+        readonly href?: never;
+        readonly children: ReactElement;
+      }
+  );
+
+export type ListItemContentProps = ContentOptions & (StaticContent | CommandContent | LinkContent);
+
+export type ListItemMediaProps = ComponentPropsWithRef<'span'>;
+export type ListItemTitleProps = ComponentPropsWithRef<'span'>;
+export type ListItemDescriptionProps = ComponentPropsWithRef<'span'>;
+export type ListItemActionsProps = ComponentPropsWithRef<'div'>;

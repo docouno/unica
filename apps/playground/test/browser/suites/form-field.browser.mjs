@@ -456,7 +456,9 @@ export default {
       await touchPage.goto(
         new URL('/test/browser/index.html?fixture=input-consumers&theme=soft-dark', origin).href,
       );
-      await touchPage.locator('[data-browser-ready]').waitFor({ state: 'attached' });
+      await touchPage
+        .locator('[data-browser-ready]')
+        .waitFor({ state: 'attached', timeout: 20_000 });
       assert.equal(await touchPage.evaluate(() => matchMedia('(pointer: coarse)').matches), true);
       await exerciseSelect(touchPage, true);
     } finally {

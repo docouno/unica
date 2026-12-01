@@ -1,0 +1,4 @@
+/* Pairwise cards need room for markers, leading media, text, and the link caret. */
+.wb-matrix-combinations:has([data-list-specimen]) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+}

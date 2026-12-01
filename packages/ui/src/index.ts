@@ -297,6 +297,25 @@ export type {
 } from './components/Layout/index.js';
 export { Link } from './components/Link/index.js';
 export type { LinkProps, LinkSize } from './components/Link/index.js';
+export {
+  List,
+  ListItem,
+  ListItemActions,
+  ListItemContent,
+  ListItemDescription,
+  ListItemMedia,
+  ListItemTitle,
+} from './components/List/index.js';
+export type {
+  ListItemActionsProps,
+  ListItemContentProps,
+  ListItemDescriptionProps,
+  ListItemMediaProps,
+  ListItemProps,
+  ListItemTitleProps,
+  ListProps,
+  ListSize,
+} from './components/List/index.js';
 export { Listbox, ListboxGroup, ListboxOption } from './components/Listbox/index.js';
 export type {
   ListboxGroupProps,

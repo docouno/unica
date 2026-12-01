@@ -1,0 +1,320 @@
+@layer unica.components {
+  .unica-list {
+    --_list-height: var(--size-m-height);
+    --_list-icon: var(--size-m-icon);
+    --_list-media: 32px;
+    --_list-gap: var(--space-8);
+    --_list-pad-x: var(--space-12);
+    --_list-pad-y: var(--space-8);
+    --_list-radius: var(--size-m-radius);
+    --_list-description-size: var(--text-size-caption-l);
+    --_list-description-lh: var(--text-size-caption-l-lh);
+    box-sizing: border-box;
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    list-style-position: outside;
+  }
+
+  .unica-list[data-unica-list-size='s'] {
+    --_list-height: var(--size-s-height);
+    --_list-icon: var(--size-s-icon);
+    --_list-media: 24px;
+    --_list-gap: var(--size-s-gap);
+    --_list-pad-x: var(--space-8);
+    --_list-pad-y: var(--space-4);
+    --_list-radius: var(--size-s-radius);
+    font-size: var(--size-s-control-font);
+    line-height: var(--text-size-body-s-lh);
+  }
+
+  .unica-list[data-unica-list-size='m'] {
+    font-size: var(--text-size-body-s);
+    line-height: var(--text-size-body-s-lh);
+  }
+
+  .unica-list[data-unica-list-size='l'] {
+    --_list-height: var(--size-l-height);
+    --_list-icon: var(--size-l-icon);
+    --_list-media: 40px;
+    --_list-gap: var(--space-12);
+    --_list-pad-x: var(--space-16);
+    --_list-pad-y: var(--size-l-padding-y);
+    --_list-radius: var(--size-l-radius);
+    --_list-description-size: var(--text-size-body-s);
+    --_list-description-lh: var(--text-size-body-s-lh);
+    font-size: var(--text-size-body-m);
+    line-height: var(--text-size-body-m-lh);
+  }
+
+  .unica-list[data-unica-list-markers] {
+    padding-inline-start: max(2em, var(--list-marker-gutter, 2em));
+  }
+
+  ul.unica-list[data-unica-list-markers] {
+    list-style-type: disc;
+  }
+
+  .unica-list ul.unica-list[data-unica-list-markers] {
+    list-style-type: circle;
+  }
+
+  ol.unica-list[data-unica-list-markers] {
+    list-style-type: decimal;
+  }
+
+  .unica-list:not([data-unica-list-markers]) {
+    list-style: none;
+  }
+
+  .unica-list > .unica-list-item {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .unica-list > .unica-list-item::marker {
+    color: var(--fg-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .unica-list-item-layout {
+    display: contents;
+  }
+
+  .unica-list-item-layout > .unica-list {
+    margin-block-start: var(--space-4);
+  }
+
+  .unica-list > li:not([hidden]) ~ .unica-list-item:not([hidden]) {
+    margin-block-start: var(--space-4);
+  }
+
+  .unica-list
+    > li:not([hidden])
+    ~ .unica-list-item:not([hidden]):has(> .unica-list-item-layout > .unica-list-item-content) {
+    margin-block-start: var(--space-2);
+  }
+
+  .unica-list[data-unica-list-dividers] > li:not([hidden]) ~ .unica-list-item:not([hidden]) {
+    border-block-start: 1px solid var(--_disclosure-divider-color);
+    padding-block-start: var(--space-2);
+  }
+
+  .unica-list-item-layout:has(
+    > :is(.unica-list-item-content, .unica-list-item-actions):not([hidden])
+  ) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--_list-gap);
+  }
+
+  .unica-list-item-content {
+    box-sizing: border-box;
+    flex: 1 1 min(100%, 12em);
+    gap: var(--_list-gap);
+    align-items: center;
+    align-self: stretch;
+    min-inline-size: 0;
+    padding-block: var(--_list-pad-y);
+    color: var(--fg-primary);
+  }
+
+  .unica-list-item-copy {
+    display: grid;
+    flex: 1;
+    gap: var(--space-2);
+    min-inline-size: 0;
+  }
+
+  .unica-list-item-title {
+    font-weight: 600;
+  }
+
+  .unica-list-item-description,
+  .unica-list-item-actions {
+    color: var(--fg-muted);
+    font-size: var(--_list-description-size);
+    line-height: var(--_list-description-lh);
+  }
+
+  .unica-list-item-media {
+    flex: none;
+    place-items: center;
+    inline-size: var(--_list-media);
+    min-block-size: var(--_list-media);
+    color: var(--fg-muted);
+  }
+
+  .unica-list[data-unica-list-reserve-leading]
+    > .unica-list-item
+    > .unica-list-item-layout
+    > .unica-list-item-content:not(:has(> .unica-list-item-media:not([hidden])))::after {
+    flex: none;
+    order: -1;
+    inline-size: var(--_list-media);
+    min-block-size: var(--_list-media);
+    content: '';
+  }
+
+  .unica-list-item-media > svg {
+    inline-size: var(--_list-icon);
+    block-size: var(--_list-icon);
+  }
+
+  .unica-list-item-actions {
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-4);
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    margin-inline-start: auto;
+    text-align: end;
+  }
+
+  /* Let the browser choose display for hidden="until-found", including its native fallback. */
+  :is(.unica-list-item-content, .unica-list-item-actions):not([hidden]) {
+    display: flex;
+  }
+
+  .unica-list-item-media:not([hidden]) {
+    display: grid;
+  }
+
+  .unica-list-item-action {
+    position: relative;
+    appearance: none;
+    min-block-size: var(--_list-height);
+    margin: 0;
+    margin-inline-start: calc(-1 * var(--_list-pad-x));
+    padding-inline: var(--_list-pad-x);
+    border: 0;
+    border-radius: var(--_list-radius);
+    background: transparent;
+    font: inherit;
+    text-align: start;
+    text-decoration: none;
+    transition: background-color var(--_btn-state-duration) ease-out;
+  }
+
+  .unica-list[data-unica-list-markers]
+    > .unica-list-item
+    > .unica-list-item-layout
+    > .unica-list-item-action {
+    margin-inline-start: 0;
+  }
+
+  .unica-list-item-action:is(a[href], button:enabled) {
+    cursor: pointer;
+  }
+
+  .unica-list-item-action:is(a[href], button:enabled) .unica-list-item-description {
+    color: var(--fg-secondary);
+  }
+
+  .unica-list-item-caret {
+    flex: none;
+    inline-size: var(--_list-icon);
+    block-size: var(--_list-icon);
+    color: var(--fg-muted);
+    scale: var(--_dir-scale, none);
+  }
+
+  .unica-list-item-action[href][aria-current]:not(
+      [aria-current='false' i],
+      [aria-current='']
+    )::before {
+    position: absolute;
+    inset-block: 25%;
+    inset-inline-start: var(--space-4);
+    inline-size: 2px;
+    border-radius: var(--radius-full);
+    background: var(--accent-signal);
+    content: '';
+  }
+
+  .unica-list-item-action[href][aria-current]:not([aria-current='false' i], [aria-current=''])
+    .unica-list-item-caret {
+    color: var(--accent-soft-fg);
+  }
+
+  @media (hover: hover) {
+    .unica-list-item-action:is(a[href], button:enabled):hover {
+      background-color: color-mix(in srgb, var(--fg-primary) 9%, transparent);
+    }
+  }
+
+  .unica-list-item-action:is(a[href], button:enabled):active {
+    background-color: color-mix(in srgb, var(--fg-primary) 15%, transparent);
+  }
+
+  .unica-list-item-action:is(a[href], button:enabled):focus-visible {
+    outline: 2px solid var(--focus-ring-color);
+    outline-offset: -2px;
+  }
+
+  .unica-list-item-action:is(:disabled, [aria-disabled='true']) {
+    color: var(--fg-muted);
+  }
+
+  .unica-list-item-action[aria-disabled='true'] .unica-list-item-caret {
+    visibility: hidden;
+  }
+
+  @media (pointer: coarse) {
+    .unica-list-item-action {
+      min-block-size: max(44px, var(--_list-height));
+      min-inline-size: 44px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .unica-list-item-action {
+      transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .unica-list-item-action[href] :is(.unica-list-item-title, .unica-list-item-caret) {
+      color: LinkText;
+    }
+
+    .unica-list-item-action:is(:disabled, [aria-disabled='true']) {
+      color: GrayText;
+    }
+
+    .unica-list-item-action:is(a[href], button:enabled):focus-visible {
+      outline-color: Highlight;
+    }
+
+    .unica-list-item-action[href][aria-current]:not(
+        [aria-current='false' i],
+        [aria-current='']
+      )::before,
+    .unica-list-item-action[href][aria-current]:not([aria-current='false' i], [aria-current=''])
+      .unica-list-item-caret {
+      forced-color-adjust: none;
+      color: Highlight;
+    }
+
+    .unica-list-item-action[href][aria-current]:not(
+        [aria-current='false' i],
+        [aria-current='']
+      )::before {
+      background: Highlight;
+    }
+  }
+
+  :is(
+      .unica-list,
+      .unica-list-item,
+      .unica-list-item-content,
+      .unica-list-item-media,
+      .unica-list-item-title,
+      .unica-list-item-description,
+      .unica-list-item-actions
+    )[hidden]:not([hidden='until-found' i]) {
+    display: none;
+  }
+}
