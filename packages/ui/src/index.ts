@@ -438,6 +438,32 @@ export type {
   SwitchIndicatorProps,
   SwitchProps,
 } from './components/Switch/index.js';
+export {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableContainer,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from './components/Table/index.js';
+export type {
+  TableAlign,
+  TableBodyProps,
+  TableCaptionProps,
+  TableCellControl,
+  TableCellProps,
+  TableContainerProps,
+  TableFooterProps,
+  TableHeadProps,
+  TableHeaderProps,
+  TableProps,
+  TableRowProps,
+  TableSize,
+  TableSortDirection,
+} from './components/Table/index.js';
 export { Tabs, TabsList, TabsPanel, TabsTrigger } from './components/Tabs/index.js';
 export type {
   TabsActivationMode,

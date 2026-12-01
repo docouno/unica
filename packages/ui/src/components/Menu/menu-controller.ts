@@ -17,6 +17,7 @@ import {
 } from '../../core/overlay/positioning.js';
 import { registerOverlay } from '../../core/overlay/runtime.js';
 import type { OverlayHandle } from '../../core/overlay/runtime.js';
+import { clippingTableContainer, restoreClippedAnchorFocus } from '../Table/viewport.js';
 import type { MenuAlign } from './types.js';
 
 type EntryFocus = 'first' | 'last' | 'panel';
@@ -620,6 +621,13 @@ export class MenuController {
     }
   }
 
+  private closeUnavailable(origin: MenuOrigin): void {
+    if (this.origin === origin && this.root.host) {
+      restoreClippedAnchorFocus(origin.owner, this.root.host);
+      this.close(true);
+    }
+  }
+
   private opening(origin: MenuOrigin, focus = true): void {
     this.stopOpening?.();
     const host = this.root.host;
@@ -634,13 +642,13 @@ export class MenuController {
     const releaseContact = origin.capture?.(host);
     const visibility = watchVisibleAnchors(document, [origin.owner], (sample) => {
       if (this.origin === origin && this.visible && !sample.has(origin.owner)) {
-        this.close(true);
+        this.closeUnavailable(origin);
       }
     });
     const onScroll = (event: Event): void => {
       const fromMenu = event.composedPath().includes(host);
       if (origin.point && !fromMenu) {
-        this.close(true);
+        this.closeUnavailable(origin);
       } else {
         this.scheduleReflow();
       }
@@ -725,9 +733,9 @@ export class MenuController {
         point: Boolean(point),
         preserveSide: true,
         lockSide: () => this.lockedWidth.has(this.root),
-        isAnchorAvailable: available,
+        isAnchorAvailable: (anchor) => available(anchor) && !clippingTableContainer(anchor),
         isFloatingAvailable: (floating) => this.samplePresentation(floating),
-        onUnavailable: () => this.close(true),
+        onUnavailable: () => this.closeUnavailable(origin),
         onPositioned: () => {
           if (!host.hasAttribute('data-unica-menu-positioned')) {
             host.setAttribute('data-unica-menu-positioned', '');

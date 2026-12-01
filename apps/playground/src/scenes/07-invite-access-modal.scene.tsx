@@ -18,6 +18,13 @@ import {
   ModalTitle,
   ModalTrigger,
   Select,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableHeader,
+  TableRow,
   TagsInput,
   Text,
   Textarea,
@@ -30,16 +37,6 @@ import { useId, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import { OverlayExampleFrame } from '../examples/OverlayExampleFrame.js';
 import { AsidePanel, WorkspaceNavigation } from '../prototypes/app-shell/app-shell.proto.js';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableColumnHeader,
-  TableHeader,
-  TableRow,
-  TableRowHeader,
-  TableScroll,
-} from '../prototypes/table/table.proto.js';
 import { defineScene } from '../workbench/types.js';
 import type { SceneContext } from '../workbench/types.js';
 import { folioSceneHref } from './folio/folio.routes.js';
@@ -192,23 +189,23 @@ function InviteWorkspace(): ReactElement {
                 </Card>
               ))}
             </div>
-            <TableScroll aria-label="Workspace members">
-              <Table aria-label="Workspace members">
+            <TableContainer aria-label="Workspace members">
+              <Table aria-label="Workspace members" className="folio-members-table">
                 <TableHeader>
                   <TableRow>
-                    <TableColumnHeader>Member</TableColumnHeader>
-                    <TableColumnHeader>Work email</TableColumnHeader>
-                    <TableColumnHeader>Role</TableColumnHeader>
-                    <TableColumnHeader>Security</TableColumnHeader>
-                    <TableColumnHeader>Last active</TableColumnHeader>
+                    <TableHead>Member</TableHead>
+                    <TableHead>Work email</TableHead>
+                    <TableHead>Role</TableHead>
+                    <TableHead>Security</TableHead>
+                    <TableHead>Last active</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {members.map((member) => (
                     <TableRow key={member.email}>
-                      <TableRowHeader>
+                      <TableHead scope="row">
                         <Person initials={member.initials} name={member.name} />
-                      </TableRowHeader>
+                      </TableHead>
                       <TableCell>{member.email}</TableCell>
                       <TableCell>
                         <Badge status="neutral" size="s">
@@ -221,7 +218,7 @@ function InviteWorkspace(): ReactElement {
                   ))}
                 </TableBody>
               </Table>
-            </TableScroll>
+            </TableContainer>
           </div>
         </FolioWorkspace>
         <ModalContent className="folio-invite-dialog" returnFocus={trigger}>

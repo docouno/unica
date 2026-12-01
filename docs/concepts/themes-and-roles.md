@@ -266,4 +266,9 @@ The surface cascade assigns `--_table-sticky-header-bg` from the theme’s
 Pixel use the opaque overlay paint. Frost uses a solid tone matched to its
 glass panel, covering the scrolling content at the header seam.
 
-See the [Table design reference](../../apps/playground/src/prototypes/table/README.md).
+A neutral ghost editor uses a 66% muted baseline. When that line is the only
+visible sign of an empty field, the preset strengthens it on row washes that
+would put its contrast below 3:1. A transparent nested table includes its
+backing row in that calculation. Glass uses the lower measured contrast on its
+reference backdrops. The field keeps its own status and focus colors.
+See the [Table contract](../components/table.md).

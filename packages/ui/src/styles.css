@@ -196,6 +196,17 @@
     --_kbd-cap-border: #413f3d;
     --_kbd-cap-shadow: inset 0 -1px 0 var(--_kbd-cap-border);
     --_table-overlay-header-bg: var(--bg-overlay);
+    /* Measured empty-field contrast budgets in row-wash units. Add the backing
+       and local wash weights. At the surface threshold, 66% muted needs a lift. */
+    --_table-empty-stripe: 1;
+    --_table-empty-point: 3;
+    --_table-empty-selected: 3;
+    --_table-empty-outer-stripe: 1;
+    --_table-empty-canvas-from: 5;
+    --_table-empty-card-from: 3;
+    --_table-empty-subtle-from: 4;
+    --_table-empty-overlay-from: 2;
+    --_table-glass-card-from: initial;
     --_table-row-rule: var(--border-subtle);
     --table-row-selected-bg: rgb(222 144 85 / 0.12);
     --motif-canvas-grid: none;
@@ -406,6 +417,15 @@
     --_kbd-cap-border: #d5cdc1;
     --_kbd-cap-shadow: inset 0 -1px 0 var(--_kbd-cap-border);
     --_table-overlay-header-bg: var(--bg-overlay);
+    --_table-empty-stripe: 1;
+    --_table-empty-point: 2;
+    --_table-empty-selected: 3;
+    --_table-empty-outer-stripe: 1;
+    --_table-empty-canvas-from: 1;
+    --_table-empty-card-from: 2;
+    --_table-empty-subtle-from: 1;
+    --_table-empty-overlay-from: 3;
+    --_table-glass-card-from: initial;
     --_table-row-rule: var(--border-subtle);
     --table-row-selected-bg: rgb(168 83 29 / 0.1);
     --motif-canvas-grid: none;
@@ -626,6 +646,15 @@
     --_kbd-cap-border: #353642;
     --_kbd-cap-shadow: inset 0 -1px 0 var(--_kbd-cap-border), inset 0 1px 0 rgb(255 255 255 / 0.08);
     --_table-overlay-header-bg: #121218;
+    --_table-empty-stripe: 1;
+    --_table-empty-point: 2;
+    --_table-empty-selected: 1;
+    --_table-empty-outer-stripe: 1;
+    --_table-empty-canvas-from: 5;
+    --_table-empty-card-from: 4;
+    --_table-empty-subtle-from: 5;
+    --_table-empty-overlay-from: 5;
+    --_table-glass-card-from: var(--_table-empty-overlay-from);
     --_table-row-rule: var(--border-subtle);
     --table-row-selected-bg: rgb(84 69 229 / 0.18);
     --motif-canvas-grid: none;
@@ -849,6 +878,15 @@
     --_kbd-cap-border: #cdd5e5;
     --_kbd-cap-shadow: inset 0 -1px 0 var(--_kbd-cap-border), inset 0 1px 0 rgb(255 255 255 / 0.8);
     --_table-overlay-header-bg: #dfe3eb;
+    --_table-empty-stripe: 2;
+    --_table-empty-point: 3;
+    --_table-empty-selected: 3;
+    --_table-empty-outer-stripe: 2;
+    --_table-empty-canvas-from: 5;
+    --_table-empty-card-from: 6;
+    --_table-empty-subtle-from: 4;
+    --_table-empty-overlay-from: 3;
+    --_table-glass-card-from: var(--_table-empty-overlay-from);
     --_table-row-rule: var(--border-subtle);
     --table-row-selected-bg: rgb(72 56 212 / 0.09);
     --motif-canvas-grid: none;
@@ -1054,6 +1092,15 @@
     --_kbd-cap-border: #524c5c;
     --_kbd-cap-shadow: inset 0 -2px 0 var(--_kbd-cap-border);
     --_table-overlay-header-bg: var(--bg-overlay);
+    --_table-empty-stripe: 3;
+    --_table-empty-point: 5;
+    --_table-empty-selected: 6;
+    --_table-empty-outer-stripe: 2;
+    --_table-empty-canvas-from: 12;
+    --_table-empty-card-from: 9;
+    --_table-empty-subtle-from: 10;
+    --_table-empty-overlay-from: 7;
+    --_table-glass-card-from: initial;
     --_table-row-rule: var(--border-default);
     --table-row-selected-bg: rgb(232 135 163 / 0.12);
     --motif-canvas-grid: radial-gradient(circle, rgb(243 239 234 / 0.048) 1px, transparent 1px);
@@ -1299,6 +1346,15 @@
     --_kbd-cap-border: #9b90ab;
     --_kbd-cap-shadow: inset 0 -2px 0 var(--_kbd-cap-border);
     --_table-overlay-header-bg: var(--bg-overlay);
+    --_table-empty-stripe: 1;
+    --_table-empty-point: 2;
+    --_table-empty-selected: 2;
+    --_table-empty-outer-stripe: 1;
+    --_table-empty-canvas-from: 1;
+    --_table-empty-card-from: 2;
+    --_table-empty-subtle-from: 0;
+    --_table-empty-overlay-from: 2;
+    --_table-glass-card-from: initial;
     --_table-row-rule: var(--border-default);
     --table-row-selected-bg: rgb(179 63 100 / 0.1);
     --motif-canvas-grid: radial-gradient(circle, rgb(34 26 42 / 0.06) 1px, transparent 1px);
@@ -1434,6 +1490,8 @@
   [data-surface='base'] {
     --indicator-separator-color: initial;
     --_indicator-surface-separator: var(--bg-canvas);
+    --_table-surface-from: var(--_table-empty-canvas-from);
+    --_table-glass-limit: initial;
     --_table-sticky-header-bg: initial;
     --action-context-ink: initial;
     --code-context-bg: initial;
@@ -1458,6 +1516,8 @@
   [data-surface='overlay'] {
     --indicator-separator-color: initial;
     --_indicator-surface-separator: var(--bg-overlay);
+    --_table-surface-from: var(--_table-empty-overlay-from);
+    --_table-glass-limit: var(--_table-glass-card-from);
     --_table-sticky-header-bg: var(--_table-overlay-header-bg);
     --action-context-ink: initial;
     --code-context-bg: color-mix(

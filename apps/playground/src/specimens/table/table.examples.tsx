@@ -32,6 +32,14 @@ import {
   SelectTrigger,
   SkeletonText,
   Stack,
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableHeader,
+  TableRow,
   Text,
   VisuallyHidden,
 } from '@docouno/unica';
@@ -48,18 +56,7 @@ import {
   PushPinIcon,
   ArrowCounterClockwiseIcon,
 } from '@phosphor-icons/react';
-import {
-  Table,
-  TableBody,
-  TableCaption,
-  TableCell,
-  TableColumnHeader,
-  TableHeader,
-  TableRow,
-  TableRowHeader,
-  TableScroll,
-} from '../../prototypes/table/table.proto.js';
-import type { TableSize, TableSortDirection } from '../../prototypes/table/table.proto.js';
+import type { TableSize, TableSortDirection } from '@docouno/unica';
 import './table.examples.css';
 
 const sizes = ['s', 'm', 'l'] as const;
@@ -123,7 +120,6 @@ function RouteRow({
     <TableRow>
       <TableCell control="field">
         <Input
-          className="table-route-editor"
           aria-label={`Path for ${route.id}`}
           variant="ghost"
           placeholder="/runbooks/document-name"
@@ -146,7 +142,7 @@ function RouteRow({
           onValueChange={setPolicy}
           disabled={route.locked}
         >
-          <SelectTrigger className="table-policy-trigger" />
+          <SelectTrigger />
           <SelectContent />
         </Select>
       </TableCell>
@@ -154,7 +150,6 @@ function RouteRow({
         <Menu size="s">
           <MenuTrigger asChild>
             <IconButton
-              className="table-cell-action-proto"
               aria-label={`Actions for ${route.id}`}
               icon={DotsThreeIcon}
               size={size}
@@ -194,7 +189,7 @@ function RouteTable({
   const { notice, report, copy } = useRowActionNotice();
   return (
     <Stack gap={4}>
-      <TableScroll aria-labelledby={captionId}>
+      <TableContainer aria-labelledby={captionId}>
         <Table {...subjectAttributes} size={size} className="table-example-routes">
           <TableCaption id={captionId}>
             <bdi>
@@ -211,9 +206,9 @@ function RouteTable({
           </colgroup>
           <TableHeader>
             <TableRow>
-              <TableColumnHeader>Route</TableColumnHeader>
-              <TableColumnHeader>Policy</TableColumnHeader>
-              <TableColumnHeader aria-label="Actions" className="table-example-action-heading" />
+              <TableHead>Route</TableHead>
+              <TableHead>Policy</TableHead>
+              <TableHead aria-label="Actions" className="table-example-action-heading" />
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -222,7 +217,7 @@ function RouteTable({
             ))}
           </TableBody>
         </Table>
-      </TableScroll>
+      </TableContainer>
       <Text className="table-example-route-notice" size="caption-l" color="muted" role="status">
         <bdi>{notice}</bdi>
       </Text>
@@ -243,14 +238,27 @@ export function EditorExamples({ ctx }: PreviewProps): ReactElement {
 }
 
 const builds = [
-  { name: 'Gateway', version: 'v2.18.4', status: 'Passed', duration: 52.4 },
-  { name: 'Index worker', version: 'v4.6.2', status: 'Review', duration: 49.8 },
-  { name: 'Event relay', version: 'v1.32.0', status: 'Passed', duration: 31.6 },
-  { name: 'Search API', version: 'v3.2.1', status: 'Failed', duration: 41.2 },
-  { name: 'Billing export', version: 'v2.11.0', status: 'Passed', duration: 44.0 },
-  { name: 'Image worker', version: 'v1.12.0', status: 'Passed', duration: 27.8 },
-  { name: 'Reporting API', version: 'v3.0.7', status: 'Review', duration: 8.0, locked: true },
-  { name: 'Auth broker', version: 'v7.2.0', status: 'Passed', duration: 38.1 },
+  { id: 'build-1842', name: 'Gateway', version: 'v2.18.4', status: 'Passed', duration: 52.4 },
+  { id: 'build-1841', name: 'Index worker', version: 'v4.6.2', status: 'Review', duration: 49.8 },
+  { id: 'build-1840', name: 'Event relay', version: 'v1.32.0', status: 'Passed', duration: 31.6 },
+  { id: 'build-1839', name: 'Search API', version: 'v3.2.1', status: 'Failed', duration: 41.2 },
+  {
+    id: 'build-1838',
+    name: 'Billing export',
+    version: 'v2.11.0',
+    status: 'Passed',
+    duration: 44.0,
+  },
+  { id: 'build-1837', name: 'Image worker', version: 'v1.12.0', status: 'Passed', duration: 27.8 },
+  {
+    id: 'build-1836',
+    name: 'Reporting API',
+    version: 'v3.0.7',
+    status: 'Review',
+    duration: 8.0,
+    locked: true,
+  },
+  { id: 'build-1835', name: 'Auth broker', version: 'v7.2.0', status: 'Passed', duration: 38.1 },
 ] as const;
 
 type Build = (typeof builds)[number];
@@ -262,26 +270,47 @@ interface Sort {
 
 export function BuildQueue({
   striped = true,
+  filter = 'all',
   subject,
   surface = 'base',
 }: {
   readonly striped?: boolean;
+  readonly filter?: 'all' | 'passed' | 'locked';
   readonly subject?: TableAttributes;
   readonly surface?: Surface;
 } = {}): ReactElement {
   const captionId = useId();
   const [sort, setSort] = useState<Sort | null>({ key: 'duration', direction: 'descending' });
-  const [selected, setSelected] = useState<readonly string[]>(['Gateway', 'Index worker']);
+  const [selected, setSelected] = useState<readonly string[]>([builds[0].id, builds[1].id]);
   const [pinned, setPinned] = useState<readonly string[]>([]);
   const { notice, report, copy } = useRowActionNotice();
-  const eligible = builds.filter((build) => !('locked' in build));
-  const allSelected = selected.length === eligible.length;
+  const visible = builds.filter((build) => {
+    if (filter === 'passed') {
+      return build.status === 'Passed';
+    }
+    if (filter === 'locked') {
+      return 'locked' in build;
+    }
+    return true;
+  });
+  const eligible: readonly string[] = visible
+    .filter((build) => !('locked' in build))
+    .map((build) => build.id);
+  const selectedCount = eligible.filter((id) => selected.includes(id)).length;
+  const allSelected = eligible.length > 0 && selectedCount === eligible.length;
   const rows = sort
-    ? [...builds].sort((a, b) => {
+    ? visible.sort((a, b) => {
         const order = sort.key === 'name' ? a.name.localeCompare(b.name) : a.duration - b.duration;
         return sort.direction === 'ascending' ? order : -order;
       })
-    : builds;
+    : visible;
+
+  function toggleVisible(): void {
+    setSelected((current) => {
+      const remaining = current.filter((id) => !eligible.includes(id));
+      return allSelected ? remaining : [...remaining, ...eligible];
+    });
+  }
 
   function sortBy(key: SortKey): void {
     setSort((current) => {
@@ -294,55 +323,50 @@ export function BuildQueue({
 
   function toggleBuild(build: Build): void {
     setSelected((current) =>
-      current.includes(build.name)
-        ? current.filter((name) => name !== build.name)
-        : [...current, build.name],
+      current.includes(build.id) ? current.filter((id) => id !== build.id) : [...current, build.id],
     );
   }
 
   const contents = (
     <>
-      <TableScroll className="table-example-bounded" aria-labelledby={captionId}>
+      <TableContainer className="table-example-bounded" aria-labelledby={captionId}>
         <Table {...subject} stickyHeader striped={striped} className="table-example-queue">
           <TableCaption id={captionId}>Build queue</TableCaption>
           <TableHeader>
             <TableRow>
-              <TableColumnHeader
-                aria-label="Select builds"
-                align="center"
-                className="table-example-choice"
-              >
+              <TableCell align="center" className="table-example-choice">
                 <Checkbox
                   size="s"
                   aria-label="Select all available builds"
                   checked={allSelected}
-                  indeterminate={selected.length > 0 && !allSelected}
-                  onChange={() => setSelected(allSelected ? [] : eligible.map(({ name }) => name))}
+                  disabled={eligible.length === 0}
+                  indeterminate={selectedCount > 0 && !allSelected}
+                  onChange={toggleVisible}
                 />
-              </TableColumnHeader>
-              <TableColumnHeader
+              </TableCell>
+              <TableHead
                 sortDirection={sort?.key === 'name' ? sort.direction : 'none'}
                 onSort={() => sortBy('name')}
               >
                 Service
-              </TableColumnHeader>
-              <TableColumnHeader>Result</TableColumnHeader>
-              <TableColumnHeader
+              </TableHead>
+              <TableHead>Result</TableHead>
+              <TableHead
                 align="end"
                 sortDirection={sort?.key === 'duration' ? sort.direction : 'none'}
                 onSort={() => sortBy('duration')}
               >
                 Time (s)
-              </TableColumnHeader>
-              <TableColumnHeader aria-label="Actions" className="table-example-actions" />
+              </TableHead>
+              <TableHead aria-label="Actions" className="table-example-actions" />
             </TableRow>
           </TableHeader>
           <TableBody>
             {rows.map((build) => {
-              const isPinned = pinned.includes(build.name);
-              const isSelected = selected.includes(build.name);
+              const isPinned = pinned.includes(build.id);
+              const isSelected = selected.includes(build.id);
               return (
-                <ContextMenu key={build.name}>
+                <ContextMenu key={build.id}>
                   <ContextMenuTrigger>
                     <TableRow selected={isSelected}>
                       <TableCell align="center" className="table-example-choice">
@@ -354,7 +378,7 @@ export function BuildQueue({
                           onChange={() => toggleBuild(build)}
                         />
                       </TableCell>
-                      <TableRowHeader>
+                      <TableHead scope="row">
                         <Flex align="center" gap={8}>
                           <span>{build.name}</span>
                           {isPinned && <PushPinIcon aria-label="Pinned" role="img" weight="fill" />}
@@ -367,7 +391,7 @@ export function BuildQueue({
                         >
                           <bdi>{build.version}</bdi>
                         </Text>
-                      </TableRowHeader>
+                      </TableHead>
                       <TableCell>
                         <Badge
                           size="s"
@@ -389,7 +413,6 @@ export function BuildQueue({
                       <TableCell align="center" control="action" className="table-example-actions">
                         <MenuTrigger asChild>
                           <IconButton
-                            className="table-cell-action-proto"
                             aria-label={`${build.name} actions`}
                             icon={DotsThreeIcon}
                             size="m"
@@ -402,8 +425,8 @@ export function BuildQueue({
                             onClick={() => {
                               setPinned((current) =>
                                 isPinned
-                                  ? current.filter((name) => name !== build.name)
-                                  : [...current, build.name],
+                                  ? current.filter((id) => id !== build.id)
+                                  : [...current, build.id],
                               );
                               report(`${build.name} ${isPinned ? 'unpinned' : 'pinned'}.`);
                             }}
@@ -422,13 +445,18 @@ export function BuildQueue({
             })}
           </TableBody>
         </Table>
-      </TableScroll>
+      </TableContainer>
       <Stack gap={0}>
         <Text size="caption-l" color="muted" role="status">
           <bdi>
-            {selected.length} of {eligible.length} builds selected
+            {selectedCount} of {eligible.length} builds selected
           </bdi>
         </Text>
+        <VisuallyHidden role="status">
+          {sort
+            ? `Sorted by ${sort.key === 'name' ? 'Service' : 'Time'}, ${sort.direction}.`
+            : 'Builds in source order.'}
+        </VisuallyHidden>
         <Text
           size="caption-l"
           role="status"
@@ -483,7 +511,7 @@ export function RelationsDrawer({ ctx }: PreviewProps): ReactElement {
               <DrawerClose aria-label="Close document relations" />
             </DrawerHeader>
             <DrawerBody>
-              <TableScroll className="table-example-relations-scroll" aria-labelledby={titleId}>
+              <TableContainer className="table-example-relations-scroll" aria-labelledby={titleId}>
                 <Table
                   {...ctx.subject}
                   size="s"
@@ -496,15 +524,15 @@ export function RelationsDrawer({ ctx }: PreviewProps): ReactElement {
                   </TableCaption>
                   <TableHeader>
                     <TableRow>
-                      <TableColumnHeader>Document</TableColumnHeader>
-                      <TableColumnHeader>Kind</TableColumnHeader>
-                      <TableColumnHeader align="end">Revised</TableColumnHeader>
+                      <TableHead>Document</TableHead>
+                      <TableHead>Kind</TableHead>
+                      <TableHead align="end">Revised</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {relations.map(([name, kind, date]) => (
                       <TableRow key={name}>
-                        <TableRowHeader>{name}</TableRowHeader>
+                        <TableHead scope="row">{name}</TableHead>
                         <TableCell>{kind}</TableCell>
                         <TableCell align="end">
                           <bdi className="table-example-token">{date}</bdi>
@@ -513,7 +541,7 @@ export function RelationsDrawer({ ctx }: PreviewProps): ReactElement {
                     ))}
                   </TableBody>
                 </Table>
-              </TableScroll>
+              </TableContainer>
             </DrawerBody>
           </DrawerContent>
         </Drawer>
@@ -528,7 +556,7 @@ export function ResultExamples({ ctx }: PreviewProps): ReactElement {
   const captionId = useId();
   return (
     <ExampleSurface surface={ctx.surface}>
-      <TableScroll aria-labelledby={captionId}>
+      <TableContainer aria-labelledby={captionId}>
         <Table
           {...ctx.subject}
           className="table-example-results"
@@ -539,8 +567,8 @@ export function ResultExamples({ ctx }: PreviewProps): ReactElement {
           </TableCaption>
           <TableHeader>
             <TableRow>
-              <TableColumnHeader>Branch</TableColumnHeader>
-              <TableColumnHeader align="end">Open checks</TableColumnHeader>
+              <TableHead>Branch</TableHead>
+              <TableHead align="end">Open checks</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -598,8 +626,10 @@ export function ResultExamples({ ctx }: PreviewProps): ReactElement {
             )}
           </TableBody>
         </Table>
-      </TableScroll>
-      {state === 'loading' && <VisuallyHidden role="status">Loading branch checks</VisuallyHidden>}
+      </TableContainer>
+      <VisuallyHidden role="status">
+        {state === 'loading' ? 'Loading branch checks' : ''}
+      </VisuallyHidden>
     </ExampleSurface>
   );
 }

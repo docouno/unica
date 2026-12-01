@@ -1,16 +1,19 @@
 import { useId, useState } from 'react';
-import { Link, Pagination, Stack, Text, Title } from '@docouno/unica';
 import {
+  Link,
+  Pagination,
+  Stack,
+  Text,
+  Title,
   Table,
   TableBody,
   TableCaption,
   TableCell,
-  TableColumnHeader,
+  TableHead,
   TableHeader,
   TableRow,
-  TableRowHeader,
-  TableScroll,
-} from '../../prototypes/table/table.proto.js';
+  TableContainer,
+} from '@docouno/unica';
 import '@docouno/unica/styles.css';
 
 const footerStyles = `
@@ -34,7 +37,7 @@ const footerStyles = `
 `;
 
 const cellInset = {
-  paddingInline: 'clamp(var(--space-2), 4% - var(--space-16), var(--table-cell-x))',
+  paddingInline: 'clamp(var(--space-2), 4% - var(--space-16), var(--size-s-padding-x))',
 };
 
 const policiesByPage = [
@@ -56,30 +59,28 @@ export function ReferenceIndex({ documentHref = '', subject = {} } = {}) {
   const [page, setPage] = useState(1);
   return (
     <Stack gap={16}>
-      <TableScroll aria-labelledby={captionId}>
+      <TableContainer aria-labelledby={captionId}>
         <Table {...subject} size="s">
           <TableCaption id={captionId}>Recovery references</TableCaption>
           <TableHeader>
             <TableRow>
-              <TableColumnHeader style={cellInset}>Document</TableColumnHeader>
-              <TableColumnHeader style={{ ...cellInset, whiteSpace: 'nowrap' }}>
-                Kind
-              </TableColumnHeader>
-              <TableColumnHeader align="end" style={{ ...cellInset, whiteSpace: 'nowrap' }}>
+              <TableHead style={cellInset}>Document</TableHead>
+              <TableHead style={{ ...cellInset, whiteSpace: 'nowrap' }}>Kind</TableHead>
+              <TableHead align="end" style={{ ...cellInset, whiteSpace: 'nowrap' }}>
                 Revised
-              </TableColumnHeader>
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {(policiesByPage[page - 1] ?? []).map(([name, kind, date]) => (
               <TableRow key={name}>
-                <TableRowHeader style={cellInset}>
+                <TableHead scope="row" style={cellInset}>
                   {name === 'Zero-Downtime PG Failover' ? (
                     <Link href={documentHref || '#' + runbookId}>Zero-Downtime PG Failover</Link>
                   ) : (
                     <bdi>{name}</bdi>
                   )}
-                </TableRowHeader>
+                </TableHead>
                 <TableCell style={{ ...cellInset, inlineSize: '25%', whiteSpace: 'nowrap' }}>
                   {kind}
                 </TableCell>
@@ -90,7 +91,7 @@ export function ReferenceIndex({ documentHref = '', subject = {} } = {}) {
             ))}
           </TableBody>
         </Table>
-      </TableScroll>
+      </TableContainer>
       <div className="recovery-reference-pages">
         <style href="recovery-reference-footer-layout" precedence="examples">
           {footerStyles}

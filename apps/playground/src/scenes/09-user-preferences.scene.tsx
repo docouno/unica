@@ -18,6 +18,13 @@ import {
   SegmentedControl,
   Select,
   Slider,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableHeader,
+  TableRow,
   Text,
   Toast,
 } from '@docouno/unica';
@@ -32,16 +39,6 @@ import {
   SettingsNavigation,
   StickyActionBar,
 } from '../prototypes/app-shell/app-shell.proto.js';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableColumnHeader,
-  TableHeader,
-  TableRow,
-  TableRowHeader,
-  TableScroll,
-} from '../prototypes/table/table.proto.js';
 import { folioSceneHref } from './folio/folio.routes.js';
 import { FolioScene, SectionHeading } from './folio/folio.shared.js';
 import './folio/folio.settings.css';
@@ -372,18 +369,18 @@ function PreferencesScene(): ReactElement {
             </Card>
             <section className="folio-stack">
               <SectionHeading>Keyboard shortcuts</SectionHeading>
-              <TableScroll aria-label="Keyboard shortcuts">
+              <TableContainer aria-label="Keyboard shortcuts">
                 <Table aria-label="Keyboard shortcuts" className="folio-shortcuts-table">
                   <TableHeader>
                     <TableRow>
-                      <TableColumnHeader>Command</TableColumnHeader>
-                      <TableColumnHeader>Scope</TableColumnHeader>
-                      <TableColumnHeader>Shortcut</TableColumnHeader>
+                      <TableHead>Command</TableHead>
+                      <TableHead>Scope</TableHead>
+                      <TableHead>Shortcut</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     <TableRow>
-                      <TableRowHeader>Search documents &amp; runbooks</TableRowHeader>
+                      <TableHead scope="row">Search documents &amp; runbooks</TableHead>
                       <TableCell>Global workspace</TableCell>
                       <TableCell>
                         <KbdGroup>
@@ -393,7 +390,7 @@ function PreferencesScene(): ReactElement {
                       </TableCell>
                     </TableRow>
                     <TableRow>
-                      <TableRowHeader>Toggle metadata inspector</TableRowHeader>
+                      <TableHead scope="row">Toggle metadata inspector</TableHead>
                       <TableCell>Document reader</TableCell>
                       <TableCell>
                         <KbdGroup>
@@ -404,7 +401,7 @@ function PreferencesScene(): ReactElement {
                       </TableCell>
                     </TableRow>
                     <TableRow>
-                      <TableRowHeader>Jump to verified runbooks</TableRowHeader>
+                      <TableHead scope="row">Jump to verified runbooks</TableHead>
                       <TableCell>Navigation chord</TableCell>
                       <TableCell>
                         <KbdGroup separator="then">
@@ -415,7 +412,7 @@ function PreferencesScene(): ReactElement {
                     </TableRow>
                   </TableBody>
                 </Table>
-              </TableScroll>
+              </TableContainer>
             </section>
             {notice && (
               <Toast status="success" title="Preferences saved" onDismiss={() => setNotice('')}>

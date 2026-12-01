@@ -19,12 +19,12 @@ import {
   EmptyDescription,
   EmptyMedia,
   EmptyTitle,
+  Table,
   VisuallyHidden,
 } from '@docouno/unica';
 import type { ButtonProps } from '@docouno/unica';
 import { ExampleSurface } from '../shared/example-surface.js';
 import type { PreviewProps } from '../../workbench/types.js';
-import { Table } from '../../prototypes/table/table.proto.js';
 import './empty.examples.css';
 
 function ActionPreview({
