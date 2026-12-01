@@ -1,8 +1,8 @@
-tr[data-wb-result-row] > td:has(.tags-editor-proto[data-wb-subject]) {
+tr[data-wb-result-row] > td:has([data-tags-input-example][data-wb-subject]) {
   min-inline-size: 16rem;
 }
 
-.tags-examples-proto {
+.tags-input-examples {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
   align-items: start;

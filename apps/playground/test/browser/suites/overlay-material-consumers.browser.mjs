@@ -162,7 +162,10 @@ const scenarios = {
     }
   },
 
-  'Folio invite submits the role and expiry chosen inside its dialog': async ({ page, origin }) => {
+  'Folio invite protects drafts and submits accepted recipients, role and expiry': async ({
+    page,
+    origin,
+  }) => {
     await page.setViewportSize({ width: 2200, height: 900 });
     await page.goto(
       new URL('/?item=07-invite-access-modal&family=frost&scheme=dark&vp=1440', origin).href,
@@ -199,9 +202,9 @@ const scenarios = {
     assert.deepEqual(
       await dialog.locator('form').evaluate((form) => {
         const entries = new FormData(form);
-        return [entries.getAll('role'), entries.getAll('expiry')];
+        return [entries.getAll('role'), entries.getAll('expiry'), entries.getAll('recipient')];
       }),
-      [['viewer'], ['14']],
+      [['viewer'], ['14'], ['platform@example.com', 'reviewer@example.com']],
     );
     const submit = dialog.getByRole('button', { name: 'Send 2 invites' });
     assert.equal(
@@ -209,17 +212,31 @@ const scenarios = {
       true,
     );
     await assertInWorkbenchViewport(page, submit);
+    const draft = dialog.getByRole('textbox', { name: 'Invite by work email', exact: true });
+    const notifications = invites.getByRole('region', { name: 'Notifications', exact: true });
+    await draft.press('Backspace');
+    await assertFocused(dialog.getByRole('button', { name: /^Remove / }).last());
+    await page.keyboard.press('Escape');
+    await assertFocused(draft);
+    assert.equal(await dialog.isVisible(), true);
+    await draft.fill('third@example.org');
     await submit.click();
+    assert.equal(await dialog.isVisible(), true);
+    await assertFocused(draft);
+    assert.equal(await notifications.getByText(/invitations prepared/).count(), 0);
+
+    await draft.press('Enter');
+    await dialog.getByRole('button', { name: 'Send 3 invites' }).click();
     await dialog.waitFor({ state: 'hidden' });
     await assertFocused(invites.getByRole('button', { name: 'Invite member' }));
-    const notifications = invites.getByRole('region', { name: 'Notifications', exact: true });
     const receipt = 'Workspace role: Viewer. Invite links expire in 14 days.';
     await notifications
       .getByRole('status')
       .filter({ hasText: receipt })
       .waitFor({ state: 'attached' });
-    const toast = notifications.getByRole('group', { name: '2 invitations prepared', exact: true });
+    const toast = notifications.getByRole('group', { name: '3 invitations prepared', exact: true });
     await toast.getByText(receipt, { exact: true }).waitFor();
+    assert.equal(await toast.count(), 1);
     await assertInWorkbenchViewport(page, toast);
   },
 

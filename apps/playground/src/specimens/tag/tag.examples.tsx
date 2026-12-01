@@ -1,4 +1,4 @@
-import { Button, Flex, Stack, Tag, Text } from '@docouno/unica';
+import { Button, Flex, FormField, Stack, Tag, TagsInput, Text } from '@docouno/unica';
 import type { TagProps, TagStatus } from '@docouno/unica';
 import {
   CheckCircleIcon,
@@ -12,7 +12,6 @@ import {
 } from '@phosphor-icons/react';
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, ReactElement } from 'react';
-import { TagsInput } from '../../prototypes/tags-input/tags-input.proto.js';
 import type { PreviewProps } from '../../workbench/types.js';
 
 const sizes = ['s', 'm', 'l'] as const;
@@ -286,7 +285,9 @@ export function EmbeddedTag({ ctx }: PreviewProps): ReactElement {
           </Tag>
         )}
       </Flex>
-      <TagsInput label="Assigned values" values={values} onValuesChange={setValues} />
+      <FormField label="Assigned values">
+        <TagsInput value={values} onValueChange={setValues} />
+      </FormField>
     </Stack>
   );
 }

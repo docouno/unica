@@ -1,0 +1,18 @@
+export const tagsInputOwnedAttributes = [
+  'children',
+  'dangerouslySetInnerHTML',
+  'onChange',
+  'onChangeCapture',
+  'rows',
+  'cols',
+  'wrap',
+  'maxLength',
+  'minLength',
+  'role',
+  'aria-invalid',
+  'aria-busy',
+  'aria-required',
+  'aria-readonly',
+  'aria-disabled',
+  'contentEditable',
+] as const;

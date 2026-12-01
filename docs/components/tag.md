@@ -105,3 +105,5 @@ Both remove and disclosure actions are native `type="button"` buttons. Tag and T
 To embed Tag in a multi-value text editor, set `data-unica-tag-layout="field"` on the immediate parent. The full label wraps and can be selected, with the remove action aligned to the first line. The editor can set `--tag-field-radius` on that parent, using the theme's `--radius-xs` as the default. Use `data-unica-tag-part="label"` to identify the selectable text in editor event delegation. The editor owns adding values, serialization, and focus recovery if it composes standalone Tags.
 
 At default text scale, the S, M, and L capsules paint at 22, 26, and 30 px. The corresponding remove targets are at least 24, 26, and 30 px. On coarse pointers, the remove target reserves at least 44 × 44 px in the flow.
+
+For an editable list of free-form strings with a draft editor and native form values, use [TagsInput](tags-input.md).

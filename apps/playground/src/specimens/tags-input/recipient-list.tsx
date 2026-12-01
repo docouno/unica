@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { Button, Stack, Text } from '@docouno/unica';
-import { TagsInput } from '../../prototypes/tags-input/tags-input.proto.js';
+import { Button, Flex, FormField, Stack, TagsInput, Text } from '@docouno/unica';
 import '@docouno/unica/styles.css';
 
 export function RecipientList({ fieldProps = {} } = {}) {
@@ -9,6 +8,7 @@ export function RecipientList({ fieldProps = {} } = {}) {
   return (
     <form
       style={{ inlineSize: 'min(100%, 30rem)' }}
+      onReset={() => setPreview('')}
       onSubmit={(event) => {
         event.preventDefault();
         const addresses = new FormData(event.currentTarget)
@@ -18,28 +18,39 @@ export function RecipientList({ fieldProps = {} } = {}) {
       }}
     >
       <Stack gap={16}>
-        <TagsInput
-          {...fieldProps}
+        <FormField
           label="Recipients"
-          values={recipients}
-          onValuesChange={(next) => {
-            setRecipients([...next]);
-            setPreview('');
-          }}
-          onDraftChange={() => setPreview('')}
-          validate={(value) =>
-            /^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/.test(value) ? undefined : 'Enter one complete address.'
+          required
+          description={
+            <bdi>
+              Enter one address per line. Add or clear the draft before previewing the list.
+            </bdi>
           }
-          description="Enter one address per line. Add or clear the draft before previewing the list."
-        />
-        {recipients.map((address) => (
-          <input key={address} type="hidden" name="recipient" value={address} />
-        ))}
-        <div>
+        >
+          <TagsInput
+            {...fieldProps}
+            name="recipient"
+            value={recipients}
+            onValueChange={(next) => {
+              setRecipients([...next]);
+              setPreview('');
+            }}
+            onInputValueChange={() => setPreview('')}
+            validate={(value) =>
+              /^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/.test(value)
+                ? undefined
+                : 'Enter one complete address.'
+            }
+          />
+        </FormField>
+        <Flex gap={8} wrap="wrap">
           <Button type="submit" variant="secondary" tone="neutral">
             Preview recipient list
           </Button>
-        </div>
+          <Button type="reset" variant="ghost" tone="neutral">
+            Reset draft
+          </Button>
+        </Flex>
         <Text role="status" size="body-s" style={{ overflowWrap: 'anywhere' }}>
           <bdi>{preview}</bdi>
         </Text>

@@ -18,6 +18,15 @@ interface FieldScope {
 export type FormFieldContextValue = FieldScope &
   ({ readonly target: 'control'; readonly controlId: string } | { readonly target: 'group' });
 
+interface FormFieldFeedbackBinding {
+  readonly field: Extract<FormFieldContextValue, { target: 'control' }>;
+  readonly setFeedback: (controlId: string, id: string, text: string | null) => void;
+}
+
+/** Private feedback channel, bound to the exact scope provided by FormField. */
+export const FormFieldFeedbackContext: Context<FormFieldFeedbackBinding | null> =
+  createContext<FormFieldFeedbackBinding | null>(null);
+
 /** Scope for adapters that bind FormField to a native control or a group. */
 export const FormFieldContext: Context<FormFieldContextValue | null> =
   createContext<FormFieldContextValue | null>(null);

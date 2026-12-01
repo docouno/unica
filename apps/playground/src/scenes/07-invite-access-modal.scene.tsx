@@ -18,6 +18,7 @@ import {
   ModalTitle,
   ModalTrigger,
   Select,
+  TagsInput,
   Text,
   Textarea,
   Title,
@@ -44,8 +45,6 @@ import type { SceneContext } from '../workbench/types.js';
 import { folioSceneHref } from './folio/folio.routes.js';
 import { FolioScene, FolioWorkspace, PageIntro, Person } from './folio/folio.shared.js';
 import { FolioToastRegion } from './folio/folio.toast.js';
-
-const { TagsInput } = await import('../prototypes/tags-input/tags-input.proto.js');
 
 const workspaceHeight = 1020;
 const members = [
@@ -247,6 +246,7 @@ function InviteWorkspace(): ReactElement {
                   return;
                 }
                 const data = new view.FormData(form);
+                const recipients = data.getAll('recipient');
                 const selectedRole = roles.find((option) => option.value === data.get('role'));
                 const expiry = expiryOptions.find((option) => option.value === data.get('expiry'));
                 if (!selectedRole || !expiry) {
@@ -255,18 +255,19 @@ function InviteWorkspace(): ReactElement {
                 setOpen(false);
                 toast.show({
                   status: 'success',
-                  title: `${invites.length} invitations prepared`,
+                  title: `${recipients.length} invitations prepared`,
                   description: `Workspace role: ${selectedRole.label}. Invite links expire in ${expiry.label}.`,
                 });
               }}
             >
-              <TagsInput
-                size="s"
-                label="Invite by work email"
-                values={invites}
-                onValuesChange={setInvites}
-                placeholder="Add address…"
-              />
+              <FormField size="s" label="Invite by work email" required>
+                <TagsInput
+                  name="recipient"
+                  value={invites}
+                  onValueChange={setInvites}
+                  placeholder="Add address…"
+                />
+              </FormField>
               <FormField
                 size="s"
                 label="External contractor"

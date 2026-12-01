@@ -823,7 +823,7 @@ export default {
       ).href,
       { waitUntil: 'domcontentloaded' },
     );
-    const editor = page.locator('.wb-artboard .tags-editor-proto[data-wb-subject]');
+    const editor = page.locator('.wb-artboard .unica-tags-input[data-wb-subject]');
     const draft = editor.getByRole('textbox', { name: 'Topics' });
     const remove = (name) => editor.getByRole('button', { name: 'Remove ' + name, exact: true });
     await draft.waitFor({ state: 'attached', timeout: 20_000 });
@@ -872,7 +872,7 @@ export default {
     for (const variant of ['default', 'ghost']) {
       for (const size of ['s', 'm', 'l']) {
         const field = slice.locator(
-          `.tags-editor-proto[data-variant="${variant}"][data-size="${size}"]`,
+          `.unica-tags-input-shell[data-unica-tags-input-variant="${variant}"][data-unica-tags-input-size="${size}"]`,
         );
         await field.waitFor({ timeout: 20_000 });
         for (const name of ['Design', 'Research']) {
@@ -902,7 +902,9 @@ export default {
       const board = mobile.locator(
         '[data-wb-slice="roles"] .wb-artboard[data-theme="frost-light"]',
       );
-      const field = board.locator('.tags-editor-proto[data-size="l"][data-variant="default"]');
+      const field = board.locator(
+        '.unica-tags-input-shell[data-unica-tags-input-size="l"][data-unica-tags-input-variant="default"]',
+      );
       const remove = field.getByRole('button', { name: 'Remove Research', exact: true });
       await remove.waitFor({ timeout: 20_000 });
       await mobile.evaluate(() => document.fonts.ready);
@@ -1026,7 +1028,9 @@ export default {
     await page.goto(route.href, { waitUntil: 'domcontentloaded' });
     const board = page.locator('section[data-wb-block="drafts"] .wb-artboard').first();
     const field = board
-      .locator('.tags-editor-proto[data-size="l"][data-variant="default"]')
+      .locator(
+        '.unica-tags-input-shell[data-unica-tags-input-size="l"][data-unica-tags-input-variant="default"]',
+      )
       .first();
     const input = field.getByRole('textbox');
     await input.waitFor({ timeout: 20_000 });
@@ -1045,6 +1049,47 @@ export default {
       'The RTL editing area ends before the Add button',
     );
   },
+
+  'Tag fit keeps its visible label bound to the TagsInput editor': async ({ page, origin }) => {
+    const route = new URL(
+      '/?item=tag&tab=states&block=embedded&family=frost&scheme=light&vp=360',
+      origin,
+    );
+    await page.goto(route.href);
+    const board = page.locator('[data-wb-block="embedded"] .wb-artboard');
+    const label = board.locator('label').filter({ hasText: 'Assigned values' });
+    await label.waitFor({ timeout: 20_000 });
+    await label.click();
+    await assertFocused(board.getByRole('textbox', { name: 'Assigned values', exact: true }));
+  },
+
+  'TagsInput recipient composition submits accepted addresses after removal and native reset':
+    async ({ page, origin }) => {
+      await page.goto(
+        new URL(
+          '/?item=tags-input&tab=compositions&block=recipient-list&family=frost&scheme=dark&vp=360',
+          origin,
+        ).href,
+      );
+      const board = page.locator('[data-wb-block="recipient-list"] .wb-artboard');
+      const editor = board.getByRole('textbox', { name: 'Recipients', exact: true });
+      const preview = board.getByRole('button', { name: 'Preview recipient list' });
+      await editor.waitFor({ timeout: 20_000 });
+      await editor.fill('reviewer@example.org');
+      await preview.click();
+      await assertFocused(editor);
+      await editor.press('Enter');
+      await board.getByRole('button', { name: 'Remove editor@example.org' }).click();
+      await editor.fill('Unadded recipient');
+      await board.getByRole('button', { name: 'Reset draft' }).click();
+      assert.equal(await editor.inputValue(), '');
+      assert.deepEqual(
+        await board.locator('form').evaluate((form) => new FormData(form).getAll('recipient')),
+        ['reviewer@example.org'],
+      );
+      await preview.click();
+      await board.getByRole('status').getByText('reviewer@example.org', { exact: true }).waitFor();
+    },
 
   'Select shows the remaining choices in a scaled narrow field': async ({ page, origin }) => {
     await page.setViewportSize({ width: 1500, height: 900 });

@@ -252,6 +252,7 @@ export type {
   TagProps,
   TagSize,
   TagStatus,
+  TagsInputProps,
   TextAlign,
   TextareaProps,
   TextColor,

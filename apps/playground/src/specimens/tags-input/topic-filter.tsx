@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { Card, Stack, Text } from '@docouno/unica';
-import { TagsInput } from '../../prototypes/tags-input/tags-input.proto.js';
+import { Card, FormField, Stack, TagsInput, Text } from '@docouno/unica';
 import '@docouno/unica/styles.css';
 
 const notes = [
@@ -20,13 +19,16 @@ export function TopicFilter({ fieldProps = {} } = {}) {
   );
   return (
     <Stack gap={16} style={{ inlineSize: 'min(100%, 30rem)' }}>
-      <TagsInput
-        {...fieldProps}
+      <FormField
         label="Filter notes by topic"
-        values={topics}
-        onValuesChange={(next) => setTopics([...next])}
-        description="Add any matching topic to include its notes. Remove all topics to see every note."
-      />
+        description={
+          <bdi>
+            Add any matching topic to include its notes. Remove all topics to see every note.
+          </bdi>
+        }
+      >
+        <TagsInput {...fieldProps} value={topics} onValueChange={(next) => setTopics([...next])} />
+      </FormField>
       <Card variant="subtle" size="s">
         <Stack gap={12}>
           <Text size="body-s" weight="semibold" role="status">

@@ -34,6 +34,8 @@ export function Tag(props: TagProps): ReactElement {
 interface TagViewProps {
   readonly props: TagProps;
   readonly onRemoveFocus?: ((event: FocusEvent<HTMLButtonElement>) => void) | undefined;
+  readonly onRemovePointer?: (() => void) | undefined;
+  readonly removalPaused?: boolean | undefined;
 }
 
 /** Share the remove action with a toolbar's registered focus target. */
@@ -57,6 +59,8 @@ export function TagView({
     ...props
   },
   onRemoveFocus,
+  onRemovePointer,
+  removalPaused = false,
 }: TagViewProps): ReactElement {
   const labelRef = useRef<HTMLSpanElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -74,6 +78,7 @@ export function TagView({
 
   const fieldsetDisabled = useTagFieldset(buttonRef, valid && loading && !disabled);
   const busy = loading && !disabled && !fieldsetDisabled;
+  const unavailable = busy || removalPaused;
   const clipped = useTagOverflow(labelRef, children, text);
 
   return (
@@ -93,7 +98,7 @@ export function TagView({
           if (
             event.target === buttonRef.current &&
             (event.key === 'Enter' || event.key === ' ') &&
-            (event.repeat || busy || isModifiedTagKey(event))
+            (event.repeat || unavailable || isModifiedTagKey(event))
           ) {
             event.preventDefault();
           }
@@ -115,11 +120,15 @@ export function TagView({
             type="button"
             disabled={disabled}
             aria-label={removeLabel}
-            aria-disabled={busy || undefined}
+            aria-disabled={unavailable || undefined}
             aria-busy={busy || undefined}
             tabIndex={removeTabIndex === -1 ? -1 : 0}
             onFocus={onRemoveFocus}
             onPointerDown={(event) => {
+              if (removalPaused) {
+                event.preventDefault();
+                return;
+              }
               const label = labelRef.current?.getBoundingClientRect();
               touchStartedOnLabel.current = Boolean(
                 event.pointerType === 'touch' &&
@@ -140,10 +149,11 @@ export function TagView({
                 !event.defaultPrevented &&
                 !disabled &&
                 !loading &&
+                !removalPaused &&
                 !labelTap &&
                 !matchesSafe(event.currentTarget, ':disabled')
               ) {
-                onRemove();
+                (event.detail > 0 && onRemovePointer ? onRemovePointer : onRemove)();
               }
             }}
           >
