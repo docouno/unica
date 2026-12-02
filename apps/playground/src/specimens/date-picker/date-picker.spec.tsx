@@ -10,7 +10,7 @@ import {
   eventProp,
 } from '../control-props.js';
 import { defineComponent } from '../../workbench/types.js';
-import { DatePicker } from '../../prototypes/date-picker/date-picker.proto.js';
+import { DatePicker, FormField } from '@docouno/unica';
 import { withOverlaySurface } from '../shared/with-overlay-surface.js';
 import { previewProps, previewText } from '../preview-code.js';
 import { Anatomy, FieldStates, Panels, Locales, LivePickers } from './date-picker.examples.js';
@@ -31,7 +31,8 @@ export default defineComponent({
   id: 'date-picker',
   title: 'DatePicker',
   category: 'Selection & Pickers',
-  status: 'Proto',
+  status: 'UI',
+  form: 'wrap',
   componentName: 'DatePicker',
   summary:
     'Type a local date, paste an ISO date or choose a day from the calendar. Keep an invalid draft available for correction.',
@@ -60,9 +61,9 @@ export default defineComponent({
     },
     loading,
     onValueChange: eventProp(
-      'Receives the accepted ISO date, or an empty string when cleared.',
+      'Receives the accepted ISO date, or null when cleared.',
       '(date) => console.log(date)',
-      '(value: string) => void',
+      '(value: string | null) => void',
     ),
   },
   constraints: [
@@ -82,16 +83,22 @@ export default defineComponent({
   render: withOverlaySurface(({ ctx, values }) => {
     const message = !values.disabled && messages[values.status];
     return (
-      <DatePicker
-        {...values}
-        data-date-picker-comparison=""
-        style={{ inlineSize: 'min(100%, 22rem)' }}
-        subjectAttributes={ctx.subject}
+      <FormField
         label={values.variant === 'ghost' ? 'Inline review date' : 'Review date'}
-        defaultValue={reviewDate}
+        status={values.status}
         message={message ? <bdi>{message}</bdi> : undefined}
-        onValueChange={ctx.action('onValueChange')}
-      />
+      >
+        <DatePicker
+          {...values}
+          {...ctx.subject}
+          name="reviewDate"
+          data-date-picker-comparison=""
+          style={{ inlineSize: 'min(100%, 22rem)' }}
+          defaultValue={reviewDate}
+          today="2026-09-16"
+          onValueChange={ctx.action('onValueChange')}
+        />
+      </FormField>
     );
   }, 'border-box'),
   code: (values) => {
@@ -107,11 +114,13 @@ export default defineComponent({
       loading: false,
     });
     const message = !values.disabled && messages[values.status];
-    return `import { DatePicker } from './prototypes/date-picker/date-picker.proto.js';
+    return `import { DatePicker, FormField } from '@docouno/unica';
 import '@docouno/unica/styles.css';
 
 export function ReviewDate() {
-  return <DatePicker label="${values.variant === 'ghost' ? 'Inline review date' : 'Review date'}" defaultValue="${reviewDate}"${attrs}${message ? ` message={<bdi>${previewText(message)}</bdi>}` : ''} onValueChange={(date) => console.log(date)} />;
+  return <FormField label="${values.variant === 'ghost' ? 'Inline review date' : 'Review date'}" status="${values.status}"${message ? ` message={<bdi>${previewText(message)}</bdi>}` : ''}>
+    <DatePicker defaultValue="${reviewDate}"${attrs} onValueChange={(date) => console.log(date)} />
+  </FormField>;
 }`;
   },
   states: [
@@ -130,12 +139,11 @@ export function ReviewDate() {
       id: 'anatomy',
       title: 'Date and calendar',
       surface: 'base',
-      overlayStage: true,
       kind: 'surface',
       mode: 'live',
       reset: true,
       caption:
-        'The base field starts on September 16 with its calendar in document flow. Select a day to update the date and close the panel. The calendar button reopens it.',
+        'The base field starts on September 16 with its calendar open. Select a day to update the date and close the panel. The calendar button reopens it.',
       render: Anatomy,
     },
     {
@@ -145,19 +153,18 @@ export function ReviewDate() {
       mode: 'live',
       reset: true,
       caption:
-        'Try pointer and keyboard editing in the first fields. The invalid, incomplete, unavailable, warning, success and information examples pin their values and messages. A read-only date opens for inspection.',
+        'Try pointer and keyboard editing in the first fields. The warning, success and information examples demonstrate authored feedback. A read-only date opens for inspection.',
       render: withOverlaySurface(FieldStates, 'border-box'),
     },
     {
       id: 'panels',
       title: 'Base fields and floating calendar panels',
       surface: 'base',
-      overlayStage: true,
       kind: 'surface',
       mode: 'live',
       reset: true,
       caption:
-        'Each base field starts with an open panel in document flow. Compare an empty date, a six-week month, a restricted window and a read-only selection. Choose a day in an editable panel to confirm it.',
+        'Open any field’s calendar to inspect it in the floating panel. Compare an empty date, a six-week month, a restricted window and a read-only selection. Choose a day in an editable panel to confirm it.',
       render: Panels,
     },
     {
@@ -191,10 +198,10 @@ export function ReviewDate() {
       caption:
         'Schedule an optional review by typing a valid date or choosing a day. The schedule keeps the last accepted date while you correct an invalid draft. Clear the date to remove the review.',
       render: withOverlaySurface(
-        ({ ctx }) => <ReviewSchedule pickerProps={{ subjectAttributes: ctx.subject }} />,
+        ({ ctx }) => <ReviewSchedule pickerProps={ctx.subject} />,
         'border-box',
       ),
-      code: scheduleSource.replace('../../prototypes/', './prototypes/'),
+      code: scheduleSource.replace('useState<string | null>', 'useState'),
     },
   ],
 });

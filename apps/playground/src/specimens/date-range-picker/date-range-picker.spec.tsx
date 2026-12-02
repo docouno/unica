@@ -11,7 +11,7 @@ import {
   variant,
 } from '../control-props.js';
 import { defineComponent } from '../../workbench/types.js';
-import { DateRangePicker } from '../../prototypes/date-picker/date-picker.proto.js';
+import { DateRangePicker, FormField } from '@docouno/unica';
 import { previewProps, previewText } from '../preview-code.js';
 import { withOverlaySurface } from '../shared/with-overlay-surface.js';
 import {
@@ -42,7 +42,8 @@ export default defineComponent({
   id: 'date-range-picker',
   title: 'DateRangePicker',
   category: 'Selection & Pickers',
-  status: 'Proto',
+  status: 'UI',
+  form: 'wrap',
   componentName: 'DateRangePicker',
   summary:
     'Enter two local dates in one field or choose the endpoints of an inclusive period. The first calendar choice remains a draft until the second is accepted.',
@@ -78,9 +79,9 @@ export default defineComponent({
     },
     loading,
     onValueChange: eventProp(
-      'Receives the accepted pair of ISO dates. Clearing the period returns two empty strings.',
+      'Receives the accepted pair of ISO dates, or null when cleared.',
       '(period) => console.log(period)',
-      '(value: readonly [string, string]) => void',
+      '(value: readonly [string, string] | null) => void',
     ),
   },
   constraints: [
@@ -100,17 +101,24 @@ export default defineComponent({
   render: withOverlaySurface(({ values, ctx }) => {
     const message = !values.disabled && messages[values.status];
     return (
-      <DateRangePicker
-        {...values}
-        subjectAttributes={ctx.subject}
-        data-date-range-comparison=""
-        style={{ inlineSize: 'min(100%, var(--date-range-comparison-width, 22rem))' }}
+      <FormField
         label={values.variant === 'ghost' ? 'Inline date window' : 'Date window'}
-        defaultValue={samplePeriod}
-        unavailable={unavailable}
+        status={values.status}
         message={message ? <bdi>{message}</bdi> : undefined}
-        onValueChange={ctx.action('onValueChange')}
-      />
+      >
+        <DateRangePicker
+          {...values}
+          {...ctx.subject}
+          fromName="from"
+          toName="through"
+          data-date-range-comparison=""
+          style={{ inlineSize: 'min(100%, var(--date-range-comparison-width, 22rem))' }}
+          defaultValue={samplePeriod}
+          today="2026-09-16"
+          unavailable={unavailable}
+          onValueChange={ctx.action('onValueChange')}
+        />
+      </FormField>
     );
   }, 'border-box'),
   code: (values) => {
@@ -127,11 +135,13 @@ export default defineComponent({
       loading: false,
     });
     const message = !values.disabled && messages[values.status];
-    return `import { DateRangePicker } from './prototypes/date-picker/date-picker.proto.js';
+    return `import { DateRangePicker, FormField } from '@docouno/unica';
 import '@docouno/unica/styles.css';
 
 export function DateWindow() {
-  return <DateRangePicker label="${values.variant === 'ghost' ? 'Inline date window' : 'Date window'}" defaultValue={${JSON.stringify(samplePeriod)}} unavailable={${JSON.stringify(unavailable)}}${attrs}${message ? ` message={<bdi>${previewText(message)}</bdi>}` : ''} onValueChange={(period) => console.log(period)} />;
+  return <FormField label="${values.variant === 'ghost' ? 'Inline date window' : 'Date window'}" status="${values.status}"${message ? ` message={<bdi>${previewText(message)}</bdi>}` : ''}>
+    <DateRangePicker defaultValue={${JSON.stringify(samplePeriod)}} unavailable={${JSON.stringify(unavailable)}}${attrs} onValueChange={(period) => console.log(period)} />
+  </FormField>;
 }`;
   },
   states: [
@@ -160,12 +170,11 @@ export function DateWindow() {
       id: 'anatomy',
       title: 'Period and calendar',
       surface: 'base',
-      overlayStage: true,
       kind: 'surface',
       mode: 'live',
       reset: true,
       caption:
-        'The base field starts with a complete period and its calendar in document flow. The first day anchors a replacement. Choose a second day to update both dates and close the panel.',
+        'The calendar opens with the accepted period. Choose two dates to replace it and close the panel.',
       render: Anatomy,
     },
     {
@@ -175,19 +184,18 @@ export function DateWindow() {
       mode: 'live',
       reset: true,
       caption:
-        'Try typing both dates in one input. The missing, reversed, overlong and confirmed examples pin the supplied text and feedback. The read-only field still opens for inspection.',
+        'Try typing both dates in one input. Try entering a reversed or overlong range in the restricted field. The read-only field still opens for inspection.',
       render: withOverlaySurface(FieldStates, 'border-box'),
     },
     {
       id: 'panels',
       title: 'Range panels',
       surface: 'base',
-      overlayStage: true,
       kind: 'surface',
       mode: 'live',
       reset: true,
       caption:
-        'Compare empty, existing, cross-month, one-day, restricted and read-only periods in open panels. In the restricted field choose 2–14 days between September 7 and 25. September 18–20 break the interval.',
+        'Open the calendars to compare empty, existing, cross-month, one-day, restricted and read-only periods. In the restricted field choose 2–14 days between September 7 and 25. September 18–20 break the interval.',
       render: RangePanels,
     },
     {
@@ -221,10 +229,12 @@ export function DateWindow() {
       caption:
         'Choose two dates to filter the records, or clear the field to show all three. The first calendar choice leaves the displayed records in place until the second day completes the period.',
       render: withOverlaySurface(
-        ({ ctx }) => <PeriodRecords pickerProps={{ subjectAttributes: ctx.subject }} />,
+        ({ ctx }) => <PeriodRecords pickerProps={ctx.subject} />,
         'border-box',
       ),
-      code: recordsSource.replace('../../prototypes/', './prototypes/'),
+      code: recordsSource
+        .replace("import type { DateRange } from '@docouno/unica';\n", '')
+        .replace('useState<DateRange | null>', 'useState'),
     },
     {
       id: 'duration',
@@ -234,10 +244,13 @@ export function DateWindow() {
       caption:
         'The accepted 10-day period can be replaced by 1–14 days. Dismiss after the first choice or try a longer interval to keep the previous duration. Confirm a valid period to update the count and both dates.',
       render: withOverlaySurface(
-        ({ ctx }) => <PeriodDuration pickerProps={{ subjectAttributes: ctx.subject }} />,
+        ({ ctx }) => <PeriodDuration pickerProps={ctx.subject} />,
         'border-box',
       ),
-      code: durationSource.replace('../../prototypes/', './prototypes/'),
+      code: durationSource
+        .replace("import type { DateRange } from '@docouno/unica';\n", '')
+        .replace('const initial: DateRange', 'const initial')
+        .replace('useState<DateRange | null>', 'useState'),
     },
   ],
 });

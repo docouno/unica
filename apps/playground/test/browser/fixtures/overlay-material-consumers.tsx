@@ -1,4 +1,7 @@
 import {
+  DatePicker,
+  DateRangePicker,
+  FormField,
   Popover,
   PopoverClose,
   PopoverContent,
@@ -9,10 +12,6 @@ import {
 import { UserIcon } from '@phosphor-icons/react';
 import type { JSX } from 'react';
 import { Combobox } from '../../../src/prototypes/combobox/combobox.proto.js';
-import {
-  DatePicker,
-  DateRangePicker,
-} from '../../../src/prototypes/date-picker/date-picker.components.proto.js';
 
 const roles = [
   { value: 'viewer', label: 'Viewer', icon: UserIcon },
@@ -40,8 +39,12 @@ export default function OverlayMaterialConsumersFixture(): JSX.Element {
           <PopoverClose />
         </PopoverContent>
       </Popover>
-      <DatePicker label="Start date" />
-      <DateRangePicker label="Schedule" />
+      <FormField label="Start date">
+        <DatePicker today="2026-09-16" />
+      </FormField>
+      <FormField label="Schedule">
+        <DateRangePicker today="2026-09-16" />
+      </FormField>
       {(['s', 'm', 'l'] as const).map((size) => (
         <Combobox key={size} label={`Assigned role ${size}`} options={roles} size={size} />
       ))}

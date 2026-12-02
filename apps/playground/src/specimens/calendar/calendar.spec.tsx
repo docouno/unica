@@ -1,6 +1,6 @@
-import { size, disabled, readOnly, choice, toggle, eventProp } from '../control-props.js';
+import { size, disabled, readOnly, choice, eventProp } from '../control-props.js';
 import { defineComponent } from '../../workbench/types.js';
-import { Calendar } from '../../prototypes/date-picker/date-picker.proto.js';
+import { Calendar } from '@docouno/unica';
 import { previewProps } from '../preview-code.js';
 import { withOverlaySurface } from '../shared/with-overlay-surface.js';
 import {
@@ -19,7 +19,7 @@ export default defineComponent({
   id: 'calendar',
   title: 'Calendar',
   category: 'Selection & Pickers',
-  status: 'Proto',
+  status: 'UI',
   summary: 'Choose a single day or a continuous period in a month grid or full-year overview.',
   componentName: 'Calendar',
   props: {
@@ -41,16 +41,10 @@ export default defineComponent({
       publicType: 'number',
       description: 'Number of visible months in the month layout, from one to twelve.',
     },
-    showFeedback: toggle('Content', 'Show calendar feedback below the dates.', true),
-    onSelect: eventProp(
-      'Receives the selected calendar date.',
-      '(date) => console.log(date)',
-      '(date: string) => void',
-    ),
-    onRangeChange: eventProp(
-      'Receives both dates when an available period is complete.',
-      '(range) => console.log(range)',
-      '(range: readonly [string, string]) => void',
+    onValueChange: eventProp(
+      'Receives the accepted date or complete range, according to mode.',
+      '(value) => console.log(value)',
+      '(value: string | readonly [string, string] | null) => void',
     ),
   },
   constraints: [
@@ -61,18 +55,21 @@ export default defineComponent({
       reason: 'The year overview always renders twelve months.',
     },
   ],
-  render: withOverlaySurface(
-    ({ values, ctx }) => (
-      <Calendar
-        {...values}
-        {...ctx.subject}
-        defaultValue="2026-09-16"
-        onSelect={ctx.action('onSelect')}
-        onRangeChange={ctx.action('onRangeChange')}
-      />
-    ),
-    'border-box',
-  ),
+  render: withOverlaySurface(({ values, ctx }) => {
+    const { mode, ...geometry } = values;
+    const props = {
+      ...geometry,
+      ...ctx.subject,
+      today: '2026-09-16',
+      defaultMonth: '2026-09',
+      onValueChange: ctx.action('onValueChange'),
+    };
+    return mode === 'range' ? (
+      <Calendar {...props} mode="range" defaultValue={['2026-09-14', '2026-09-18']} />
+    ) : (
+      <Calendar {...props} defaultValue="2026-09-16" />
+    );
+  }, 'border-box'),
   code: (values) => {
     const props = previewProps(values, {
       size: 'm',
@@ -81,13 +78,13 @@ export default defineComponent({
       mode: 'single',
       layout: 'months',
       numberOfMonths: 1,
-      showFeedback: true,
     });
-    return `import { Calendar } from './prototypes/date-picker/date-picker.proto.js';
+    const value = values.mode === 'range' ? "{['2026-09-14', '2026-09-18']}" : '"2026-09-16"';
+    return `import { Calendar } from '@docouno/unica';
 import '@docouno/unica/styles.css';
 
 export function SeptemberCalendar() {
-  return <Calendar defaultValue="2026-09-16"${props} onSelect={(date) => console.log(date)} onRangeChange={(range) => console.log(range)} />;
+  return <Calendar defaultValue=${value}${props} onValueChange={(value) => console.log(value)} />;
 }`;
   },
   states: [
@@ -124,10 +121,11 @@ export function SeptemberCalendar() {
     {
       id: 'day-states',
       title: 'Day state hierarchy',
-      mode: 'pinned',
+      mode: 'live',
       kind: 'behavior',
+      reset: true,
       caption:
-        'September 8 shows hover, 9 press and 10 keyboard focus. The 16th combines selection, today and press; the 17th combines unavailability and focus. Dots mark events.',
+        'Try hover, press and keyboard focus. September 16 combines selection and today, and the 17th is unavailable. Dots mark events.',
       render: withOverlaySurface(DayStates, 'border-box'),
     },
     {
@@ -138,7 +136,7 @@ export function SeptemberCalendar() {
       surface: 'overlay',
       reset: true,
       caption:
-        'The first three panels pin the accepted period, a proposed replacement and a single-day range. In the last panel, choose two dates and compare the pending interval with the accepted fill.',
+        'Compare an accepted period with a single-day range. In the first calendar, choose a new start and move to another day to see the replacement before you accept it.',
       render: RangeGeometry,
     },
     {
@@ -148,7 +146,7 @@ export function SeptemberCalendar() {
       kind: 'behavior',
       reset: true,
       caption:
-        'Choose 2–10 days within September 7–25, avoiding the unavailable 18th–20th. The pinned examples keep their accepted dates. Browse away from a fully unavailable month or explore a read-only selection.',
+        'Choose 2–10 days within September 7–25, avoiding the unavailable 18th–20th. An unavailable date remains inspectable. Browse away from a fully unavailable month or explore a read-only selection.',
       render: withOverlaySurface(CalendarAvailability, 'border-box'),
     },
     {
@@ -184,7 +182,9 @@ export function SeptemberCalendar() {
         ({ ctx }) => <SelectedPeriod calendarProps={ctx.subject} />,
         'border-box',
       ),
-      code: periodSource.replace('../../prototypes/', './prototypes/'),
+      code: periodSource
+        .replace("import type { DateRange } from '@docouno/unica';\n", '')
+        .replace('useState<DateRange | null>', 'useState'),
     },
   ],
 });

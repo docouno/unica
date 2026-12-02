@@ -11,7 +11,13 @@ export default defineConfig({
   // the public declarations to a JavaScript chunk without a matching declaration.
   outputOptions: {
     codeSplitting: {
-      groups: [{ name: 'overlay', test: /[/\\]src[/\\]core[/\\]overlay[/\\][\w-]+\.ts$/ }],
+      groups: [
+        { name: 'overlay', test: /[/\\]src[/\\]core[/\\]overlay[/\\][\w-]+\.ts$/ },
+        {
+          name: 'date-pickers',
+          test: /[/\\]src[/\\]components[/\\](?:Calendar|DatePicker|DateRangePicker)[/\\][\w-]+\.tsx?$/,
+        },
+      ],
     },
   },
   css: {

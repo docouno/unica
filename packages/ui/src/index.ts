@@ -94,6 +94,16 @@ export type {
   ButtonVariant,
   IconButtonProps,
 } from './components/Button/index.js';
+export { Calendar } from './components/Calendar/index.js';
+export type {
+  CalendarDate,
+  CalendarMessages,
+  CalendarProps,
+  DateConstraints,
+  DateRange,
+  DateRangeConstraints,
+  UnavailableDate,
+} from './components/Calendar/index.js';
 export {
   Card,
   CardAction,
@@ -173,6 +183,10 @@ export type {
   CollapsibleProps,
   CollapsibleTriggerProps,
 } from './components/Collapsible/index.js';
+export { DatePicker } from './components/DatePicker/index.js';
+export type { DatePickerProps } from './components/DatePicker/index.js';
+export { DateRangePicker } from './components/DateRangePicker/index.js';
+export type { DateRangePickerProps } from './components/DateRangePicker/index.js';
 export { Divider } from './components/Divider/index.js';
 export type { DividerProps } from './components/Divider/index.js';
 export { DocumentTabs } from './components/DocumentTabs/index.js';

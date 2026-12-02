@@ -25,11 +25,14 @@ SOFTWARE.
 Pagination digit validation uses format and default-ignorable character
 ranges derived from the Unicode 17.0.0 Character Database.
 
+CLDR 48 week data (https://github.com/unicode-org/cldr/tree/release-48)
+
 UNICODE LICENSE V3
 
 COPYRIGHT AND PERMISSION NOTICE
 
 Copyright © 1991-2026 Unicode, Inc.
+Copyright © 2004-2025 Unicode, Inc.
 
 NOTICE TO USER: Carefully read the following legal agreement. BY
 DOWNLOADING, INSTALLING, COPYING OR OTHERWISE USING DATA FILES, AND/OR
@@ -64,3 +67,5 @@ Except as contained in this notice, the name of a copyright holder shall
 not be used in advertising or otherwise to promote the sale, use or other
 dealings in these Data Files or Software without prior written
 authorization of the copyright holder.
+
+SPDX-License-Identifier: Unicode-3.0

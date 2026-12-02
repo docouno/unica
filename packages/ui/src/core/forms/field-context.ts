@@ -57,20 +57,24 @@ export function fieldDescription(
   field: FormFieldContextValue | null,
   author: string | undefined,
   omitMessage: boolean,
+  replacementMessageId?: string,
 ): string | undefined {
   if (!field) {
-    return author;
+    return replacementMessageId === undefined || omitMessage
+      ? author
+      : idRefs(author, replacementMessageId);
   }
 
   const { descriptionId, messageId, counterId } = field;
+  const activeMessageId = omitMessage ? undefined : (replacementMessageId ?? messageId);
   const authorIds =
-    omitMessage && messageId
+    messageId && messageId !== activeMessageId
       ? author
           ?.match(/[^\t\n\f\r ]+/g)
           ?.filter((id) => id !== messageId)
           .join(' ')
       : author;
-  return idRefs(authorIds, descriptionId, omitMessage ? undefined : messageId, counterId);
+  return idRefs(authorIds, descriptionId, activeMessageId, counterId);
 }
 
 export function fieldGroupLabel(

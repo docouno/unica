@@ -1,15 +1,16 @@
-import { AvatarGroup } from '@docouno/unica';
+import { AvatarGroup, DatePicker, FormField } from '@docouno/unica';
 import type { ReactElement } from 'react';
-import { DatePicker } from '../../../src/prototypes/date-picker/date-picker.components.proto.js';
 
 export default function TooltipConsumerFixture(): ReactElement {
   return (
     <div style={{ maxInlineSize: 288, margin: '64px auto 0', display: 'grid', gap: 24 }}>
-      <DatePicker
-        label="Review date"
-        defaultValue="2026-09-14"
-        unavailable={['2026-09-05', '2026-09-19']}
-      />
+      <FormField label="Review date">
+        <DatePicker
+          today="2026-09-16"
+          defaultValue="2026-09-14"
+          unavailable={['2026-09-05', '2026-09-19']}
+        />
+      </FormField>
       <AvatarGroup
         label="Reviewers"
         members={[

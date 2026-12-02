@@ -1,11 +1,14 @@
-import { FileInput, FormField, NumberInput, Select } from '@docouno/unica';
-import { useState } from 'react';
-import type { ReactElement } from 'react';
-import { Autocomplete, Combobox } from '../../../src/prototypes/combobox/combobox.proto.js';
 import {
   DatePicker,
   DateRangePicker,
-} from '../../../src/prototypes/date-picker/date-picker.proto.js';
+  FileInput,
+  FormField,
+  NumberInput,
+  Select,
+} from '@docouno/unica';
+import { useState } from 'react';
+import type { ReactElement } from 'react';
+import { Autocomplete, Combobox } from '../../../src/prototypes/combobox/combobox.proto.js';
 
 const choices = [
   { value: 'notes', label: 'Research notes' },
@@ -50,22 +53,20 @@ export default function InputConsumers(): ReactElement {
         <button type="reset">Reset picker form</button>
       </form>
       <div data-testid="date-picker">
-        <DatePicker
-          label="Review date"
-          defaultValue="2026-09-16"
-          unavailable={['2026-09-17']}
-          status="warning"
-          loading
-          clearable
-        />
+        <FormField label="Review date">
+          <DatePicker
+            defaultValue="2026-09-16"
+            unavailable={['2026-09-17']}
+            status="warning"
+            loading
+            clearable
+          />
+        </FormField>
       </div>
       <div data-testid="range-picker">
-        <DateRangePicker
-          label="Review range"
-          defaultValue={['2026-09-14', '2026-09-23']}
-          clearable
-          readOnly
-        />
+        <FormField label="Review range">
+          <DateRangePicker defaultValue={['2026-09-14', '2026-09-23']} clearable readOnly />
+        </FormField>
       </div>
       <div data-testid="search-select">
         <Combobox label="Search choice" options={choices} defaultSelection={choices[0]} />
@@ -97,12 +98,9 @@ export default function InputConsumers(): ReactElement {
         </FormField>
       </div>
       <div data-testid="disabled-date">
-        <DatePicker
-          label="Disabled date"
-          disabled
-          status="danger"
-          description="Date entry is unavailable."
-        />
+        <FormField label="Disabled date" description="Date entry is unavailable.">
+          <DatePicker disabled status="danger" />
+        </FormField>
       </div>
       <output data-testid="picker-updates">{JSON.stringify(updates)}</output>
     </div>
