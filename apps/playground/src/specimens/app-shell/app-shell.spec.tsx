@@ -1,226 +1,499 @@
-import { Box, Text } from '@docouno/unica';
 import {
   AppShell,
-  AsidePanel,
-  GlobalSearch,
-  Header,
-  LeftRail,
-  TopRail,
-} from '../../prototypes/app-shell/app-shell.proto.js';
+  AppShellAside,
+  AppShellHeader,
+  AppShellLeftRail,
+  AppShellStage,
+  AppShellSubbar,
+  AppShellTopRail,
+  Box,
+  Button,
+  IconButton,
+  Input,
+  NavItem,
+  NavList,
+  PropertyRow,
+  Text,
+  Tooltip,
+} from '@docouno/unica';
+import { BookOpenIcon, MagnifyingGlassIcon } from '@phosphor-icons/react/ssr';
+import { useState } from 'react';
+import { OverlayExampleFrame } from '../../examples/OverlayExampleFrame.js';
 import { defineComponent } from '../../workbench/types.js';
+import type { ComponentValues, PreviewProps, PropSchema } from '../../workbench/types.js';
+import { choice, eventProp, toggle } from '../control-props.js';
 import { withOverlaySurface } from '../shared/with-overlay-surface.js';
 import {
   DrawerLayouts,
-  ExampleNavigation,
-  InspectorRows,
-  WorkspaceTopology,
   NavigationStates,
-  Documents,
   ResponsiveShell,
   Properties,
   SaveStates,
   SaveStateGallery,
   LayoutExamples,
 } from './app-shell.examples.js';
+import { Documents } from './document-workspace.js';
+import { InspectorFormExample } from './inspector-form.js';
+import { DocumentReader } from './document-reader.js';
+import readerSource from './document-reader.tsx?raw';
+import { ResearchWorkspace } from './research-workspace.js';
+import workspaceSource from './research-workspace.tsx?raw';
+import navigationSource from './use-research-navigation.tsx?raw';
+
+function slot<const Name extends string>(
+  group: string,
+  value: Name,
+  label: string,
+  code: string,
+  description: string,
+) {
+  return {
+    kind: 'slot',
+    group,
+    publicType: 'ReactNode',
+    default: 'none',
+    description,
+    choices: [
+      { value: 'none', label: 'Empty' },
+      { value, label, code },
+    ],
+  } as const;
+}
+
+function dockAuthority(side: string) {
+  return {
+    kind: 'slot',
+    group: 'Stage · docks',
+    publicType: 'boolean',
+    default: 'local',
+    choices: [
+      { value: 'local', label: 'Locally managed', code: 'undefined' },
+      { value: 'visible', label: 'Owner keeps open', code: 'false' },
+      { value: 'hidden', label: 'Owner keeps collapsed', code: 'true' },
+    ],
+    description: `Control the desktop ${side} dock. The owner in this example logs proposals and holds the supplied value.`,
+  } as const;
+}
+
+const topCode =
+  '<AppShellTopRail><Input aria-label="Search workspace" type="search" dir="auto" size="s" iconLeft={MagnifyingGlassIcon} /></AppShellTopRail>';
+const railCode = `<AppShellLeftRail aria-label="Workspace sections">
+        {(mode) => mode === 'rail'
+          ? <Tooltip label="Library" side="end"><IconButton aria-label="Library" icon={BookOpenIcon} tone="neutral" variant="ghost" onClick={activate} /></Tooltip>
+          : <Button tone="neutral" variant="ghost" onClick={activate}>Library</Button>}
+      </AppShellLeftRail>`;
+const navCode =
+  '<AppShellAside title="Documents"><NavList label="Collections" onActivate={activate}><NavItem value="research" label="Research notes" /></NavList></AppShellAside>';
+const inspectorCode =
+  '<AppShellAside title="Inspector"><PropertyRow label="Owner">Research team</PropertyRow></AppShellAside>';
+const headerCode = '<AppShellHeader>Research library</AppShellHeader>';
+const subbarCode = '<AppShellSubbar>Document view</AppShellSubbar>';
+
+const props = {
+  topRail: slot(
+    'AppShell · rails',
+    'search',
+    'Search',
+    topCode,
+    'Optional tools and identity along the top edge.',
+  ),
+  leftRail: slot(
+    'AppShell · rails',
+    'rail',
+    'Destinations',
+    railCode,
+    'Workspace destinations in the rail and in compact Navigation.',
+  ),
+  scrollMode: choice(
+    'AppShell · geometry',
+    'Contained mode gives the canvas its own scrollbar and requires a bounded shell height.',
+    ['document', 'contained'],
+    'document',
+  ),
+  messages: {
+    kind: 'slot',
+    group: 'AppShell · labels',
+    default: 'standard',
+    publicType: 'Partial<AppShellMessages>',
+    description:
+      'Override individual built-in labels. Focus the skip link to read the custom command.',
+    choices: [
+      { value: 'standard', label: 'Standard labels', code: 'undefined' },
+      {
+        value: 'library',
+        label: 'Library skip command',
+        code: '{ skipToContent: "Skip to library" }',
+      },
+    ],
+  },
+  header: {
+    ...slot(
+      'Stage · content',
+      'heading',
+      'Heading',
+      headerCode,
+      'Header content or a controls-only row when docks need it.',
+    ),
+    default: 'heading',
+  },
+  subbar: slot(
+    'Stage · content',
+    'view',
+    'View details',
+    subbarCode,
+    'A row for filters or related tools below the header.',
+  ),
+  navigation: slot(
+    'Stage · content',
+    'documents',
+    'Documents',
+    navCode,
+    'Navigation aside on the logical start edge.',
+  ),
+  inspector: slot(
+    'Stage · content',
+    'properties',
+    'Properties',
+    inspectorCode,
+    'Properties on the logical end edge.',
+  ),
+  children: {
+    kind: 'string',
+    group: 'Stage · canvas',
+    default: 'Interview notes and findings',
+    description: 'Contents of the canvas inside AppShellStage.',
+  },
+  canvasAs: choice(
+    'Stage · canvas',
+    'Standalone pages can use a main landmark. This Workbench starts with a named section and shows the main variant in its own document.',
+    ['main', 'section'],
+    'section',
+  ),
+  canvasLabel: {
+    kind: 'string',
+    group: 'Stage · canvas',
+    default: 'Research workspace',
+    description: 'Accessible name for this preview’s section inside the Workbench.',
+  },
+  navigationCollapsed: dockAuthority('navigation'),
+  inspectorCollapsed: dockAuthority('inspector'),
+  compactPanel: {
+    kind: 'slot',
+    group: 'Stage · docks',
+    publicType: 'AppShellPanel | null',
+    default: 'local',
+    choices: [
+      { value: 'local', label: 'Locally managed', code: 'undefined' },
+      { value: 'closed', label: 'Owner keeps closed', code: 'null' },
+      { value: 'navigation', label: 'Owner requests navigation', code: '"navigation"' },
+      { value: 'inspector', label: 'Owner requests inspector', code: '"inspector"' },
+    ],
+    description:
+      'Control a compact panel in its own preview viewport. The owner holds the selected value; docked or missing panels stay closed.',
+  },
+  defaultNavigationCollapsed: toggle('Stage · docks', 'Start with the navigation dock collapsed.'),
+  defaultInspectorCollapsed: toggle('Stage · docks', 'Start with the inspector dock collapsed.'),
+  onNavigationCollapsedChange: eventProp(
+    'Receives each proposed desktop navigation change.',
+    '(next) => console.log(next)',
+  ),
+  onInspectorCollapsedChange: eventProp(
+    'Receives each proposed desktop inspector change.',
+    '(next) => console.log(next)',
+  ),
+  onCompactPanelChange: eventProp(
+    'Receives compact open and close requests.',
+    '(next) => console.log(next)',
+  ),
+} as const satisfies PropSchema;
+
+type FrameValues = ComponentValues<typeof props>;
+
+function collapse(value: FrameValues['navigationCollapsed']): boolean | undefined {
+  return value === 'local' ? undefined : value === 'hidden';
+}
+
+function Preview({ ctx, values }: PreviewProps & { readonly values: FrameValues }) {
+  const [revision, setRevision] = useState(0);
+  function activate(): void {
+    setRevision((n) => n + 1);
+  }
+  const workspace = (
+    <AppShell
+      {...ctx.subject}
+      style={values.scrollMode === 'contained' ? { blockSize: 320 } : { minBlockSize: 320 }}
+      scrollMode={values.scrollMode}
+      messages={values.messages === 'library' ? { skipToContent: 'Skip to library' } : undefined}
+      topRail={
+        values.topRail === 'search' && (
+          <AppShellTopRail>
+            <Input
+              aria-label="Search workspace"
+              type="search"
+              dir="auto"
+              size="s"
+              iconLeft={MagnifyingGlassIcon}
+            />
+          </AppShellTopRail>
+        )
+      }
+      leftRail={
+        values.leftRail === 'rail' && (
+          <AppShellLeftRail aria-label="Workspace sections">
+            {(mode) =>
+              mode === 'rail' ? (
+                <Tooltip label="Library" side="end">
+                  <IconButton
+                    aria-label="Library"
+                    icon={BookOpenIcon}
+                    tone="neutral"
+                    variant="ghost"
+                    onClick={activate}
+                  />
+                </Tooltip>
+              ) : (
+                <Button tone="neutral" variant="ghost" onClick={activate}>
+                  Library
+                </Button>
+              )
+            }
+          </AppShellLeftRail>
+        )
+      }
+    >
+      <AppShellStage
+        key={`${values.defaultNavigationCollapsed}-${values.defaultInspectorCollapsed}`}
+        canvasAs={values.canvasAs}
+        canvasLabel={values.canvasLabel}
+        compactPanel={
+          values.compactPanel === 'local'
+            ? undefined
+            : values.compactPanel === 'closed'
+              ? null
+              : values.compactPanel
+        }
+        navigationKey={revision}
+        navigation={
+          values.navigation === 'documents' && (
+            <AppShellAside title="Documents">
+              <NavList label="Collections" onActivate={activate}>
+                <NavItem value="research" label="Research notes" />
+              </NavList>
+            </AppShellAside>
+          )
+        }
+        inspector={
+          values.inspector === 'properties' && (
+            <AppShellAside title="Inspector">
+              <PropertyRow label="Owner">Research team</PropertyRow>
+            </AppShellAside>
+          )
+        }
+        header={values.header === 'heading' && <AppShellHeader>Research library</AppShellHeader>}
+        subbar={values.subbar === 'view' && <AppShellSubbar>Document view</AppShellSubbar>}
+        navigationCollapsed={collapse(values.navigationCollapsed)}
+        inspectorCollapsed={collapse(values.inspectorCollapsed)}
+        defaultNavigationCollapsed={values.defaultNavigationCollapsed}
+        defaultInspectorCollapsed={values.defaultInspectorCollapsed}
+        onNavigationCollapsedChange={ctx.action('onNavigationCollapsedChange')}
+        onInspectorCollapsedChange={ctx.action('onInspectorCollapsedChange')}
+        onCompactPanelChange={ctx.action('onCompactPanelChange')}
+      >
+        <Box padding={16}>
+          <Text>{values.children}</Text>
+        </Box>
+      </AppShellStage>
+    </AppShell>
+  );
+  if (
+    values.canvasAs === 'main' ||
+    values.compactPanel === 'navigation' ||
+    values.compactPanel === 'inspector'
+  ) {
+    return (
+      <OverlayExampleFrame ctx={ctx} title="Workspace preview" height={320} modal>
+        {workspace}
+      </OverlayExampleFrame>
+    );
+  }
+  return workspace;
+}
+
+function snippet(v: FrameValues): string {
+  const ui = ['AppShell', 'AppShellStage', 'Box', 'Text'];
+  const icons: string[] = [];
+  const root: string[] = [];
+  const stage = [`canvasAs="${v.canvasAs}"`, `canvasLabel={${JSON.stringify(v.canvasLabel)}}`];
+  if (v.scrollMode === 'contained') {
+    root.push('scrollMode="contained"', 'style={{ blockSize: 320 }}');
+  }
+  if (v.messages === 'library') {
+    root.push('messages={{ skipToContent: "Skip to library" }}');
+  }
+  if (v.topRail === 'search') {
+    ui.push('AppShellTopRail', 'Input');
+    icons.push('MagnifyingGlassIcon');
+    root.push(`topRail={${topCode}}`);
+  }
+  if (v.leftRail === 'rail') {
+    ui.push('AppShellLeftRail', 'Button', 'IconButton', 'Tooltip');
+    icons.push('BookOpenIcon');
+    root.push(`leftRail={${railCode}}`);
+  }
+  if (v.header === 'heading') {
+    ui.push('AppShellHeader');
+    stage.push(`header={${headerCode}}`);
+  }
+  if (v.subbar === 'view') {
+    ui.push('AppShellSubbar');
+    stage.push(`subbar={${subbarCode}}`);
+  }
+  if (v.navigation !== 'none') {
+    ui.push('AppShellAside', 'NavItem', 'NavList');
+    stage.push(`navigation={${navCode}}`);
+  }
+  if (v.inspector !== 'none') {
+    ui.push('AppShellAside', 'PropertyRow');
+    stage.push(`inspector={${inspectorCode}}`);
+  }
+  for (const [key, val] of [
+    ['navigationCollapsed', v.navigationCollapsed],
+    ['inspectorCollapsed', v.inspectorCollapsed],
+  ] as const) {
+    if (val !== 'local') {
+      stage.push(`${key}={${val === 'hidden'}}`);
+    }
+  }
+  if (v.compactPanel !== 'local') {
+    stage.push(
+      v.compactPanel === 'closed' ? 'compactPanel={null}' : `compactPanel="${v.compactPanel}"`,
+    );
+  }
+  if (v.defaultNavigationCollapsed) {
+    stage.push('defaultNavigationCollapsed');
+  }
+  if (v.defaultInspectorCollapsed) {
+    stage.push('defaultInspectorCollapsed');
+  }
+  const imports = [
+    "import '@docouno/unica/styles.css';",
+    `import { ${[...new Set(ui)].sort().join(', ')} } from '@docouno/unica';`,
+  ];
+  if (icons.length) {
+    imports.push(`import { ${icons.sort().join(', ')} } from '@phosphor-icons/react/ssr';`);
+  }
+  const interactive = v.leftRail === 'rail' || v.navigation !== 'none';
+  if (interactive) {
+    imports.push("import { useState } from 'react';");
+    stage.push('navigationKey={revision}');
+  }
+  stage.push(
+    'onNavigationCollapsedChange={(next) => console.log(next)}',
+    'onInspectorCollapsedChange={(next) => console.log(next)}',
+    'onCompactPanelChange={(next) => console.log(next)}',
+  );
+  return `${imports.join('\n')}
+
+export function Workspace() {${interactive ? '\n  const [revision, setRevision] = useState(0);\n  const activate = () => setRevision((n) => n + 1);' : ''}
+  return (
+    <AppShell${root.length ? ' ' + root.join('\n      ') : ''}>
+      <AppShellStage ${stage.join('\n        ')}>
+        <Box padding={16}><Text>{${JSON.stringify(v.children)}}</Text></Box>
+      </AppShellStage>
+    </AppShell>
+  );
+}`;
+}
 
 export default defineComponent({
   id: 'app-shell',
   title: 'AppShell & navigation',
   category: 'Layout',
-  status: 'Proto',
+  status: 'UI',
   componentName: 'AppShell',
   summary: 'Workspace chrome, document navigation, inspectors and in-canvas actions.',
-  props: {
-    topRail: {
-      kind: 'slot',
-      group: 'Content',
-      default: 'none',
-      description: 'Global search and identity along the top edge.',
-      choices: [
-        { value: 'none', label: 'Empty' },
-        {
-          value: 'search',
-          label: 'Search',
-          code: '<TopRail><GlobalSearch dir="auto" /></TopRail>',
-        },
-      ],
-    },
-    leftRail: {
-      kind: 'slot',
-      group: 'Content',
-      default: 'none',
-      description: 'Workspace destinations along the leading edge.',
-      choices: [
-        { value: 'none', label: 'Empty' },
-        { value: 'rail', label: 'Destinations', code: '<LeftRail />' },
-      ],
-    },
-    leftAside: {
-      kind: 'slot',
-      group: 'Content',
-      default: 'none',
-      description: 'Document navigation beside the canvas.',
-      choices: [
-        { value: 'none', label: 'Empty' },
-        { value: 'documents', label: 'Documents', code: '<ExampleNavigation />' },
-      ],
-    },
-    rightAside: {
-      kind: 'slot',
-      group: 'Content',
-      default: 'none',
-      description: 'Document properties on the trailing side.',
-      choices: [
-        { value: 'none', label: 'Empty' },
-        {
-          value: 'properties',
-          label: 'Properties',
-          code: '<AsidePanel side="right" title="Inspector"><InspectorRows /></AsidePanel>',
-        },
-      ],
-    },
-    defaultNavigationCollapsed: {
-      kind: 'boolean',
-      group: 'Interaction',
-      default: false,
-      description: 'Start with the navigation dock hidden.',
-    },
-    defaultInspectorCollapsed: {
-      kind: 'boolean',
-      group: 'Interaction',
-      default: false,
-      description: 'Start with the inspector dock hidden.',
-    },
-  },
+  form: 'inline',
+  props,
   constraints: [
     {
-      kind: 'ignored',
-      when: { leftAside: 'none' },
-      affects: ['defaultNavigationCollapsed'],
-      reason: 'Only a supplied navigation panel can collapse.',
+      kind: 'forbidden',
+      when: { canvasAs: 'section' },
+      affects: [{ key: 'canvasLabel', value: '' }],
+      reason: 'A section used as the canvas inside another main landmark needs an accessible name.',
     },
     {
       kind: 'ignored',
-      when: { rightAside: 'none' },
-      affects: ['defaultInspectorCollapsed'],
-      reason: 'Only a supplied inspector panel can collapse.',
+      when: { navigation: 'none' },
+      affects: ['navigationCollapsed', 'defaultNavigationCollapsed'],
+      reason: 'A navigation dock requires a navigation aside.',
     },
+    {
+      kind: 'ignored',
+      when: { inspector: 'none' },
+      affects: ['inspectorCollapsed', 'defaultInspectorCollapsed'],
+      reason: 'An inspector dock requires an inspector aside.',
+    },
+    {
+      kind: 'ignored',
+      when: { compactPanel: 'inspector', inspector: 'none' },
+      affects: ['compactPanel'],
+      reason: 'Opening Inspector requires an inspector slot.',
+    },
+    {
+      kind: 'ignored',
+      when: { compactPanel: 'navigation', navigation: 'none', leftRail: 'none' },
+      affects: ['compactPanel'],
+      reason: 'Opening Navigation requires a navigation aside or a compact rail.',
+    },
+    ...(['hidden', 'visible'] as const).flatMap((value) => [
+      {
+        kind: 'precedence' as const,
+        when: { navigationCollapsed: value },
+        affects: ['defaultNavigationCollapsed'],
+        reason: 'The application owns the navigation dock while its collapsed prop is set.',
+      },
+      {
+        kind: 'precedence' as const,
+        when: { inspectorCollapsed: value },
+        affects: ['defaultInspectorCollapsed'],
+        reason: 'The application owns the inspector dock while its collapsed prop is set.',
+      },
+    ]),
   ],
-  render: ({ ctx, values }) => (
-    <AppShell
-      key={`${values.defaultNavigationCollapsed}-${values.defaultInspectorCollapsed}`}
-      canvasAs="section"
-      {...ctx.subject}
-      minHeight={320}
-      header={<Header>Research library</Header>}
-      topRail={
-        values.topRail === 'search' ? (
-          <TopRail>
-            <GlobalSearch dir="auto" />
-          </TopRail>
-        ) : undefined
-      }
-      leftRail={
-        values.leftRail === 'rail' ? <LeftRail showBrand={values.topRail === 'none'} /> : undefined
-      }
-      leftAside={values.leftAside === 'documents' ? <ExampleNavigation /> : undefined}
-      rightAside={
-        values.rightAside === 'properties' ? (
-          <AsidePanel side="right" title="Inspector">
-            <InspectorRows />
-          </AsidePanel>
-        ) : undefined
-      }
-      defaultNavigationCollapsed={values.defaultNavigationCollapsed}
-      defaultInspectorCollapsed={values.defaultInspectorCollapsed}
-    >
-      <Box padding={16}>
-        <Text>Interview notes and findings</Text>
-      </Box>
-    </AppShell>
-  ),
-  code: ({
-    topRail,
-    leftRail,
-    leftAside,
-    rightAside,
-    defaultNavigationCollapsed,
-    defaultInspectorCollapsed,
-  }) => {
-    const parts = ['AppShell', 'Header'];
-    const examples: string[] = [];
-    if (topRail === 'search') {
-      parts.push('GlobalSearch', 'TopRail');
-    }
-    if (leftRail === 'rail') {
-      parts.push('LeftRail');
-    }
-    if (leftAside === 'documents') {
-      examples.push('ExampleNavigation');
-    }
-    if (rightAside === 'properties') {
-      parts.push('AsidePanel');
-      examples.push('InspectorRows');
-    }
-    const imports = [
-      "import '@docouno/unica/styles.css';",
-      "import { Box, Text } from '@docouno/unica';",
-      `import { ${parts.sort().join(', ')} } from './prototypes/app-shell/app-shell.proto.js';`,
-    ];
-    if (examples.length) {
-      imports.push(
-        `import { ${examples.join(', ')} } from './specimens/app-shell/app-shell.examples.js';`,
-      );
-    }
-    const slots = [
-      topRail === 'search' ? ' topRail={<TopRail><GlobalSearch dir="auto" /></TopRail>}' : '',
-      leftRail === 'rail'
-        ? topRail === 'none'
-          ? ' leftRail={<LeftRail showBrand />}'
-          : ' leftRail={<LeftRail />}'
-        : '',
-      leftAside === 'documents' ? ' leftAside={<ExampleNavigation />}' : '',
-      rightAside === 'properties'
-        ? ' rightAside={<AsidePanel side="right" title="Inspector"><InspectorRows /></AsidePanel>}'
-        : '',
-      defaultNavigationCollapsed ? ' defaultNavigationCollapsed' : '',
-      defaultInspectorCollapsed ? ' defaultInspectorCollapsed' : '',
-    ].join('');
-    return `${imports.join('\n')}
-
-<AppShell canvasAs="section" minHeight={320} header={<Header>Research library</Header>}${slots}>
-  <Box padding={16}><Text>Interview notes and findings</Text></Box>
-</AppShell>`;
-  },
+  render: Preview,
+  code: snippet,
   states: [
     {
       id: 'rails',
       title: 'Top and side rails',
       rows: 'leftRail',
       cols: 'topRail',
-      fixed: {
-        leftAside: 'none',
-        rightAside: 'none',
-        defaultNavigationCollapsed: false,
-        defaultInspectorCollapsed: false,
-      },
+      fixed: { navigation: 'none', inspector: 'none' },
     },
     {
       id: 'asides',
       title: 'Navigation and inspector',
       caption:
         'These cells show compact panel entry points. Responsive shell shows both desktop docks.',
-      rows: 'leftAside',
-      cols: 'rightAside',
-      fixed: {
-        topRail: 'none',
-        leftRail: 'none',
-        defaultNavigationCollapsed: false,
-        defaultInspectorCollapsed: false,
-      },
+      rows: 'navigation',
+      cols: 'inspector',
+      fixed: { topRail: 'none', leftRail: 'none' },
     },
   ],
   cases: [
+    {
+      id: 'inspector-form',
+      title: 'Validate a field in the inspector',
+      mode: 'live',
+      kind: 'behavior',
+      caption:
+        'Save the form with an empty required field. The workspace reveals Inspector and focuses the field so you can correct it and submit again.',
+      render: ({ ctx }) => (
+        <OverlayExampleFrame ctx={ctx} title="Inspector validation" height={520} modal>
+          <InspectorFormExample />
+        </OverlayExampleFrame>
+      ),
+    },
     {
       id: 'navigation',
       title: 'Rail, NavList and TreeView',
@@ -252,10 +525,10 @@ export default defineComponent({
       id: 'drawer-layouts',
       title: 'Open navigation and inspector',
       kind: 'surface',
-      mode: 'pinned',
+      mode: 'live',
       caption:
-        'Both logical edges shown at compact width. Open the corresponding panel in Responsive shell to try it.',
-      render: withOverlaySurface(DrawerLayouts, 'border-box'),
+        'Each compact workspace opens one panel in its own viewport. Close the panel, then reopen it from the workspace header.',
+      render: DrawerLayouts,
     },
     {
       id: 'properties',
@@ -316,29 +589,28 @@ export default defineComponent({
           ],
         },
       },
-      render: WorkspaceTopology,
-      code: `import '@docouno/unica/styles.css';
-import { Box, Text } from '@docouno/unica';
-import { AppShell, AsidePanel, GlobalSearch, Header, LeftRail, Subbar, TopRail } from './prototypes/app-shell/app-shell.proto.js';
-
-function Workspace({ layout = 'l-shaped' }) {
-  const hasNavigation = ['l-shaped', 'classic', 'asides'].includes(layout);
-  const hasInspector = ['classic', 'asides'].includes(layout);
-  return (
-    <AppShell
-      canvasAs="section"
-      minHeight={320}
-      topRail={layout === 'l-shaped' && <TopRail><GlobalSearch dir="auto" placeholder="Search library…" /></TopRail>}
-      leftRail={['l-shaped', 'classic', 'rail'].includes(layout) && <LeftRail showBrand={layout !== 'l-shaped'} />}
-      leftAside={hasNavigation && <AsidePanel title="Library"><Text size="body-s">Research notes</Text></AsidePanel>}
-      rightAside={hasInspector && <AsidePanel side="right" title="Inspector"><Text size="body-s">Shared with the team</Text></AsidePanel>}
-      header={<Header>Research library</Header>}
-      subbar={layout === 'l-shaped' && <Subbar><Text size="caption-l" color="muted">Document view</Text></Subbar>}
-    >
-      <Box padding={16}><Text>Interview notes and findings</Text></Box>
-    </AppShell>
-  );
-}`,
+      render: ({ ctx }) => {
+        const layout = ctx.story?.controls.layout;
+        return (
+          <ResearchWorkspace
+            shellProps={ctx.subject}
+            layout={typeof layout === 'string' ? layout : 'l-shaped'}
+          />
+        );
+      },
+      code: workspaceSource.replace(
+        "import { useResearchNavigation } from './use-research-navigation.js';",
+        navigationSource.trim(),
+      ),
+    },
+    {
+      id: 'reader',
+      title: 'Read open documents',
+      mode: 'live',
+      caption:
+        'Choose a document in the top rail. Its title and reading pane follow the selection.',
+      render: ({ ctx }) => <DocumentReader shellProps={ctx.subject} />,
+      code: readerSource,
     },
   ],
 });

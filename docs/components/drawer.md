@@ -1,6 +1,6 @@
 # Drawer
 
-Use Drawer for modal filters, settings, or details that belong at the edge of the workspace. Use the application layout for a permanent inspector and Modal for a centered decision or editor. [Modal](modal.md)
+Use Drawer for modal filters, settings, or details that belong at the edge of the workspace. For an inspector that docks on wide screens and keeps the same fields in a compact panel, use `AppShellStage` with an `AppShellAside`. A centered decision or editor belongs in a Modal. [AppShell docks and compact panels](app-shell.md#docks-and-compact-panels) · [Modal](modal.md)
 
 ```tsx
 import {

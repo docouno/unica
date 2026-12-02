@@ -9,11 +9,6 @@
   gap: var(--space-24);
 }
 
-.shell-study-example .app-shell-proto {
-  border: 1px solid var(--border-default);
-  border-radius: var(--surface-s-radius);
-}
-
 .shell-study-canvas {
   display: grid;
   gap: var(--space-12);
@@ -43,8 +38,11 @@
   max-inline-size: 100%;
 }
 
-.shell-study-panels .app-shell-aside {
-  max-inline-size: 100%;
+.shell-study-panels .shell-study-aside {
+  inline-size: min(100%, 280px);
+}
+
+.shell-study-panels :is(.shell-study-aside, .shell-study-property-aside) {
   border: 1px solid var(--border-subtle);
   border-radius: var(--surface-s-radius);
 }
@@ -57,7 +55,7 @@
   border-radius: var(--surface-s-radius);
 }
 
-.shell-study-rail .app-shell-left-rail {
+.shell-study-rail nav {
   border-radius: inherit;
 }
 
@@ -66,82 +64,32 @@
   gap: var(--space-12);
 }
 
-.app-shell-example-properties {
-  gap: var(--space-16);
-  inline-size: min(420px, 100%);
+/* Each independent study supplies the inline size queried by its rows. */
+.shell-study-property-samples {
+  display: grid;
+  grid-template-columns: minmax(0, 420px);
+  justify-content: start;
 }
 
-.app-shell-example-properties > :not(:first-child),
+.shell-study-property-samples > .shell-study-example:has(> .shell-study-property-aside) {
+  max-inline-size: min(100%, 296px);
+}
+
+.shell-study-properties {
+  gap: var(--space-16);
+  inline-size: 100%;
+}
+
+.shell-study-properties > :not(:first-child),
 .shell-study-inspector > :not(:first-child) {
   padding-block-start: var(--space-12);
   border-block-start: 1px solid var(--border-subtle);
 }
 
-.shell-study-example:has(.shell-study-mobile-pin) {
+.shell-study-mobile {
   flex: 0 1 360px;
-}
-
-.shell-study-mobile-pin {
-  position: relative;
-  isolation: isolate;
-  inline-size: min(360px, 100%);
-  min-block-size: 380px;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--surface-s-radius);
-  overflow: clip;
-}
-
-.shell-study-mobile-scrim,
-.shell-study-mobile-sheet {
-  position: absolute;
-  inset: 0;
-}
-
-.shell-study-mobile-scrim {
-  background: var(--scrim-bg);
-}
-
-.shell-study-mobile-sheet {
-  display: flex;
-  flex-direction: column;
-  inline-size: min(340px, calc(100% - 24px));
-  inset-inline-end: auto;
-  border-inline-end: 1px solid var(--_overlay-border);
-  background: var(--app-shell-sheet-fill);
-  backdrop-filter: var(--_overlay-backdrop);
-  box-shadow: var(--_if-ltr, var(--_overlay-shadow-drawer-right, var(--_overlay-shadow-drawer)))
-    var(--_if-rtl, var(--_overlay-shadow-drawer));
-  color: var(--fg-primary);
-  font-family: var(--font-family-base);
-  font-size: var(--text-size-body-xs);
-}
-
-.shell-study-mobile-sheet[data-side='end'] {
-  box-shadow: var(--_if-ltr, var(--_overlay-shadow-drawer))
-    var(--_if-rtl, var(--_overlay-shadow-drawer-right, var(--_overlay-shadow-drawer)));
-  inset-inline: auto 0;
-  border-inline-end: 0;
-  border-inline-start: 1px solid var(--_overlay-border);
-}
-
-.shell-study-mobile-sheet .app-shell-sheet-preview {
-  display: flex;
-}
-
-.shell-study-mobile-sheet .app-shell-aside {
-  flex: 1;
-  border: 0;
-  border-radius: 0;
-  inline-size: 100%;
-  background: transparent;
-}
-
-.shell-study-mobile-sheet .app-shell-aside-body {
-  overflow: auto;
-}
-
-.shell-study-confirm {
-  max-inline-size: 440px;
+  min-inline-size: 0;
+  max-inline-size: 100%;
 }
 
 .shell-study-save-previews {
@@ -153,18 +101,18 @@
   background: var(--bg-canvas);
 }
 
-.shell-study-save-previews .app-shell-sticky-bar {
+.shell-study-save-previews .shell-study-bar {
   position: static;
   margin: 0;
 }
 
-.app-shell-sticky-message {
+.shell-study-sticky-message {
   display: flex;
   align-items: start;
   gap: var(--space-8);
 }
 
-.app-shell-sticky-message > svg {
+.shell-study-sticky-message > svg {
   flex: none;
   font-size: 16px;
 }
@@ -207,12 +155,6 @@
 }
 
 @media (forced-colors: active) {
-  .shell-study-mobile-scrim {
-    background: Canvas;
-    opacity: 0.6;
-  }
-
-  .shell-study-mobile-sheet,
   .shell-study-layout-guide {
     border-color: CanvasText;
   }

@@ -1,0 +1,44 @@
+import type { ComponentPropsWithRef, ReactNode } from 'react';
+import type { GlyphSource } from '../../core/glyph.js';
+
+export interface TreeViewMessages {
+  readonly emptyTree: string;
+  readonly emptyBranch: string;
+}
+
+export interface TreeViewProps extends Omit<
+  ComponentPropsWithRef<'div'>,
+  'role' | 'defaultValue' | 'tabIndex' | 'dangerouslySetInnerHTML'
+> {
+  readonly label: string;
+  readonly actions?: ReactNode | undefined;
+  readonly emptyContent?: ReactNode | undefined;
+  readonly messages?: Partial<TreeViewMessages> | undefined;
+  readonly value?: string | null | undefined;
+  readonly defaultValue?: string | null | undefined;
+  readonly onValueChange?: ((value: string) => void) | undefined;
+  readonly onActivate?: ((value: string) => void) | undefined;
+  readonly expandedValues?: readonly string[] | undefined;
+  readonly defaultExpandedValues?: readonly string[] | undefined;
+  readonly onExpandedValuesChange?: ((values: readonly string[]) => void) | undefined;
+  readonly formatCount?: ((count: number) => string) | undefined;
+}
+
+export interface TreeItemProps extends Omit<
+  ComponentPropsWithRef<'div'>,
+  | 'role'
+  | 'tabIndex'
+  | 'inert'
+  | 'dangerouslySetInnerHTML'
+  | 'aria-selected'
+  | 'aria-expanded'
+  | 'aria-owns'
+  | 'aria-disabled'
+> {
+  readonly value: string;
+  readonly label: string;
+  readonly icon?: GlyphSource | undefined;
+  readonly count?: number | undefined;
+  readonly branch?: boolean | undefined;
+  readonly disabled?: boolean | undefined;
+}

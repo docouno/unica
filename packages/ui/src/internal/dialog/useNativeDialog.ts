@@ -11,6 +11,7 @@ export type DialogPhase = 'closed' | 'preparing' | 'open';
 
 export interface DialogActivation {
   readonly invoker: HTMLElement;
+  readonly originPath: readonly Element[];
   readonly pointer: string | undefined;
 }
 
@@ -115,7 +116,7 @@ export function useNativeDialog(options: NativeDialogOptions): DialogPhase {
     current.started = true;
     const activation = takeActivation();
     current.pointer = activation?.pointer;
-    current.handle.setTrigger(activation?.invoker ?? null);
+    current.handle.setTrigger(activation?.invoker ?? null, activation?.originPath);
     current.handle.setOpen(true);
     if (current.handle.isOpen()) {
       setPhase('open');

@@ -9,6 +9,7 @@ Normal document flow uses only two stacking tokens (`--z-content: 0` and `--z-st
 | Overlay Family | Native Carrier | Dismissal & Focus Contract |
 | --- | --- | --- |
 | [Modal](../components/modal.md), [Drawer](../components/drawer.md) | `<dialog>` via `showModal()` | Browser-enforced background inertness, focus containment, controlled close requests, and shared document scroll lock. |
+| [AppShell compact panels](../components/app-shell.md#docks-and-compact-panels) | `<dialog>` via `showModal()` | Navigation dismisses on backdrop press and release. Inspector protects its draft. The same fields persist when the panel docks or closes. |
 | [Popover](../components/popover.md) | `popover="auto"` | Named non-modal dialog with outside-press and Escape dismissal, free tab navigation, and focus restoration to the invoking trigger when it owned focus. |
 | [Select](../components/select.md) | In-place `popover="auto"` | Anchored listbox or non-modal dialog with Escape and outside-press dismissal. Escape returns focus to the available trigger. Tab and outside press preserve the user's next destination. |
 | [Menu](../components/menu.md), [ContextMenu](../components/context-menu.md) | In-place `popover="auto"` | Cascading levels use DOM-nested auto popovers. Inline levels share their parent carrier. Escape closes a level, Tab resumes from the caller, and outside press preserves the destination. |
@@ -66,6 +67,8 @@ Every Unica data-entry control (`Input`, `Textarea`, `NumberInput`, `Checkbox`, 
    Listbox and Select keep one native carrier per field. A multiple selection submits in the committed selection order. A completed native reset restores the default order in time for a synchronous form read. [Listbox](../components/listbox.md#native-forms) · [Select](../components/select.md#placement-and-forms)
 
    `checkValidity()` leaves focus in place. During interactive validation, the browser chooses the first invalid control in form order. A binary input receives focus directly and paints a visible ring on its indicator. A composite that delegates focus sends it from its hidden control to the visible field or trigger. [TagsInput](../components/tags-input.md#form-behavior) supplies feedback for an unaccepted draft or a missing required tag.
+
+   Forms that span the canvas and an inspector can open the side containing the first invalid field after submission. [AppShell form example](../components/app-shell.md#an-invalid-field-in-a-closed-inspector)
 
 2. **Deterministic `<form>` `reset`**
    A completed native reset of the current owning form restores the uncontrolled control's mount-time `defaultValue` or `defaultChecked`. Controlled controls retain the latest committed `value` or `checked`. A cancelled reset or a script-dispatched `reset` event preserves the committed value. Reset never emits a user change callback.

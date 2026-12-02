@@ -14,8 +14,9 @@ import {
   SlackLogoIcon,
 } from '@phosphor-icons/react';
 import { defineScene } from '../workbench/types.js';
-import { AsidePanel, WorkspaceNavigation } from '../prototypes/app-shell/app-shell.proto.js';
+import { ConnectorNavigation } from './folio/folio.navigation.js';
 import {
+  AppShellAside,
   Breadcrumb,
   BreadcrumbLink,
   BreadcrumbPage,
@@ -47,6 +48,7 @@ function ExtensionsScene(): ReactElement {
   };
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('all');
+  const [navigationKey, setNavigationKey] = useState(0);
   const [sandboxCreated, setSandboxCreated] = useState(false);
   const sandboxHeading = useRef<HTMLHeadingElement>(null);
   const sandboxChanged = useRef(false);
@@ -78,6 +80,7 @@ function ExtensionsScene(): ReactElement {
       <FolioWorkspace
         classic
         activeRail="extensions"
+        navigationKey={navigationKey}
         minHeight={1160}
         breadcrumb={
           <Breadcrumb size="s">
@@ -88,8 +91,8 @@ function ExtensionsScene(): ReactElement {
             <BreadcrumbPage>Connector catalog</BreadcrumbPage>
           </Breadcrumb>
         }
-        leftAside={
-          <AsidePanel title="Extensions">
+        navigation={
+          <AppShellAside title="Extensions">
             <Input
               size="s"
               iconLeft={MagnifyingGlassIcon}
@@ -101,8 +104,14 @@ function ExtensionsScene(): ReactElement {
             <span className="folio-connector-result-status" role="status">
               {visibleCount === 1 ? '1 connector shown' : `${visibleCount} connectors shown`}
             </span>
-            <WorkspaceNavigation kind="extensions" defaultActive="all" onNavigate={setCategory} />
-          </AsidePanel>
+            <ConnectorNavigation
+              value={category}
+              onActivate={(next) => {
+                setCategory(next);
+                setNavigationKey((revision) => revision + 1);
+              }}
+            />
+          </AppShellAside>
         }
         actions={
           <>
@@ -393,10 +402,12 @@ export default defineScene({
     'indicator',
     'input',
     'list',
+    'popover',
     'spinner',
     'text',
     'title',
     'toast',
+    'tooltip',
   ],
   render: () => (
     <ToastProvider>

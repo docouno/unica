@@ -49,13 +49,21 @@ export default {
       const branch = page
         .getByTestId('chrome')
         .getByRole('treeitem', { name: 'Architecture, 34 items' });
-      const disclosure = branch.locator(':scope > .app-shell-tree-disclosure');
-      const caret = disclosure.locator('.app-shell-nav-caret');
-      assert.ok((await caret.evaluate((svg) => svg.getScreenCTM().b)) > 0);
-      await disclosure.click();
+      const caret = branch.locator('.unica-navigation-caret');
+      // The pinned caret path points down in local coordinates; transform that
+      // direction through the actual drawing's CTM (including RTL reflection).
+      const directionVector = () =>
+        caret.locator('path').evaluate((path) => {
+          const { c, d } = path.getScreenCTM();
+          return [c, d];
+        });
+      const [openX, openY] = await directionVector();
+      assert.ok(Math.abs(openX) < 0.001 && openY > 0);
+      await caret.click();
       assert.equal(await branch.getAttribute('aria-expanded'), 'false');
-      const horizontal = await caret.evaluate((svg) => svg.getScreenCTM().a);
-      assert.ok(direction === 'rtl' ? horizontal < 0 : horizontal > 0);
+      const [closedX, closedY] = await directionVector();
+      assert.ok(Math.abs(closedY) < 0.001);
+      assert.ok(direction === 'rtl' ? closedX < 0 : closedX > 0);
     }
   },
 
@@ -277,8 +285,8 @@ export default {
     await mount('icon', { direction: 'rtl' });
     const chrome = page.getByTestId('chrome');
     const branch = chrome.getByRole('treeitem', { name: 'Architecture, 34 items' });
-    await size(branch.locator('.app-shell-nav-caret'), 12);
-    await size(branch.locator('.app-shell-nav-icon'), 16);
+    await size(branch.locator('.unica-navigation-caret'), 12);
+    await size(branch.locator('.unica-navigation-icon'), 16);
     await size(chrome.getByRole('button', { name: /Trash/ }).locator('svg'), 16);
     const direction = async (label) => {
       await chrome.getByRole('button', { name: `${label} actions` }).click();
@@ -306,7 +314,7 @@ export default {
     assert.equal(await file.locator('svg').count(), 1);
     const railButtons = chrome
       .getByRole('navigation', { name: 'Workspace sections' })
-      .locator('.app-shell-rail-item');
+      .locator('a, button:not([aria-label="Account"])');
     assert.equal(await railButtons.count(), 7);
     assert.equal(await railButtons.locator('svg').count(), 7);
     assert.equal(

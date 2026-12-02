@@ -1,0 +1,10 @@
+@layer unica.components {
+  .unica-nav-list,
+  .unica-nav-item {
+    min-inline-size: 0;
+  }
+  .unica-nav-list + .unica-nav-list {
+    border-block-start: 1px solid var(--border-subtle);
+    padding-block-start: var(--space-12);
+  }
+}

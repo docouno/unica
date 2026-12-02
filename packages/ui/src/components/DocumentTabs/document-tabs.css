@@ -1,0 +1,213 @@
+@layer unica.components {
+  .unica-document-tabs {
+    position: relative;
+    flex: 1;
+    align-items: center;
+    gap: var(--space-4);
+    min-inline-size: 0;
+    container-type: inline-size;
+  }
+
+  .unica-document-tabs:where(:not([hidden], [popover]:not(:popover-open))) {
+    display: flex;
+  }
+
+  .unica-document-tabs-scroll {
+    flex: 0 1 auto;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    overflow: auto hidden;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: none;
+  }
+
+  .unica-document-tabs-scroll::-webkit-scrollbar {
+    display: none;
+  }
+
+  .unica-document-tabs-list,
+  .unica-document-tabs-choices {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .unica-document-tabs-list {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    inline-size: max-content;
+    padding: var(--space-2) var(--space-4);
+  }
+
+  .unica-document-tabs-item {
+    position: relative;
+    display: flex;
+    flex: none;
+    align-items: center;
+    border: 1px solid transparent;
+    border-radius: var(--size-s-radius);
+  }
+
+  .unica-document-tabs-item[data-unica-document-tabs-current] {
+    background: var(--bg-canvas);
+  }
+
+  .unica-document-tabs-destination,
+  .unica-document-tabs-choice {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    min-inline-size: 0;
+    border: 0;
+    border-radius: var(--size-s-radius);
+    background: transparent;
+    color: var(--fg-muted);
+    font: inherit;
+    text-align: start;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+      background-color var(--_tabs-feedback-duration),
+      color var(--_tabs-feedback-duration);
+  }
+
+  .unica-document-tabs-destination {
+    min-block-size: 30px;
+    padding: var(--space-2) var(--space-8);
+    font-size: var(--text-size-caption-l);
+    line-height: var(--text-size-caption-l-lh);
+    white-space: nowrap;
+  }
+
+  .unica-document-tabs-destination > svg,
+  .unica-document-tabs-choice > svg {
+    flex: none;
+    font-size: 15px;
+  }
+
+  .unica-document-tabs-destination[aria-current] {
+    color: var(--fg-primary);
+  }
+  .unica-document-tabs-label {
+    min-inline-size: 0;
+  }
+  .unica-document-tabs-destination > .unica-document-tabs-label {
+    max-inline-size: clamp(92px, 22cqi, 176px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .unica-document-tabs-item[data-unica-document-tabs-pinned] .unica-document-tabs-label {
+    position: absolute;
+    inline-size: 1px;
+    clip-path: inset(50%);
+  }
+
+  .unica-document-tabs-dirty {
+    flex: none;
+    inline-size: 7px;
+    block-size: 7px;
+    border-radius: var(--radius-full);
+    background: var(--accent-signal);
+  }
+
+  .unica-document-tabs-action,
+  .unica-document-tabs-close {
+    flex: none;
+  }
+  .unica-document-tabs-close {
+    margin-inline-end: var(--space-2);
+  }
+
+  .unica-document-tabs-popup {
+    --element-radius: var(--surface-s-radius);
+    position: fixed;
+    margin: 0;
+    padding: var(--space-4);
+    inline-size: 300px;
+    max-inline-size: var(--overlay-available-width, 100%);
+    max-block-size: min(320px, var(--overlay-available-height, 50vh));
+    color: var(--fg-primary);
+    font-family: var(--font-family-base);
+  }
+
+  .unica-document-tabs-popup:popover-open {
+    display: flex;
+    flex-direction: column;
+  }
+  .unica-document-tabs-choices {
+    display: grid;
+    gap: var(--space-2);
+    min-block-size: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+
+  .unica-document-tabs-choice {
+    inline-size: 100%;
+    min-block-size: 32px;
+    padding: var(--space-4) var(--space-8);
+    color: var(--fg-secondary);
+    font-size: var(--text-size-body-xs);
+    line-height: var(--text-size-body-xs-lh);
+  }
+  .unica-document-tabs-choice > .unica-document-tabs-label {
+    flex: 1;
+    --_document-tabs-label-align: var(--_if-ltr, left) var(--_if-rtl, right);
+    text-align: var(--_document-tabs-label-align);
+    overflow-wrap: anywhere;
+  }
+
+  .unica-document-tabs-destination:hover,
+  .unica-document-tabs-choice:hover {
+    color: var(--fg-primary);
+    background: color-mix(in srgb, var(--fg-primary) 6%, transparent);
+  }
+  .unica-document-tabs-destination:active,
+  .unica-document-tabs-choice:active {
+    background: color-mix(in srgb, var(--fg-primary) 11%, transparent);
+  }
+  .unica-document-tabs-choice[aria-current] {
+    color: var(--accent-soft-fg);
+    background: var(--accent-soft-bg);
+  }
+
+  .unica-document-tabs :focus-visible,
+  .unica-document-tabs:focus-visible {
+    outline: 2px solid var(--focus-ring-color);
+    outline-offset: -2px;
+  }
+
+  @media (pointer: coarse) {
+    .unica-document-tabs-destination,
+    .unica-document-tabs-choice,
+    .unica-document-tabs-close,
+    .unica-document-tabs-action {
+      min-block-size: 44px;
+      min-inline-size: 44px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .unica-document-tabs-destination,
+    .unica-document-tabs-choice {
+      transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .unica-document-tabs-item[data-unica-document-tabs-current],
+    .unica-document-tabs-choice[aria-current] {
+      border: 1px solid Highlight;
+    }
+    .unica-document-tabs :focus-visible {
+      outline-color: Highlight;
+    }
+    .unica-document-tabs-dirty {
+      forced-color-adjust: none;
+      background: Highlight;
+    }
+  }
+}

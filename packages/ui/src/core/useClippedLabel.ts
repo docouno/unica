@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import type { ReactNode, RefObject } from 'react';
-import { getComposedParentElement, getLiveView } from '../../core/dom.js';
-import { useIsoLayoutEffect } from '../../core/useIsoLayoutEffect.js';
+import { getComposedParentElement, getLiveView } from './dom.js';
+import { useIsoLayoutEffect } from './useIsoLayoutEffect.js';
 
-export function useTagOverflow(
+export function useClippedLabel(
   labelRef: RefObject<HTMLSpanElement | null>,
   children: ReactNode,
   text: string | undefined,
+  layoutAttribute?: string,
 ): boolean {
   const [clipped, setClipped] = useState(false);
 
@@ -52,7 +53,7 @@ export function useTagOverflow(
             'hidden',
             'data-theme',
             'data-text-scale',
-            'data-unica-tag-layout',
+            ...(layoutAttribute ? [layoutAttribute] : []),
           ],
         });
       }
@@ -70,7 +71,7 @@ export function useTagOverflow(
       fonts?.removeEventListener('loadingerror', measure);
       view.removeEventListener('resize', measure);
     };
-  }, [labelRef, children, text]);
+  }, [labelRef, children, text, layoutAttribute]);
 
   return clipped;
 }

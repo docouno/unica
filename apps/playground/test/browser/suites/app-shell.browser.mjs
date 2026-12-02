@@ -1,6 +1,47 @@
 import assert from 'node:assert/strict';
 import { assertBox, assertFocused, getBox } from '../helpers.mjs';
 
+const themes = [
+  'soft-light',
+  'soft-dark',
+  'frost-light',
+  'frost-dark',
+  'pixel-light',
+  'pixel-dark',
+];
+
+async function resizeShell(page, width) {
+  await page.getByTestId('shell').evaluate(async (node, width) => {
+    node.style.inlineSize = width + 'px';
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  }, width);
+}
+
+async function assertElevations(page, theme) {
+  const colors = await page.getByTestId('shell').evaluate((shell) => {
+    function luminance(node) {
+      const style = getComputedStyle(node);
+      const context = new OffscreenCanvas(1, 1).getContext('2d');
+      context.fillStyle = style.backgroundColor;
+      context.fillRect(0, 0, 1, 1);
+      const [red, green, blue, alpha] = context.getImageData(0, 0, 1, 1).data;
+      if (alpha !== 255 || style.backdropFilter !== 'none') {
+        throw new Error('Stationary chrome must be opaque: ' + node.outerHTML.slice(0, 180));
+      }
+      const linear = (n) => ((n /= 255) <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4);
+      return linear(red) * 0.2126 + linear(green) * 0.7152 + linear(blue) * 0.0722;
+    }
+    const aside = shell.querySelector('[data-testid="navigation"]');
+    const canvas = shell.querySelector('[aria-label="Workspace canvas"]').parentElement;
+    const card = shell.querySelector('[data-testid="card"]');
+    return [shell, aside, canvas, card].map(luminance);
+  });
+  assert.ok(
+    colors.every((val, idx) => idx === 0 || val > colors[idx - 1]),
+    theme + ' ' + colors.join(' '),
+  );
+}
+
 async function stageCorner(page, stage, direction) {
   const { x, y, width } = await getBox(stage);
   const start = direction === 'rtl' ? x + width - 3 : x + 2;
@@ -16,11 +57,107 @@ async function stageCorner(page, stage, direction) {
     const [r, g, b] = context.getImageData(0, 0, 1, 1).data;
     return {
       painted: `rgb(${r}, ${g}, ${b})`,
-      canvas: getComputedStyle(element).backgroundColor,
-      aside: getComputedStyle(element.querySelector('.app-shell-aside')).backgroundColor,
-      shell: getComputedStyle(element.closest('.app-shell-proto')).backgroundColor,
+      canvas: getComputedStyle(
+        element.querySelector('[aria-label="Workspace canvas"]').parentElement,
+      ).backgroundColor,
+      aside: getComputedStyle(element.querySelector('[data-testid="navigation"]')).backgroundColor,
+      shell: getComputedStyle(element.closest('[data-testid="shell"]')).backgroundColor,
     };
   }, png.toString('base64'));
+}
+
+async function assertServerSlots(archive) {
+  const layouts = await archive.evaluate((shell) => {
+    const sample = shell.cloneNode(true);
+    shell.after(sample);
+    const stage = sample.querySelector('.unica-app-shell-stage');
+    const rail = sample.querySelector('nav');
+    const top = sample.querySelector('header');
+    const nav = sample.querySelector('[data-unica-app-shell-side="navigation"] aside');
+    const inspector = sample.querySelector('[data-unica-app-shell-side="inspector"] aside');
+    const canvas = sample.querySelector('.unica-app-shell-main');
+    const layouts = [];
+    function measure(width, parts) {
+      sample.style.width = width + 'px';
+      const buttons = Array.from(sample.querySelectorAll('[data-unica-app-shell-control]'))
+        .filter((node) => node.getClientRects().length)
+        .map((node) => node.getAttribute('aria-label') ?? node.textContent);
+      const style = getComputedStyle(stage);
+      layouts.push({
+        width,
+        parts,
+        canvas: canvas.getBoundingClientRect().width,
+        buttons,
+        bar: sample.querySelector('.unica-app-shell-mobile-bar').getBoundingClientRect().height > 0,
+        header:
+          sample.querySelector('.unica-app-shell-controls-header').getBoundingClientRect().height >
+          0,
+        round: style.borderStartStartRadius,
+        topSeam: style.borderBlockStartWidth,
+      });
+    }
+    // A single server response adapts to its own width before React measures either shell.
+    for (const width of [480, 768, 900, 1200]) {
+      for (const parts of [
+        [],
+        ['top', 'nav'],
+        ['top', 'inspector'],
+        ['rail'],
+        ['rail', 'top', 'nav', 'inspector'],
+      ]) {
+        rail.hidden = !parts.includes('rail');
+        top.hidden = !parts.includes('top');
+        nav.hidden = !parts.includes('nav');
+        inspector.hidden = !parts.includes('inspector');
+        measure(width, parts);
+      }
+    }
+    const navHost = nav.parentElement;
+    for (const node of [rail, top, nav, inspector]) {
+      node.parentElement.replaceChildren();
+    }
+    measure(1200, []);
+    navHost.textContent = 'Sections';
+    measure(1200, ['nav']);
+    sample.remove();
+    return layouts;
+  });
+  for (const { width, parts, ...layout } of layouts) {
+    const hasRail = parts.includes('rail');
+    const hasTop = parts.includes('top');
+    const hasNav = parts.includes('nav');
+    const hasInspector = parts.includes('inspector');
+    const rail = width >= 540 && hasRail;
+    const nav = width >= 800 && hasNav;
+    const inspector = width >= 1100 && hasInspector;
+    const navTrigger = (width < 800 && hasNav) || (width < 540 && hasRail);
+    const inspectorTrigger = width < 1100 && hasInspector;
+    const buttons = [];
+    if (navTrigger) {
+      buttons.push('Navigation');
+    }
+    if (inspectorTrigger) {
+      buttons.push('Inspector');
+    }
+    if (nav) {
+      buttons.push('Hide navigation');
+    }
+    if (inspector) {
+      buttons.push('Hide inspector');
+    }
+    assert.deepEqual(
+      layout,
+      {
+        canvas: width - (rail ? 57 : 0) - (nav ? 243 : 0) - (inspector ? 296 : 0),
+        buttons,
+        bar: navTrigger || inspectorTrigger,
+        header: nav,
+        round: rail && hasTop ? '14px' : '0px',
+        topSeam: hasRail && hasTop ? '1px' : '0px',
+      },
+      JSON.stringify({ width, parts }),
+    );
+  }
 }
 
 export default {
@@ -40,7 +177,8 @@ export default {
     );
     assert.equal(await hint.locator('kbd svg').count(), 1);
     assert.equal(await hint.locator('kbd .unica-kbd-face').textContent(), ',');
-    assert.equal(await desktop.getAttribute('href'), '#preferences');
+    const href = await desktop.getAttribute('href');
+    assert.equal(new URL(href, page.url()).searchParams.get('item'), '09-user-preferences');
     assert.equal(await page.getByRole('button', { name: 'Notifications, 3 unread' }).count(), 1);
 
     await page.setViewportSize({ width: 520, height: 720 });
@@ -50,8 +188,8 @@ export default {
     await sheet.getByText('Workspace sections', { exact: true }).click();
     const mobile = sheet.getByRole('link', { name: 'Preferences', exact: true });
     await mobile.hover();
-    assert.equal(await mobile.getAttribute('href'), '#preferences');
-    assert.equal(await sheet.locator('.app-shell-sheet-rail [role="tooltip"]').count(), 0);
+    assert.equal(await mobile.getAttribute('href'), href);
+    assert.equal(await sheet.locator('[role="tooltip"]:popover-open').count(), 0);
   },
 
   'Inspector toggle and glyph keep their coordinates next to a taller canvas header': async ({
@@ -78,6 +216,10 @@ export default {
       await assertFocused(show);
       await assertBox(show, buttonBox);
       await assertBox(show.locator('svg'), glyphBox);
+      const divider = await getBox(page.locator('.unica-app-shell-inspector-divider'));
+      assert.equal(divider.width, 1);
+      assert.equal(divider.height, 16);
+      assert.ok(Math.abs(divider.y + divider.height / 2 - buttonBox.y - buttonBox.height / 2) <= 1);
 
       await page.mouse.click(buttonBox.x + buttonBox.width / 2, buttonBox.y + buttonBox.height / 2);
       await assertFocused(hide);
@@ -94,16 +236,18 @@ export default {
     await mount('app-shell', { theme: 'frost-dark' });
     const owner = page.getByRole('link', { name: 'Owner team' });
     const preview = page.locator('.unica-hover-card:popover-open[data-side]');
-    const openDock = page.locator('.app-shell-panel-end[open][role="presentation"]:not(:modal)');
+    const openDock = page.getByTestId('inspector');
     const trigger = page.getByRole('button', { name: 'Inspector', exact: true });
     const sheet = page.getByRole('dialog', { name: 'Inspector' });
 
+    await owner.hover();
     await preview.waitFor();
     await openDock.waitFor();
     assert.equal(await preview.textContent(), 'Maintains the reference documentation.');
     await page.keyboard.press('Escape');
     await preview.waitFor({ state: 'detached' });
     assert.equal(await openDock.isVisible(), true);
+    await page.mouse.move(10, 10);
     await owner.hover();
     await preview.waitFor();
 
@@ -111,6 +255,7 @@ export default {
     await preview.waitFor({ state: 'detached' });
     assert.equal(await openDock.isVisible(), false);
     assert.equal(await owner.count(), 0);
+    assert.equal(await openDock.locator('xpath=ancestor::dialog').count(), 0);
     await trigger.click();
     await assertFocused(sheet.getByRole('heading', { name: 'Inspector', exact: true }));
     await owner.hover();
@@ -119,13 +264,14 @@ export default {
     await preview.waitFor({ state: 'detached' });
     assert.equal(await sheet.isVisible(), true);
     await page.keyboard.press('Escape');
-    await openDock.waitFor({ state: 'attached' });
+    await sheet.waitFor({ state: 'hidden' });
     assert.equal(await openDock.isVisible(), false);
     await assertFocused(trigger);
 
     await trigger.click();
     await sheet.getByRole('textbox', { name: 'Reference' }).fill('RS-105');
     await page.setViewportSize({ width: 1280, height: 720 });
+    await sheet.waitFor({ state: 'hidden' });
     await openDock.waitFor();
     await assertFocused(page.getByRole('region', { name: 'Workspace canvas' }));
     assert.equal(await page.getByRole('textbox', { name: 'Reference' }).inputValue(), 'RS-105');
@@ -133,28 +279,41 @@ export default {
     await preview.waitFor();
   },
 
-  'The L-shaped corner keeps its material geometry when navigation collapses': async ({
-    page,
-    mount,
-  }) => {
-    await page.setViewportSize({ width: 1280, height: 720 });
-    for (const [theme, direction] of [
-      ['soft-light', 'ltr'],
-      ['frost-dark', 'rtl'],
-      ['pixel-light', 'ltr'],
-    ]) {
-      await mount('app-shell', { theme, direction });
-      const stage = page.locator('.app-shell-stage');
-      const square = theme.startsWith('pixel');
-      const open = await stageCorner(page, stage, direction);
-      assert.equal(open.painted, square ? open.aside : open.shell);
-      await page.getByRole('button', { name: 'Hide navigation' }).click();
-      const closed = await stageCorner(page, stage, direction);
-      assert.equal(closed.painted, square ? closed.canvas : closed.shell);
-      await page.getByRole('button', { name: 'Show navigation' }).click();
-      assert.deepEqual(await stageCorner(page, stage, direction), open);
-    }
-  },
+  'The L-shaped corner keeps its concentric seam and four elevations across all six themes':
+    async ({ page, mount }) => {
+      await page.setViewportSize({ width: 1280, height: 720 });
+      await mount('app-shell');
+      for (const theme of themes) {
+        const direction = theme.endsWith('light') ? 'ltr' : 'rtl';
+        await page.evaluate(
+          ({ theme, direction }) => {
+            document.documentElement.dataset.theme = theme;
+            document.documentElement.dir = direction;
+          },
+          { theme, direction },
+        );
+        await assertElevations(page, theme);
+        const stage = page.getByTestId('stage');
+        const square = theme.startsWith('pixel');
+        assert.equal(
+          await stage.evaluate((node) => getComputedStyle(node).borderStartStartRadius),
+          square ? '0px' : '14px',
+        );
+        assert.equal(
+          await page
+            .getByTestId('navigation')
+            .evaluate((node) => getComputedStyle(node).borderStartStartRadius),
+          square ? '0px' : '13px',
+        );
+        const open = await stageCorner(page, stage, direction);
+        assert.equal(open.painted, square ? open.aside : open.shell);
+        await page.getByRole('button', { name: 'Hide navigation' }).click();
+        const closed = await stageCorner(page, stage, direction);
+        assert.equal(closed.painted, square ? closed.canvas : closed.shell);
+        await page.getByRole('button', { name: 'Show navigation' }).click();
+        assert.deepEqual(await stageCorner(page, stage, direction), open);
+      }
+    },
 
   'Overflowing document tabs align with their actions and keep the complete picker usable': async ({
     page,
@@ -166,7 +325,7 @@ export default {
       await page.evaluate(() => document.fonts.ready);
       const picker = page.getByRole('button', { name: 'All open documents' });
       const add = page.getByRole('button', { name: 'Open another document' });
-      const viewport = page.locator('.app-shell-document-scroll');
+      const viewport = page.locator('.unica-document-tabs-scroll');
       await picker.waitFor();
       assert.deepEqual(
         await viewport.evaluate((element) => ({
@@ -196,17 +355,668 @@ export default {
     }
   },
 
-  'Account opens a named native region on the shared overlay surface': async ({ page, mount }) => {
+  'Account opens a named native popover on the shared overlay surface': async ({ page, mount }) => {
     await page.setViewportSize({ width: 1280, height: 720 });
     await mount('app-shell', { theme: 'frost-light' });
     const account = page.getByRole('button', { name: 'Account', exact: true });
     await account.click();
-    const details = page.getByRole('region', { name: 'Account details' });
+    const details = page.getByRole('dialog', { name: 'Account details' });
     await details.waitFor();
     assert.equal(await details.getAttribute('popover'), 'auto');
     assert.equal(await details.getAttribute('data-surface'), 'overlay');
     assert.ok(await details.getByText('Platform engineer').isVisible());
     await account.click();
     await details.waitFor({ state: 'hidden' });
+  },
+
+  'Both server-rendered shells hydrate in place with unique landmarks, IDREFs and form owners':
+    async ({ page, mount, renderFixture }) => {
+      const markup = await renderFixture('app-shell-ssr');
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await mount('app-shell-hydration');
+      const root = page.getByTestId('ssr-root');
+      await root.evaluate((container, html) => {
+        // The fixture harness wraps its contents in main. Mount this native page at body level
+        // so banner and main have the same accessibility mapping as a standalone application.
+        document.body.append(container);
+        container.innerHTML = html;
+      }, markup);
+      const field = root.getByRole('textbox', { name: 'Title' });
+      const original = await field.elementHandle();
+      await field.fill('Edited before hydration');
+      const canvas = root.getByRole('main');
+      const alternate = root.getByRole('region', { name: 'Secondary canvas' });
+      const links = root.getByRole('link', { name: 'Skip to content' });
+      assert.deepEqual(
+        await links.evaluateAll((nodes) => nodes.map((node) => node.hash.slice(1))),
+        [await canvas.getAttribute('id'), await alternate.getAttribute('id')],
+      );
+      assert.equal(await root.getByRole('banner').count(), 1);
+      assert.ok(await root.getByRole('button', { name: 'Hide inspector' }).isVisible());
+      assert.equal(await root.getByRole('button', { name: 'Inspector', exact: true }).count(), 0);
+      assert.equal(
+        await root.getByRole('button', { name: 'Hide navigation', exact: true }).count(),
+        0,
+      );
+      assert.equal(await root.getByText('Recent work', { exact: true }).isVisible(), false);
+      assert.ok(await root.getByRole('button', { name: 'Navigation', exact: true }).isVisible());
+      const archive = root.getByTestId('secondary-shell');
+      const idField = archive.locator('input[name="archiveId"]');
+      const originalId = await idField.elementHandle();
+      await assertServerSlots(archive);
+      assert.equal(
+        await archive.getByRole('button', { name: 'Inspector', exact: true }).count(),
+        0,
+      );
+      const ids = await root.locator('[id]').evaluateAll((nodes) => nodes.map((n) => n.id));
+      assert.deepEqual(ids, [...new Set(ids)]);
+      await page.getByRole('button', { name: 'Connect workspaces' }).click();
+      await root.getByRole('button', { name: 'Hide inspector' }).click();
+      await root.getByRole('button', { name: 'Show inspector' }).click();
+      assert.ok(
+        await field.evaluate(
+          (node, previous) => node === previous && node.form.elements.title === node,
+          original,
+        ),
+      );
+      assert.equal(await field.inputValue(), 'Edited before hydration');
+      await alternate
+        .locator('xpath=ancestor::form')
+        .getByRole('button', { name: 'Navigation', exact: true })
+        .click();
+      const sheet = root.getByRole('dialog', { name: 'Navigation' });
+      assert.ok(await sheet.evaluate((el) => el.matches(':modal')));
+      await page.keyboard.press('Escape');
+      const archiveInspector = archive.getByRole('button', { name: 'Inspector', exact: true });
+      const details = archive.getByTestId('archive-details');
+      assert.equal(await archiveInspector.count(), 0);
+      await idField.evaluate((node) => {
+        node.type = 'text';
+      });
+      await archiveInspector.press('Enter');
+      assert.ok(await idField.isVisible());
+      await idField.evaluate((node) => {
+        node.type = 'hidden';
+      });
+      await archive.getByRole('dialog', { name: 'Inspector' }).waitFor({ state: 'hidden' });
+      await archiveInspector.waitFor({ state: 'hidden' });
+      assert.deepEqual(
+        await idField.evaluate(
+          (node, old) => [node === old, new FormData(node.form).getAll('archiveId')],
+          originalId,
+        ),
+        [true, ['A-17']],
+      );
+      await originalId.dispose();
+      await details.evaluate((node) => node.show());
+      await archiveInspector.waitFor();
+      await details.evaluate((node) => node.close());
+      await archiveInspector.waitFor({ state: 'hidden' });
+      await links.first().focus();
+      await links.first().press('Enter');
+      await assertFocused(canvas);
+      await original.dispose();
+    },
+
+  'Inspector keeps its editor identity, form, selection, scroll and local state through compact and collapsed layouts':
+    async ({ page, mount }) => {
+      await page.setViewportSize({ width: 1440, height: 850 });
+      await mount('app-shell');
+      const field = page.getByRole('textbox', { name: 'Reference' });
+      const original = await field.elementHandle();
+      const form = page.getByRole('form', { name: 'Workspace form' });
+      const modes = page.getByTestId('modes');
+      const canvas = page.getByRole('region', { name: 'Workspace canvas' });
+      await field.fill('RS-139-Revision');
+      await page.getByRole('button', { name: 'Edits 0' }).click();
+      await field.evaluate((node) => node.setSelectionRange(3, 6, 'backward'));
+      const scrollBody = await field.evaluateHandle((node) => {
+        let parent = node.parentElement;
+        while (
+          parent &&
+          !(
+            parent.scrollHeight > parent.clientHeight &&
+            /auto|scroll/.test(getComputedStyle(parent).overflowY)
+          )
+        ) {
+          parent = parent.parentElement;
+        }
+        parent.scrollTop = 90;
+        return parent;
+      });
+      const check = () =>
+        original.evaluate((node) => [
+          node.isConnected,
+          node.form?.elements.namedItem('reference') === node,
+          node.form ? new FormData(node.form).getAll('reference') : [],
+          node.selectionStart,
+          node.selectionEnd,
+          node.selectionDirection,
+        ]);
+      const expected = [true, true, ['RS-139-Revision'], 3, 6, 'backward'];
+      assert.deepEqual(await check(), expected);
+      await page.getByRole('button', { name: 'Hide inspector' }).click();
+      assert.deepEqual(await check(), expected);
+      await page.getByRole('button', { name: 'Show inspector' }).click();
+      assert.equal(await scrollBody.evaluate((node) => node.scrollTop), 90);
+      await field.focus();
+      await resizeShell(page, 1099);
+      const trigger = page.getByRole('button', { name: 'Inspector', exact: true });
+      await assertFocused(trigger);
+      await trigger.press('Enter');
+      const sheet = page.getByRole('dialog', { name: 'Inspector' });
+      assert.equal(await sheet.getAttribute('data-surface'), 'overlay');
+      assert.ok(await field.evaluate((node, previous) => node === previous, original));
+      assert.deepEqual(await check(), expected);
+      await sheet.getByRole('button', { name: 'Edits 1' }).waitFor();
+      await resizeShell(page, 1100);
+      await sheet.waitFor({ state: 'hidden' });
+      await assertFocused(canvas);
+      assert.deepEqual(await check(), expected);
+      assert.deepEqual(await form.evaluate((node) => new FormData(node).getAll('reference')), [
+        'RS-139-Revision',
+      ]);
+      assert.equal(
+        await modes.textContent(),
+        'dock-open,dock-collapsed,dock-open,drawer-closed,drawer-open,dock-open',
+      );
+      await original.dispose();
+      await scrollBody.dispose();
+    },
+
+  'Workspace navigation commits close the drawer, ordinary input and rejected panel requests keep the current focus':
+    async ({ page, mount }) => {
+      await page.setViewportSize({ width: 1440, height: 840 });
+      await mount('app-shell');
+      await resizeShell(page, 799);
+      const navigation = page.getByRole('button', { name: 'Navigation', exact: true });
+      const inspector = page.getByRole('button', { name: 'Inspector', exact: true });
+      const sheet = page.getByRole('dialog', { name: 'Navigation' });
+      await navigation.press('Enter');
+      await assertFocused(sheet.getByRole('heading', { name: 'Navigation', exact: true }));
+      await page.keyboard.press('Tab');
+      await assertFocused(sheet.getByRole('button', { name: 'Close navigation' }));
+      await sheet.getByRole('textbox', { name: 'Filter documents' }).fill('Platform');
+      assert.ok(await sheet.evaluate((node) => node.matches(':modal')));
+      await sheet.getByRole('button', { name: 'Open reference' }).click();
+      await sheet.waitFor({ state: 'hidden' });
+      await assertFocused(page.getByRole('region', { name: 'Workspace canvas' }));
+      await page.getByRole('button', { name: 'Control panels' }).click();
+      await inspector.press('Enter');
+      assert.equal(await page.locator('dialog:modal').count(), 0);
+      await assertFocused(inspector);
+      await page.getByRole('button', { name: 'Request Inspector' }).click();
+      const right = page.getByRole('dialog', { name: 'Inspector' });
+      await right.waitFor();
+      await resizeShell(page, 1100);
+      await right.waitFor({ state: 'hidden' });
+      const snapshot = await page.getByTestId('requests').textContent();
+      await resizeShell(page, 799);
+      assert.equal(await right.count(), 0);
+      assert.equal(await page.getByTestId('requests').textContent(), snapshot);
+      await page.getByRole('button', { name: 'Toggle inspector slot' }).click();
+      assert.equal(await inspector.count(), 0);
+      await page.getByRole('button', { name: 'Toggle navigation slot' }).click();
+      assert.equal(await navigation.count(), 0);
+    },
+
+  'A nested confirmation owns focus, its draft and its notification while the shell crosses the docking breakpoint':
+    async ({ page, mount }) => {
+      await page.setViewportSize({ width: 1440, height: 840 });
+      await mount('app-shell');
+      await resizeShell(page, 1099);
+      await page.getByRole('button', { name: 'Inspector', exact: true }).click();
+      const sheet = page.getByRole('dialog', { name: 'Inspector', exact: true });
+      await page.getByRole('button', { name: 'Confirm publication' }).click();
+      const confirmation = page.getByRole('dialog', { name: 'Confirmation' });
+      const field = confirmation.getByRole('textbox', { name: 'Justification' });
+      await field.fill('Keep draft');
+      const original = await field.elementHandle();
+      await confirmation.getByRole('button', { name: 'Acknowledge' }).click();
+      const receipt = confirmation.getByText('Review received', { exact: true }).first();
+      await receipt.waitFor();
+      await field.focus();
+      for (const width of [1100, 1099, 1100]) {
+        await resizeShell(page, width);
+        assert.equal(await page.locator('dialog:modal').count(), 2);
+        await assertFocused(field);
+        assert.equal(await field.inputValue(), 'Keep draft');
+        assert.ok(await field.evaluate((node, old) => node === old, original));
+        assert.ok(await receipt.isVisible());
+      }
+      await page.keyboard.press('Escape');
+      await confirmation.waitFor({ state: 'hidden' });
+      await sheet.waitFor({ state: 'hidden' });
+      assert.equal(await page.locator('dialog:modal').count(), 0);
+      await page.getByRole('button', { name: 'Hide inspector' }).waitFor();
+      await page
+        .getByRole('region', { name: 'Workspace canvas' })
+        .and(page.locator(':focus'))
+        .waitFor();
+      assert.notEqual(
+        await page.evaluate(() => getComputedStyle(document.documentElement).overflowY),
+        'hidden',
+      );
+      await original.dispose();
+    },
+
+  'Crossing the rail breakpoint preserves a surviving navigation target or transfers focus to its replacement':
+    async ({ page, mount }) => {
+      await page.setViewportSize({ width: 1440, height: 840 });
+      await mount('app-shell');
+      const nav = page.getByRole('button', { name: 'Navigation', exact: true });
+      const sheet = page.getByRole('dialog', { name: 'Navigation' });
+      await resizeShell(page, 540);
+      await page.getByRole('link', { name: 'Preferences', exact: true }).focus();
+      await resizeShell(page, 539);
+      await assertFocused(nav);
+      await nav.press('Enter');
+      await sheet.getByRole('textbox', { name: 'Filter documents' }).focus();
+      await resizeShell(page, 540);
+      await assertFocused(sheet.getByRole('textbox', { name: 'Filter documents' }));
+      await resizeShell(page, 539);
+      await sheet.getByText('Workspace sections', { exact: true }).click();
+      await sheet.getByRole('link', { name: 'Preferences', exact: true }).focus();
+      await resizeShell(page, 540);
+      await assertFocused(sheet.getByRole('heading', { name: 'Navigation', exact: true }));
+      await page.keyboard.press('Escape');
+      await page.getByRole('button', { name: 'Toggle navigation slot' }).click();
+      assert.equal(await nav.count(), 0);
+      await resizeShell(page, 539);
+      await nav.click();
+      await sheet.getByRole('link', { name: 'Preferences', exact: true }).focus();
+      await resizeShell(page, 540);
+      await sheet.waitFor({ state: 'hidden' });
+      await assertFocused(page.getByRole('region', { name: 'Workspace canvas' }));
+    },
+
+  'Navigation backdrop requires a primary press and release there while Inspector protects edits':
+    async ({ page, mount }) => {
+      await page.setViewportSize({ width: 1440, height: 840 });
+      await mount('app-shell', {
+        direction: 'rtl',
+        forcedColors: 'active',
+        reducedMotion: 'reduce',
+      });
+      await resizeShell(page, 539);
+      for (const side of ['Navigation', 'Inspector']) {
+        const trigger = page.getByRole('button', { name: side, exact: true });
+        await trigger.click();
+        const sheet = page.getByRole('dialog', { name: side, exact: true });
+        const box = await getBox(sheet);
+        const shell = await getBox(page.getByTestId('shell'));
+        const gapX = side === 'Navigation' ? shell.x + 2 : shell.x + shell.width - 2;
+        if (side === 'Navigation') {
+          assert.ok(box.x > gapX);
+        } else {
+          assert.ok(box.x + box.width < gapX);
+        }
+        const y = box.y + box.height / 2;
+        const surface = sheet.locator(':scope > div').first();
+        assert.equal(
+          await surface.evaluate((node) => getComputedStyle(node).animationName),
+          'none',
+        );
+        await page.mouse.move(box.x + box.width / 2, y);
+        await page.mouse.down();
+        await page.mouse.move(gapX, y);
+        await page.mouse.up();
+        assert.ok(await sheet.evaluate((node) => node.matches(':modal')));
+        await page.mouse.click(gapX, y);
+        if (side === 'Inspector') {
+          assert.ok(await sheet.evaluate((node) => node.matches(':modal')));
+          await page.keyboard.press('Escape');
+        }
+        await sheet.waitFor({ state: 'hidden' });
+        await assertFocused(trigger);
+      }
+    },
+
+  'Canvas scroll ownership, sticky chrome and top-rail actions follow the shell width': async ({
+    page,
+    mount,
+  }) => {
+    await page.setViewportSize({ width: 1480, height: 900 });
+    await mount('app-shell', { direction: 'rtl', textScale: 120 });
+    const shell = page.getByTestId('shell');
+    const canvas = page.getByRole('region', { name: 'Workspace canvas' });
+    const publish = page.getByRole('button', { name: 'Publish', exact: true });
+    const before = await getBox(publish);
+    const canvasScroll = () =>
+      canvas.evaluate((node) => {
+        node.scrollTop = 100;
+        return node.scrollTop;
+      });
+    for (const width of [360, 768, 799, 800, 1280, 1440]) {
+      await resizeShell(page, width);
+      assert.ok(await shell.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
+      await publish.press('Enter');
+    }
+    assert.equal(await page.getByTestId('publications').textContent(), '6');
+    assert.equal(await canvasScroll(), 100);
+    assert.equal((await getBox(publish)).y, before.y);
+    await page.getByRole('button', { name: 'Toggle scroll mode' }).click();
+    for (const width of [360, 768, 1280, 1440]) {
+      await resizeShell(page, width);
+      assert.equal(await canvasScroll(), 0);
+      assert.ok(await shell.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
+      assert.ok(
+        await page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight),
+      );
+    }
+  },
+
+  'Responsive workspace keeps its editor and the outside width control when a frame-local modal docks':
+    async ({ page, origin }) => {
+      await page.setViewportSize({ width: 1600, height: 1000 });
+      await page.goto(
+        new URL(
+          '/?item=app-shell&tab=states&block=responsive&family=frost&scheme=dark&vp=768&bounds=1',
+          origin,
+        ).href,
+      );
+      const frame = page.getByTitle('Responsive workspace').contentFrame();
+      const inspector = frame.getByRole('button', { name: 'Inspector', exact: true });
+      await inspector.waitFor({ timeout: 20000 });
+      const label = frame.locator('[data-wb-bounds-label]');
+      await label.waitFor();
+      assert.equal(await label.count(), 1);
+      await inspector.click();
+      const sheet = frame.getByRole('dialog', { name: 'Inspector' });
+      assert.ok(await sheet.evaluate((el) => el.matches(':modal')));
+      assert.equal(await page.locator('dialog:modal').count(), 0);
+      const field = frame.getByRole('textbox', { name: 'Reference' });
+      await field.fill('Frame draft');
+      const before = await field.elementHandle();
+      const width = page.getByRole('combobox', { name: 'Width', exact: true });
+      await width.focus();
+      await width.selectOption('1280');
+      await sheet.waitFor({ state: 'hidden' });
+      await frame.getByRole('button', { name: 'Hide inspector' }).waitFor();
+      assert.equal(await field.inputValue(), 'Frame draft');
+      assert.ok(await field.evaluate((node, original) => node === original, before));
+      await assertFocused(width);
+      await before.dispose();
+    },
+
+  'Folio document links navigate the parent workspace from both the strip and its overflow':
+    async ({ page, origin }) => {
+      await page.setViewportSize({ width: 1440, height: 940 });
+      for (const vp of ['1280', '360']) {
+        const review = { family: 'pixel', scheme: 'light', vp, scale: '120', dir: 'rtl' };
+        const url = new URL('/', origin);
+        url.search = new URLSearchParams({
+          item: '06-page-properties-drawer',
+          ...review,
+        }).toString();
+        await page.goto(url.href);
+        const frame = page.getByTitle('Folio page properties').contentFrame();
+        const close = frame.getByRole('button', { name: 'Close document properties' });
+        await close.waitFor({ timeout: 20000 });
+        await close.click();
+        let list = frame.getByRole('navigation', { name: 'Open documents' });
+        if (vp === '360') {
+          await frame.getByRole('button', { name: 'All open documents' }).click();
+          list = frame.getByRole('region', { name: 'All open documents' });
+        }
+        const adr = list.getByRole('link', { name: /ADR-014 Traffic Draining/ });
+        assert.equal(
+          await adr.evaluate(
+            (el) => el.baseURI !== '' && el.ownerDocument.querySelector('base').target,
+          ),
+          '_parent',
+        );
+        await adr.click();
+        await page.waitForURL((next) => next.searchParams.get('item') === '05-rich-editor');
+        for (const [key, value] of Object.entries(review)) {
+          assert.equal(new URL(page.url()).searchParams.get(key), value);
+        }
+      }
+    },
+
+  'Compact sheets keep their close target accessible on touch and scroll as one surface at low heights':
+    async ({ page, mount }) => {
+      await page.setViewportSize({ width: 768, height: 640 });
+      const device = await page.context().newCDPSession(page);
+      try {
+        await device.send('Emulation.setTouchEmulationEnabled', {
+          enabled: true,
+          maxTouchPoints: 1,
+        });
+        await mount('app-shell', { textScale: 120 });
+        const trigger = page.getByRole('button', { name: 'Inspector', exact: true });
+        const box = await getBox(trigger);
+        assert.ok(box.height >= 44);
+        await trigger.click();
+        const sheet = page.getByRole('dialog', { name: 'Inspector' });
+        const close = sheet.getByRole('button', { name: 'Close inspector' });
+        const measure = async () => {
+          const surface = sheet.locator(':scope > div');
+          return surface.evaluate((node) => {
+            const field = node.querySelector('[name="reference"]');
+            let owner = field.parentElement;
+            while (
+              owner &&
+              !(
+                owner.scrollHeight > owner.clientHeight &&
+                /auto|scroll/.test(getComputedStyle(owner).overflowY)
+              )
+            ) {
+              owner = owner.parentElement;
+            }
+            return { surface: owner === node, scroll: owner?.clientHeight ?? 0 };
+          });
+        };
+        assert.ok((await getBox(close)).height >= 44);
+        assert.equal((await measure()).surface, false);
+        await page.setViewportSize({ width: 768, height: 150 });
+        await sheet.locator('[data-unica-dialog-whole-scroll]').waitFor();
+        const small = await measure();
+        assert.ok(small.surface && small.scroll > 0 && small.scroll <= 150);
+        await page.setViewportSize({ width: 768, height: 640 });
+        await sheet.locator('[data-unica-dialog-whole-scroll]').waitFor({ state: 'detached' });
+        assert.equal((await measure()).surface, false);
+        await page.keyboard.press('Escape');
+        await assertFocused(trigger);
+      } finally {
+        await device.detach();
+      }
+    },
+
+  'Folio rail-only administration exposes named routes in compact Navigation': async ({
+    page,
+    origin,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 940 });
+    const url = new URL(
+      '/?item=10-workspace-admin&family=pixel&scheme=dark&vp=360&scale=120&dir=rtl',
+      origin,
+    );
+    await page.goto(url.href);
+    const board = page.locator('[data-wb-scene]');
+    const open = board.getByRole('button', { name: 'Navigation', exact: true });
+    await open.waitFor({ timeout: 20000 });
+    await open.press('Enter');
+    const sheet = board.getByRole('dialog', { name: 'Navigation' });
+    assert.ok(await sheet.evaluate((el) => el.matches(':modal')));
+    assert.equal(await sheet.locator('details > summary').count(), 0);
+    const destinations = sheet.getByRole('navigation', { name: 'Workspace sections' });
+    await destinations.getByRole('link', { name: 'Documents', exact: true }).press('Enter');
+    await page.waitForURL((next) => next.searchParams.get('item') === '03-document-collection');
+    for (const key of ['family', 'scheme', 'vp', 'scale', 'dir']) {
+      assert.equal(new URL(page.url()).searchParams.get(key), url.searchParams.get(key));
+    }
+  },
+
+  'A method=dialog form closes the enclosing workspace in dock mode and the compact sheet while editing there':
+    async ({ page, mount }) => {
+      await page.setViewportSize({ width: 1440, height: 840 });
+      await mount('app-shell-dialog-form');
+      const launch = page.getByRole('button', { name: 'Open workspace' });
+      const outer = page.getByRole('dialog', { name: 'Review workspace' });
+      const submit = page.getByRole('button', { name: 'Confirm review' });
+      await launch.press('Enter');
+      const input = page.getByRole('textbox', { name: 'Reason' });
+      await input.fill('Approved');
+      const original = await input.elementHandle();
+      assert.equal(await input.locator('xpath=ancestor::dialog').count(), 1);
+      await submit.press('Enter');
+      await outer.waitFor({ state: 'hidden' });
+      await launch.press('Enter');
+      await resizeShell(page, 768);
+      const trigger = page.getByRole('button', { name: 'Inspector', exact: true });
+      await trigger.click();
+      const sheet = page.getByRole('dialog', { name: 'Inspector', exact: true });
+      assert.ok(await input.evaluate((node, before) => node === before, original));
+      await sheet.getByRole('button', { name: 'Confirm review' }).press('Enter');
+      await sheet.waitFor({ state: 'hidden' });
+      assert.ok(await outer.evaluate((node) => node.matches(':modal')));
+      await assertFocused(trigger);
+      await resizeShell(page, 1100);
+      assert.equal(await input.inputValue(), 'Approved');
+      await original.dispose();
+    },
+
+  'External panel removal restores focus and native dismissal consumes a controlled request exactly once':
+    async ({ page, mount }) => {
+      await page.setViewportSize({ width: 1440, height: 840 });
+      await mount('app-shell');
+      const slot = page.getByRole('button', { name: 'Toggle inspector slot' });
+      const field = page.getByRole('textbox', { name: 'Reference' });
+      await field.focus();
+      await slot.evaluate((button) => button.click());
+      await assertFocused(page.getByRole('region', { name: 'Workspace canvas' }));
+      await slot.click();
+      await page.getByRole('button', { name: 'Control panels' }).click();
+      await resizeShell(page, 768);
+      const request = page.getByRole('button', { name: 'Request Inspector' });
+      const sheet = page.getByRole('dialog', { name: 'Inspector', exact: true });
+      const trigger = page.getByRole('button', { name: 'Inspector', exact: true });
+      await request.click();
+      await sheet.evaluate((dialog) => dialog.close());
+      await sheet.waitFor({ state: 'hidden' });
+      await assertFocused(trigger);
+      await resizeShell(page, 1100);
+      await resizeShell(page, 768);
+      assert.equal(await sheet.count(), 0);
+      assert.equal(await page.getByTestId('requests').textContent(), '[null]');
+      await request.click();
+      await request.click();
+      await sheet.waitFor();
+      await field.focus();
+      await slot.evaluate((button) => button.click());
+      await sheet.waitFor({ state: 'hidden' });
+      await assertFocused(page.getByRole('region', { name: 'Workspace canvas' }));
+    },
+
+  'A modal launched in the dock completes before its editor becomes a compact panel': async ({
+    page,
+    mount,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 840 });
+    await mount('app-shell');
+    const modes = page.getByTestId('modes');
+    await page.getByRole('button', { name: 'Confirm publication' }).press('Enter');
+    const modal = page.getByRole('dialog', { name: 'Confirmation' });
+    const field = modal.getByRole('textbox', { name: 'Justification' });
+    await field.fill('Review owner');
+    await resizeShell(page, 1099);
+    assert.equal(await modes.textContent(), 'dock-open');
+    assert.equal(await field.inputValue(), 'Review owner');
+    await assertFocused(field);
+    await modal.getByRole('button', { name: 'Close dialog' }).press('Enter');
+    await modal.waitFor({ state: 'hidden' });
+    const trigger = page.getByRole('button', { name: 'Inspector', exact: true });
+    await trigger.waitFor();
+    await assertFocused(trigger);
+    assert.equal(await modes.textContent(), 'dock-open,drawer-closed');
+  },
+
+  'Hidden workspace slots release their geometry, triggers and focus while retaining panel drafts':
+    async ({ page, mount }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await mount('app-shell-hidden');
+      await resizeShell(page, 1200);
+      const shell = page.getByTestId('shell');
+      const stage = page.getByTestId('stage');
+      const canvas = page.getByRole('region', { name: 'Workspace canvas' });
+      const field = page.getByRole('textbox', { name: 'Reference' });
+      const original = await field.elementHandle();
+      const toggle = page.getByRole('button', { name: 'Toggle workspace parts' });
+      const hideNav = page.getByRole('button', { name: 'Hide navigation' });
+      const header = page.getByRole('button', { name: 'Toggle header' });
+      await header.click();
+      await hideNav.press('Enter');
+      await page.getByRole('button', { name: 'Show navigation' }).press('Enter');
+      await header.click();
+      await field.fill('Edited property');
+      const hideWithoutMovingFocus = () => toggle.evaluate((button) => button.click());
+      await hideWithoutMovingFocus();
+      await assertFocused(canvas);
+      await hideNav.waitFor({ state: 'hidden' });
+      assert.equal((await getBox(stage)).width, (await getBox(shell)).width);
+      assert.equal((await getBox(canvas)).width, (await getBox(shell)).width);
+      assert.equal((await getBox(stage)).y, (await getBox(shell)).y);
+      assert.equal(
+        await stage.evaluate((node) => getComputedStyle(node).borderStartStartRadius),
+        '0px',
+      );
+
+      const inspector = page.getByRole('button', { name: 'Inspector', exact: true });
+      const navigation = page.getByRole('button', { name: 'Navigation', exact: true });
+      for (const width of [768, 480]) {
+        await resizeShell(page, width);
+        assert.equal(await inspector.count(), 0);
+        assert.equal(await navigation.count(), 0);
+      }
+      await toggle.click();
+      await inspector.press('Enter');
+      const sheet = page.getByRole('dialog', { name: 'Inspector' });
+      assert.ok(await field.evaluate((node, before) => node === before, original));
+      assert.equal(await field.inputValue(), 'Edited property');
+      await field.focus();
+      await hideWithoutMovingFocus();
+      await sheet.waitFor({ state: 'hidden' });
+      await assertFocused(canvas);
+      assert.equal(await page.getByTestId('requests').textContent(), '["inspector",null]');
+      await toggle.click();
+      await resizeShell(page, 1200);
+      await resizeShell(page, 480);
+      assert.equal(await sheet.count(), 0);
+      await page.getByRole('button', { name: 'Clear request' }).click();
+      await toggle.click();
+      await page.getByRole('button', { name: 'Reveal and inspect' }).click();
+      await sheet.waitFor();
+      assert.equal(await page.getByTestId('requests').textContent(), '["inspector",null]');
+      assert.equal(await field.inputValue(), 'Edited property');
+      assert.ok(await field.evaluate((node, before) => node === before, original));
+      await original.dispose();
+    },
+  'A native popover slot reserves its dock or compact trigger only while the root is open': async ({
+    page,
+    mount,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await mount('app-shell-hidden');
+    await resizeShell(page, 1200);
+    const canvas = page.getByRole('region', { name: 'Workspace canvas' });
+    const full = (await getBox(canvas)).width;
+    const properties = page.getByTestId('properties');
+    await page.getByRole('button', { name: 'Use native popover' }).click();
+    const dock = page.getByRole('button', { name: 'Hide inspector' });
+    await dock.waitFor({ state: 'hidden' });
+    assert.equal((await getBox(canvas)).width, full + 296);
+    await properties.evaluate((node) => node.showPopover());
+    await dock.waitFor();
+    assert.equal((await getBox(canvas)).width, full);
+    await properties.evaluate((node) => node.hidePopover());
+    await dock.waitFor({ state: 'hidden' });
+    await resizeShell(page, 768);
+    const trigger = page.getByRole('button', { name: 'Inspector', exact: true });
+    assert.equal(await trigger.count(), 0);
+    await properties.evaluate((node) => node.showPopover());
+    await trigger.waitFor();
+    await properties.evaluate((node) => node.hidePopover());
+    await trigger.waitFor({ state: 'hidden' });
   },
 };

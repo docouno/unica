@@ -1,5 +1,10 @@
 import { devWarningsEnabled } from '../devWarningsEnabled.js';
-import { getComputedStyleSafe, isInertElement, querySelectorAllSafe } from '../dom.js';
+import {
+  getComposedParentElement,
+  getComputedStyleSafe,
+  isInertElement,
+  querySelectorAllSafe,
+} from '../dom.js';
 import {
   OVERLAY_RUNTIME_KEY,
   deleteFallbackOverlayRuntime,
@@ -85,7 +90,7 @@ export interface OverlayHandle {
   isOpen: () => boolean;
   hasLostNativeOpen: () => boolean;
   update: (patch: OverlayUpdate) => void;
-  setTrigger: (trigger: HTMLElement | null) => void;
+  setTrigger: (trigger: HTMLElement | null, originPath?: readonly Element[]) => void;
   setOpen: (open: boolean, options?: CloseOptions) => void;
   requestOpen: () => void;
   beginExit: () => void;
@@ -318,6 +323,7 @@ class Layer {
   focused = false;
   nativeRestoresFocus = false;
   nativeClosingFocus: NativeModalClosingFocus | undefined;
+  activationPath: readonly Element[] | undefined;
   private anchor: HTMLElement | null = null;
   private focusBeforeOpen: WeakRef<Element> | null = null;
   private suppressNextTriggerClick = false;
@@ -400,7 +406,8 @@ class Layer {
     }
   };
 
-  setTrigger = (trigger: HTMLElement | null): void => {
+  setTrigger = (trigger: HTMLElement | null, originPath?: readonly Element[]): void => {
+    this.activationPath = originPath;
     if (this.disposed || this.anchor === trigger) {
       return;
     }
@@ -745,6 +752,22 @@ class OverlayRuntime implements OverlayRuntimeProtocol {
 
   trackVersion(version: string): void {
     this.registeredVersions.add(version);
+  }
+
+  originPath(target: Element): readonly Element[] {
+    const path: Element[] = [];
+    const layers = [...this.stack, ...this.pending];
+    let node: Element | null = target;
+    while (node && !path.includes(node)) {
+      path.push(node);
+      const layer = layers.findLast(({ options }) => options.element === node);
+      if (layer?.activationPath) {
+        // The launching popup and its anchor can both have unmounted before native autofocus.
+        return path.concat(layer.activationPath);
+      }
+      node = layer?.trigger ?? getComposedParentElement(node);
+    }
+    return path;
   }
 
   isTrackedModal(dialog: Element): boolean {

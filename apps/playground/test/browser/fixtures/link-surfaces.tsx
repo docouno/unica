@@ -1,6 +1,5 @@
-import { Alert, Card, Link, Text } from '@docouno/unica';
+import { Alert, AppShell, AppShellStage, Card, Link, Text } from '@docouno/unica';
 import type { ComponentProps, ReactElement } from 'react';
-import { AppShell } from '../../../src/prototypes/app-shell/app-shell.proto.js';
 import { unicaWorkbenchBase } from '../../../src/unica.workbench.shared.js';
 
 const statuses = ['neutral', 'info', 'success', 'warning', 'danger'] as const;
@@ -71,39 +70,41 @@ export default function LinkSurfacesFixture(): ReactElement {
   return (
     <>
       <DrawnSurface overlay={document.documentElement.dataset.surface === 'overlay'} />
-      <AppShell minHeight={300}>
-        <div style={{ padding: '12px' }}>
-          <button type="button" data-testid="before-shell">
-            Start
-          </button>{' '}
-          <a href="#destination" data-testid="plain-shell">
-            Native anchor
-          </a>
-          <Alert role="none" status="danger">
-            <Text color="secondary">
-              <Link tone="inherit" href="#destination" data-testid="outer-context">
-                Outer guidance
-              </Link>
-            </Text>
-            <Card size="s">
+      <AppShell style={{ minBlockSize: 300 }}>
+        <AppShellStage canvasAs="section">
+          <div style={{ padding: '12px' }}>
+            <button type="button" data-testid="before-shell">
+              Start
+            </button>{' '}
+            <a href="#destination" data-testid="plain-shell">
+              Native anchor
+            </a>
+            <Alert role="none" status="danger">
               <Text color="secondary">
-                <Link tone="inherit" href="#destination" data-testid="card-context">
-                  Card guidance
+                <Link tone="inherit" href="#destination" data-testid="outer-context">
+                  Outer guidance
                 </Link>
               </Text>
-            </Card>
-            <div data-surface="overlay" style={{ background: 'var(--bg-overlay)', padding: 8 }}>
-              <Link tone="inherit" href="#destination" data-testid="new-overlay-context">
-                Overlay guidance
-              </Link>
-            </div>
-            <Text color="secondary">
-              <Link tone="inherit" href="#destination" data-testid="restored-context">
-                More outer guidance
-              </Link>
-            </Text>
-          </Alert>
-        </div>
+              <Card size="s">
+                <Text color="secondary">
+                  <Link tone="inherit" href="#destination" data-testid="card-context">
+                    Card guidance
+                  </Link>
+                </Text>
+              </Card>
+              <div data-surface="overlay" style={{ background: 'var(--bg-overlay)', padding: 8 }}>
+                <Link tone="inherit" href="#destination" data-testid="new-overlay-context">
+                  Overlay guidance
+                </Link>
+              </div>
+              <Text color="secondary">
+                <Link tone="inherit" href="#destination" data-testid="restored-context">
+                  More outer guidance
+                </Link>
+              </Text>
+            </Alert>
+          </div>
+        </AppShellStage>
       </AppShell>
       <section
         style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6 }}
