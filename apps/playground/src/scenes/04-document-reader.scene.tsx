@@ -1,4 +1,5 @@
 import {
+  AppShellAside,
   Breadcrumb,
   BreadcrumbLink,
   BreadcrumbPage,
@@ -24,7 +25,6 @@ import {
   GitDiffIcon,
   TrashIcon,
 } from '@phosphor-icons/react';
-import { AsidePanel } from '../prototypes/app-shell/app-shell.proto.js';
 import { List, ListItem } from '../prototypes/list/list.proto.js';
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '@docouno/unica';
 import { IconButton } from '@docouno/unica';
@@ -120,13 +120,12 @@ function ReaderScene(): ReactElement {
             onEdit={() => setNotice('The current verified revision is ready to edit.')}
           />
         }
-        rightAside={
+        inspector={
           <Tabs className="folio-reader-inspector-tabs" size="s" value={tab} onValueChange={setTab}>
-            <AsidePanel
+            <AppShellAside
               aria-label="Document inspector"
-              side="right"
-              width={320}
-              headerContent={
+              className="folio-inspector"
+              title={
                 <TabsList aria-label="Document inspector panels">
                   <TabsTrigger value="details">Details</TabsTrigger>
                   <TabsTrigger value="history" count={3} countLabel="3 revisions">
@@ -203,7 +202,7 @@ function ReaderScene(): ReactElement {
                   <Text size="body-s">Database Reliability Playbook</Text>
                 </InspectorSection>
               </TabsPanel>
-            </AsidePanel>
+            </AppShellAside>
           </Tabs>
         }
       >
@@ -242,12 +241,14 @@ export default defineScene({
     'link',
     'list',
     'menu',
+    'popover',
     'progress',
     'switch',
     'table',
     'tabs',
     'text',
     'title',
+    'tooltip',
   ],
   render: ReaderScene,
 });

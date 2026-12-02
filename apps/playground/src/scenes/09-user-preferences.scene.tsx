@@ -1,4 +1,9 @@
 import {
+  AppShell,
+  AppShellAside,
+  AppShellHeader,
+  AppShellStage,
+  StickyActionBar,
   Breadcrumb,
   BreadcrumbPage,
   Accordion,
@@ -24,14 +29,7 @@ import {
 import { useId, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import { defineScene } from '../workbench/types.js';
-import {
-  AppShell,
-  AsidePanel,
-  BackToWorkspace,
-  Header,
-  SettingsNavigation,
-  StickyActionBar,
-} from '../prototypes/app-shell/app-shell.proto.js';
+import { BackToWorkspace, SettingsNavigation } from './folio/folio.navigation.js';
 import {
   Table,
   TableBody,
@@ -42,8 +40,7 @@ import {
   TableRowHeader,
   TableScroll,
 } from '../prototypes/table/table.proto.js';
-import { folioSceneHref } from './folio/folio.routes.js';
-import { FolioScene, SectionHeading } from './folio/folio.shared.js';
+import { SectionHeading } from './folio/folio.shared.js';
 import './folio/folio.settings.css';
 
 interface Preferences {
@@ -81,7 +78,7 @@ function PreferencesScene(): ReactElement {
   const scaleId = useId();
   const autosaveId = useId();
   const contextId = useId();
-  const stage = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLElement>(null);
   const lastEdited = useRef<HTMLElement>(null);
   const typeface = useRef<HTMLButtonElement>(null);
   const dirty = (Object.keys(preferences) as (keyof Preferences)[]).filter(
@@ -92,40 +89,52 @@ function PreferencesScene(): ReactElement {
     value: Preferences[K],
     source?: HTMLElement | null,
   ): void {
-    const active = source ?? document.activeElement;
-    if (active instanceof HTMLElement && stage.current?.contains(active)) {
+    const document = canvas.current?.ownerDocument;
+    const active = source ?? document?.activeElement;
+    if (
+      document?.defaultView &&
+      active instanceof document.defaultView.HTMLElement &&
+      canvas.current?.contains(active)
+    ) {
       lastEdited.current = active;
     }
     setPreferences((current) => ({ ...current, [key]: value }));
   }
 
-  function restoreEditorFocus(): void {
-    window.requestAnimationFrame(() => {
+  function restoreEditorFocus(action: HTMLButtonElement): void {
+    const document = action.ownerDocument;
+    if (document.activeElement !== action) {
+      return;
+    }
+    document.defaultView?.requestAnimationFrame(() => {
+      if (
+        !canvas.current ||
+        (document.activeElement !== action && document.activeElement !== document.body)
+      ) {
+        return;
+      }
       const target = lastEdited.current;
       if (target?.getClientRects().length && !target.matches(':disabled, [aria-disabled="true"]')) {
         target.focus();
       } else {
-        stage.current?.closest<HTMLElement>('.app-shell-main')?.focus({ preventScroll: true });
+        canvas.current.focus({ preventScroll: true });
       }
     });
   }
 
   return (
-    <FolioScene>
-      <AppShell
+    <AppShell scrollMode="contained" className="folio-preferences-shell">
+      <AppShellStage
         canvasAs="section"
-        viewportHeight="clamp(380px, calc(100svh - 11rem), 860px)"
-        leftAside={
-          <AsidePanel
-            width={256}
-            title="Preferences"
-            leading={<BackToWorkspace href={folioSceneHref('02-workspace-overview')} />}
-          >
+        canvasLabel="Workspace canvas"
+        canvasRef={canvas}
+        navigation={
+          <AppShellAside title="Preferences" leading={<BackToWorkspace />}>
             <SettingsNavigation />
-          </AsidePanel>
+          </AppShellAside>
         }
         header={
-          <Header
+          <AppShellHeader
             actions={
               <>
                 <Badge size="s" status={dirty ? 'warning' : 'neutral'}>
@@ -147,10 +156,10 @@ function PreferencesScene(): ReactElement {
               <span>Preferences</span>
               <BreadcrumbPage>Appearance & editor</BreadcrumbPage>
             </Breadcrumb>
-          </Header>
+          </AppShellHeader>
         }
       >
-        <div ref={stage} className="folio-settings-stage folio-preferences-stage">
+        <div className="folio-settings-stage folio-preferences-stage">
           <div className="folio-settings-column folio-preferences-column">
             <Card className="folio-preferences-card">
               <section className="folio-preference-row folio-preference-inline">
@@ -423,6 +432,7 @@ function PreferencesScene(): ReactElement {
               </Toast>
             )}
             <StickyActionBar
+              state={dirty ? 'dirty' : 'clean'}
               className="folio-preferences-actions"
               actions={
                 <>
@@ -431,9 +441,9 @@ function PreferencesScene(): ReactElement {
                     variant="secondary"
                     tone="neutral"
                     disabled={!dirty}
-                    onClick={() => {
+                    onClick={(event) => {
                       setPreferences(saved);
-                      restoreEditorFocus();
+                      restoreEditorFocus(event.currentTarget);
                     }}
                   >
                     Discard
@@ -441,10 +451,10 @@ function PreferencesScene(): ReactElement {
                   <Button
                     size="s"
                     disabled={!dirty}
-                    onClick={() => {
+                    onClick={(event) => {
                       setSaved(preferences);
                       setNotice('Your preferences have been saved.');
-                      restoreEditorFocus();
+                      restoreEditorFocus(event.currentTarget);
                     }}
                   >
                     Save preferences
@@ -452,7 +462,7 @@ function PreferencesScene(): ReactElement {
                 </>
               }
             >
-              <div className="folio-row">
+              <div className="folio-row" role="status">
                 <span className="folio-preferences-status" data-dirty={dirty > 0 || undefined} />
                 <Text size="body-s">
                   {dirty ? `${dirty} unsaved preference changes` : 'All preference changes saved'}
@@ -461,8 +471,8 @@ function PreferencesScene(): ReactElement {
             </StickyActionBar>
           </div>
         </div>
-      </AppShell>
-    </FolioScene>
+      </AppShellStage>
+    </AppShell>
   );
 }
 

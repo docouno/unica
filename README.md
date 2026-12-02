@@ -44,7 +44,7 @@ New component families are reviewed as live prototypes in the playground before 
 
 The [Workbench](docs/workbench.md) has Playground, States, Compositions, and Usage views for each component. Choose Family and Scheme to compare themes or isolate one artboard, then inspect actual component bounds and interactions at different widths, text scales, and reading directions.
 
-The playground also includes ten [Folio scenes](docs/compositions/folio.md) assembled from shared components and visual prototypes. Open `/?item=02-workspace-overview` for the workspace, `/?item=05-rich-editor` for the editor, or `/?item=09-user-preferences` for settings. Component Usage views link to scenes that render the component. Scene interactions update local preview state.
+The ten [Folio scenes](docs/compositions/folio.md) use the package’s [AppShell](docs/components/app-shell.md) for workspace navigation, the document strip, inspector panels, and settings. They also exercise visual prototypes for families still in design. Open `/?item=02-workspace-overview` for the workspace, `/?item=05-rich-editor` for the editor, or `/?item=09-user-preferences` for settings. Component Usage views link to scenes that render the component. Scene interactions update local preview state.
 
 ## Repository Structure
 

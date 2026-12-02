@@ -1,4 +1,9 @@
 import {
+  AppShell,
+  AppShellAside,
+  AppShellHeader,
+  AppShellStage,
+  AppShellTopRail,
   Avatar,
   AvatarGroup,
   Alert,
@@ -6,31 +11,29 @@ import {
   AlertTitle,
   Badge,
   Blockquote,
+  Button,
   Code,
+  DocumentTabs,
   Icon,
+  IconButton,
+  Input,
   Text,
   Title,
 } from '@docouno/unica';
 import type { ReactElement, ReactNode } from 'react';
-import { CopyIcon, FileTextIcon, PlusIcon } from '@phosphor-icons/react';
+import type { DocumentTabItem } from '@docouno/unica';
+import { useState } from 'react';
+import { CopyIcon, FileTextIcon, MagnifyingGlassIcon } from '@phosphor-icons/react';
 import {
-  AppShell,
-  AsidePanel,
   BrandMark,
-  DocumentTabs,
-  GlobalSearch,
-  Header,
-  LeftRail,
-  TopRail,
-  WorkspaceNavigation,
+  FolioRail,
   WorkspaceBadge,
+  WorkspaceDocuments,
+  WorkspaceStatus,
   WorkspaceSwitcher,
   WorkspaceTrash,
-  WorkspaceStatus,
-} from '../../prototypes/app-shell/app-shell.proto.js';
-import type { DocumentTab } from '../../prototypes/app-shell/document-tabs.proto.js';
-import type { LeftRailProps, RailDestination } from '../../prototypes/app-shell/app-shell.proto.js';
-import { Button, IconButton } from '@docouno/unica';
+} from './folio.navigation.js';
+import type { RailDestination, ShortcutHint } from './folio.navigation.js';
 import { CodeBlock } from '../../prototypes/code-block/code-block.proto.js';
 import { List, ListItem } from '../../prototypes/list/list.proto.js';
 import {
@@ -58,21 +61,21 @@ export interface WorkspaceProps {
   readonly children: ReactNode;
   readonly breadcrumb: ReactNode;
   readonly actions?: ReactNode;
-  readonly rightAside?: ReactNode;
-  readonly leftAside?: ReactNode;
+  readonly inspector?: ReactNode;
+  readonly navigation?: ReactNode;
   readonly subbar?: ReactNode;
   readonly documentTabs?: boolean;
   readonly activeDocument?: string;
   readonly activeRail?: RailDestination;
-  readonly preferencesShortcutHint?: LeftRailProps['preferencesShortcutHint'];
+  readonly preferencesShortcutHint?: ShortcutHint;
   readonly activeNavigation?: string;
   readonly classic?: boolean;
-  readonly railOnly?: boolean;
+  readonly navigationKey?: number;
   readonly expandedNavigation?: readonly string[];
   readonly minHeight?: number;
 }
 
-function openDocuments(): readonly DocumentTab[] {
+function openDocuments(): readonly DocumentTabItem[] {
   return [
     {
       value: 'runbook',
@@ -88,37 +91,18 @@ function openDocuments(): readonly DocumentTab[] {
   ];
 }
 
-export function FolioRail({
-  active,
-  showBrand = false,
-  preferencesShortcutHint,
-}: {
-  readonly active: RailDestination;
-  readonly showBrand?: boolean;
-  readonly preferencesShortcutHint?: LeftRailProps['preferencesShortcutHint'];
-}): ReactElement {
-  return (
-    <LeftRail
-      active={active}
-      showBrand={showBrand}
-      {...(preferencesShortcutHint ? { preferencesShortcutHint } : {})}
-      links={{
-        overview: folioSceneHref('02-workspace-overview'),
-        documents: folioSceneHref('03-document-collection'),
-        extensions: folioSceneHref('08-extensions-empty'),
-        admin: folioSceneHref('10-workspace-admin'),
-        preferences: folioSceneHref('09-user-preferences'),
-      }}
-    />
-  );
-}
+const documentScenes = new Map([
+  ['adr-014', '05-rich-editor'],
+  ['pg-failover', '04-document-reader'],
+  ['runbooks', '03-document-collection'],
+]);
 
 export function FolioWorkspace({
   children,
   breadcrumb,
   actions,
-  rightAside,
-  leftAside,
+  inspector,
+  navigation,
   subbar,
   documentTabs = false,
   activeDocument = 'adr',
@@ -126,23 +110,40 @@ export function FolioWorkspace({
   preferencesShortcutHint,
   activeNavigation,
   classic = false,
-  railOnly = false,
+  navigationKey,
   expandedNavigation,
   minHeight = 960,
 }: WorkspaceProps): ReactElement {
+  const [routeRevision, setRouteRevision] = useState(0);
+  function openDocument(value: string): void {
+    const scene = documentScenes.get(value);
+    if (scene) {
+      if (new URLSearchParams(window.location.search).get('item') === scene) {
+        setRouteRevision((revision) => revision + 1);
+      } else {
+        window.location.assign(folioSceneHref(scene));
+      }
+    }
+  }
   return (
     <AppShell
-      canvasAs="section"
-      minHeight={minHeight}
+      style={{ minBlockSize: minHeight }}
       topRail={
-        classic ? undefined : (
-          <TopRail brand={<BrandMark label="Folio" />} actions={<WorkspaceStatus />}>
+        !classic && (
+          <AppShellTopRail brand={<BrandMark />} actions={<WorkspaceStatus />}>
             {documentTabs ? (
               <DocumentTabs items={openDocuments()} value={activeDocument} />
             ) : (
-              <GlobalSearch />
+              <Input
+                className="folio-search"
+                size="s"
+                type="search"
+                iconLeft={MagnifyingGlassIcon}
+                placeholder="Search runbooks, ADRs, services…"
+                aria-label="Search workspace"
+              />
             )}
-          </TopRail>
+          </AppShellTopRail>
         )
       }
       leftRail={
@@ -152,47 +153,46 @@ export function FolioWorkspace({
           preferencesShortcutHint={preferencesShortcutHint}
         />
       }
-      leftAside={
-        railOnly
-          ? undefined
-          : (leftAside ?? (
-              <AsidePanel
-                title="Platform Eng"
-                leading={<WorkspaceBadge />}
-                actions={<WorkspaceSwitcher />}
-                footer={<WorkspaceTrash />}
-              >
-                <WorkspaceNavigation
-                  defaultActive={
-                    activeNavigation ??
-                    (documentTabs ? (activeDocument === 'runbook' ? 'pg-failover' : 'adr-014') : '')
-                  }
-                  expanded={
-                    expandedNavigation ??
-                    (documentTabs ? ['architecture', 'runbooks'] : ['architecture'])
-                  }
-                />
-              </AsidePanel>
-            ))
-      }
-      rightAside={rightAside}
-      header={
-        <Header
-          className="folio-workspace-header"
-          actions={
-            actions ?? (
-              <Button size="s" iconLeft={PlusIcon}>
-                New document
-              </Button>
-            )
-          }
-        >
-          {breadcrumb}
-        </Header>
-      }
-      subbar={subbar}
     >
-      {children}
+      <AppShellStage
+        canvasAs="section"
+        canvasLabel="Workspace canvas"
+        className="folio-workspace-stage"
+        navigationKey={navigationKey ?? routeRevision}
+        navigation={
+          navigation === undefined ? (
+            <AppShellAside
+              title="Platform Eng"
+              leading={<WorkspaceBadge />}
+              actions={<WorkspaceSwitcher />}
+              footer={<WorkspaceTrash />}
+            >
+              <WorkspaceDocuments
+                value={
+                  activeNavigation ??
+                  (documentTabs ? (activeDocument === 'runbook' ? 'pg-failover' : 'adr-014') : null)
+                }
+                expanded={
+                  expandedNavigation ??
+                  (documentTabs ? ['architecture', 'runbooks'] : ['architecture'])
+                }
+                onActivate={openDocument}
+              />
+            </AppShellAside>
+          ) : (
+            navigation
+          )
+        }
+        inspector={inspector}
+        header={
+          <AppShellHeader className="folio-workspace-header" actions={actions}>
+            {breadcrumb}
+          </AppShellHeader>
+        }
+        subbar={subbar}
+      >
+        {children}
+      </AppShellStage>
     </AppShell>
   );
 }

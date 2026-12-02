@@ -12,7 +12,7 @@ import {
 import { useId, useState } from 'react';
 import type { ReactElement } from 'react';
 import { GithubLogoIcon, KeyIcon } from '@phosphor-icons/react';
-import { BrandMark } from '../prototypes/app-shell/app-shell.proto.js';
+import { BrandMark } from './folio/folio.navigation.js';
 import { Button } from '@docouno/unica';
 import { FormField } from '@docouno/unica';
 import { defineScene } from '../workbench/types.js';
@@ -188,7 +188,6 @@ export default defineScene({
   group: 'Folio',
   defaultViewport: 1440,
   uses: [
-    'app-shell',
     'badge',
     'button',
     'card',

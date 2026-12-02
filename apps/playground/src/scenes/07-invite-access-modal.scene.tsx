@@ -1,4 +1,5 @@
 import {
+  AppShellAside,
   Breadcrumb,
   BreadcrumbLink,
   BreadcrumbPage,
@@ -29,7 +30,7 @@ import { PlusIcon } from '@phosphor-icons/react';
 import { useId, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import { OverlayExampleFrame } from '../examples/OverlayExampleFrame.js';
-import { AsidePanel, WorkspaceNavigation } from '../prototypes/app-shell/app-shell.proto.js';
+import { AdminNavigation } from './folio/folio.navigation.js';
 import {
   Table,
   TableBody,
@@ -126,10 +127,10 @@ function InviteWorkspace(): ReactElement {
             </Breadcrumb>
           }
           minHeight={workspaceHeight}
-          leftAside={
-            <AsidePanel title="Platform Eng">
-              <WorkspaceNavigation kind="admin" defaultActive="members" />
-            </AsidePanel>
+          navigation={
+            <AppShellAside title="Platform Eng">
+              <AdminNavigation />
+            </AppShellAside>
           }
           actions={
             <div className="folio-row">
@@ -384,6 +385,7 @@ export default defineScene({
     'indicator',
     'input',
     'modal',
+    'popover',
     'select',
     'table',
     'tag',
@@ -392,6 +394,7 @@ export default defineScene({
     'textarea',
     'title',
     'toast',
+    'tooltip',
   ],
   render: InviteScene,
 });

@@ -7,6 +7,13 @@ export default defineConfig({
   format: ['esm'],
   dts: { isolatedDeclarations: true },
   clean: true,
+  // Split runtime sources only. Grouping generated .d.ts modules here would link
+  // the public declarations to a JavaScript chunk without a matching declaration.
+  outputOptions: {
+    codeSplitting: {
+      groups: [{ name: 'overlay', test: /[/\\]src[/\\]core[/\\]overlay[/\\][\w-]+\.ts$/ }],
+    },
+  },
   css: {
     splitting: false,
     fileName: 'style.css',

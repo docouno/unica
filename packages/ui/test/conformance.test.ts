@@ -22,6 +22,9 @@ const PROTOCOL_DATA_ATTRS = new Set([
 
 const EXTERNAL_CSS_HOOKS = new Set([
   '--anchor-width',
+  '--app-shell-aside-body-gap',
+  '--app-shell-aside-body-padding',
+  '--app-shell-inspector-width',
   '--overlay-available-height',
   '--overlay-available-width',
   '--badge-max-width',

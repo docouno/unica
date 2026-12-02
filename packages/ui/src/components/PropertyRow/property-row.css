@@ -1,0 +1,72 @@
+@layer unica.components {
+  .unica-property-row {
+    container: unica-property-row / inline-size;
+    min-inline-size: 0;
+    font-family: var(--font-family-base);
+  }
+
+  .unica-property-row-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 44%);
+    align-items: center;
+    gap: var(--space-16);
+    min-block-size: 36px;
+    overflow-wrap: anywhere;
+  }
+
+  .unica-property-row-copy {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-inline-size: 0;
+    font-size: var(--text-size-body-xs);
+    line-height: var(--text-size-body-xs-lh);
+    color: var(--fg-primary);
+  }
+
+  .unica-property-row-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-8);
+    font-weight: 600;
+  }
+
+  .unica-property-row-description {
+    color: var(--fg-muted);
+  }
+
+  .unica-property-row-control {
+    min-inline-size: 0;
+    text-align: end;
+  }
+
+  .unica-property-row-control > * {
+    max-inline-size: 100%;
+  }
+
+  @container unica-property-row (inline-size < 285px) {
+    .unica-property-row-grid:has(> .unica-property-row-copy > .unica-property-row-description) {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-8);
+    }
+
+    .unica-property-row-grid:has(> .unica-property-row-copy > .unica-property-row-description)
+      > .unica-property-row-control {
+      inline-size: min(100%, 220px);
+      text-align: start;
+    }
+  }
+
+  @container unica-property-row (inline-size < 248px) {
+    .unica-property-row-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-8);
+    }
+
+    .unica-property-row-control {
+      inline-size: min(100%, 220px);
+      text-align: start;
+    }
+  }
+}

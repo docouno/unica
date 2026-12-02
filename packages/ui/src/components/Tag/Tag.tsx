@@ -12,7 +12,7 @@ import { TooltipView } from '../Tooltip/Tooltip.js';
 import { getTagText, tagRootAttributes } from './attributes.js';
 import type { TagProps } from './types.js';
 import { useTagFieldset } from './useTagFieldset.js';
-import { useTagOverflow } from './useTagOverflow.js';
+import { useClippedLabel } from '../../core/useClippedLabel.js';
 import './tag.css';
 
 export function isModifiedTagKey(event: KeyboardEvent<HTMLElement>): boolean {
@@ -79,7 +79,7 @@ export function TagView({
   const fieldsetDisabled = useTagFieldset(buttonRef, valid && loading && !disabled);
   const busy = loading && !disabled && !fieldsetDisabled;
   const unavailable = busy || removalPaused;
-  const clipped = useTagOverflow(labelRef, children, text);
+  const clipped = useClippedLabel(labelRef, children, text, 'data-unica-tag-layout');
 
   return (
     <TooltipView

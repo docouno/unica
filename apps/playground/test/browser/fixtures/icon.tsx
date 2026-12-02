@@ -39,12 +39,9 @@ import type { IconAdapter } from '@docouno/unica';
 import { ArrowRightIcon, BellIcon, CheckIcon, IconContext } from '@phosphor-icons/react';
 import { useId, useState } from 'react';
 import type { ComponentPropsWithRef } from 'react';
-import {
-  DocumentTabs,
-  LeftRail,
-  WorkspaceNavigation,
-  WorkspaceTrash,
-} from '../../../src/prototypes/app-shell/app-shell.proto.js';
+import { DocumentTabs, NavItem, NavList, TreeItem, TreeView } from '@docouno/unica';
+import { FolioRail } from '../../../src/scenes/folio/folio.navigation.js';
+import { FolderGlyph, TrashGlyph } from '../../../src/prototypes/control-glyphs.js';
 import { FileList, FileListItem } from '@docouno/unica';
 import { Combobox } from '../../../src/prototypes/combobox/combobox.proto.js';
 
@@ -238,8 +235,14 @@ export default function IconFixture() {
       </section>
 
       <section data-testid="chrome">
-        <WorkspaceNavigation />
-        <WorkspaceTrash />
+        <TreeView label="Documents" defaultExpandedValues={['architecture']}>
+          <TreeItem value="architecture" label="Architecture" count={34} icon={FolderGlyph}>
+            <TreeItem value="rfc" label="Network RFC" />
+          </TreeItem>
+        </TreeView>
+        <NavList aria-label="Files">
+          <NavItem value="trash" label="Trash" count={3} icon={TrashGlyph} />
+        </NavList>
         {(['Default side', 'Flipped side'] as const).map((label) => {
           const flipped = label === 'Flipped side';
           return (
@@ -263,9 +266,11 @@ export default function IconFixture() {
           <Combobox options={[]} label="Lookup" searchState="error" previewOpen />
         </UnicaProvider>
         <UnicaProvider iconAdapter={() => null}>
-          <DocumentTabs items={[]} onAdd={() => undefined} />
-          <LeftRail showBrand />
-          <WorkspaceNavigation kind="admin" />
+          <DocumentTabs items={[]} onAdd={() => null} />
+          <FolioRail active="admin" showBrand />
+          <NavList aria-label="Administration">
+            <NavItem value="members" label="Members &amp; roles" icon={FolderGlyph} />
+          </NavList>
           <Avatar alt="Unassigned user" />
           <FileList aria-label="Example files">
             <FileListItem name="Readme" />

@@ -10,6 +10,7 @@ export interface OverlayRuntimeProtocol {
   readonly resolveModal: (physical?: boolean) => HTMLDialogElement | null;
   readonly watchTrigger: (...args: never[]) => unknown;
   readonly trackVersion: (version: string) => unknown;
+  readonly originPath?: ((target: Element) => readonly Element[]) | undefined;
   readonly isTrackedModal?: ((dialog: Element) => boolean) | undefined;
 }
 

@@ -50,6 +50,28 @@ export type {
   AlertStatus,
   AlertTitleProps,
 } from './components/Alert/index.js';
+export {
+  AppShell,
+  AppShellAside,
+  AppShellHeader,
+  AppShellLeftRail,
+  AppShellStage,
+  AppShellSubbar,
+  AppShellTopRail,
+} from './components/AppShell/index.js';
+export type {
+  AppShellAsideProps,
+  AppShellHeaderProps,
+  AppShellLeftRailProps,
+  AppShellMessages,
+  AppShellPanel,
+  AppShellPresentation,
+  AppShellProps,
+  AppShellRailPresentation,
+  AppShellStageProps,
+  AppShellSubbarProps,
+  AppShellTopRailProps,
+} from './components/AppShell/index.js';
 export { Avatar, AvatarGroup } from './components/Avatar/index.js';
 export type { AvatarGroupProps, AvatarProps, AvatarSize } from './components/Avatar/index.js';
 export { Badge } from './components/Badge/index.js';
@@ -153,6 +175,12 @@ export type {
 } from './components/Collapsible/index.js';
 export { Divider } from './components/Divider/index.js';
 export type { DividerProps } from './components/Divider/index.js';
+export { DocumentTabs } from './components/DocumentTabs/index.js';
+export type {
+  DocumentTabItem,
+  DocumentTabsMessages,
+  DocumentTabsProps,
+} from './components/DocumentTabs/index.js';
 export {
   Drawer,
   DrawerBody,
@@ -318,6 +346,8 @@ export type {
   MenuTone,
   MenuTriggerProps,
 } from './components/Menu/index.js';
+export { NavItem, NavList } from './components/NavList/index.js';
+export type { NavItemProps, NavListProps } from './components/NavList/index.js';
 export { NumberInput } from './components/NumberInput/index.js';
 export type { NumberInputProps } from './components/NumberInput/index.js';
 export {
@@ -385,6 +415,8 @@ export type {
   SpinnerSize,
   SpinnerTone,
 } from './components/Progress/index.js';
+export { PropertyRow, SettingsRow } from './components/PropertyRow/index.js';
+export type { PropertyRowProps, SettingsRowProps } from './components/PropertyRow/index.js';
 export { Radio, RadioGroup, RadioIndicator } from './components/Radio/index.js';
 export type { RadioGroupProps, RadioIndicatorProps, RadioProps } from './components/Radio/index.js';
 export { SegmentedControl } from './components/SegmentedControl/index.js';
@@ -432,6 +464,11 @@ export type {
   StepperStepProps,
   StepperStepStatus,
 } from './components/Stepper/index.js';
+export { StickyActionBar } from './components/StickyActionBar/index.js';
+export type {
+  StickyActionBarProps,
+  StickyActionBarState,
+} from './components/StickyActionBar/index.js';
 export { Switch, SwitchGroup, SwitchIndicator } from './components/Switch/index.js';
 export type {
   SwitchGroupProps,
@@ -502,3 +539,9 @@ export type {
   TitleTextWrap,
   TitleWeight,
 } from './components/Title/index.js';
+export { TreeItem, TreeView } from './components/TreeView/index.js';
+export type {
+  TreeItemProps,
+  TreeViewMessages,
+  TreeViewProps,
+} from './components/TreeView/index.js';

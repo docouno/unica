@@ -1,0 +1,194 @@
+.folio-brand,
+.folio-workspace-badge {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+}
+
+.folio-brand {
+  inline-size: 30px;
+  block-size: 30px;
+  border-radius: var(--size-m-radius);
+  background: var(--accent-solid);
+  color: var(--fg-on-accent);
+  font-size: 16px;
+}
+
+.folio-search {
+  inline-size: min(340px, 100%);
+}
+
+.folio-workspace-status,
+.folio-branch,
+.folio-account-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.folio-workspace-status {
+  gap: 10px;
+  white-space: nowrap;
+  font-size: var(--text-size-caption-l);
+}
+
+.folio-branch {
+  padding-inline-end: 10px;
+  border-inline-end: 1px solid var(--border-subtle);
+  color: var(--fg-muted);
+  font-family: var(--font-family-mono);
+  font-size: var(--text-size-caption-m);
+}
+
+.folio-rail-destination {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 36px;
+  block-size: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--size-m-radius);
+  background: transparent;
+  color: var(--fg-muted);
+  font-size: 18px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.folio-rail-destination:hover {
+  background: var(--bg-aside);
+  color: var(--fg-primary);
+}
+
+.folio-rail-destination[aria-current] {
+  background: var(--accent-soft-bg);
+  color: var(--accent-soft-fg);
+}
+
+.folio-rail-destination:active:not([aria-current]) {
+  background: var(--bg-surface-raised);
+}
+
+.folio-rail-text {
+  display: flex;
+  justify-content: start;
+  align-items: center;
+  gap: var(--space-12);
+  inline-size: 100%;
+  min-block-size: 44px;
+  block-size: auto;
+  padding: var(--space-8) var(--space-12);
+  border-radius: var(--size-s-radius);
+  font-size: var(--text-size-body-s);
+  text-align: start;
+}
+
+.folio-rail-indicator {
+  --indicator-separator-color: var(--bg-shell);
+}
+
+.folio-rail-account {
+  display: grid;
+  place-items: center;
+  inline-size: 26px;
+  block-size: 26px;
+  margin-block-start: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--accent-soft-bg);
+  color: var(--accent-soft-fg);
+  font-size: var(--text-size-caption-m);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.folio-account-popover {
+  inline-size: 186px;
+}
+
+.folio-account-label {
+  color: var(--fg-secondary);
+}
+
+.folio-workspace-badge {
+  inline-size: 24px;
+  block-size: 24px;
+  border-radius: var(--size-s-radius);
+  background: var(--accent-soft-bg);
+  color: var(--accent-soft-fg);
+  font-size: var(--text-size-caption-m);
+  font-weight: 600;
+}
+
+.folio-back,
+.folio-trash {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding: var(--space-4);
+  border: 0;
+  border-radius: var(--size-s-radius);
+  background: transparent;
+  color: var(--fg-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.folio-back:hover,
+.folio-trash:hover {
+  color: var(--fg-primary);
+  background: var(--bg-canvas);
+}
+
+.folio-trash {
+  inline-size: 100%;
+  min-block-size: 30px;
+  padding-inline: var(--space-8);
+  font-size: var(--text-size-body-xs);
+}
+
+.folio-trash > svg,
+.folio-back > svg {
+  font-size: 16px;
+}
+
+.folio-trash > span {
+  margin-inline-start: auto;
+  color: var(--fg-muted);
+  font-size: var(--text-size-caption-m);
+}
+
+:where(.folio-rail-destination, .folio-rail-account, .folio-trash, .folio-back):focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+@container folio-workspace (width < 1100px) {
+  .folio-branch {
+    display: none;
+  }
+}
+@container folio-workspace (width < 800px) {
+  .folio-workspace-status {
+    display: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .folio-rail-destination[aria-current] {
+    outline: 1px solid Highlight;
+    outline-offset: -1px;
+  }
+  :is(.folio-rail-destination, .folio-rail-account, .folio-trash, .folio-back):focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+  .folio-brand,
+  .folio-rail-account,
+  .folio-workspace-badge {
+    border: 1px solid ButtonText;
+  }
+}

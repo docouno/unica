@@ -48,7 +48,7 @@ The editor's document reference opens a [Popover](../components/popover.md) from
 
 The invitation stays centered at narrow widths. The properties panel docks to inline end on wide screens, with square corners and the full available height. At 600px or less, it becomes a bottom sheet and keeps the same mounted form. [Modal](../components/modal.md) · [Drawer](../components/drawer.md)
 
-Scenes import shipped families such as [Text](../components/text.md) and [Title](../components/title.md) from `@docouno/unica` and use local prototypes for families still in design. The `folio/` helpers own product content and layout, the shell owns rail and aside structure, and the theme owns materials. The [AppShell design reference](../../apps/playground/src/prototypes/app-shell/README.md) covers the frame, navigation, document strip, inspector rows and save bar. In wide scenes, the workspace header controls Navigation. The Inspector button appears in the panel header while open and in the workspace header after collapse, with a vertical Divider before it. The button stays at the same position in both states. Bounded canvases and aside bodies use compact native scrollbars. In narrow scenes, Navigation and Inspector open from their respective logical edges. The rail-only administration scene keeps its destinations in Navigation when the rail cannot fit.
+Folio imports its workspace frame, tree, navigation lists, open documents, and sticky save bar from `@docouno/unica`. The `folio/` helpers supply destinations, document data, search, and account controls. Narrow scenes open Navigation and Inspector from their respective logical edges. The rail-only administration scene keeps its destinations in compact Navigation. On wider screens, the workspace header controls Navigation. Collapsing Inspector moves its toggle into the workspace header and releases space for the canvas. [AppShell and workspace navigation](../components/app-shell.md)
 
 Use `make visual item=02-workspace-overview` for a six-preset capture or `make visual item=07-invite-access-modal family=pixel scheme=light vp=360 scale=120 dir=rtl` for a single-theme stress capture. See [Workbench Workflow](../workbench.md) for the complete controls and screenshot options.
 
@@ -67,10 +67,10 @@ Use `make visual item=02-workspace-overview` for a six-preset capture or `make v
 
 ## Component Role, Shell & Surface Rules
 
-1. **Composable `AppShell` Chrome (`TopRail`, `LeftRail`, `Aside`, `Stage`, `Header`, `Subbar`):**
-   - **L-Shaped (`TopRail + LeftRail` + concentric `Stage` corner, scenes `02`–`06`):** `TopRail` (`46px`) owns the `56px` top-left brand cell; `AppShell.Stage` binds its top-left corner to `--_shell-stage-outer-radius` / `--_shell-stage-inner-radius` (`14px` / `13px` in `Soft` and `Frost`, `0px` in `Pixel`). The corner stays rounded in Soft and Frost when Navigation is hidden.
-   - **Classic (`LeftRail + Aside + Main`, scenes `07`, `08`):** `LeftRail` hosts the brand mark and `Stage` uses a straight `1px` inline-start seam.
-   - **`Aside`-Only (`09`), `LeftRail`-Only (`10`), and Standalone (`01`):** Optional slots compose cleanly without per-screen layout wrappers.
+1. **Workspace frames**
+   - The L-shaped shell in scenes `02`–`06` combines `AppShellTopRail` and `AppShellLeftRail`. The top rail’s 56px brand cell aligns with the side rail. `AppShellStage` keeps its concentric corner when Navigation collapses, including in RTL.
+   - The classic shell in scenes `07` and `08` puts the brand in `AppShellLeftRail`. The stage has a straight 1px inline-start seam.
+   - Preferences (`09`) uses an aside, Administration (`10`) uses a rail, and Sign in (`01`) uses a standalone stage.
 2. **Role-based actions.** Button and IconButton cross `variant="primary" | "secondary" | "ghost"` with `tone="accent" | "neutral" | "danger"`. Passive markers such as Badge, Alert, Toast, and Indicator communicate status. [Button and IconButton](../components/button.md)
 3. **Contextual Surface Adaptation (`base` vs `[data-surface="overlay"]`):** On `base` surfaces, controls and `*Card` choices use structured recessed plates; inside `overlay` containers (`[data-surface="overlay"]`), `Frost` switches controls to translucent glass veils while `Soft` and `Pixel` apply stepped opaque overlay plates.
 4. **Composition Cleanliness:** Avoid triple-nested `Card` containers and competing shadows inside floating overlays. `SegmentedControl` keeps consistent figure-ground polarity across Dark and Light presets, and continuous controls share recessed track polarity. `Slider` and `RangeSlider` share identical geometry and use a dedicated thin-track fill recipe for contrast on floating surfaces.

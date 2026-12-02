@@ -26,6 +26,8 @@ export function DocumentViews() {
 }
 ```
 
+For open documents with their own URLs, close commands, or unsaved changes, use the workspace document strip. [DocumentTabs](app-shell.md#open-documents)
+
 ## Props and slots
 
 | Part | Prop | Behavior |
