@@ -313,6 +313,7 @@ export default defineScene({
     'kbd',
     'link',
     'list',
+    'popover',
     'segmented-control',
     'text',
     'title',

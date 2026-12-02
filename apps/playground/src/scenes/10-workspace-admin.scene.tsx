@@ -3,7 +3,6 @@ import { folioSceneHref } from './folio/folio.routes.js';
 import type { ReactElement } from 'react';
 import { ArrowLeftIcon } from '@phosphor-icons/react';
 import { defineScene } from '../workbench/types.js';
-import { AppShell, Header } from '../prototypes/app-shell/app-shell.proto.js';
 import {
   Breadcrumb,
   BreadcrumbLink,
@@ -32,7 +31,7 @@ import {
 } from '@docouno/unica';
 import type { FileIntakeResult, FileListItemState, ToastId } from '@docouno/unica';
 import { FolioToastRegion } from './folio/folio.toast.js';
-import { FolioRail, FolioScene, PageIntro } from './folio/folio.shared.js';
+import { FolioScene, FolioWorkspace, PageIntro } from './folio/folio.shared.js';
 import './folio/folio.settings.css';
 
 interface StagedArchive {
@@ -309,36 +308,34 @@ function WorkspaceAdminScene(): ReactElement {
 
   return (
     <FolioScene>
-      <AppShell
-        canvasAs="section"
+      <FolioWorkspace
+        classic
+        activeRail="admin"
+        navigation={null}
         minHeight={1380}
-        leftRail={<FolioRail active="admin" showBrand />}
-        header={
-          <Header
-            actions={
-              <>
-                <Button
-                  size="s"
-                  variant="secondary"
-                  tone="neutral"
-                  onClick={() => showImportNotice('No completed imports yet.')}
-                >
-                  Import history
-                </Button>
-                <Button size="s" disabled={archives.length === 0} onClick={runDryRun}>
-                  Run dry-run check
-                </Button>
-              </>
-            }
-          >
-            <Breadcrumb size="s">
-              <BreadcrumbLink href={folioSceneHref('02-workspace-overview')}>
-                Platform Eng
-              </BreadcrumbLink>
-              <span>Administration</span>
-              <BreadcrumbPage>Batch archive import</BreadcrumbPage>
-            </Breadcrumb>
-          </Header>
+        actions={
+          <>
+            <Button
+              size="s"
+              variant="secondary"
+              tone="neutral"
+              onClick={() => showImportNotice('No completed imports yet.')}
+            >
+              Import history
+            </Button>
+            <Button size="s" disabled={archives.length === 0} onClick={runDryRun}>
+              Run dry-run check
+            </Button>
+          </>
+        }
+        breadcrumb={
+          <Breadcrumb size="s">
+            <BreadcrumbLink href={folioSceneHref('02-workspace-overview')}>
+              Platform Eng
+            </BreadcrumbLink>
+            <span>Administration</span>
+            <BreadcrumbPage>Batch archive import</BreadcrumbPage>
+          </Breadcrumb>
         }
       >
         <div className="folio-admin-stage folio-import-stage">
@@ -557,7 +554,7 @@ function WorkspaceAdminScene(): ReactElement {
             </Card>
           </div>
         </div>
-      </AppShell>
+      </FolioWorkspace>
       <FolioToastRegion ref={setViewport} />
     </FolioScene>
   );
@@ -582,12 +579,14 @@ export default defineScene({
     'form-field',
     'icon',
     'indicator',
+    'popover',
     'progress',
     'radio-card',
     'stepper',
     'text',
     'title',
     'toast',
+    'tooltip',
   ],
   render: () => (
     <ToastProvider>

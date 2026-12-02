@@ -3,7 +3,7 @@ import type { DOMAttributes, MouseEvent, ReactElement, Ref } from 'react';
 import { Portal } from '../../core/Portal.js';
 import { Slot, requireSlotChild, resolveSlotProps } from '../../core/Slot.js';
 import { cx } from '../../core/cx.js';
-import { getRootNodeSafe, isInertElement, matchesSafe } from '../../core/dom.js';
+import { getRootNodeSafe, isInertElement, matchesSafe, overlayOriginPath } from '../../core/dom.js';
 import { defineGlyph } from '../../core/glyph.js';
 import { guardActivation } from '../../core/guardActivation.js';
 import { mergeRefs } from '../../core/mergeRefs.js';
@@ -155,6 +155,9 @@ function canActivate(target: HTMLElement, disabled: boolean | undefined): boolea
   );
 }
 
+// Capture the activation before user click handlers can synchronously tear down the launching popup.
+const triggerOrigins = new WeakMap<Event, readonly Element[]>();
+
 function DialogAction({
   action,
   props,
@@ -169,6 +172,7 @@ function DialogAction({
     children,
     disabled,
     onClick,
+    onClickCapture,
     onPointerDown,
     onPointerCancel,
     onKeyDown,
@@ -208,6 +212,7 @@ function DialogAction({
           : undefined;
       root.requestOpen({
         invoker: event.currentTarget,
+        originPath: triggerOrigins.get(native) ?? overlayOriginPath(event.currentTarget),
         pointer: native.isTrusted
           ? event.detail === 0
             ? 'keyboard'
@@ -232,6 +237,12 @@ function DialogAction({
     : undefined;
   const interaction = {
     onClick: handleClick,
+    onClickCapture(event) {
+      if (trigger && !event.defaultPrevented) {
+        triggerOrigins.set(event.nativeEvent, overlayOriginPath(event.currentTarget));
+      }
+      (onClickCapture as DOMAttributes<HTMLElement>['onClickCapture'])?.(event);
+    },
     onPointerDown(event) {
       (onPointerDown as DOMAttributes<HTMLElement>['onPointerDown'])?.(event);
       if (!event.defaultPrevented) {
@@ -281,7 +292,14 @@ function DialogAction({
           ...(disabled
             ? guardActivation(
                 resolveSlotProps({
-                  slotProps: { ...nativeProps, onClick, onPointerDown, onPointerCancel, onKeyDown },
+                  slotProps: {
+                    ...nativeProps,
+                    onClick,
+                    onClickCapture,
+                    onPointerDown,
+                    onPointerCancel,
+                    onKeyDown,
+                  },
                   childProps: child.props,
                 }) as DOMAttributes<HTMLElement>,
                 blocked,

@@ -1,0 +1,49 @@
+@layer unica.components {
+  .unica-tree-view,
+  .unica-tree-node {
+    min-inline-size: 0;
+  }
+  .unica-tree-item {
+    min-block-size: 30px;
+    padding-inline-start: var(--space-2);
+  }
+
+  .unica-tree-item .unica-navigation-label {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  .unica-tree-disclosure,
+  .unica-tree-spacer {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 26px;
+    min-block-size: 26px;
+    border-radius: var(--size-s-radius);
+  }
+  .unica-tree-item:not([aria-disabled='true']) .unica-tree-disclosure:hover {
+    background: color-mix(in srgb, currentColor 9%, transparent);
+  }
+  .unica-tree-empty {
+    margin: var(--space-8);
+    color: var(--fg-muted);
+    font-size: var(--text-size-body-xs);
+  }
+  .unica-navigation-branch.unica-tree-empty {
+    margin-block: var(--space-2) 0;
+    margin-inline-end: 0;
+    padding-block: var(--space-4);
+  }
+  @media (pointer: coarse) {
+    .unica-tree-item {
+      min-block-size: 44px;
+    }
+    .unica-tree-disclosure,
+    .unica-tree-spacer {
+      min-block-size: 36px;
+      inline-size: 32px;
+    }
+  }
+}

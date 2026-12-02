@@ -1,8 +1,14 @@
 import { useState } from 'react';
 import type { CSSProperties, ReactElement } from 'react';
-import { Chip, ChipGroup, Tag, TooltipProvider } from '@docouno/unica';
-import { DocumentTabs } from '../../../src/prototypes/app-shell/app-shell.proto.js';
-import { TreeView } from '../../../src/prototypes/app-shell/navigation.proto.js';
+import {
+  Chip,
+  ChipGroup,
+  DocumentTabs,
+  Tag,
+  TooltipProvider,
+  TreeItem,
+  TreeView,
+} from '@docouno/unica';
 import { SearchGlyph } from '../../../src/prototypes/control-glyphs.js';
 import { Tabs, TabsList, TabsPanel, TabsTrigger } from '@docouno/unica';
 
@@ -22,20 +28,12 @@ export default function CollectionHintsFixture(): ReactElement {
     <TooltipProvider delay={0}>
       <div style={{ display: 'grid', gap: 28, padding: 48 }}>
         <div style={{ inlineSize: 158 }}>
-          <TreeView
-            label="Workspace navigation"
-            defaultExpanded={['library']}
-            items={[
-              {
-                value: 'library',
-                label: folder,
-                children: [
-                  { value: 'short', label: 'Notes' },
-                  { value: 'long', label: leaf },
-                ],
-              },
-            ]}
-          />
+          <TreeView label="Workspace navigation" defaultExpandedValues={['library']}>
+            <TreeItem value="library" label={folder}>
+              <TreeItem value="short" label="Notes" />
+              <TreeItem value="long" label={leaf} />
+            </TreeItem>
+          </TreeView>
         </div>
         <form style={{ '--chip-max-width': '128px' } as CSSProperties}>
           <ChipGroup

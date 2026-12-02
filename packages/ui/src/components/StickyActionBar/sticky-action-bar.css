@@ -1,0 +1,62 @@
+@layer unica.components {
+  .unica-sticky-action-bar {
+    position: sticky;
+    inset-block-end: var(--space-16);
+    z-index: 1;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-16);
+    min-inline-size: 0;
+    min-block-size: 56px;
+    margin-block: var(--space-16);
+    margin-inline: clamp(var(--space-12), 4%, var(--space-24));
+    padding-block: var(--space-12);
+    padding-inline: clamp(var(--space-12), 4%, var(--space-16));
+    border: 1px solid var(--border-default);
+    border-radius: var(--surface-s-radius);
+    background: var(--bg-surface-raised);
+    color: var(--fg-primary);
+    box-shadow: var(--surface-shadow);
+    font-family: var(--font-family-base);
+    font-size: var(--text-size-body-xs);
+    line-height: var(--text-size-body-xs-lh);
+  }
+
+  .unica-sticky-action-bar:where(:not([hidden], [popover]:not(:popover-open))) {
+    display: flex;
+  }
+
+  .unica-sticky-action-bar[data-unica-sticky-action-bar-flow] {
+    position: static;
+  }
+
+  .unica-sticky-action-bar-summary {
+    flex: 1 1 13em;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .unica-sticky-action-bar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: end;
+    gap: var(--space-8);
+    max-inline-size: 100%;
+    margin-inline-start: auto;
+  }
+
+  .unica-sticky-action-bar[data-unica-sticky-action-bar-state='error'] {
+    border-color: var(--status-danger-border);
+  }
+
+  @media (forced-colors: active) {
+    .unica-sticky-action-bar {
+      border-color: CanvasText;
+      background: Canvas;
+      color: CanvasText;
+      box-shadow: none;
+    }
+  }
+}

@@ -33,6 +33,7 @@ export default defineConfig({
               name: 'unica-ui',
               test: /\/packages\/ui\/dist\//,
               includeDependenciesRecursively: false,
+              maxSize: 500_000,
             },
             { name: 'jsx-parser', test: /\/node_modules\/prettier\/plugins\/babel\.mjs$/ },
             { name: 'workbench-definitions', test: /\/src\/workbench\/types\.ts$/ },

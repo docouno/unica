@@ -9,8 +9,7 @@ import {
   PencilSimpleIcon,
   PlusIcon,
 } from '@phosphor-icons/react';
-import { AsidePanel } from '../prototypes/app-shell/app-shell.proto.js';
-import { Badge } from '@docouno/unica';
+import { AppShellAside, Badge } from '@docouno/unica';
 import { Button, IconButton } from '@docouno/unica';
 import { DatePicker, DateRangePicker } from '../prototypes/date-picker/date-picker.proto.js';
 import { dateLabel, dateObject } from '../prototypes/date-picker/date-utils.proto.js';
@@ -317,8 +316,8 @@ function CollectionScene(): ReactElement {
             </Button>
           </div>
         }
-        rightAside={
-          <AsidePanel title="Collection scope" side="right" width={360}>
+        inspector={
+          <AppShellAside title="Collection scope" className="folio-inspector">
             <InspectorSection title="Verification gates">
               <Switch
                 size="s"
@@ -357,7 +356,7 @@ function CollectionScene(): ReactElement {
                 clearable
               />
             </InspectorSection>
-          </AsidePanel>
+          </AppShellAside>
         }
       >
         <div className="folio-content folio-content-collection">
@@ -662,6 +661,7 @@ export default defineScene({
     'input',
     'link',
     'pagination',
+    'popover',
     'progress',
     'segmented-control',
     'select',
@@ -670,6 +670,7 @@ export default defineScene({
     'tag-group',
     'text',
     'title',
+    'tooltip',
   ],
   render: CollectionScene,
 });

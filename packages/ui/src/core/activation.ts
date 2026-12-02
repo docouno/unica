@@ -1,12 +1,12 @@
 import { getDefaultView } from './dom.js';
 
-export function afterDispatch(event: Event, input: HTMLInputElement, callback: () => void): void {
+export function afterDispatch(event: Event, element: HTMLElement, callback: () => void): void {
   queueMicrotask(() => {
     if (event.eventPhase === 0) {
       callback();
     } else {
       // Trusted events may run microtasks while a native listener is still active.
-      const view = getDefaultView(input.ownerDocument);
+      const view = getDefaultView(element.ownerDocument);
       if (view) {
         view.setTimeout(callback, 0);
       } else {

@@ -1,0 +1,65 @@
+import { createRef } from 'react';
+import { NavItem, NavList, TreeItem, TreeView } from '../src/index.js';
+import type {
+  NavItemProps,
+  NavListProps,
+  TreeItemProps,
+  TreeViewMessages,
+  TreeViewProps,
+} from '../src/server.js';
+
+const route: NavItemProps = {
+  value: 'route',
+  label: 'Route',
+  href: '#route',
+  target: '_self',
+  rel: 'bookmark',
+  ref: createRef<HTMLLIElement>(),
+};
+const nav: NavListProps = {
+  label: 'Routes',
+  value: null,
+  ref: createRef<HTMLElement>(),
+  defaultValue: undefined,
+};
+<NavList {...nav}>
+  <NavItem value="section" label="Section" defaultOpen>
+    <NavItem {...route} />
+  </NavItem>
+</NavList>;
+<NavList aria-labelledby="heading" onActivate={(key: string) => key} />;
+
+const branch: TreeItemProps = {
+  value: 'root',
+  label: 'Root',
+  branch: true,
+  ref: createRef<HTMLDivElement>(),
+};
+const messages: TreeViewMessages = { emptyBranch: 'No entries', emptyTree: 'No folders' };
+const tree: TreeViewProps = {
+  label: 'Files',
+  messages,
+  value: null,
+  expandedValues: [],
+  ref: createRef<HTMLDivElement>(),
+};
+<TreeView {...tree} formatCount={(count: number) => String(count)}>
+  <TreeItem {...branch} />
+</TreeView>;
+
+// @ts-expect-error A navigation landmark needs an accessible name.
+<NavList />;
+// @ts-expect-error A disclosure and a native destination cannot share one row.
+<NavItem value="t" label="Tools" href="#t">
+  <NavItem {...route} />
+</NavItem>;
+// @ts-expect-error Document tree navigation does not own real URLs.
+<TreeItem {...branch} href="#root" />;
+// @ts-expect-error ARIA selection is derived from the TreeView value.
+({ ...branch, 'aria-selected': true }) satisfies TreeItemProps;
+// @ts-expect-error A row is a stable string key.
+<TreeItem value={42} label="Numbers" />;
+// @ts-expect-error Expansion accepts an array of keys.
+<TreeView label="Files" expandedValues="root" />;
+// @ts-expect-error The public NavItem ref targets the list item.
+<NavItem {...route} ref={createRef<HTMLAnchorElement>()} />;

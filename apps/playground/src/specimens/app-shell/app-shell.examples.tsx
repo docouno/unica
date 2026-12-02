@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
-import type { MouseEventHandler, ReactElement, ReactNode } from 'react';
+import type { FormEvent, ReactElement, ReactNode } from 'react';
 import {
   BellIcon,
   BookOpenIcon,
@@ -11,53 +11,40 @@ import {
   ShieldCheckIcon,
   WarningCircleIcon,
 } from '@phosphor-icons/react/ssr';
-import type { PreviewProps } from '../../workbench/types.js';
 import {
+  AppShell,
+  AppShellAside,
+  AppShellHeader,
+  AppShellStage,
+  AppShellTopRail,
+  Avatar,
   Badge,
   Box,
   Button,
   Card,
-  IconButton,
   Container,
   Flex,
   Grid,
   GridItem,
   Icon,
-  Modal,
-  ModalClose,
-  ModalContent,
-  ModalDescription,
-  ModalFooter,
-  ModalHeader,
-  ModalTitle,
-  Stack,
-  Text,
-  Title,
+  IconButton,
   Input,
-} from '@docouno/unica';
-import { CloseGlyph } from '../../prototypes/control-glyphs.js';
-import {
-  AppShell,
-  AsidePanel,
-  GlobalSearch,
-  Header,
-  LeftRail,
+  NavItem,
+  NavList,
   PropertyRow,
   SettingsRow,
+  Stack,
   StickyActionBar,
-  Subbar,
-  TopRail,
-  WorkspaceBadge,
-} from '../../prototypes/app-shell/app-shell.proto.js';
-import type { RailDestination } from '../../prototypes/app-shell/app-shell.proto.js';
-import { DocumentTabs } from '../../prototypes/app-shell/document-tabs.proto.js';
-import type { DocumentTab } from '../../prototypes/app-shell/document-tabs.proto.js';
-import { NavList, TreeView } from '../../prototypes/app-shell/navigation.proto.js';
-import type {
-  NavigationItem,
-  NavigationSection,
-} from '../../prototypes/app-shell/navigation.proto.js';
-import '../../prototypes/app-shell/app-shell.examples.css';
+  Text,
+  Title,
+  TreeItem,
+  TreeView,
+} from '@docouno/unica';
+import type { PreviewProps } from '../../workbench/types.js';
+import { OverlayExampleFrame } from '../../examples/OverlayExampleFrame.js';
+import { ResearchSearch } from './research-workspace.js';
+import { useResearchNavigation } from './use-research-navigation.js';
+import './app-shell.examples.css';
 
 type Subject = PreviewProps['ctx']['subject'];
 
@@ -78,85 +65,19 @@ function Example({
   );
 }
 
-const treeItems: readonly NavigationItem[] = [
-  {
-    value: 'research',
-    label: 'Research',
-    count: 5,
-    children: [
-      { value: 'field-notes', label: 'Field notes' },
-      {
-        value: 'interviews',
-        label: 'Interviews',
-        count: 3,
-        children: [
-          { value: 'synthesis', label: 'Interview synthesis' },
-          {
-            value: 'transcripts',
-            label: 'Interview transcripts and participant consent for the upcoming workshop',
-          },
-          {
-            value: 'private',
-            label: 'Restricted recordings',
-            disabled: true,
-            icon: LockSimpleIcon,
-          },
-        ],
-      },
-      { value: 'recruiting', label: 'Recruiting' },
-    ],
-  },
-  {
-    value: 'planning',
-    label: 'Planning',
-    count: 12,
-    children: [
-      { value: 'timeline', label: 'Timeline' },
-      { value: 'briefs', label: 'Project briefs' },
-    ],
-  },
-  { value: 'archive', label: 'Archive', count: 124 },
-  { value: 'templates', label: 'Templates', count: 0, children: [] },
-];
-
-const navSections: readonly NavigationSection[] = [
-  {
-    label: 'Workspace',
-    items: [
-      { value: 'overview', label: 'Overview', icon: BookOpenIcon },
-      { value: 'inbox', label: 'Inbox', icon: BellIcon, count: 12 },
-      {
-        value: 'preferences',
-        label: 'Preferences',
-        icon: GearIcon,
-        children: [
-          { value: 'profile', label: 'Profile' },
-          { value: 'notifications', label: 'Notifications and delivery preferences' },
-        ],
-      },
-    ],
-  },
-  {
-    label: 'Administration',
-    items: [
-      { value: 'members', label: 'Members', icon: ShieldCheckIcon, count: 0 },
-      { value: 'audit', label: 'Audit log', icon: LockSimpleIcon, disabled: true },
-    ],
-  },
-];
-
-export function ExampleNavigation({
-  onNavigate,
+function ExampleNavigation({
+  onActivate,
   subject,
 }: {
   readonly subject?: Subject;
-  readonly onNavigate?: (value: string, label: string) => void;
+  readonly onActivate?: ((name: string) => void) | undefined;
 }): ReactElement {
   return (
-    <AsidePanel
+    <AppShellAside
       {...subject}
+      className="shell-study-aside"
       title="Studio workspace"
-      leading={<WorkspaceBadge>ST</WorkspaceBadge>}
+      leading={<Avatar alt="" fallback="ST" size="xs" />}
       footer={
         <Text size="caption-l" color="muted">
           Shared with 8 people
@@ -165,16 +86,96 @@ export function ExampleNavigation({
     >
       <TreeView
         label="Documents"
-        items={treeItems}
-        defaultActive="synthesis"
-        defaultExpanded={['research', 'interviews']}
-        onNavigate={onNavigate}
-      />
-    </AsidePanel>
+        defaultValue="Interview synthesis"
+        defaultExpandedValues={['Research', 'Interviews']}
+        onActivate={onActivate}
+      >
+        <TreeItem value="Research" label="Research" count={5}>
+          <TreeItem value="Field notes" label="Field notes" />
+          <TreeItem value="Interviews" label="Interviews" count={3}>
+            <TreeItem value="Interview synthesis" label="Interview synthesis" />
+            <TreeItem
+              value="Interview transcripts and participant consent for the upcoming workshop"
+              label="Interview transcripts and participant consent for the upcoming workshop"
+            />
+            <TreeItem
+              value="Restricted recordings"
+              label="Restricted recordings"
+              disabled
+              icon={LockSimpleIcon}
+            />
+          </TreeItem>
+          <TreeItem value="Recruiting" label="Recruiting" />
+        </TreeItem>
+        <TreeItem value="Planning" label="Planning" count={12}>
+          <TreeItem value="Timeline" label="Timeline" />
+          <TreeItem value="Project briefs" label="Project briefs" />
+        </TreeItem>
+        <TreeItem value="Archive" label="Archive" count={124} />
+        <TreeItem value="Templates" label="Templates" count={0} branch />
+      </TreeView>
+    </AppShellAside>
   );
 }
 
-function Canvas({ title = 'Interview synthesis' }: { readonly title?: string }): ReactElement {
+export function NavigationStates({ ctx: { subject } }: PreviewProps): ReactElement {
+  const workspace = useResearchNavigation({ brand: true, railProps: subject });
+  const [current, setCurrent] = useState('notifications');
+  const [drafts, setDrafts] = useState(0);
+  return (
+    <div className="shell-study-panels">
+      <Example title="Workspace rail">
+        <div className="shell-study-rail">{workspace.rail}</div>
+      </Example>
+      <Example title="NavList · routes and disclosure groups">
+        <AppShellAside {...subject} className="shell-study-aside" title="Settings">
+          <NavList label="Workspace" value={current} onValueChange={setCurrent}>
+            <NavItem value="overview" label="Overview" icon={BookOpenIcon} />
+            <NavItem value="inbox" label="Inbox" icon={BellIcon} count={12} />
+            <NavItem value="preferences" label="Preferences" icon={GearIcon}>
+              <NavItem value="profile" label="Profile" />
+              <NavItem value="notifications" label="Notifications and delivery preferences" />
+            </NavItem>
+          </NavList>
+          <NavList label="Administration" value={current} onValueChange={setCurrent}>
+            <NavItem value="members" label="Members" icon={ShieldCheckIcon} count={0} />
+            <NavItem value="audit" label="Audit log" icon={LockSimpleIcon} disabled />
+          </NavList>
+        </AppShellAside>
+      </Example>
+      <Example title="TreeView · branches and leaves">
+        <ExampleNavigation subject={subject} />
+      </Example>
+      <Example title="Empty tree">
+        <AppShellAside {...subject} className="shell-study-aside" title="New workspace">
+          <TreeView
+            label="Documents"
+            actions={
+              <IconButton
+                aria-label="Create a document"
+                icon={PlusIcon}
+                size="s"
+                variant="ghost"
+                tone="neutral"
+                onClick={() => setDrafts((n) => n + 1)}
+              />
+            }
+          >
+            {Array.from({ length: drafts }, (_, i) => (
+              <TreeItem key={i} value={`draft-${i + 1}`} label={`Untitled ${i + 1}`} />
+            ))}
+          </TreeView>
+        </AppShellAside>
+      </Example>
+    </div>
+  );
+}
+
+export function ResearchCanvas({
+  title = 'Interview synthesis',
+}: {
+  readonly title?: string;
+}): ReactElement {
   return (
     <article className="shell-study-canvas">
       <Text size="caption-l" color="muted">
@@ -198,280 +199,7 @@ function Canvas({ title = 'Interview synthesis' }: { readonly title?: string }):
   );
 }
 
-function BarContent({ onNewNote }: { readonly onNewNote?: () => void }): ReactElement {
-  return (
-    <Header
-      actions={
-        <Button size="s" variant="secondary" tone="neutral" iconLeft={PlusIcon} onClick={onNewNote}>
-          New note
-        </Button>
-      }
-    >
-      Studio / Research
-    </Header>
-  );
-}
-
-export function WorkspaceTopology({ ctx }: PreviewProps): ReactElement {
-  const layout = ctx.story?.controls.layout ?? 'l-shaped';
-  const hasNavigation = layout === 'l-shaped' || layout === 'classic' || layout === 'asides';
-  const hasInspector = layout === 'classic' || layout === 'asides';
-  return (
-    <AppShell
-      {...ctx.subject}
-      canvasAs="section"
-      minHeight={320}
-      topRail={
-        layout === 'l-shaped' && (
-          <TopRail>
-            <GlobalSearch dir="auto" placeholder="Search library…" />
-          </TopRail>
-        )
-      }
-      leftRail={
-        (layout === 'l-shaped' || layout === 'classic' || layout === 'rail') && (
-          <LeftRail showBrand={layout !== 'l-shaped'} />
-        )
-      }
-      leftAside={
-        hasNavigation && (
-          <AsidePanel title="Library">
-            <Text size="body-s">Research notes</Text>
-          </AsidePanel>
-        )
-      }
-      rightAside={
-        hasInspector && (
-          <AsidePanel title="Inspector" side="right">
-            <Text size="body-s">Shared with the team</Text>
-          </AsidePanel>
-        )
-      }
-      header={<Header>Research library</Header>}
-      subbar={
-        layout === 'l-shaped' && (
-          <Subbar>
-            <Text size="caption-l" color="muted">
-              Document view
-            </Text>
-          </Subbar>
-        )
-      }
-    >
-      <Box padding={16}>
-        <Text>Interview notes and findings</Text>
-      </Box>
-    </AppShell>
-  );
-}
-
-export function NavigationStates({ ctx: { subject } }: PreviewProps): ReactElement {
-  const [rail, setRail] = useState<RailDestination>('documents');
-  const [drafts, setDrafts] = useState<readonly NavigationItem[]>([]);
-  return (
-    <div className="shell-study-panels">
-      <Example title="Workspace rail">
-        <div className="shell-study-rail">
-          <LeftRail {...subject} active={rail} onNavigate={setRail} showBrand />
-        </div>
-      </Example>
-      <Example title="NavList · routes and disclosure groups">
-        <AsidePanel {...subject} title="Settings">
-          <NavList label="Settings" sections={navSections} defaultActive="notifications" />
-        </AsidePanel>
-      </Example>
-      <Example title="TreeView · branches and leaves">
-        <ExampleNavigation subject={subject} />
-      </Example>
-      <Example title="Empty tree">
-        <AsidePanel {...subject} title="New workspace">
-          <TreeView
-            label="Documents"
-            items={drafts}
-            actions={
-              <IconButton
-                aria-label="Create a document"
-                icon={PlusIcon}
-                size="s"
-                variant="ghost"
-                tone="neutral"
-                onClick={() =>
-                  setDrafts((current) => {
-                    const number = current.length + 1;
-                    return [...current, { value: `draft-${number}`, label: `Untitled ${number}` }];
-                  })
-                }
-              />
-            }
-          />
-        </AsidePanel>
-      </Example>
-    </div>
-  );
-}
-
-const tabs: readonly DocumentTab[] = [
-  { value: 'brief', label: 'Project brief', pinned: true },
-  {
-    value: 'interviews',
-    label: 'Interviews and participant consent for the next workshop',
-    dirty: true,
-  },
-  { value: 'summary', label: 'Interview synthesis' },
-  { value: 'decisions', label: 'Decision log' },
-  { value: 'launch', label: 'Launch checklist' },
-  { value: 'roadmap', label: 'Next-quarter roadmap' },
-  { value: 'notes', label: 'Field notes' },
-  { value: 'archive', label: 'Archive', dirty: true },
-];
-
-export function Documents({ ctx }: PreviewProps): ReactElement {
-  const [items, setItems] = useState([...tabs]);
-  const [value, select] = useState('interviews');
-  const [newFocus, setNewFocus] = useState<string>();
-  const [pending, setPending] = useState<string>();
-  const [newCount, setNewCount] = useState(0);
-  const safeAction = useRef<HTMLButtonElement>(null);
-
-  function add(): void {
-    const key = `draft-${newCount + 1}`;
-    setNewCount(newCount + 1);
-    setItems([...items, { value: key, label: `Untitled ${newCount + 1}` }]);
-    select(key);
-    setNewFocus(key);
-  }
-
-  function remove(key: string): void {
-    const index = items.findIndex((item) => item.value === key);
-    const remaining = items.filter((item) => item.value !== key);
-    setItems(remaining);
-    if (value === key) {
-      select(remaining[index]?.value ?? remaining[index - 1]?.value ?? '');
-    }
-  }
-
-  return (
-    <div className="shell-study-stack">
-      <Example title="Open documents · pinned, current, unsaved and overflow">
-        <AppShell
-          canvasAs="section"
-          minHeight={260}
-          topRail={
-            <TopRail {...ctx.subject} brand={null}>
-              <DocumentTabs
-                items={items}
-                value={value}
-                focusValue={newFocus}
-                onValueChange={select}
-                onAdd={add}
-                onClose={(key) => {
-                  if (!items.find((item) => item.value === key)?.dirty) {
-                    remove(key);
-                  } else {
-                    setPending(key);
-                  }
-                }}
-              />
-            </TopRail>
-          }
-        >
-          <Canvas title={items.find((item) => item.value === value)?.label ?? 'Open a document'} />
-          <Modal
-            open={pending !== undefined}
-            onOpenChange={(open) => {
-              if (!open) {
-                setPending(undefined);
-              }
-            }}
-          >
-            <ModalContent
-              {...ctx.subject}
-              className="shell-study-confirm"
-              role="alertdialog"
-              initialFocus={safeAction}
-            >
-              <ModalHeader>
-                <div>
-                  <ModalTitle>Close without saving?</ModalTitle>
-                  <ModalDescription>
-                    <bdi>{items.find((item) => item.value === pending)?.label}</bdi> has unsaved
-                    changes.
-                  </ModalDescription>
-                </div>
-              </ModalHeader>
-              <ModalFooter>
-                <ModalClose asChild>
-                  <Button ref={safeAction} size="s" variant="secondary" tone="neutral">
-                    Keep editing
-                  </Button>
-                </ModalClose>
-                <Button
-                  size="s"
-                  tone="danger"
-                  onClick={() => {
-                    if (pending !== undefined) {
-                      remove(pending);
-                    }
-                    setPending(undefined);
-                  }}
-                >
-                  Discard and close
-                </Button>
-              </ModalFooter>
-            </ModalContent>
-          </Modal>
-        </AppShell>
-      </Example>
-      <Example title="Empty strip">
-        <EmptyDocuments ctx={ctx} />
-      </Example>
-    </div>
-  );
-}
-
-function EmptyDocuments({ ctx }: PreviewProps): ReactElement {
-  const [open, setOpen] = useState(false);
-  const [nextFocus, setNextFocus] = useState<string>();
-  return (
-    <AppShell
-      canvasAs="section"
-      minHeight={155}
-      topRail={
-        <TopRail {...ctx.subject} brand={null}>
-          <DocumentTabs
-            items={open ? [{ value: 'draft', label: 'Untitled' }] : []}
-            value={open ? 'draft' : ''}
-            focusValue={nextFocus}
-            onAdd={
-              open
-                ? undefined
-                : () => {
-                    setOpen(true);
-                    setNextFocus('draft');
-                  }
-            }
-            onClose={
-              open
-                ? () => {
-                    setOpen(false);
-                    setNextFocus(undefined);
-                  }
-                : undefined
-            }
-          />
-        </TopRail>
-      }
-    >
-      <div className="shell-study-canvas">
-        <Text size="body-s" color="muted">
-          <bdi>{open ? 'Untitled' : 'Open a document to resume work.'}</bdi>
-        </Text>
-      </div>
-    </AppShell>
-  );
-}
-
-export function InspectorRows({
+function InspectorRows({
   children,
   subject,
 }: {
@@ -512,151 +240,128 @@ export function InspectorRows({
   );
 }
 
-export function ResponsiveShell({ ctx: { subject } }: PreviewProps): ReactElement {
-  const [name, setName] = useState('Interview synthesis');
-  const workspace = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    // The shell owns the native sheets, including the chrome outside their aside content.
-    const panels = workspace.current?.querySelectorAll('dialog.app-shell-panel');
-    for (const [attribute, value] of Object.entries(subject)) {
-      panels?.forEach((panel) => panel.setAttribute(attribute, value));
-    }
-  }, [subject]);
+function LiveWorkspace({
+  subject,
+  initialPanel,
+}: {
+  readonly subject: Subject;
+  readonly initialPanel?: 'navigation' | 'inspector';
+}): ReactElement {
+  const workspace = useResearchNavigation();
+  const [panel, setPanel] = useState<'navigation' | 'inspector' | null>(initialPanel ?? null);
+  const canvas = useRef<HTMLElement>(null);
 
   return (
     <AppShell
       {...subject}
-      canvasAs="section"
-      ref={workspace}
-      viewportHeight={580}
+      scrollMode="contained"
+      style={{ blockSize: '100%' }}
       topRail={
-        <TopRail>
-          <GlobalSearch dir="auto" placeholder="Search workspace…" />
-        </TopRail>
+        <AppShellTopRail brand={<Avatar alt="Studio workspace" fallback="ST" size="s" />}>
+          <ResearchSearch />
+        </AppShellTopRail>
       }
-      leftRail={<LeftRail />}
-      leftAside={
-        <ExampleNavigation
-          onNavigate={(_value, label) => {
-            setName(label);
-            const panel = workspace.current?.querySelector<HTMLDialogElement>(
-              '.app-shell-panel-start:modal',
-            );
-            if (panel) {
-              panel.close();
-              panel.addEventListener(
-                'close',
-                () => workspace.current?.querySelector<HTMLElement>('.app-shell-main')?.focus(),
-                { once: true },
-              );
-            }
-          }}
-        />
-      }
-      rightAside={
-        <AsidePanel
-          side="right"
-          title="Document properties"
-          footer={
-            <Text size="caption-l" color="muted">
-              Updated today
-            </Text>
-          }
-        >
-          <InspectorRows>
-            {[
-              ['Phase', 'Discovery'],
-              ['Review', 'In progress'],
-              ['Participants', '12 interviews'],
-              ['Collection', 'Field research'],
-              ['Created', 'September 8'],
-              ['Last edited by', 'Research team'],
-              ['Version', '4'],
-            ].map(([label, value]) => (
-              <PropertyRow key={label} label={label}>
-                <Text size="caption-l">{value}</Text>
-              </PropertyRow>
-            ))}
-          </InspectorRows>
-        </AsidePanel>
-      }
-      header={
-        <BarContent
-          onNewNote={() => {
-            setName('Untitled note');
-            workspace.current?.querySelector<HTMLElement>('.app-shell-main')?.focus();
-          }}
-        />
-      }
+      leftRail={workspace.rail}
     >
-      <Canvas title={name} />
-      <div className="shell-study-canvas">
-        <Title as="h2" size="heading-s">
-          Next sessions
-        </Title>
-        {[
-          'Invite reviewers',
-          'Share the shortlist',
-          'Update the research guide',
-          'Publish the findings',
-        ].map((title) => (
-          <Card size="s" key={title}>
-            <Text size="body-s">{title}</Text>
-          </Card>
-        ))}
-      </div>
+      <AppShellStage
+        canvasAs="section"
+        canvasLabel="Research workspace"
+        canvasRef={canvas}
+        navigationKey={workspace.revision}
+        compactPanel={panel}
+        onCompactPanelChange={setPanel}
+        navigation={<ExampleNavigation onActivate={workspace.openDocument} />}
+        inspector={
+          <AppShellAside
+            title="Document properties"
+            footer={
+              <Text size="caption-l" color="muted">
+                Updated today
+              </Text>
+            }
+          >
+            <InspectorRows>
+              {[
+                ['Phase', 'Discovery'],
+                ['Review', 'In progress'],
+                ['Participants', '12 interviews'],
+                ['Collection', 'Field research'],
+                ['Created', 'September 8'],
+                ['Last edited by', 'Research team'],
+                ['Version', '4'],
+              ].map(([label, value]) => (
+                <PropertyRow key={label} label={label}>
+                  <Text size="caption-l">{value}</Text>
+                </PropertyRow>
+              ))}
+            </InspectorRows>
+          </AppShellAside>
+        }
+        header={
+          <AppShellHeader
+            actions={
+              <Button
+                size="s"
+                variant="secondary"
+                tone="neutral"
+                iconLeft={PlusIcon}
+                onClick={() => {
+                  workspace.openDocument('Untitled note');
+                  canvas.current?.focus({ preventScroll: true });
+                }}
+              >
+                New note
+              </Button>
+            }
+          >
+            Studio / Research
+          </AppShellHeader>
+        }
+      >
+        <ResearchCanvas title={workspace.title} />
+        <div className="shell-study-canvas">
+          <Title as="h2" size="heading-s">
+            Next sessions
+          </Title>
+          {[
+            'Invite reviewers',
+            'Share the shortlist',
+            'Update the research guide',
+            'Publish the findings',
+          ].map((title) => (
+            <Card size="s" key={title}>
+              <Text size="body-s">{title}</Text>
+            </Card>
+          ))}
+        </div>
+      </AppShellStage>
     </AppShell>
   );
 }
 
-function MobilePreview({
-  side,
-  subject,
-}: {
-  readonly side: 'start' | 'end';
-  readonly subject: Subject;
-}): ReactElement {
-  const start = side === 'start';
+export function ResponsiveShell({ ctx }: PreviewProps): ReactElement {
   return (
-    <div className="shell-study-mobile-pin" aria-hidden="true" inert>
-      <AppShell
-        canvasAs="section"
-        minHeight={380}
-        topRail={
-          <TopRail>
-            <GlobalSearch dir="auto" placeholder="Search workspace…" />
-          </TopRail>
-        }
-      >
-        <Canvas />
-      </AppShell>
-      <div className="shell-study-mobile-scrim" />
-      <div
-        {...subject}
-        className="shell-study-mobile-sheet app-shell-sheet"
-        data-preview="pinned"
-        data-side={side}
-        data-surface="overlay"
-      >
-        <div className="app-shell-sheet-preview">
-          <h2>{start ? 'Navigation' : 'Inspector'}</h2>
-          <IconButton
-            size="s"
-            variant="ghost"
-            icon={CloseGlyph}
-            className="app-shell-panel-close"
-            aria-label={start ? 'Close navigation' : 'Close inspector'}
-          />
+    <OverlayExampleFrame ctx={ctx} title="Responsive workspace" height={580} modal>
+      <LiveWorkspace subject={ctx.subject} />
+    </OverlayExampleFrame>
+  );
+}
+
+export function DrawerLayouts({ ctx }: PreviewProps): ReactElement {
+  return (
+    <div className="shell-study-panels">
+      {(['navigation', 'inspector'] as const).map((side) => (
+        <div key={side} className="shell-study-mobile">
+          <OverlayExampleFrame
+            ctx={ctx}
+            title={side === 'navigation' ? 'Compact navigation' : 'Compact inspector'}
+            height={380}
+            modal
+          >
+            <LiveWorkspace initialPanel={side} subject={ctx.subject} />
+          </OverlayExampleFrame>
         </div>
-        {start ? (
-          <ExampleNavigation />
-        ) : (
-          <AsidePanel side="right" title="Document properties">
-            <InspectorRows />
-          </AsidePanel>
-        )}
-      </div>
+      ))}
     </div>
   );
 }
@@ -666,18 +371,19 @@ export function Properties({ ctx: { subject } }: PreviewProps): ReactElement {
   const [alias, setAlias] = useState('Design team!');
   const invalidAlias = !/^(?:\p{L}\p{M}*|\p{Nd}|-)*$/u.test(alias);
   return (
-    <div className="shell-study-panels">
+    <div className="shell-study-panels shell-study-property-samples">
       <Example title="SettingsRow · standard settings">
-        <Card className="app-shell-example-properties" size="s">
+        <Card className="shell-study-properties" size="s">
           <SettingsRow
             {...subject}
             label="Default view"
             description={<bdi>Applies when opening a project on this device.</bdi>}
             controlId={`${id}-view`}
+            descriptionId={`${id}-view-hint`}
           >
             <Input
-              className="app-shell-property-input"
               id={`${id}-view`}
+              aria-describedby={`${id}-view-hint`}
               dir="auto"
               size="s"
               defaultValue="Library"
@@ -693,10 +399,11 @@ export function Properties({ ctx: { subject } }: PreviewProps): ReactElement {
               </Badge>
             }
             controlId={`${id}-managed`}
+            descriptionId={`${id}-managed-hint`}
           >
             <Input
-              className="app-shell-property-input"
               id={`${id}-managed`}
+              aria-describedby={`${id}-managed-hint`}
               dir="auto"
               size="s"
               defaultValue="Workspace"
@@ -726,7 +433,6 @@ export function Properties({ ctx: { subject } }: PreviewProps): ReactElement {
             controlId={`${id}-alias`}
           >
             <Input
-              className="app-shell-property-input"
               id={`${id}-alias`}
               dir="auto"
               aria-describedby={`${id}-alias-hint`}
@@ -739,9 +445,9 @@ export function Properties({ ctx: { subject } }: PreviewProps): ReactElement {
         </Card>
       </Example>
       <Example title="PropertyRow · narrow inspector">
-        <AsidePanel side="right" title="Document properties">
+        <AppShellAside className="shell-study-property-aside" title="Document properties">
           <InspectorRows subject={subject} />
-        </AsidePanel>
+        </AppShellAside>
       </Example>
     </div>
   );
@@ -753,19 +459,20 @@ function SaveBar({
   state,
   subject,
   onDiscard,
-  onSave,
+  form,
 }: {
   readonly subject: Subject;
   readonly state: SaveState;
   readonly onDiscard?: () => void;
-  readonly onSave?: MouseEventHandler<HTMLButtonElement>;
+  readonly form?: string;
 }): ReactElement {
   const saving = state === 'saving';
   const clean = state === 'clean';
   return (
     <StickyActionBar
       {...subject}
-      data-state={state}
+      state={state}
+      className="shell-study-bar"
       aria-label="Document changes"
       actions={
         <>
@@ -778,13 +485,19 @@ function SaveBar({
           >
             Discard
           </Button>
-          <Button size="s" disabled={clean} loading={saving} onClick={onSave}>
+          <Button
+            size="s"
+            disabled={clean}
+            loading={saving}
+            type={form ? 'submit' : 'button'}
+            form={form}
+          >
             {state === 'error' ? 'Retry save' : 'Save changes'}
           </Button>
         </>
       }
     >
-      <div className="app-shell-sticky-message" role="status">
+      <div className="shell-study-sticky-message" role="status">
         <Icon
           usage="slot"
           icon={clean ? CheckIcon : state === 'error' ? WarningCircleIcon : PencilSimpleIcon}
@@ -813,80 +526,90 @@ export function SaveStates({ ctx }: PreviewProps): ReactElement {
   const [draft, setDraft] = useState('Field research workspace');
   const field = useRef<HTMLInputElement>(null);
 
-  return (
-    <AppShell
-      canvasAs="section"
-      viewportHeight={360}
-      leftRail={<LeftRail />}
-      leftAside={<ExampleNavigation />}
-      header={<Header>Workspace settings</Header>}
-    >
-      <div className="shell-study-canvas">
-        <Title size="heading-m">Preferences</Title>
-        <label>
-          Workspace name
-          <Input
-            ref={field}
-            dir="auto"
-            size="m"
-            value={draft}
-            onChange={(event) => {
-              setDraft(event.target.value);
-              setState(event.target.value === saved ? 'clean' : 'dirty');
-            }}
-            disabled={state === 'saving'}
-          />
-        </label>
-        <Card size="s">
-          <Text size="body-s" weight="semibold">
-            Access and permissions
-          </Text>
-          <Text size="body-s" color="secondary">
-            <bdi>Only invited members can open this workspace.</bdi>
-          </Text>
-        </Card>
-        <Card size="s">
-          <Text size="body-s" weight="semibold">
-            Review reminders
-          </Text>
-          <Text size="body-s" color="secondary">
-            <bdi>Editors receive a weekly digest of documents awaiting review.</bdi>
-          </Text>
-        </Card>
-      </div>
-      <SaveBar
-        subject={ctx.subject}
-        state={state}
-        onSave={({ currentTarget: trigger }) => {
-          if (fail) {
-            ctx.story?.setControl('fail', false);
+  const formId = useId();
+
+  function save(event: FormEvent<HTMLFormElement>): void {
+    event.preventDefault();
+    if (pendingSave.current !== undefined || state === 'clean') {
+      return;
+    }
+    if (fail) {
+      ctx.story?.setControl('fail', false);
+    }
+    const doc = event.currentTarget.ownerDocument;
+    const trigger = (event.nativeEvent as SubmitEvent).submitter;
+    setState('saving');
+    pendingSave.current = window.setTimeout(() => {
+      pendingSave.current = undefined;
+      if (fail) {
+        setState('error');
+        return;
+      }
+      const restoreFocus = trigger && doc.activeElement === trigger;
+      setSaved(draft);
+      setState('clean');
+      if (restoreFocus) {
+        window.requestAnimationFrame(() => {
+          if (doc.activeElement === doc.body || doc.activeElement === trigger) {
+            field.current?.focus();
           }
-          setState('saving');
-          pendingSave.current = window.setTimeout(() => {
-            if (fail) {
-              setState('error');
-            } else {
-              const doc = trigger.ownerDocument;
-              const restoreFocus = doc.activeElement === trigger;
-              setSaved(draft);
-              setState('clean');
-              if (restoreFocus) {
-                window.requestAnimationFrame(() => {
-                  // Disabling the focused save button can leave focus on the document body.
-                  if (doc.activeElement === doc.body || doc.activeElement === trigger) {
-                    field.current?.focus();
-                  }
-                });
-              }
-            }
-          }, 700);
-        }}
-        onDiscard={() => {
-          setDraft(saved);
-          setState('clean');
-          field.current?.focus();
-        }}
-      />
+        });
+      }
+    }, 700);
+  }
+
+  return (
+    <AppShell scrollMode="contained" style={{ blockSize: 360 }}>
+      <AppShellStage
+        canvasAs="section"
+        canvasLabel="Workspace settings"
+        header={<AppShellHeader>Workspace settings</AppShellHeader>}
+      >
+        <form id={formId} onSubmit={save} className="shell-study-canvas">
+          <Title size="heading-m">Preferences</Title>
+          <label>
+            Workspace name
+            <Input
+              ref={field}
+              dir="auto"
+              size="m"
+              value={draft}
+              onChange={(event) => {
+                setDraft(event.target.value);
+                setState(event.target.value === saved ? 'clean' : 'dirty');
+              }}
+              name="workspaceName"
+              readOnly={state === 'saving'}
+            />
+          </label>
+          <Card size="s">
+            <Text size="body-s" weight="semibold">
+              Access and permissions
+            </Text>
+            <Text size="body-s" color="secondary">
+              <bdi>Only invited members can open this workspace.</bdi>
+            </Text>
+          </Card>
+          <Card size="s">
+            <Text size="body-s" weight="semibold">
+              Review reminders
+            </Text>
+            <Text size="body-s" color="secondary">
+              <bdi>Editors receive a weekly digest of documents awaiting review.</bdi>
+            </Text>
+          </Card>
+        </form>
+        <SaveBar
+          subject={ctx.subject}
+          state={state}
+          form={formId}
+          onDiscard={() => {
+            setDraft(saved);
+            setState('clean');
+            field.current?.focus();
+          }}
+        />
+      </AppShellStage>
     </AppShell>
   );
 }
@@ -987,19 +710,6 @@ export function LayoutExamples({ ctx }: PreviewProps): ReactElement {
             </Container>
           ))}
         </Stack>
-      </Example>
-    </div>
-  );
-}
-
-export function DrawerLayouts({ ctx }: PreviewProps): ReactElement {
-  return (
-    <div className="shell-study-panels">
-      <Example title="Navigation">
-        <MobilePreview side="start" subject={ctx.subject} />
-      </Example>
-      <Example title="Inspector">
-        <MobilePreview side="end" subject={ctx.subject} />
       </Example>
     </div>
   );

@@ -300,6 +300,15 @@ export function* composedAncestors(node: Element | null): Iterable<Element> {
   }
 }
 
+/** The initiating control and its logical ancestors, including anchors of portaled overlays. */
+export function overlayOriginPath(target: Element): readonly Element[] {
+  const doc = getOwnerDocument(target);
+  return (
+    (doc && resolveOverlayRuntime(doc)?.originPath?.(target)) ??
+    Array.from(composedAncestors(target))
+  );
+}
+
 export function composedContains(parent: Element, child: Element | null): boolean {
   if (!child) {
     return false;

@@ -1,0 +1,388 @@
+import { use, useId, useMemo, useRef, useState } from 'react';
+import type { ReactElement } from 'react';
+import { cx, dataFlag } from '../../core/cx.js';
+import { getDeepActiveElement } from '../../core/dom.js';
+import { mergeRefs } from '../../core/mergeRefs.js';
+import { resolveOverlayRuntime } from '../../core/overlay-protocol.js';
+import { useControllableState } from '../../core/useControllableState.js';
+import { useIsoLayoutEffect } from '../../core/useIsoLayoutEffect.js';
+import { Divider } from '../Divider/Divider.js';
+import { StickyCanvasContext } from '../StickyActionBar/canvas.js';
+import { PanelButton } from './controls.js';
+import { FrameContext, HeaderContext } from './context.js';
+import type { DockFocusTransfer } from './context.js';
+import { Panel } from './Panel.js';
+import { AppShellHeader } from './parts.js';
+import type { AppShellPanel, AppShellPresentation, AppShellStageProps } from './types.js';
+import { useSlotPresence } from './useSlotPresence.js';
+import './app-shell.css';
+
+function presentation(docked: boolean, collapsed: boolean, open: boolean): AppShellPresentation {
+  if (docked) {
+    return collapsed ? 'dock-collapsed' : 'dock-open';
+  }
+  return open ? 'drawer-open' : 'drawer-closed';
+}
+
+/** Owns the stage seam, persistent panel editors and the focusable content destination. */
+export function AppShellStage({
+  navigation,
+  inspector,
+  header,
+  subbar,
+  children,
+  canvasAs: Canvas = 'main',
+  canvasLabel,
+  canvasRef,
+  navigationKey,
+  navigationCollapsed,
+  defaultNavigationCollapsed = false,
+  onNavigationCollapsedChange,
+  inspectorCollapsed,
+  defaultInspectorCollapsed = false,
+  onInspectorCollapsedChange,
+  compactPanel,
+  onCompactPanelChange,
+  className,
+  ...props
+}: AppShellStageProps): ReactElement {
+  const frame = use(FrameContext);
+  if (!frame) {
+    throw new Error('AppShellStage requires an AppShell.');
+  }
+  const { root, range, contained, messages, leftRail } = frame;
+  const [navPresent, inspectNav, readNav] = useSlotPresence(navigation);
+  const [inspectorPresent, inspectInspector, readInspector] = useSlotPresence(inspector);
+  const [headerPresent, inspectHeader] = useSlotPresence(
+    header,
+    '.unica-app-shell-controls-header',
+  );
+  const navId = useId();
+  const inspectorId = useId();
+  const canvas = useRef<HTMLElement>(null);
+  const assignCanvas = useMemo(() => mergeRefs(canvas, canvasRef), [canvasRef]);
+  const scrollContext = useMemo(() => ({ ref: canvas, contained }), [contained]);
+  const transfer = useRef<DockFocusTransfer | null>(null);
+  const navOpen = useRef<HTMLButtonElement>(null);
+  const inspectorOpen = useRef<HTMLButtonElement>(null);
+  const navDock = useRef<HTMLButtonElement>(null);
+  const inspectorDock = useRef<HTMLButtonElement>(null);
+  const [navHidden, changeNavigation] = useControllableState({
+    value: navigationCollapsed,
+    defaultValue: defaultNavigationCollapsed,
+    onChange: onNavigationCollapsedChange,
+  });
+  const [inspectorHidden, changeInspector] = useControllableState({
+    value: inspectorCollapsed,
+    defaultValue: defaultInspectorCollapsed,
+    onChange: onInspectorCollapsedChange,
+  });
+  const [request, propose] = useControllableState<AppShellPanel | null>({
+    value: compactPanel,
+    defaultValue: null,
+    onChange: onCompactPanelChange,
+  });
+  const [finished, setFinished] = useState<AppShellPanel | null>(null);
+  const reported = useRef<AppShellPanel | null>(null);
+  const navDocked = range === null || range === 'wide' || range === 'intermediate';
+  const inspectorDocked = range === null || range === 'wide';
+  const navAvailable = navPresent || (range === 'small' && frame.railPresent);
+  const navCompact = navAvailable && !navDocked;
+  const inspectorCompact = inspectorPresent && !inspectorDocked;
+  const previous = useRef({
+    sheet: null as AppShellPanel | null,
+    range,
+    navHidden,
+    inspectorHidden,
+    navPresent,
+    railPresent: frame.railPresent,
+    headerPresent,
+    inspectorPresent,
+  });
+  const [openedRoute, setOpenedRoute] = useState<{ key: typeof navigationKey } | null>(null);
+  const navigated = openedRoute !== null && openedRoute.key !== navigationKey;
+  const available = request === 'navigation' ? navCompact : inspectorCompact;
+  const forced = Boolean(
+    range && request && (!available || (request === 'navigation' && navigated)),
+  );
+  const sheet = range && !forced && finished !== request && available ? request : null;
+
+  function finish(side: AppShellPanel): void {
+    if (request === side && reported.current !== side) {
+      reported.current = side;
+      setFinished(side);
+      propose(null);
+    }
+  }
+  function dismiss(side: AppShellPanel, native: boolean): void {
+    if (request !== side) {
+      return;
+    }
+    if (native) {
+      finish(side);
+    } else {
+      propose(null);
+    }
+  }
+
+  useIsoLayoutEffect(() => {
+    if (sheet === 'navigation' && !openedRoute) {
+      setOpenedRoute({ key: navigationKey });
+    } else if (sheet !== 'navigation' && openedRoute) {
+      setOpenedRoute(null);
+    }
+    if (reported.current !== request) {
+      reported.current = null;
+      if (finished && finished !== request) {
+        setFinished(null);
+      }
+    }
+    if (forced && request && reported.current !== request) {
+      // A caller can reveal a composed slot and request its sheet in one commit.
+      // Let the root observer publish that commit before rejecting an unavailable slot.
+      if (
+        request === 'navigation'
+          ? !navDocked && !navigated && (readNav() || (range === 'small' && frame.readRail()))
+          : !inspectorDocked && readInspector()
+      ) {
+        return;
+      }
+      reported.current = request;
+      setFinished(request);
+      propose(null);
+    }
+  }, [
+    sheet,
+    openedRoute,
+    navigationKey,
+    forced,
+    finished,
+    request,
+    propose,
+    navDocked,
+    navigated,
+    readNav,
+    range,
+    frame,
+    inspectorDocked,
+    readInspector,
+  ]);
+
+  useIsoLayoutEffect(() => {
+    const prior = previous.current;
+    previous.current = {
+      sheet,
+      range,
+      navHidden,
+      inspectorHidden,
+      navPresent,
+      railPresent: frame.railPresent,
+      headerPresent,
+      inspectorPresent,
+    };
+    const closing = transfer.current;
+    transfer.current = null;
+    if (!root || !prior.range || !root.ownerDocument.hasFocus()) {
+      return;
+    }
+    const doc = root.ownerDocument;
+    const active = getDeepActiveElement(doc);
+    const top = resolveOverlayRuntime(doc)?.resolveModal(true);
+    // React can restore focus to the still-connected editor when its sheet closes during the
+    // mutation phase. Complete the accepted navigation/docking transfer after that commit.
+    if (
+      closing &&
+      (!top || top.contains(canvas.current)) &&
+      (!active ||
+        active === doc.body ||
+        active === closing.trigger ||
+        closing.host.contains(active) ||
+        closing.dialog.contains(active))
+    ) {
+      canvas.current?.focus({ preventScroll: true });
+      return;
+    }
+    if (
+      prior.range === range &&
+      prior.navHidden === navHidden &&
+      prior.inspectorHidden === inspectorHidden &&
+      prior.navPresent === navPresent &&
+      prior.railPresent === frame.railPresent &&
+      prior.headerPresent === headerPresent &&
+      prior.inspectorPresent === inspectorPresent &&
+      prior.sheet === sheet
+    ) {
+      return;
+    }
+    const origin = frame.focusOrigin.current;
+    const part = frame.focusPart.current;
+    if (
+      !part ||
+      !origin ||
+      (active && active !== doc.body && active.isConnected && active !== origin)
+    ) {
+      return;
+    }
+    if (active && active !== doc.body && active.getClientRects().length && active.isConnected) {
+      return;
+    }
+    let next: HTMLElement | null = null;
+    if (part === 'rail') {
+      next = range === 'small' && frame.railPresent ? navOpen.current : canvas.current;
+    }
+    if (
+      part === 'sheet-rail' &&
+      (!frame.railPresent || (prior.range === 'small' && range !== 'small'))
+    ) {
+      next =
+        sheet === 'navigation'
+          ? root.querySelector<HTMLElement>('.unica-app-shell-sheet:modal h2')
+          : canvas.current;
+    }
+    if (part === 'navigation') {
+      next =
+        sheet === 'navigation' && !navPresent
+          ? root.querySelector<HTMLElement>('.unica-app-shell-sheet:modal h2')
+          : navCompact
+            ? navOpen.current
+            : navPresent && !prior.sheet
+              ? navDock.current
+              : canvas.current;
+    }
+    if (part === 'inspector') {
+      next = inspectorCompact
+        ? inspectorOpen.current
+        : inspectorPresent && !prior.sheet
+          ? inspectorDock.current
+          : canvas.current;
+    }
+    if (next && (!top || top.contains(next))) {
+      next.focus({ preventScroll: true });
+    }
+  });
+
+  const navButton = navPresent && navDocked && (
+    <PanelButton
+      side="navigation"
+      label={navHidden ? messages.showNavigation : messages.hideNavigation}
+      controls={navId}
+      expanded={!navHidden}
+      buttonRef={range ? navDock : null}
+      onClick={() => changeNavigation(!navHidden)}
+    />
+  );
+  const inspectorButton = inspectorPresent && inspectorDocked && (
+    <PanelButton
+      side="inspector"
+      label={inspectorHidden ? messages.showInspector : messages.hideInspector}
+      controls={inspectorId}
+      expanded={!inspectorHidden}
+      buttonRef={range ? inspectorDock : null}
+      onClick={() => changeInspector(!inspectorHidden)}
+    />
+  );
+  const inspectorControl = inspectorButton && (
+    <div className="unica-app-shell-inspector-control">
+      {inspectorHidden && (
+        <Divider className="unica-app-shell-inspector-divider" orientation="vertical" />
+      )}
+      {inspectorButton}
+    </div>
+  );
+  const showNavTrigger = navCompact || (range === null && (navPresent || frame.railPresent));
+  const showInspectorTrigger = inspectorCompact || (range === null && inspectorPresent);
+  const mobileRail = range === 'small' ? leftRail : null;
+  const controls = { navigation: navButton, inspector: inspectorHidden && inspectorControl };
+  return (
+    <div
+      {...props}
+      className={cx('unica-app-shell-stage', className)}
+      data-unica-app-shell-unmeasured={dataFlag(range === null)}
+    >
+      {(navigation || leftRail) && (
+        <Panel
+          frame={frame}
+          side="navigation"
+          present={navPresent}
+          inspect={inspectNav}
+          id={navId}
+          rail={mobileRail}
+          control={null}
+          mode={presentation(navDocked, navHidden, sheet === 'navigation')}
+          trigger={navOpen}
+          canvas={canvas}
+          transfer={transfer}
+          returnToCanvas={navigated || !navCompact}
+          dismiss={(native) => dismiss('navigation', native)}
+        >
+          {navigation}
+        </Panel>
+      )}
+      <div className="unica-app-shell-canvas">
+        {(showNavTrigger || showInspectorTrigger) && (
+          <div className="unica-app-shell-mobile-bar">
+            {showNavTrigger && (
+              <PanelButton
+                compact
+                side="navigation"
+                label={messages.navigation}
+                controls={`${navId}-sheet`}
+                expanded={sheet === 'navigation'}
+                buttonRef={navOpen}
+                onClick={() => propose('navigation')}
+              />
+            )}
+            {showInspectorTrigger && (
+              <PanelButton
+                compact
+                side="inspector"
+                label={messages.inspector}
+                controls={`${inspectorId}-sheet`}
+                expanded={sheet === 'inspector'}
+                buttonRef={inspectorOpen}
+                onClick={() => propose('inspector')}
+              />
+            )}
+          </div>
+        )}
+        <div className="unica-app-shell-header-slot" ref={inspectHeader}>
+          <HeaderContext value={headerPresent ? controls : null}>{header}</HeaderContext>
+          {(!headerPresent || range === null) && (controls.navigation || controls.inspector) && (
+            <HeaderContext value={controls}>
+              <AppShellHeader className="unica-app-shell-controls-header" />
+            </HeaderContext>
+          )}
+        </div>
+        {subbar}
+        <Canvas
+          id={frame.canvasId}
+          ref={assignCanvas}
+          tabIndex={-1}
+          aria-label={canvasLabel ?? messages.canvas}
+          className="unica-app-shell-main unica-scrollbar unica-scrollbar--compact"
+        >
+          <StickyCanvasContext value={scrollContext}>{children}</StickyCanvasContext>
+        </Canvas>
+      </div>
+      {inspector && (
+        <Panel
+          frame={frame}
+          side="inspector"
+          present={inspectorPresent}
+          inspect={inspectInspector}
+          id={inspectorId}
+          rail={null}
+          control={!inspectorHidden && inspectorControl}
+          mode={presentation(inspectorDocked, inspectorHidden, sheet === 'inspector')}
+          trigger={inspectorOpen}
+          canvas={canvas}
+          transfer={transfer}
+          returnToCanvas={!inspectorCompact}
+          dismiss={(native) => dismiss('inspector', native)}
+        >
+          {inspector}
+        </Panel>
+      )}
+    </div>
+  );
+}

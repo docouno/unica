@@ -1,4 +1,5 @@
 .folio-scene {
+  container: folio-workspace / inline-size;
   position: relative;
   min-inline-size: 0;
   inline-size: 100%;
@@ -12,15 +13,6 @@
 .folio-workspace-header {
   flex-wrap: wrap;
   row-gap: var(--space-8);
-}
-
-.folio-workspace-header .app-shell-header-content {
-  flex-basis: min(100%, 16rem);
-}
-
-.folio-workspace-header .app-shell-header-actions {
-  max-inline-size: 100%;
-  margin-inline-start: auto;
 }
 
 .folio-auth {
@@ -403,10 +395,15 @@
   flex-direction: row-reverse;
   justify-content: space-between;
 }
-.folio-reader .app-shell-aside[data-side='right'] .app-shell-aside-body,
-.folio-collection .app-shell-aside[data-side='right'] .app-shell-aside-body {
-  padding: 0;
-  gap: 0;
+.folio-reader .folio-workspace-stage {
+  --app-shell-inspector-width: 320px;
+}
+.folio-collection .folio-workspace-stage {
+  --app-shell-inspector-width: 360px;
+}
+.folio-inspector {
+  --app-shell-aside-body-padding: 0px;
+  --app-shell-aside-body-gap: 0px;
 }
 .folio-owner-profile {
   display: grid;

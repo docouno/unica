@@ -40,8 +40,7 @@ import {
   TextUnderlineIcon,
   WarningIcon,
 } from '@phosphor-icons/react';
-import { Subbar } from '../prototypes/app-shell/app-shell.proto.js';
-import { Button, IconButton, Listbox } from '@docouno/unica';
+import { AppShellSubbar, Button, IconButton, Listbox } from '@docouno/unica';
 import { ToastProvider, useToast } from '@docouno/unica';
 import { FolioToastRegion } from './folio/folio.toast.js';
 import { defineScene } from '../workbench/types.js';
@@ -130,7 +129,7 @@ function EditorScene(): ReactElement {
         </div>
       }
       subbar={
-        <Subbar
+        <AppShellSubbar
           actions={
             editing && (
               <div className="folio-row">
@@ -195,7 +194,7 @@ function EditorScene(): ReactElement {
               </div>
             </>
           )}
-        </Subbar>
+        </AppShellSubbar>
       }
     >
       <div className="folio-prose-stage folio-editor-stage">
@@ -476,9 +475,9 @@ export default defineScene({
     'checkbox',
     'code',
     'divider',
+    'form-field',
     'icon',
     'indicator',
-    'form-field',
     'input',
     'kbd',
     'link',
@@ -489,6 +488,7 @@ export default defineScene({
     'text',
     'title',
     'toast',
+    'tooltip',
   ],
   render: () => (
     <ToastProvider>

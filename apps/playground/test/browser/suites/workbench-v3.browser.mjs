@@ -1397,7 +1397,6 @@ export default {
     await ready.waitFor({ state: 'attached', timeout: 20_000 });
     for (const [tab, block, count, overrides] of [
       ['compositions', 'topologies', 1, {}],
-      ['states', 'responsive', 3, {}],
       ['states', 'layout', 5, {}],
       ['states', 'navigation', 4, {}],
       ['states', 'properties', 6, {}],
@@ -2283,10 +2282,10 @@ export default {
       scheme: 'light',
       vp: '1280',
     });
-    const canvas = frame.locator('.wb-artboard .app-shell-main');
+    const canvas = frame.getByRole('region', { name: 'Workspace settings' });
     await canvas.waitFor();
     const scrolled = await canvas.evaluate((element) => {
-      const bar = element.querySelector('.app-shell-sticky-bar');
+      const bar = element.querySelector('[aria-label="Document changes"]');
       const before = bar.getBoundingClientRect().bottom;
       element.scrollTop = element.scrollHeight;
       return { distance: element.scrollTop, shift: bar.getBoundingClientRect().bottom - before };
