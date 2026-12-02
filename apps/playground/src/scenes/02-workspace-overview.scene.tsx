@@ -14,7 +14,15 @@ import {
   Text,
   Title,
 } from '@docouno/unica';
-import { List, ListItem } from '../prototypes/list/list.proto.js';
+import {
+  List,
+  ListItem,
+  ListItemActions,
+  ListItemContent,
+  ListItemDescription,
+  ListItemTitle,
+  ListItemMedia,
+} from '@docouno/unica';
 import { SegmentedControl } from '@docouno/unica';
 import { defineScene } from '../workbench/types.js';
 import {
@@ -217,27 +225,28 @@ function OverviewScene(): ReactElement {
                         (filter === 'created' ? row.verb === 'created' : row.verb === 'updated'),
                     )
                     .map((row) => (
-                      <ListItem
-                        key={row.title}
-                        leading={<Avatar fallback={row.initials} alt="" size="xs" />}
-                        title={
-                          <>
+                      <ListItem key={row.title}>
+                        <ListItemContent>
+                          <ListItemMedia>
+                            <Avatar fallback={row.initials} alt="" size="xs" />
+                          </ListItemMedia>
+                          <ListItemTitle>
                             {row.title}{' '}
                             <Text as="span" size="caption-l" color="muted">
                               in {row.category}
                             </Text>
-                          </>
-                        }
-                        description={`${row.owner} ${row.verb} revision`}
-                        trailing={
+                          </ListItemTitle>
+                          <ListItemDescription>{`${row.owner} ${row.verb} revision`}</ListItemDescription>
+                        </ListItemContent>
+                        <ListItemActions>
                           <div className="folio-activity-meta">
                             <bdi className="folio-revision-diff">{row.diff}</bdi>
                             <Text size="caption-m" color="muted">
                               {row.time}
                             </Text>
                           </div>
-                        }
-                      />
+                        </ListItemActions>
+                      </ListItem>
                     ))}
                 </List>
               </Card>

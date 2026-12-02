@@ -10,47 +10,111 @@ import {
   SizeExamples,
   StateExamples,
 } from './list.examples.js';
-
-const documents = documentSource
-  .replace('../../prototypes/', './prototypes/')
-  .replace('export function DocumentList', 'function DocumentList');
+import './list.examples.css';
 
 export default defineComponent({
   id: 'list',
   title: 'List & ListItem',
   category: 'Data',
-  status: 'Proto',
+  status: 'UI',
   summary: 'Native lists for running text and structured rows with independent actions.',
   props: {
-    size: choice(
-      'Geometry',
-      'Vertical density of each row. This example uses M. Omit size to inherit the surrounding typography.',
-      ['s', 'm', 'l'],
-      'm',
-    ),
-    markers: toggle(
-      'Geometry',
-      'Show native list markers. This example hides them for record rows. List shows markers by default.',
-    ),
+    as: choice('Host', 'Choose an unordered or ordered native list.', ['ul', 'ol'], 'ul'),
+    size: {
+      kind: 'enum',
+      group: 'Geometry',
+      publicType: 'ListSize',
+      default: 'm',
+      choices: [
+        { value: 'inherit', label: 'Inherit', omit: true },
+        { value: 's' },
+        { value: 'm' },
+        { value: 'l' },
+      ],
+      description: 'Omit size to inherit surrounding typography with M row geometry.',
+    },
+    markers: toggle('Geometry', 'Show native markers. The library default is on.'),
     dividers: toggle('Geometry', 'Draw a rule between adjacent visible items.'),
+    reserveLeading: toggle('Geometry', 'Reserve a leading column in rows without media.'),
+    interaction: {
+      ...choice(
+        'Main area',
+        'Choose the ListItemContent host in this example.',
+        ['static', 'command', 'link', 'router'],
+        'command',
+      ),
+      demo: true,
+    },
+    disabled: toggle('Main area', 'Disable a link or command while preserving sibling controls.'),
+    'aria-current': {
+      kind: 'enum',
+      group: 'Main area',
+      publicType: "NonNullable<ListItemContentProps['aria-current']>",
+      default: '',
+      choices: [
+        { value: '', label: 'Omitted', omit: true },
+        { value: 'page' },
+        { value: 'location' },
+      ],
+      description: 'Mark the first link as the current destination.',
+    },
+    media: { ...toggle('Content', 'Include ListItemMedia on the first row.'), demo: true },
+    description: { ...toggle('Content', 'Include ListItemDescription in both rows.'), demo: true },
+    actions: { ...toggle('Content', 'Include ListItemActions with a status badge.'), demo: true },
     onOpen: {
       ...eventProp(
-        'The sample row command selects the document and reports its title. Attach onClick to ListItem.action.',
+        'The sample command and router adapter report which document opened.',
         '(title) => console.log(title)',
       ),
       demo: true,
     },
   },
-  code: (values) => `${documents}
+  constraints: [
+    {
+      kind: 'ignored',
+      when: { interaction: 'static' },
+      affects: [{ key: 'disabled', value: true }],
+      reason: 'Availability belongs to links and commands.',
+    },
+    {
+      kind: 'ignored',
+      when: { interaction: 'static' },
+      affects: [
+        { key: 'aria-current', value: 'page' },
+        { key: 'aria-current', value: 'location' },
+      ],
+      reason: 'The current destination belongs to links.',
+    },
+    {
+      kind: 'ignored',
+      when: { interaction: 'command' },
+      affects: [
+        { key: 'aria-current', value: 'page' },
+        { key: 'aria-current', value: 'location' },
+      ],
+      reason: 'Commands do not represent the current destination.',
+    },
+    {
+      kind: 'precedence',
+      when: { disabled: true },
+      affects: [
+        { key: 'aria-current', value: 'page' },
+        { key: 'aria-current', value: 'location' },
+      ],
+      reason: 'An unavailable link drops its current indication.',
+    },
+  ],
+  code: ({ 'aria-current': current, ...values }) => `${documentSource}
 
 export function ProjectDocuments() {
-  return <DocumentList listProps={${JSON.stringify({ size: values.size, markers: values.markers, dividers: values.dividers })}} />;
+  return <DocumentList {...${JSON.stringify({ ...values, current })}} />;
 }`,
-  render: ({ values, ctx }) => (
+  render: ({ values: { 'aria-current': current, ...values }, ctx }) => (
     <DocumentList
-      subject={ctx.subject}
+      {...values}
+      current={current}
+      subject={{ ...ctx.subject, 'data-list-specimen': '' }}
       surface={ctx.surface}
-      listProps={{ size: values.size, markers: values.markers, dividers: values.dividers }}
       onOpen={ctx.action('onOpen')}
     />
   ),
@@ -81,7 +145,7 @@ export function ProjectDocuments() {
       kind: 'behavior',
       reset: true,
       caption:
-        'Hover, press and current-link focus are pinned for comparison. Follow the links to their local details or activate Verify connection for a sample result. Tab to Request access beside the unavailable archive.',
+        'Hover or hold press on a main area and Tab to the current Access policy. Follow the links to their local details or activate Verify connection. Tab to Request access beside the unavailable archive.',
       render: StateExamples,
     },
     {
@@ -119,12 +183,61 @@ export function ProjectDocuments() {
   ],
   compositions: [
     {
+      id: 'service-configuration',
+      title: 'Record with menu and switch',
+      mode: 'live',
+      caption: 'Toggle notifications or open the handoff menu independently of the link.',
+      code: `import { useId } from 'react';
+import {
+  Card, List, ListItem, ListItemActions, ListItemContent, ListItemDescription, ListItemTitle,
+  Menu, MenuContent, MenuItem, MenuTrigger, Switch,
+} from '@docouno/unica';
+import '@docouno/unica/styles.css';
+
+export function ServiceConfiguration({ onPin }) {
+  const handoff = useId();
+  return (
+    <Card>
+      <List aria-label="Service configuration" markers={false} size="s" dividers>
+        <ListItem>
+          <ListItemContent>
+            <ListItemTitle>Export activity</ListItemTitle>
+            <ListItemDescription>Notify the operations team</ListItemDescription>
+          </ListItemContent>
+          <ListItemActions>
+            <Switch size="s" defaultChecked aria-label="Notify the operations team about exports" />
+          </ListItemActions>
+        </ListItem>
+        <ListItem>
+          <ListItemContent as="a" href={'#' + handoff}>
+            <ListItemTitle>Credential handoff</ListItemTitle>
+            <ListItemDescription>Instructions for the next maintainer</ListItemDescription>
+          </ListItemContent>
+          <ListItemActions>
+            <Menu size="s">
+              <MenuTrigger aria-label="Credential handoff actions">More</MenuTrigger>
+              <MenuContent>
+                <MenuItem onClick={onPin}>Pin notes</MenuItem>
+              </MenuContent>
+            </Menu>
+          </ListItemActions>
+        </ListItem>
+      </List>
+      <p id={handoff}>
+        Keep the previous credential available until verification ends.
+      </p>
+    </Card>
+  );
+}`,
+      render: ({ ctx }) => <LiveRows subject={ctx.subject} surface={ctx.surface} />,
+    },
+    {
       id: 'prose',
       title: 'Prose and numbering',
       mode: 'live',
       caption:
         'Follow the handoff notes link within this credential guide. Compare nested bullets, checks numbered 12–14, a reversed audit sequence with an ordinal override, and a markerless list.',
-      code: proseSource.replace('../../prototypes/', './prototypes/'),
+      code: proseSource,
       render: ProseExamples,
     },
   ],

@@ -36,7 +36,15 @@ import {
   ToastProvider,
   useToast,
 } from '@docouno/unica';
-import { List, ListItem } from '../prototypes/list/list.proto.js';
+import {
+  List,
+  ListItem,
+  ListItemActions,
+  ListItemContent,
+  ListItemDescription,
+  ListItemTitle,
+  ListItemMedia,
+} from '@docouno/unica';
 import { FolioScene, FolioWorkspace, PageIntro, SectionHeading } from './folio/folio.shared.js';
 import { FolioToastRegion } from './folio/folio.toast.js';
 import './folio/folio.settings.css';
@@ -284,37 +292,42 @@ function ExtensionsScene(): ReactElement {
                   ]
                     .filter((connector) => connector.visible)
                     .map((connector) => (
-                      <ListItem
-                        key={connector.title}
-                        title={connector.title}
-                        description={connector.description}
-                        leading={<Icon usage="slot" icon={connector.icon} />}
-                        trailing={
-                          <>
-                            <Badge>Installed</Badge>
-                            <Button
-                              variant="ghost"
-                              tone="neutral"
-                              aria-label={`Manage ${connector.title}`}
-                              onClick={() => showNotice(`${connector.title} management selected.`)}
-                            >
-                              Manage
-                            </Button>
-                          </>
-                        }
-                      />
+                      <ListItem key={connector.title}>
+                        <ListItemContent>
+                          <ListItemMedia>
+                            <Icon usage="slot" icon={connector.icon} />
+                          </ListItemMedia>
+                          <ListItemTitle>{connector.title}</ListItemTitle>
+                          <ListItemDescription>{connector.description}</ListItemDescription>
+                        </ListItemContent>
+                        <ListItemActions>
+                          <Badge>Installed</Badge>
+                          <Button
+                            variant="ghost"
+                            tone="neutral"
+                            aria-label={`Manage ${connector.title}`}
+                            onClick={() => showNotice(`${connector.title} management selected.`)}
+                          >
+                            Manage
+                          </Button>
+                        </ListItemActions>
+                      </ListItem>
                     ))}
                   {mirror && (
-                    <ListItem
-                      title="GitHub ADR Mirror"
-                      description="Scanning 48 repository trees…"
-                      leading={<Spinner size="s" tone="muted" />}
-                      trailing={
+                    <ListItem>
+                      <ListItemContent>
+                        <ListItemMedia>
+                          <Spinner size="s" tone="muted" />
+                        </ListItemMedia>
+                        <ListItemTitle>GitHub ADR Mirror</ListItemTitle>
+                        <ListItemDescription>Scanning 48 repository trees…</ListItemDescription>
+                      </ListItemContent>
+                      <ListItemActions>
                         <Badge status="info" dot>
                           Indexing
                         </Badge>
-                      }
-                    />
+                      </ListItemActions>
+                    </ListItem>
                   )}
                 </List>
               </Card>

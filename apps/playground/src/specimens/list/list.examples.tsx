@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from 'react';
-import type { ComponentPropsWithoutRef, ReactElement } from 'react';
+import type { ReactElement } from 'react';
 import {
   BellSimpleIcon,
   CalendarDotsIcon,
@@ -22,10 +22,19 @@ import {
   Title,
 } from '@docouno/unica';
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '@docouno/unica';
-import { List, ListItem } from '../../prototypes/list/list.proto.js';
+import {
+  List,
+  ListItem,
+  ListItemActions,
+  ListItemContent,
+  ListItemDescription,
+  ListItemMedia,
+  ListItemTitle,
+} from '@docouno/unica';
 import type { PreviewContext, PreviewProps, Surface } from '../../workbench/types.js';
 import { ExampleSurface } from '../shared/example-surface.js';
 import { CredentialNotes } from './credential-notes.js';
+import { RouterPreview } from './document-list.js';
 
 export function ProseExamples({ ctx }: PreviewProps) {
   return (
@@ -53,17 +62,25 @@ export function SizeExamples({ ctx }: PreviewProps): ReactElement {
               Compact · S
             </Title>
             <List {...ctx.subject} size="s" markers={false} dividers reserveLeading>
-              <ListItem
-                {...ctx.subject}
-                title="Snapshot verified"
-                leading={<ShieldCheckIcon aria-hidden="true" />}
-                trailing={
+              <ListItem {...ctx.subject}>
+                <ListItemContent>
+                  <ListItemMedia>
+                    <ShieldCheckIcon aria-hidden="true" />
+                  </ListItemMedia>
+                  <ListItemTitle>Snapshot verified</ListItemTitle>
+                </ListItemContent>
+                <ListItemActions>
                   <Badge size="s" status="success">
                     Verified
                   </Badge>
-                }
-              />
-              <ListItem {...ctx.subject} title="Retention period" trailing="30 days" />
+                </ListItemActions>
+              </ListItem>
+              <ListItem {...ctx.subject}>
+                <ListItemContent>
+                  <ListItemTitle>Retention period</ListItemTitle>
+                </ListItemContent>
+                <ListItemActions>30 days</ListItemActions>
+              </ListItem>
             </List>
           </Stack>
         </section>
@@ -73,18 +90,22 @@ export function SizeExamples({ ctx }: PreviewProps): ReactElement {
               Standard · M
             </Title>
             <List {...ctx.subject} size="m" markers={false} dividers reserveLeading>
-              <ListItem
-                {...ctx.subject}
-                title="Storage maintenance"
-                description="Snapshot history and export keys"
-                leading={<Avatar size="s" fallback="ST" alt="" />}
-                trailing={<Badge status="info">Managed</Badge>}
-              />
-              <ListItem
-                {...ctx.subject}
-                title="Regional backups"
-                description="Next run at 02:00 UTC"
-              />
+              <ListItem {...ctx.subject}>
+                <ListItemContent>
+                  <ListItemMedia>
+                    <Avatar size="s" fallback="ST" alt="" />
+                  </ListItemMedia>
+                  <ListItemTitle>Storage maintenance</ListItemTitle>
+                  <ListItemDescription>Snapshot history and export keys</ListItemDescription>
+                </ListItemContent>
+                <ListItemActions>{<Badge status="info">Managed</Badge>}</ListItemActions>
+              </ListItem>
+              <ListItem {...ctx.subject}>
+                <ListItemContent>
+                  <ListItemTitle>Regional backups</ListItemTitle>
+                  <ListItemDescription>Next run at 02:00 UTC</ListItemDescription>
+                </ListItemContent>
+              </ListItem>
             </List>
           </Stack>
         </section>
@@ -94,50 +115,32 @@ export function SizeExamples({ ctx }: PreviewProps): ReactElement {
               Spacious · L
             </Title>
             <List {...ctx.subject} size="l" markers={false} dividers reserveLeading>
-              <ListItem
-                {...ctx.subject}
-                title="Operations calendar"
-                description="Scheduled maintenance and verification windows"
-                leading={<Avatar size="m" fallback="OP" alt="" />}
-                trailing={<Badge size="l">Team</Badge>}
-              />
-              <ListItem
-                {...ctx.subject}
-                title="Audit schedule"
-                description="Quarterly review"
-                leading={<CalendarDotsIcon aria-hidden="true" />}
-              />
+              <ListItem {...ctx.subject}>
+                <ListItemContent>
+                  <ListItemMedia>
+                    <Avatar size="m" fallback="OP" alt="" />
+                  </ListItemMedia>
+                  <ListItemTitle>Operations calendar</ListItemTitle>
+                  <ListItemDescription>
+                    {'Scheduled maintenance and verification windows'}
+                  </ListItemDescription>
+                </ListItemContent>
+                <ListItemActions>{<Badge size="l">Team</Badge>}</ListItemActions>
+              </ListItem>
+              <ListItem {...ctx.subject}>
+                <ListItemContent>
+                  <ListItemMedia>
+                    <CalendarDotsIcon aria-hidden="true" />
+                  </ListItemMedia>
+                  <ListItemTitle>Audit schedule</ListItemTitle>
+                  <ListItemDescription>Quarterly review</ListItemDescription>
+                </ListItemContent>
+              </ListItem>
             </List>
           </Stack>
         </section>
       </ExampleSurface>
     </div>
-  );
-}
-
-function RouterPreview({
-  onNavigate,
-  onClick,
-  ...props
-}: ComponentPropsWithoutRef<'a'> & { readonly onNavigate: () => void }): ReactElement {
-  return (
-    <a
-      {...props}
-      onClick={(event) => {
-        onClick?.(event);
-        if (
-          !event.defaultPrevented &&
-          !event.metaKey &&
-          !event.ctrlKey &&
-          !event.shiftKey &&
-          !event.altKey &&
-          event.button === 0
-        ) {
-          event.preventDefault();
-          onNavigate();
-        }
-      }}
-    />
   );
 }
 
@@ -162,29 +165,36 @@ export function LiveRows({
         Service configuration
       </Title>
       <List {...subject} aria-labelledby={heading} size="s" markers={false} reserveLeading dividers>
-        <ListItem
-          title="Export activity"
-          description="Notify the operations team"
-          leading={<BellSimpleIcon aria-hidden="true" />}
-          trailing={
+        <ListItem>
+          <ListItemContent>
+            <ListItemMedia>
+              <BellSimpleIcon aria-hidden="true" />
+            </ListItemMedia>
+            <ListItemTitle>Export activity</ListItemTitle>
+            <ListItemDescription>Notify the operations team</ListItemDescription>
+          </ListItemContent>
+          <ListItemActions>
             <Switch
               size="s"
               checked={logging}
               onCheckedChange={setLogging}
               aria-label="Notify the operations team about exports"
             />
-          }
-        />
-        <ListItem
-          title="Credential handoff"
-          description={
-            pinned
-              ? 'Pinned instructions for the next maintainer'
-              : 'Instructions for the next maintainer'
-          }
-          leading={<FileTextIcon aria-hidden="true" />}
-          action={{ href: `#${handoff}` }}
-          trailing={
+          </ListItemActions>
+        </ListItem>
+        <ListItem>
+          <ListItemContent as="a" href={`#${handoff}`}>
+            <ListItemMedia>
+              <FileTextIcon aria-hidden="true" />
+            </ListItemMedia>
+            <ListItemTitle>Credential handoff</ListItemTitle>
+            <ListItemDescription>
+              {pinned
+                ? 'Pinned instructions for the next maintainer'
+                : 'Instructions for the next maintainer'}
+            </ListItemDescription>
+          </ListItemContent>
+          <ListItemActions>
             <Menu size="s">
               <MenuTrigger asChild>
                 <IconButton size="s" icon={DotsThreeIcon} aria-label="Credential handoff actions" />
@@ -208,42 +218,49 @@ export function LiveRows({
                 </MenuItem>
               </MenuContent>
             </Menu>
-          }
-        />
-        <ListItem
-          title="Rotation history"
-          description="Reviewed changes to export keys"
-          leading={<KeyIcon aria-hidden="true" />}
-          action={{
-            linkElement: (
-              <RouterPreview
-                href={`#${history}`}
-                onNavigate={() => {
-                  window.location.hash = history;
-                  setMessage('Rotation history opened.');
-                }}
-              />
-            ),
-          }}
-        />
-        <ListItem
-          title="Verify connection"
-          description="Check whether exports can reach cold storage."
-          leading={<DatabaseIcon aria-hidden="true" />}
-          action={{
-            onClick: () => {
+          </ListItemActions>
+        </ListItem>
+        <ListItem>
+          <ListItemContent asChild>
+            <RouterPreview
+              href={`#${history}`}
+              onNavigate={() => {
+                window.location.hash = history;
+                setMessage('Rotation history opened.');
+              }}
+            >
+              <ListItemMedia>
+                <KeyIcon aria-hidden="true" />
+              </ListItemMedia>
+              <ListItemTitle>Rotation history</ListItemTitle>
+              <ListItemDescription>Reviewed changes to export keys</ListItemDescription>
+            </RouterPreview>
+          </ListItemContent>
+        </ListItem>
+        <ListItem>
+          <ListItemContent
+            as="button"
+            onClick={() => {
               setVerified(true);
               setMessage('Cold storage connection verified.');
-            },
-          }}
-          trailing={
-            verified && (
+            }}
+          >
+            <ListItemMedia>
+              <DatabaseIcon aria-hidden="true" />
+            </ListItemMedia>
+            <ListItemTitle>Verify connection</ListItemTitle>
+            <ListItemDescription>
+              {'Check whether exports can reach cold storage.'}
+            </ListItemDescription>
+          </ListItemContent>
+          {verified && (
+            <ListItemActions>
               <Badge size="s" status="success">
                 Verified
               </Badge>
-            )
-          }
-        />
+            </ListItemActions>
+          )}
+        </ListItem>
       </List>
       <Text id={handoff} size="caption-l" color="muted">
         <bdi>Keep the previous credential available until verification ends.</bdi>
@@ -294,35 +311,44 @@ export function StateExamples({ ctx }: PreviewProps): ReactElement {
           dividers
           reserveLeading
         >
-          <ListItem
-            title="Rotation history"
-            leading={<FileTextIcon aria-hidden="true" />}
-            action={{ href: `#${history}` }}
-            trailing="Rest"
-          />
-          <ListItem
-            title="Backup policy"
-            action={{ href: `#${backup}` }}
-            preview="hover"
-            trailing="Hover"
-          />
-          <ListItem
-            title="Verify connection"
-            action={{ onClick: () => setMessage('Cold storage connection verified.') }}
-            preview="pressed"
-            trailing="Pressed"
-          />
-          <ListItem
-            title="Access policy"
-            action={{ href: `#${access}`, current: 'page' }}
-            preview="focus"
-            trailing="Current + focus"
-          />
-          <ListItem
-            title="Archived export keys"
-            description="Vault access is required to open the archive."
-            action={{ href: `#${access}`, disabled: true }}
-            trailing={
+          <ListItem>
+            <ListItemContent as="a" href={`#${history}`}>
+              <ListItemMedia>
+                <FileTextIcon aria-hidden="true" />
+              </ListItemMedia>
+              <ListItemTitle>Rotation history</ListItemTitle>
+            </ListItemContent>
+            <ListItemActions>Rest</ListItemActions>
+          </ListItem>
+          <ListItem>
+            <ListItemContent as="a" href={`#${backup}`}>
+              <ListItemTitle>Backup policy</ListItemTitle>
+            </ListItemContent>
+            <ListItemActions>Policy</ListItemActions>
+          </ListItem>
+          <ListItem>
+            <ListItemContent
+              as="button"
+              onClick={() => setMessage('Cold storage connection verified.')}
+            >
+              <ListItemTitle>Verify connection</ListItemTitle>
+            </ListItemContent>
+            <ListItemActions>Command</ListItemActions>
+          </ListItem>
+          <ListItem>
+            <ListItemContent as="a" href={`#${access}`} aria-current="page">
+              <ListItemTitle>Access policy</ListItemTitle>
+            </ListItemContent>
+            <ListItemActions>Current</ListItemActions>
+          </ListItem>
+          <ListItem>
+            <ListItemContent as="a" href={`#${access}`} disabled>
+              <ListItemTitle>Archived export keys</ListItemTitle>
+              <ListItemDescription>
+                {'Vault access is required to open the archive.'}
+              </ListItemDescription>
+            </ListItemContent>
+            <ListItemActions>
               <Button
                 size="s"
                 variant="secondary"
@@ -341,23 +367,32 @@ export function StateExamples({ ctx }: PreviewProps): ReactElement {
               >
                 {requestSent ? 'Requested' : 'Request access'}
               </Button>
-            }
-          />
-          <ListItem hidden title="Hidden revision" />
-          <ListItem
-            title="Edit retention policy"
-            description="Managed by the storage administrator."
-            action={{ onClick: () => undefined, disabled: true }}
-          />
-          <ListItem
-            title="Legacy export history"
-            description="The archive has been removed."
-            action={{
-              linkElement: <RouterPreview href={`#${history}`} onNavigate={() => undefined} />,
-              disabled: true,
-            }}
-          />
-          <ListItem hidden title="Hidden last revision" />
+            </ListItemActions>
+          </ListItem>
+          <ListItem hidden>
+            <ListItemContent>
+              <ListItemTitle>Hidden revision</ListItemTitle>
+            </ListItemContent>
+          </ListItem>
+          <ListItem>
+            <ListItemContent as="button" onClick={() => undefined} disabled>
+              <ListItemTitle>Edit retention policy</ListItemTitle>
+              <ListItemDescription>Managed by the storage administrator.</ListItemDescription>
+            </ListItemContent>
+          </ListItem>
+          <ListItem>
+            <ListItemContent asChild disabled>
+              <RouterPreview href={`#${history}`} onNavigate={() => undefined}>
+                <ListItemTitle>Legacy export history</ListItemTitle>
+                <ListItemDescription>The archive has been removed.</ListItemDescription>
+              </RouterPreview>
+            </ListItemContent>
+          </ListItem>
+          <ListItem hidden>
+            <ListItemContent>
+              <ListItemTitle>Hidden last revision</ListItemTitle>
+            </ListItemContent>
+          </ListItem>
         </List>
         <Stack gap={4}>
           <Text id={history} size="caption-l" color="secondary">
@@ -393,18 +428,26 @@ export function OverflowExamples({ ctx }: PreviewProps): ReactElement {
           reserveLeading
           aria-label="Long content and controls"
         >
-          <ListItem
-            title="Review retention exceptions for regional and customer-managed export destinations"
-            description={
-              assigned
-                ? 'Platform operations is reviewing the retention exceptions.'
-                : 'Access was reviewed after the last rotation. Assign a reviewer before backups resume.'
-            }
-            leading={<Avatar size="s" fallback="ET" alt="" />}
-            action={{
-              onClick: () => setMessage('Two export destinations need updated retention rules.'),
-            }}
-            trailing={
+          <ListItem>
+            <ListItemContent
+              as="button"
+              onClick={() => setMessage('Two export destinations need updated retention rules.')}
+            >
+              <ListItemMedia>
+                <Avatar size="s" fallback="ET" alt="" />
+              </ListItemMedia>
+              <ListItemTitle>
+                {
+                  'Review retention exceptions for regional and customer-managed export destinations'
+                }
+              </ListItemTitle>
+              <ListItemDescription>
+                {assigned
+                  ? 'Platform operations is reviewing the retention exceptions.'
+                  : 'Access was reviewed after the last rotation. Assign a reviewer before backups resume.'}
+              </ListItemDescription>
+            </ListItemContent>
+            <ListItemActions>
               <Button
                 variant="ghost"
                 tone="neutral"
@@ -417,13 +460,19 @@ export function OverflowExamples({ ctx }: PreviewProps): ReactElement {
               >
                 {assigned ? 'Reviewer assigned' : 'Assign reviewer'}
               </Button>
-            }
-          />
-          <ListItem
-            title="regional-customer-managed-exports.example/retention/immutable-archive/kafka"
-            description="Full identifier remains readable when space is limited."
-            trailing="Next check tomorrow at 02:00 UTC"
-          />
+            </ListItemActions>
+          </ListItem>
+          <ListItem>
+            <ListItemContent>
+              <ListItemTitle>
+                {'regional-customer-managed-exports.example/retention/immutable-archive/kafka'}
+              </ListItemTitle>
+              <ListItemDescription>
+                {'Full identifier remains readable when space is limited.'}
+              </ListItemDescription>
+            </ListItemContent>
+            <ListItemActions>Next check tomorrow at 02:00 UTC</ListItemActions>
+          </ListItem>
         </List>
         <Text ref={receipt} tabIndex={-1} size="caption-l" color="secondary" role="status">
           <bdi>{message}</bdi>

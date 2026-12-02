@@ -1,6 +1,5 @@
 import { useId } from 'react';
-import { Code, Link, Stack, Text } from '@docouno/unica';
-import { List, ListItem } from '../../prototypes/list/list.proto.js';
+import { Code, Link, List, ListItem, Stack, Text } from '@docouno/unica';
 import '@docouno/unica/styles.css';
 
 export function CredentialNotes({ subject = {} } = {}) {
@@ -61,7 +60,7 @@ export function CredentialNotes({ subject = {} } = {}) {
             as="ol"
             reversed
             start={10020}
-            style={{ paddingInlineStart: '12ch' }}
+            style={{ '--list-marker-gutter': '12ch' }}
             aria-label="Latest audit entries"
           >
             <ListItem>New credential tested</ListItem>

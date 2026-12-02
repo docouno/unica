@@ -25,7 +25,14 @@ import {
   GitDiffIcon,
   TrashIcon,
 } from '@phosphor-icons/react';
-import { List, ListItem } from '../prototypes/list/list.proto.js';
+import {
+  List,
+  ListItem,
+  ListItemActions,
+  ListItemContent,
+  ListItemDescription,
+  ListItemTitle,
+} from '@docouno/unica';
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '@docouno/unica';
 import { IconButton } from '@docouno/unica';
 import { TeamPreview } from '../examples/hover-card-content.js';
@@ -51,15 +58,18 @@ function ReaderScene(): ReactElement {
           { version: 'v13', time: '4d ago', team: 'Core team', diff: '+118 −14' },
           { version: 'v12', time: '28 Aug', team: 'Platform', diff: '+94' },
         ].map((revision) => (
-          <ListItem
-            key={revision.version}
-            title={`Compare ${revision.version}`}
-            description={`${revision.time} · ${revision.team}`}
-            action={{
-              onClick: () => setNotice(`Revision ${revision.version} selected for comparison.`),
-            }}
-            trailing={<bdi className="folio-revision-diff">{revision.diff}</bdi>}
-          />
+          <ListItem key={revision.version}>
+            <ListItemContent
+              as="button"
+              onClick={() => setNotice(`Revision ${revision.version} selected for comparison.`)}
+            >
+              <ListItemTitle>{`Compare ${revision.version}`}</ListItemTitle>
+              <ListItemDescription>{`${revision.time} · ${revision.team}`}</ListItemDescription>
+            </ListItemContent>
+            <ListItemActions>
+              <bdi className="folio-revision-diff">{revision.diff}</bdi>
+            </ListItemActions>
+          </ListItem>
         ))}
       </List>
     </InspectorSection>
@@ -185,8 +195,12 @@ function ReaderScene(): ReactElement {
                     <CollapsibleTrigger>Replication &amp; WAL checks</CollapsibleTrigger>
                     <CollapsibleContent>
                       <List markers={false} size="s" aria-label="Replica checks">
-                        <ListItem title="pg-replica-01" description="sync_state = sync (0 B)">
-                          <Progress value={100} label="WAL catch-up" />
+                        <ListItem>
+                          <ListItemContent>
+                            <ListItemTitle>pg-replica-01</ListItemTitle>
+                            <ListItemDescription>sync_state = sync (0 B)</ListItemDescription>
+                            <Progress value={100} label="WAL catch-up" />
+                          </ListItemContent>
                         </ListItem>
                       </List>
                     </CollapsibleContent>

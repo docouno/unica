@@ -42,7 +42,7 @@ import {
 } from './folio.navigation.js';
 import type { RailDestination, ShortcutHint } from './folio.navigation.js';
 import { CodeBlock } from '../../prototypes/code-block/code-block.proto.js';
-import { List, ListItem } from '../../prototypes/list/list.proto.js';
+import { List, ListItem } from '@docouno/unica';
 import { folioSceneHref } from './folio.routes.js';
 import './folio.css';
 

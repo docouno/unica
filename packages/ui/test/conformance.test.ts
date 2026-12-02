@@ -36,6 +36,7 @@ const EXTERNAL_CSS_HOOKS = new Set([
   '--kbd-fg',
   '--kbd-forced-fg',
   '--kbd-shadow',
+  '--list-marker-gutter',
   '--tag-field-radius',
   '--tag-group-gap',
   '--tag-max-width',
