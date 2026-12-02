@@ -135,3 +135,5 @@ export function ReviewWindow({ endInvalid }: { endInvalid: boolean }) {
 When an error concerns the relationship between valid values, put `aria-invalid` and the message reference on the group. A native `fieldset` can instead name itself with its first `legend`. Keep one visible heading. Nested FormField instances establish independent scopes.
 
 The runtime parts and hook belong in client modules when using React Server Components. The server entry also exposes their TypeScript types.
+
+[DatePicker](date-picker.md) and [DateRangePicker](date-range-picker.md) use the single-editor composition. Their visible validation reason takes the feedback slot while the description and counter stay in place. Authored feedback returns after correction.

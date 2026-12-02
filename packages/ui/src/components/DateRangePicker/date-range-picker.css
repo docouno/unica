@@ -1,0 +1,6 @@
+@layer unica.components {
+  .unica-date-range-picker .unica-date-picker-editor {
+    /* Let a narrow inline range field yield to its calendar and clear actions. */
+    min-inline-size: 0;
+  }
+}

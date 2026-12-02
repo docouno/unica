@@ -80,10 +80,9 @@ export function FormField({
   const body = useRef<HTMLDivElement>(null);
   const glyphControlId =
     context.target === 'control' &&
-    !localFeedback &&
-    hasMessage &&
+    visibleMessage &&
     feedbackIcon &&
-    fieldStatus !== 'neutral'
+    (localFeedback !== null || fieldStatus !== 'neutral')
       ? context.controlId
       : undefined;
   useIsoLayoutEffect(() => {

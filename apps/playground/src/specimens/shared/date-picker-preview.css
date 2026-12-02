@@ -1,0 +1,4 @@
+/* The frame is the viewport for a native panel. Keep the surrounding sample gutter outside it. */
+.wb-inspector-preview:has(.date-picker-preview-frame) {
+  padding-inline: 0;
+}

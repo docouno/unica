@@ -1148,7 +1148,7 @@ export default {
     assert.equal(await retry.count(), 0, 'Retry recovers the catalog in both themes');
   },
 
-  'Date pickers select the touched day at the edge of an in-flow calendar on a phone': async ({
+  'Date pickers select the touched day at the edge of a floating calendar on a phone': async ({
     page,
     origin,
     watchPage,
@@ -1170,10 +1170,10 @@ export default {
         dir: 'rtl',
         scale: '120',
       };
-      for (const [item, block, expected] of [
-        ['date-picker', 'panels', '07/09/2026'],
-        ['date-picker', 'anatomy', '07/09/2026'],
-        ['date-range-picker', 'panels', '07/09/2026 – 13/09/2026'],
+      for (const [item, block, frameName, expected] of [
+        ['date-picker', 'panels', 'Date panel examples', '07/09/2026'],
+        ['date-picker', 'anatomy', 'Date calendar', '07/09/2026'],
+        ['date-range-picker', 'panels', 'Period panel examples', '07/09/2026 – 13/09/2026'],
       ]) {
         const params = { ...view, item, block };
         if (mobile.url() === 'about:blank') {
@@ -1183,26 +1183,39 @@ export default {
         } else {
           await navigate(mobile, params);
         }
-        const field = mobile
-          .locator(`[data-wb-block="${block}"] .wb-artboard .date-picker-proto`)
-          .first();
-        const seventh = field.locator('button[data-date="2026-09-07"]');
-        const eighth = field.locator('button[data-date="2026-09-08"]');
+        const frame = mobile.frameLocator(
+          `[data-wb-block="${block}"] iframe[title="${frameName}"]`,
+        );
+        const editor = frame.getByRole('textbox').first();
+        const triggerName = item === 'date-range-picker' ? 'Choose date range' : 'Choose date';
+        if (block !== 'anatomy') {
+          await frame.getByRole('button', { name: triggerName, exact: true }).first().tap();
+        }
+        const calendar = frame.getByRole('dialog', { name: triggerName, exact: true });
+        const seventh = calendar.getByRole('button', { name: /07 Sept 2026/ });
+        const eighth = calendar.getByRole('button', { name: /08 Sept 2026/ });
         await seventh.waitFor({ timeout: 20_000 });
-        await mobile.evaluate(() => document.fonts.ready);
         await seventh.scrollIntoViewIfNeeded();
         const day = await seventh.boundingBox();
         const neighbor = await eighth.boundingBox();
         assert.ok(day && neighbor);
+        const geometry = await seventh.evaluate((node) => ({
+          width: node.getBoundingClientRect().width,
+          height: node.getBoundingClientRect().height,
+          viewport: node.ownerDocument.defaultView.innerWidth,
+          coarse: node.ownerDocument.defaultView.matchMedia('(pointer: coarse)').matches,
+        }));
         await mobile.touchscreen.tap(day.x + 1.5, day.y + day.height / 2);
-        const editor = field.getByRole('textbox');
         if (item === 'date-range-picker') {
           assert.equal(await editor.inputValue(), '');
-          await field.locator('button[data-date="2026-09-13"]').tap();
+          await calendar.getByRole('button', { name: /13 Sept 2026/ }).tap();
         }
         await seventh.waitFor({ state: 'detached' });
         assert.equal(await editor.inputValue(), expected, item + '/' + block);
-        assert.ok(day.width >= 44 && day.height >= 44);
+        assert.ok(
+          geometry.width >= 43.99 && geometry.height >= 44 && geometry.coarse,
+          `${item}/${block}: ${JSON.stringify(geometry)}`,
+        );
         assert.ok(
           neighbor.x + neighbor.width <= day.x + 0.01,
           'The adjacent day has its own touch target',
@@ -1788,9 +1801,15 @@ export default {
     const reset = scene.getByRole('link', { name: 'Reset', exact: true });
 
     await oldWindow.waitFor({ timeout: 20_000 });
-    await scene
-      .getByRole('textbox', { name: 'Last modified', exact: true })
-      .fill('15/09/2026 – 21/09/2026');
+    const modified = scene.getByRole('textbox', { name: 'Last modified', exact: true });
+    const rangeTrigger = scene.getByRole('button', { name: 'Modified date range', exact: true });
+    await rangeTrigger.click();
+    const calendar = scene.getByRole('dialog', { name: 'Modified date range', exact: true });
+    await calendar.getByRole('button', { name: /15 Sept 2026/ }).click();
+    assert.equal(await oldWindow.count(), 1);
+    assert.equal(await newWindow.count(), 0);
+    assert.equal(await modified.inputValue(), '14/09/2026 – 17/09/2026');
+    await calendar.getByRole('button', { name: /21 Sept 2026/ }).click();
     await newWindow.waitFor();
     assert.equal(await oldWindow.count(), 0);
     const verification = scene.getByRole('textbox', { name: 'Verified on or after', exact: true });
@@ -1818,9 +1837,11 @@ export default {
 
     await scope.click();
     await group.getByText('No filters applied', { exact: true }).waitFor();
+    await modified.fill('30/02/2026 – 01/03/2026');
     await reset.click();
     await scope.waitFor();
     assert.equal(await group.getByRole('button').count(), 1);
+    assert.equal(await modified.inputValue(), '');
   },
 
   'Invite recipients retain keyboard navigation and stay inside the active form': async ({

@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Stack, Text } from '@docouno/unica';
-import { DateRangePicker } from '../../prototypes/date-picker/date-picker.proto.js';
+import { DateRangePicker, FormField, Stack, Text } from '@docouno/unica';
+import type { DateRange } from '@docouno/unica';
 import '@docouno/unica/styles.css';
 
 const entries = [
@@ -11,19 +11,19 @@ const entries = [
 const dateLabel = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' });
 
 export function PeriodRecords({ pickerProps = {} } = {}) {
-  const [period, setPeriod] = useState({ start: '', end: '' });
-  const matches = entries.filter(
-    ({ date }) => !period.start || (date >= period.start && date <= period.end),
-  );
+  const [period, setPeriod] = useState<DateRange | null>(null);
+  const matches = entries.filter(({ date }) => !period || (date >= period[0] && date <= period[1]));
   return (
     <Stack gap={12} style={{ inlineSize: 'min(100%, 24rem)' }}>
-      <DateRangePicker
-        {...pickerProps}
-        label="Modified during"
-        description={<bdi>Leave the period empty to show every record.</bdi>}
-        clearable
-        onValueChange={([start, end]) => setPeriod({ start, end })}
-      />
+      <FormField label="Modified during" description="Leave the period empty to show every record.">
+        <DateRangePicker
+          {...pickerProps}
+          today="2026-09-16"
+          value={period}
+          clearable
+          onValueChange={setPeriod}
+        />
+      </FormField>
       <Text size="body-s" role="status">
         <bdi dir="ltr">
           {matches.length} {matches.length === 1 ? 'record' : 'records'}

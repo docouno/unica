@@ -131,12 +131,12 @@ export default {
           assert.equal((await actions(picker, clearName)).width, 24);
         }
 
-        const status = dateEditor.locator('..').locator('svg').first();
+        const status = dateEditor.locator('..').locator(':scope > svg').first();
         const centers = await logicalCenters(
           [dateEditor],
           [
             [date, 'Clear date'],
-            [date, 'Select date'],
+            [date, 'Choose date'],
           ],
         );
         const statusCenter = center(await getBox(status)) * (direction === 'ltr' ? 1 : -1);
@@ -166,17 +166,17 @@ export default {
         ['title', ''],
       ]);
 
-      const dateTrigger = date.getByRole('button', { name: 'Select date' });
+      const dateTrigger = date.getByRole('button', { name: 'Choose date' });
       await dateTrigger.press('Enter');
-      const panel = date.locator('.date-picker-panel-proto:popover-open');
+      const panel = date.locator('[role="dialog"]:popover-open');
       await panel.waitFor();
       assert.equal(
         await date.getByRole('button', { name: 'Close calendar' }).getAttribute('aria-expanded'),
         'true',
       );
-      await panel.locator('.calendar-day-proto:focus').waitFor();
-      await panel.locator('[data-date="2026-09-17"]').focus();
-      const tooltip = panel.locator('.calendar-date-feedback:popover-open');
+      await panel.locator('[role="grid"] button:focus').waitFor();
+      await panel.locator('[data-unica-calendar-date="2026-09-17"]').focus();
+      const tooltip = panel.locator('[role="tooltip"]:popover-open');
       await tooltip.waitFor();
       await page.keyboard.press('Escape');
       await tooltip.waitFor({ state: 'detached' });
@@ -190,8 +190,8 @@ export default {
       const rangeTrigger = range.getByRole('button', { name: 'View date range' });
       assert.equal(await range.getByRole('button', { name: 'Clear date range' }).count(), 0);
       await rangeTrigger.press('Enter');
-      const rangePanel = range.locator('.date-picker-panel-proto:popover-open');
-      await rangePanel.locator('.calendar-day-proto:focus').waitFor();
+      const rangePanel = range.locator('[role="dialog"]:popover-open');
+      await rangePanel.locator('[role="grid"] button:focus').waitFor();
       await page.keyboard.press('Escape');
       await rangePanel.waitFor({ state: 'detached' });
       await assertFocused(rangeTrigger);

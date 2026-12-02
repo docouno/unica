@@ -11,9 +11,8 @@ import {
 } from '@phosphor-icons/react';
 import { AppShellAside, Badge } from '@docouno/unica';
 import { Button, IconButton } from '@docouno/unica';
-import { DatePicker, DateRangePicker } from '../prototypes/date-picker/date-picker.proto.js';
-import { dateLabel, dateObject } from '../prototypes/date-picker/date-utils.proto.js';
-import type { DateRange } from '../prototypes/date-picker/date-utils.proto.js';
+import { DatePicker, DateRangePicker, FormField } from '@docouno/unica';
+import type { DateRange } from '@docouno/unica';
 import { Checkbox, ChipGroup, Progress, Switch } from '@docouno/unica';
 import {
   ContextMenu,
@@ -149,7 +148,17 @@ const tierZeroRows = rows.filter((row) => row.tier === 'Tier-0');
 const verifiedRows = rows.filter((row) => row.verifiedOn);
 const pageSize = 4;
 const initialWindow: DateRange = ['2026-09-14', '2026-09-17'];
-const emptyWindow: DateRange = ['', ''];
+const filterToday = '2026-09-16';
+const recordDateFormat = new Intl.DateTimeFormat('en-GB', {
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
+function dateLabel(date: string): string {
+  return recordDateFormat.format(new Date(date));
+}
 
 function modifiedLabel(range: DateRange): string {
   return new Intl.DateTimeFormat('en-GB', {
@@ -157,7 +166,7 @@ function modifiedLabel(range: DateRange): string {
     month: 'short',
     year: 'numeric',
     timeZone: 'UTC',
-  }).formatRange(dateObject(range[0]), dateObject(range[1]));
+  }).formatRange(new Date(range[0]), new Date(range[1]));
 }
 
 function RunbookMenu({
@@ -214,8 +223,10 @@ function CollectionScene(): ReactElement {
   const [selected, setSelected] = useState<readonly string[]>([rows[0].title, rows[1].title]);
   const [scope, setScope] = useState(true);
   const [verifiedOnly, setVerifiedOnly] = useState(true);
-  const [dateWindow, setDateWindow] = useState<DateRange>(initialWindow);
-  const [verificationBaseline, setVerificationBaseline] = useState('');
+  const [dateWindow, setDateWindow] = useState<DateRange | null>(initialWindow);
+  const [verificationBaseline, setVerificationBaseline] = useState<string | null>(null);
+  const [windowReset, setWindowReset] = useState(0);
+  const [verificationReset, setVerificationReset] = useState(0);
   const [sort, setSort] = useState('verified');
   const [notice, setNotice] = useState('');
   const resetRef = useRef<HTMLAnchorElement>(null);
@@ -223,8 +234,7 @@ function CollectionScene(): ReactElement {
   if (scope) {
     filters.push({ id: 'scope', label: 'scope: prod', removeLabel: 'Remove scope: prod filter' });
   }
-  const hasWindow = Boolean(dateWindow[0] && dateWindow[1]);
-  if (hasWindow) {
+  if (dateWindow) {
     const label = modifiedLabel(dateWindow);
     filters.push({
       id: 'date',
@@ -247,7 +257,7 @@ function CollectionScene(): ReactElement {
         (tab !== 'tier0' || row.tier === 'Tier-0') &&
         (!(verifiedOnly || tab === 'verified') || row.verifiedOn) &&
         (!verificationBaseline || row.verifiedOn >= verificationBaseline) &&
-        (!hasWindow || (row.modified >= dateWindow[0] && row.modified <= dateWindow[1])),
+        (!dateWindow || (row.modified >= dateWindow[0] && row.modified <= dateWindow[1])),
     )
     .sort((first, second) =>
       sort === 'name'
@@ -329,32 +339,36 @@ function CollectionScene(): ReactElement {
                 }}
               />
               <Switch size="s" label="Include RFCs" />
-              <DatePicker
-                size="s"
-                label="Verified on or after"
-                value={verificationBaseline}
-                onValueChange={(value) => {
-                  setVerificationBaseline(value);
-                  setPage(1);
-                }}
-                clearable
-              />
+              <FormField label="Verified on or after" size="s">
+                <DatePicker
+                  key={verificationReset}
+                  today={filterToday}
+                  value={verificationBaseline}
+                  onValueChange={(value) => {
+                    setVerificationBaseline(value);
+                    setPage(1);
+                  }}
+                  clearable
+                />
+              </FormField>
             </InspectorSection>
             <InspectorSection title="Drill readiness">
               <Progress value={84} label="Q3 drill coverage" />
             </InspectorSection>
             <InspectorSection title="Activity filters">
-              <DateRangePicker
-                size="s"
-                label="Last modified"
-                panelTitle="Modified date range"
-                value={dateWindow}
-                onValueChange={(value) => {
-                  setDateWindow(value);
-                  setPage(1);
-                }}
-                clearable
-              />
+              <FormField label="Last modified" size="s">
+                <DateRangePicker
+                  key={windowReset}
+                  today={filterToday}
+                  messages={{ chooseRange: 'Modified date range' }}
+                  value={dateWindow}
+                  onValueChange={(value) => {
+                    setDateWindow(value);
+                    setPage(1);
+                  }}
+                  clearable
+                />
+              </FormField>
             </InspectorSection>
           </AppShellAside>
         }
@@ -406,10 +420,12 @@ function CollectionScene(): ReactElement {
                   if (id === 'scope') {
                     setScope(false);
                   } else if (id === 'date') {
-                    setDateWindow(emptyWindow);
+                    setDateWindow(null);
+                    setWindowReset((current) => current + 1);
                     setPage(1);
                   } else {
-                    setVerificationBaseline('');
+                    setVerificationBaseline(null);
+                    setVerificationReset((current) => current + 1);
                     setPage(1);
                   }
                 }}
@@ -428,8 +444,10 @@ function CollectionScene(): ReactElement {
                   event.preventDefault();
                   setScope(true);
                   setVerifiedOnly(true);
-                  setDateWindow(emptyWindow);
-                  setVerificationBaseline('');
+                  setDateWindow(null);
+                  setWindowReset((current) => current + 1);
+                  setVerificationBaseline(null);
+                  setVerificationReset((current) => current + 1);
                   changeTab('all');
                 }}
               >

@@ -1,0 +1,174 @@
+@layer unica.components {
+  .unica-date-picker {
+    position: relative;
+    min-inline-size: 0;
+    font-family: var(--font-family-base);
+  }
+
+  .unica-date-picker-field {
+    --_date-picker-action: 24px;
+    --_date-picker-icon: var(--size-m-icon);
+  }
+
+  .unica-date-picker-field[data-unica-input-size='s'] {
+    --_date-picker-icon: var(--size-s-icon);
+  }
+
+  .unica-date-picker-field[data-unica-input-size='l'] {
+    --_date-picker-icon: var(--size-l-icon);
+  }
+
+  .unica-date-picker-editor {
+    unicode-bidi: isolate;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .unica-date-picker-actions {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .unica-date-picker-action {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: var(--_date-picker-action);
+    min-inline-size: 0;
+    block-size: var(--_date-picker-action);
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: var(--size-s-radius);
+    background: transparent;
+    color: var(--fg-muted);
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .unica-date-picker-action > svg {
+    inline-size: var(--_date-picker-icon);
+    block-size: var(--_date-picker-icon);
+  }
+
+  .unica-date-picker-action:enabled:hover {
+    background-color: color-mix(in oklab, var(--fg-primary) 8%, transparent);
+  }
+
+  .unica-date-picker-action:enabled:active {
+    background-color: color-mix(in oklab, var(--fg-primary) 15%, transparent);
+  }
+
+  .unica-date-picker-action:focus-visible {
+    outline: 2px solid var(--focus-ring-color);
+    outline-offset: 1px;
+  }
+
+  .unica-date-picker-action:disabled {
+    color: var(--fg-disabled);
+    cursor: not-allowed;
+  }
+
+  .unica-date-picker-action[aria-expanded='true'] {
+    background-color: var(--accent-soft-bg);
+    color: var(--accent-soft-fg);
+  }
+
+  .unica-date-picker-action[aria-expanded='true']:enabled:hover {
+    background-color: color-mix(in oklab, var(--accent-soft-bg) 88%, var(--accent-solid));
+  }
+
+  .unica-date-picker-action[aria-expanded='true']:enabled:active {
+    background-color: color-mix(in oklab, var(--accent-soft-bg) 78%, var(--accent-solid));
+  }
+
+  .unica-date-picker[data-unica-date-picker-open]
+    > .unica-date-picker-field[data-unica-input-status='neutral'] {
+    --control-border: var(--control-border-focus);
+    --control-border-hover: var(--control-border-focus);
+  }
+
+  .unica-date-picker[data-unica-date-picker-open]
+    > .unica-date-picker-field[data-unica-input-variant='ghost'] {
+    background: var(--control-bg);
+  }
+
+  .unica-date-picker-panel {
+    --_date-picker-panel-width: 282px;
+    --element-radius: var(--surface-m-radius);
+    position: fixed;
+    inset: auto;
+    box-sizing: border-box;
+    flex-direction: column;
+    gap: var(--space-8);
+    inline-size: min(
+      var(--_date-picker-panel-width),
+      var(--overlay-available-width, calc(100dvw - 16px))
+    );
+    min-inline-size: 0;
+    max-block-size: var(--overlay-available-height, calc(100dvh - 16px));
+    padding: var(--space-12);
+    margin: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    color: var(--fg-primary);
+    font-family: var(--font-family-base);
+  }
+
+  .unica-date-picker-panel:popover-open {
+    display: flex;
+  }
+
+  .unica-date-picker-panel:popover-open:not([data-unica-date-picker-positioned]) {
+    opacity: 0;
+  }
+
+  .unica-date-picker-error {
+    margin-block-start: var(--space-4);
+    color: var(--status-danger-soft-fg);
+    font-size: var(--text-size-caption-l);
+    line-height: 1.4;
+  }
+
+  @media (pointer: coarse) {
+    .unica-date-picker-field {
+      --_date-picker-action: 44px;
+      min-block-size: 46px;
+    }
+
+    .unica-date-picker-field > .unica-date-picker-editor {
+      min-block-size: 44px;
+    }
+
+    .unica-date-picker-action:focus-visible {
+      outline-offset: -2px;
+    }
+
+    .unica-date-picker-panel {
+      --_date-picker-panel-width: 336px;
+      /* Preserve seven 44px targets as the available viewport narrows. */
+      padding-inline: clamp(
+        0px,
+        calc((min(336px, var(--overlay-available-width, 100dvw - 16px)) - 310px) / 2),
+        var(--space-12)
+      );
+    }
+  }
+
+  @media (forced-colors: active) {
+    .unica-date-picker-action[aria-expanded='true'] {
+      forced-color-adjust: none;
+      border-color: Highlight;
+      background: Canvas;
+      color: CanvasText;
+    }
+
+    .unica-date-picker-action:focus-visible {
+      outline-color: Highlight;
+    }
+
+    .unica-date-picker-error {
+      color: CanvasText;
+    }
+  }
+}

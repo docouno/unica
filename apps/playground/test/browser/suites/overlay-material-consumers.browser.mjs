@@ -285,11 +285,16 @@ const scenarios = {
       );
     };
     const date = drawer.getByRole('textbox', { name: 'Next verification date' });
-    const calendarToggle = drawer.getByRole('button', { name: 'Select date' });
-    const calendar = drawer.getByRole('dialog', { name: 'Select date' });
+    const submit = drawer.getByRole('button', { name: 'Save properties' });
+    await date.fill('31/02/2027');
+    await submit.click();
+    await date.and(drawer.locator('[aria-invalid="true"]')).waitFor();
+    await assertFocused(date);
+    const calendarToggle = drawer.getByRole('button', { name: 'Choose date' });
+    const calendar = drawer.getByRole('dialog', { name: 'Choose date' });
     await calendarToggle.click();
     await assertInFrame(calendar);
-    await calendar.locator('button[data-date="2027-01-20"]').click();
+    await calendar.locator('button[data-unica-calendar-date="2027-01-20"]').click();
     assert.equal(await date.inputValue(), '20/01/2027');
     await calendar.waitFor({ state: 'hidden' });
 
@@ -323,7 +328,6 @@ const scenarios = {
     );
     assert.equal(await peer.evaluate((node) => node.matches(':modal')), true);
 
-    const submit = drawer.getByRole('button', { name: 'Save properties' });
     await assertInWorkbenchViewport(page, submit);
     await submit.click();
     await drawer.waitFor({ state: 'hidden' });
@@ -335,8 +339,12 @@ const scenarios = {
     await properties.getByRole('button', { name: 'Properties', exact: true }).click();
     assert.equal(await date.inputValue(), '20/01/2027');
     assert.equal(await reviewer.inputValue(), 'Edge reliability');
+    await date.fill('31/02/2027');
     await drawer.getByRole('button', { name: 'Cancel' }).click();
     await drawer.waitFor({ state: 'hidden' });
+    await properties.getByRole('button', { name: 'Properties', exact: true }).click();
+    assert.equal(await date.inputValue(), '20/01/2027');
+    await drawer.getByRole('button', { name: 'Cancel' }).click();
 
     await Promise.all([
       page.waitForURL((url) => url.searchParams.get('item') === '03-document-collection'),
@@ -377,11 +385,11 @@ for (const theme of [
     await assertRadius(note, square ? '0px' : '10px');
     await note.getByRole('button', { name: 'Close popover' }).click();
 
-    for (const name of ['Select date', 'Choose date range']) {
+    for (const name of ['Choose date', 'Choose date range']) {
       await page.getByRole('button', { name, exact: true }).click();
       const calendar = page.getByRole('dialog', { name, exact: true });
       await calendar.getByRole('grid').waitFor();
-      assert.equal(await calendar.getAttribute('popover'), 'manual');
+      assert.equal(await calendar.getAttribute('popover'), 'auto');
       await assertRadius(calendar, square ? '0px' : '12px');
     }
   };

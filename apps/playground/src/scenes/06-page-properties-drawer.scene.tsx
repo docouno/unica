@@ -4,6 +4,7 @@ import {
   BreadcrumbPage,
   Button,
   CheckboxCard,
+  DatePicker,
   Drawer,
   DrawerBody,
   DrawerClose,
@@ -26,7 +27,6 @@ import type { ReactElement } from 'react';
 import { OverlayExampleFrame } from '../examples/OverlayExampleFrame.js';
 import { Combobox } from '../prototypes/combobox/combobox.proto.js';
 import type { Suggestion } from '../prototypes/combobox/combobox.proto.js';
-import { DatePicker } from '../prototypes/date-picker/date-picker.proto.js';
 import { defineScene } from '../workbench/types.js';
 import type { SceneContext } from '../workbench/types.js';
 import { folioSceneHref } from './folio/folio.routes.js';
@@ -59,7 +59,7 @@ function PropertiesWorkspace(): ReactElement {
   const [properties, setProperties] = useState<{
     visibility: 'workspace' | 'responders';
     paging: boolean;
-    date: string;
+    date: string | null;
     scope: string;
     reviewer: Suggestion | null;
   }>({
@@ -70,9 +70,11 @@ function PropertiesWorkspace(): ReactElement {
     reviewer: reviewers[0],
   });
   const [draft, setDraft] = useState(properties);
+  const [dateSession, setDateSession] = useState(0);
   const changeOpen = (next: boolean): void => {
     if (next) {
       setDraft(properties);
+      setDateSession((key) => key + 1);
     }
     setOpen(next);
   };
@@ -132,7 +134,11 @@ function PropertiesWorkspace(): ReactElement {
               className="folio-stack-lg"
               onSubmit={(event) => {
                 event.preventDefault();
-                setProperties(draft);
+                const verificationDate = new FormData(event.currentTarget).get('verificationDate');
+                setProperties({
+                  ...draft,
+                  date: typeof verificationDate === 'string' ? verificationDate : null,
+                });
                 setOpen(false);
                 toast.show({
                   status: 'success',
@@ -171,15 +177,17 @@ function PropertiesWorkspace(): ReactElement {
                 label="Page on-call when verification expires"
                 description={<bdi>Opens a low-urgency PagerDuty review note if overdue.</bdi>}
               />
-              <DatePicker
-                label="Next verification date"
-                size="s"
-                value={draft.date}
-                onValueChange={(date) => setDraft({ ...draft, date })}
-                today="2027-01-05"
-                min="2027-01-05"
-                clearable
-              />
+              <FormField label="Next verification date" size="s">
+                <DatePicker
+                  key={dateSession}
+                  name="verificationDate"
+                  value={draft.date}
+                  onValueChange={(date) => setDraft((current) => ({ ...current, date }))}
+                  today="2027-01-05"
+                  min="2027-01-05"
+                  clearable
+                />
+              </FormField>
               <FormField label="Verification scope" controlId={scopeId}>
                 <Textarea
                   id={scopeId}

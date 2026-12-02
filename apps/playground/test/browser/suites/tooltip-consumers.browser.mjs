@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { assertFocused, getBox } from '../helpers.mjs';
 
-const dateTooltip = '.calendar-date-feedback:popover-open';
+const dateTooltip = '[role="tooltip"]:popover-open';
 
 function center(box) {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
@@ -26,8 +26,10 @@ export default {
     await mount('tooltip-consumers');
     const input = page.getByRole('textbox', { name: 'Review date' });
     await input.press('Alt+ArrowDown');
-    await page.waitForFunction(() => document.activeElement?.dataset.date === '2026-09-14');
-    const panel = page.locator('.date-picker-panel-proto:popover-open');
+    await page.waitForFunction(
+      () => document.activeElement?.dataset.unicaCalendarDate === '2026-09-14',
+    );
+    const panel = page.locator('[role="dialog"]:popover-open');
     const unavailable = panel.getByRole('button', { name: /19 Sept 2026.*unavailable/ });
     await unavailable.focus();
     await assertFocused(unavailable);
@@ -39,11 +41,11 @@ export default {
     await tip.waitFor({ state: 'detached' });
     assert.equal(await panel.count(), 1);
     await assertFocused(unavailable);
-    assert.equal(await panel.locator('.calendar-date-feedback').count(), 1);
+    assert.equal(await panel.locator('[role="tooltip"]').count(), 1);
 
     await page.keyboard.press('Escape');
     await panel.waitFor({ state: 'detached' });
-    await assertFocused(page.getByRole('button', { name: 'Select date' }));
+    await assertFocused(page.getByRole('button', { name: 'Choose date' }));
     assert.equal(await input.inputValue(), '14/09/2026');
   },
 
@@ -52,8 +54,8 @@ export default {
       await mount('tooltip-consumers');
       const session = await page.context().newCDPSession(page);
       await session.send('Emulation.setTouchEmulationEnabled', { enabled: true });
-      await tap(session, page.getByRole('button', { name: 'Select date' }));
-      const panel = page.locator('.date-picker-panel-proto:popover-open');
+      await tap(session, page.getByRole('button', { name: 'Choose date' }));
+      const panel = page.locator('[role="dialog"]:popover-open');
       const grid = panel.getByRole('grid');
       const gridBefore = await getBox(grid);
       const first = panel.getByRole('button', { name: /19 Sept 2026.*unavailable/ });
@@ -109,9 +111,7 @@ export default {
       await inspecting.waitFor({ state: 'visible' });
       const day = await getBox(second);
       await page.waitForFunction((anchorTop) => {
-        const surface = document.querySelector(
-          '.calendar-date-feedback:popover-open[data-side="top"]',
-        );
+        const surface = document.querySelector('[role="tooltip"]:popover-open[data-side="top"]');
         return surface && Math.abs(anchorTop - surface.getBoundingClientRect().bottom - 8) < 1;
       }, day.y);
       assert.equal(
@@ -163,7 +163,7 @@ export default {
       // Coarse-pointer layout changes the grid and moves its retained reason.
       // Tap once the reason is back at its touch placement.
       await page.waitForFunction((expected) => {
-        const surface = document.querySelector('.calendar-date-feedback:popover-open[data-side]');
+        const surface = document.querySelector('[role="tooltip"]:popover-open[data-side]');
         if (!surface || surface.style.getPropertyValue('--_overlay-bridge-content')) {
           return false;
         }
