@@ -7,18 +7,16 @@ import {
   PopoverHeader,
   PopoverTitle,
   PopoverTrigger,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableRow,
   Textarea,
 } from '@docouno/unica';
 import type { JSX } from 'react';
 import { CodeBlock } from '../../../src/prototypes/code-block/code-block.proto.js';
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '@docouno/unica';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableRow,
-  TableScroll,
-} from '../../../src/prototypes/table/table.proto.js';
 
 const rows = Array.from({ length: 24 }, (_, index) => `Review document ${index + 1}`);
 
@@ -60,7 +58,7 @@ export default function ScrollbarOwnersFixture(): JSX.Element {
         </CodeBlock>
         <div style={{ blockSize: 200 }} />
       </div>
-      <TableScroll aria-label="Document grid" style={{ inlineSize: 240, blockSize: 100 }}>
+      <TableContainer aria-label="Document grid" style={{ inlineSize: 240, blockSize: 100 }}>
         <Table style={{ minInlineSize: 360 }}>
           <TableBody>
             {rows.map((row) => (
@@ -71,7 +69,7 @@ export default function ScrollbarOwnersFixture(): JSX.Element {
             ))}
           </TableBody>
         </Table>
-      </TableScroll>
+      </TableContainer>
       <Textarea aria-label="Document list" defaultValue={rows.join('\n')} />
       <section
         className="unica-scrollbar unica-scrollbar--compact"

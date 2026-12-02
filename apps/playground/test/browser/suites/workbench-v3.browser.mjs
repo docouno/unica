@@ -1227,6 +1227,12 @@ export default {
       { waitUntil: 'domcontentloaded' },
     );
     await checkReferenceNames(page);
+    const pages = page.getByRole('navigation', { name: 'Recovery references pages' });
+    await page.getByText('4–6 of 6 documents', { exact: true }).waitFor();
+    await pages.getByRole('button', { name: 'Previous page' }).press('Enter');
+    await page.getByText('1–3 of 6 documents', { exact: true }).waitFor();
+    await page.getByRole('link', { name: 'Zero-Downtime PG Failover' }).press('Enter');
+    await page.waitForURL((url) => url.searchParams.get('item') === '04-document-reader');
 
     await mount('recovery-references', { theme: 'soft-light', textScale: 120, direction: 'rtl' });
     const host = page.getByRole('main');
@@ -1234,6 +1240,24 @@ export default {
       node.style.inlineSize = '250px';
     });
     await checkReferenceNames(page);
+    const localScroll = await host.evaluate((node) => {
+      const table = node.querySelector('table');
+      const viewport = table.parentElement;
+      const pager = node.querySelector('nav');
+      // Keep a wide identifier on one line to exercise an overflowing reference.
+      const label = table.tBodies[0].rows[0].cells[0];
+      label.style.minInlineSize = '32ch';
+      const left = pager.getBoundingClientRect().left;
+      viewport.scrollLeft = -viewport.scrollWidth;
+      const result = {
+        distance: Math.abs(viewport.scrollLeft),
+        pagerShift: pager.getBoundingClientRect().left - left,
+      };
+      label.style.removeProperty('min-inline-size');
+      return result;
+    });
+    assert.ok(localScroll.distance > 0);
+    assert.equal(localScroll.pagerShift, 0);
     await host.evaluate((node) => node.style.removeProperty('inline-size'));
     const table = page.getByRole('table', { name: 'Recovery references' });
     const horizontalOverflow = () =>

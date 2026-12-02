@@ -384,11 +384,11 @@
 .folio-runbook-compact {
   gap: 20px;
 }
-.folio-runbook .table-proto,
-.folio-content-collection .table-proto {
+.folio-recovery-table,
+.folio-runbook-table {
   min-inline-size: 640px;
 }
-.folio-members-content .table-proto {
+.folio-members-table {
   min-inline-size: 720px;
 }
 .folio-collection .folio-inspector-section > .choice-proto[data-kind='switch'] {
@@ -654,12 +654,12 @@
   }
 }
 
-.folio-content-collection .table-proto :is(th, td).folio-runbook-menu-cell {
+.folio-runbook-menu-cell {
   inline-size: 1%;
 }
 
 @container folio-content (max-width: 640px) {
-  .folio-content-collection .table-proto .folio-runbook-menu-cell {
+  .folio-runbook-menu-cell {
     position: sticky;
     inset-inline-end: 0;
     z-index: 1;
@@ -667,17 +667,14 @@
     background-color: var(--bg-canvas);
   }
 
-  .folio-content-collection
-    .table-proto
-    tr[data-unica-context-menu-anchor='point']:not([data-selected])
-    > .folio-runbook-menu-cell {
+  tr[data-unica-context-menu-anchor='point'] > .folio-runbook-menu-cell {
     background-image: linear-gradient(
       color-mix(in srgb, var(--fg-primary) 7%, transparent),
       color-mix(in srgb, var(--fg-primary) 7%, transparent)
     );
   }
 
-  .folio-content-collection .table-proto tr[data-selected] > .folio-runbook-menu-cell {
+  tr:has(> td:first-child input:checked) > .folio-runbook-menu-cell {
     background-image: linear-gradient(var(--table-row-selected-bg), var(--table-row-selected-bg));
   }
 }

@@ -1,0 +1,261 @@
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import type { MouseEvent, ReactElement, RefCallback } from 'react';
+import { renderToString } from 'react-dom/server';
+import { afterEach, expect, it, vi } from 'vitest';
+import {
+  Checkbox,
+  Input,
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableContainer,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '../src/index.js';
+import type { TableHeadProps, TableRowProps, TableSortDirection } from '../src/index.js';
+
+afterEach(cleanup);
+
+it('hydrates the server table in place and forwards each part ref with its cleanup', () => {
+  const mounted = new Map<string, Element>();
+  const cleanups: string[] = [];
+  const part =
+    (tag: string): RefCallback<HTMLElement> =>
+    (node) => {
+      if (node) {
+        expect(node.localName).toBe(tag);
+        mounted.set(tag, node);
+        return () => {
+          cleanups.push(tag);
+        };
+      }
+    };
+  const registry = (
+    <TableContainer ref={part('div')} aria-label="Registry">
+      <Table ref={part('table')}>
+        <TableCaption ref={part('caption')} tabIndex={-1}>
+          Accounts
+        </TableCaption>
+        <colgroup>
+          <col span={2} />
+        </colgroup>
+        <TableHeader ref={part('thead')}>
+          <TableRow ref={part('tr')}>
+            <TableHead ref={part('th')} colSpan={2}>
+              Region
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody ref={part('tbody')}>
+          <tr>
+            <TableHead scope="row">East</TableHead>
+            <TableCell ref={part('td')}>8</TableCell>
+          </tr>
+        </TableBody>
+        <tbody hidden>
+          <tr>
+            <td colSpan={2}>Retired</td>
+          </tr>
+        </tbody>
+        <TableFooter ref={part('tfoot')}>
+          <tr>
+            <td colSpan={2}>Total: 8</td>
+          </tr>
+        </TableFooter>
+      </Table>
+    </TableContainer>
+  );
+  const host = document.createElement('div');
+  host.innerHTML = renderToString(registry);
+  const original = host.querySelector('table');
+  document.body.append(host);
+  const recover = vi.fn();
+  const { unmount } = render(registry, {
+    container: host,
+    hydrate: true,
+    onRecoverableError: recover,
+  });
+  expect(recover).not.toHaveBeenCalled();
+  expect(mounted.get('table')).toBe(original);
+  expect(Array.from(original!.children, (child) => child.localName)).toEqual([
+    'caption',
+    'colgroup',
+    'thead',
+    'tbody',
+    'tbody',
+    'tfoot',
+  ]);
+  expect(mounted.size).toBe(9);
+  expect(screen.getByRole('rowheader', { name: 'East' }).getAttribute('scope')).toBe('row');
+  expect(screen.getByRole('table', { name: 'Accounts' })).toBe(original);
+  expect(screen.queryByRole('region')).toBeNull();
+  unmount();
+  expect(cleanups.sort()).toEqual([...mounted.keys()].sort());
+});
+
+it('emits one sort intent, leaving the button, direction and records under their existing owners', () => {
+  const sort = vi.fn((event: MouseEvent<HTMLButtonElement>) => event.currentTarget);
+  const submit = vi.fn();
+  function registry(direction: TableSortDirection, values: readonly number[]): ReactElement {
+    return (
+      <form onSubmit={submit}>
+        <Table>
+          <TableHeader>
+            <tr>
+              <TableHead onSort={sort} sortDirection={direction}>
+                Count
+              </TableHead>
+            </tr>
+          </TableHeader>
+          <TableBody>
+            {values.map((value) => (
+              <tr key={value}>
+                <td>{value}</td>
+              </tr>
+            ))}
+          </TableBody>
+        </Table>
+      </form>
+    );
+  }
+  const { container, rerender } = render(registry('none', [8, 3]));
+  const button = screen.getByRole('button', { name: 'Count' });
+  const head = screen.getByRole('columnheader');
+  const idleCaret = button.querySelector('svg')!.outerHTML;
+  button.focus();
+  fireEvent.click(button);
+  expect(sort).toHaveBeenCalledTimes(1);
+  expect(sort).toHaveLastReturnedWith(button);
+  expect(submit).not.toHaveBeenCalled();
+  expect(head.hasAttribute('aria-sort')).toBe(false);
+  expect(button.querySelector('svg')!.outerHTML).toBe(idleCaret);
+  expect(Array.from(container.querySelectorAll('td'), (cell) => cell.textContent)).toEqual([
+    '8',
+    '3',
+  ]);
+  rerender(registry('ascending', [3, 8]));
+  expect(head.getAttribute('aria-sort')).toBe('ascending');
+  expect(button.querySelector('svg')!.outerHTML).not.toBe(idleCaret);
+  expect(screen.getByRole('button', { name: 'Count' })).toBe(button);
+  expect(document.activeElement).toBe(button);
+  expect(container.querySelector('td')!.textContent).toBe('3');
+  rerender(registry('descending', [8, 3]));
+  expect(head.getAttribute('aria-sort')).toBe('descending');
+  expect(document.activeElement).toBe(button);
+  expect(sort).toHaveBeenCalledTimes(1);
+});
+
+it('keeps native row semantics and child actions while allowing context-menu trigger events', () => {
+  const onClick = vi.fn();
+  const onClickCapture = vi.fn();
+  const onContextMenu = vi.fn();
+  const onKeyDown = vi.fn();
+  const onPointerDown = vi.fn();
+  const row = {
+    onClick,
+    onClickCapture,
+    ROLE: 'button',
+    TABINDEX: 0,
+    'aria-selected': true,
+  } as unknown as TableRowProps;
+  const sort = vi.fn();
+  const invalidHead = {
+    onSort: sort,
+    sortDirection: 'ascending',
+    'aria-sort': 'ascending',
+    scope: 'row',
+  } as unknown as TableHeadProps;
+  const missingHandler = {
+    sortDirection: 'descending',
+    'aria-sort': 'ascending',
+  } as unknown as TableHeadProps;
+  render(
+    <table>
+      <thead>
+        <tr>
+          <TableHead {...missingHandler} colSpan={2}>
+            Accounts
+          </TableHead>
+        </tr>
+      </thead>
+      <tbody>
+        <TableRow
+          {...row}
+          selected
+          data-record="east"
+          onContextMenu={onContextMenu}
+          onKeyDown={onKeyDown}
+          onPointerDown={onPointerDown}
+        >
+          <TableHead {...invalidHead}>East</TableHead>
+          <TableCell>
+            <Checkbox aria-label="Select east" />
+          </TableCell>
+        </TableRow>
+      </tbody>
+    </table>,
+  );
+  const rowHeader = screen.getByRole('rowheader', { name: 'East' });
+  const tr = rowHeader.closest('tr')!;
+  expect(tr.getAttribute('data-record')).toBe('east');
+  expect(tr.getAttribute('data-unica-table-selected')).toBe('');
+  for (const attr of ['role', 'tabindex', 'aria-selected']) {
+    expect(tr.hasAttribute(attr)).toBe(false);
+  }
+  for (const head of [rowHeader, screen.getByRole('columnheader')]) {
+    expect(head.hasAttribute('aria-sort')).toBe(false);
+  }
+  expect(screen.queryByRole('button')).toBeNull();
+  fireEvent.click(rowHeader);
+  const checkbox = screen.getByRole<HTMLInputElement>('checkbox');
+  fireEvent.click(checkbox);
+  expect(checkbox.checked).toBe(true);
+  expect(onClick).not.toHaveBeenCalled();
+  expect(onClickCapture).not.toHaveBeenCalled();
+  expect(sort).not.toHaveBeenCalled();
+  fireEvent.pointerDown(rowHeader);
+  fireEvent.keyDown(rowHeader, { key: 'ContextMenu' });
+  fireEvent.contextMenu(rowHeader);
+  for (const handler of [onPointerDown, onKeyDown, onContextMenu]) {
+    expect(handler).toHaveBeenCalledTimes(1);
+  }
+});
+
+it('preserves form values and native reset of real controls in a data row', async () => {
+  const { container } = render(
+    <form>
+      <Table>
+        <tbody>
+          <TableRow>
+            <TableCell>
+              <Checkbox name="record" value="east" aria-label="Select east" defaultChecked />
+            </TableCell>
+            <TableCell control="field">
+              <Input name="owner" defaultValue="East" aria-label="Owner" variant="ghost" />
+            </TableCell>
+          </TableRow>
+        </tbody>
+      </Table>
+    </form>,
+  );
+  const form = container.querySelector('form')!;
+  const values = (): [string, FormDataEntryValue][] => [...new FormData(form)];
+  expect(values()).toEqual([
+    ['record', 'east'],
+    ['owner', 'East'],
+  ]);
+  fireEvent.click(screen.getByRole('checkbox'));
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: 'West' } });
+  expect(values()).toEqual([['owner', 'West']]);
+  await act(async () => {
+    form.reset();
+    await Promise.resolve();
+  });
+  expect(values()).toEqual([
+    ['record', 'east'],
+    ['owner', 'East'],
+  ]);
+});

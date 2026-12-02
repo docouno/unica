@@ -369,6 +369,7 @@ export default {
       );
     }
 
+    const paints = [];
     for (const trigger of [picker, menu]) {
       await page.mouse.move(0, 0);
       const rest = await platePixel(trigger);
@@ -384,14 +385,15 @@ export default {
       assert.notDeepEqual(expanded, rest);
       await trigger.hover();
       const expandedHover = await platePixel(trigger);
-      if (trigger === picker) {
-        assertSamePaint(expandedHover, expanded);
-      } else {
-        assert.notDeepEqual(expandedHover, rest);
-      }
+      assert.notDeepEqual(expandedHover, rest);
+      paints.push([hover, expanded, expandedHover]);
       await pressKeys(page, 'Escape');
       await trigger.and(page.locator('[aria-expanded="false"]')).waitFor();
       await assertFocused(trigger);
+    }
+
+    for (const [index, color] of paints[0].entries()) {
+      assertSamePaint(color, paints[1][index]);
     }
 
     const before = await getBox(table);

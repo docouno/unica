@@ -66,6 +66,8 @@ A command invokes its synchronous `onClick` before requesting dismissal. Call `p
 
 With controlled visibility, a command or a repeated trigger activation proposes closure and waits for the new `open` value. Escape, Tab, native light dismissal and a lost anchor complete the dismissal and report it once. Open again with a new activation or a false-to-true transition.
 
+A table scroll region dismisses the menu when scrolling completely hides its trigger, including behind a sticky header. If focus was in the menu it moves to the scroll region. [Table scrolling and focus](table.md#scrolling-focus-and-surfaces)
+
 ## Forms and surfaces
 
 Menu buttons use `type="button"`. Checkbox and radio menu rows manage immediate settings and keep their values while mounted, including between openings and across inline and cascading layouts. They contribute no form entries and do not participate in form reset. Use [Checkbox](checkbox.md) or [Radio](radio.md) for form fields.

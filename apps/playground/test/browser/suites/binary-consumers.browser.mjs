@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { assertFocused, getBox } from '../helpers.mjs';
 
 async function showExample(page, name) {
   await page
@@ -113,6 +114,78 @@ export default {
     assert.equal(await pin.isChecked(), false);
   },
 
+  'Folio reports the applied external sort and keeps selection with the runbook': async ({
+    page,
+    mount,
+  }) => {
+    await mountExample(page, mount, 'Folio collection');
+    const table = page.getByRole('table', { name: 'Runbook directory' });
+    const runbook = table.getByRole('columnheader', { name: 'Runbook', exact: true });
+    const verified = table.getByRole('columnheader', { name: 'Last verified' });
+    const sort = page.getByRole('button', { name: 'Sort runbooks' });
+    const selected = table.getByRole('checkbox', { name: 'Select Edge TLS Certificate Rotation' });
+
+    assert.equal(await verified.getAttribute('aria-sort'), 'descending');
+    assert.equal(await runbook.getAttribute('aria-sort'), null);
+    const byDate = await table.getByRole('rowheader').allTextContents();
+    assert.deepEqual(byDate, [
+      'Zero-Downtime PG Failover',
+      'Edge TLS Certificate Rotation',
+      'Redis Cluster Eviction Policy',
+      'Kafka Partition Rebalance Drill',
+    ]);
+    assert.equal(await selected.isChecked(), true);
+    await selected.press('Space');
+
+    await sort.click();
+    await page.getByRole('option', { name: 'Sort: Name' }).click();
+    assert.equal(await runbook.getAttribute('aria-sort'), 'ascending');
+    assert.equal(await verified.getAttribute('aria-sort'), null);
+    assert.deepEqual(await table.getByRole('rowheader').allTextContents(), [
+      'Edge TLS Certificate Rotation',
+      'Kafka Partition Rebalance Drill',
+      'Redis Cluster Eviction Policy',
+      'Regional Ingress Failback',
+    ]);
+    assert.equal(await selected.isChecked(), false);
+    assert.equal(
+      await table.locator('thead th :is(button, input, a[href], [tabindex])').count(),
+      0,
+    );
+
+    await sort.click();
+    await page.getByRole('option', { name: 'Sort: Recently verified' }).click();
+    assert.deepEqual(await table.getByRole('rowheader').allTextContents(), byDate);
+    assert.equal(await verified.getAttribute('aria-sort'), 'descending');
+    assert.equal(await runbook.getAttribute('aria-sort'), null);
+    assert.equal(await selected.isChecked(), false);
+  },
+
+  'Narrow Folio keeps row actions visible while the directory scrolls horizontally': async ({
+    page,
+    mount,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await mount('binary-consumers');
+    await showExample(page, 'Folio collection');
+    const port = page.getByRole('region', { name: 'Runbook directory' });
+    const row = port.getByRole('row', { name: /Zero-Downtime PG Failover/ });
+    const title = row.getByRole('rowheader');
+    const action = row.getByRole('button', { name: 'Actions for Zero-Downtime PG Failover' });
+    const beforeTitle = await getBox(title);
+    const beforeAction = await getBox(action);
+    await port.evaluate((node) => node.scrollTo({ left: 80, behavior: 'instant' }));
+    assert.ok((await getBox(title)).x < beforeTitle.x - 50);
+    assert.ok(Math.abs((await getBox(action)).x - beforeAction.x) < 1);
+    await action.press('Enter');
+    await page.getByRole('menuitem', { name: 'Rename' }).press('Enter');
+    await page
+      .getByText('Rename requested for Zero-Downtime PG Failover.', { exact: true })
+      .waitFor();
+    await assertFocused(action);
+    assert.equal(await row.getByRole('checkbox').isChecked(), true);
+  },
+
   'Folio preference flags participate in Save and Discard without closing their disclosures':
     async ({ page, mount }) => {
       await mountExample(page, mount, 'Folio preferences');
@@ -149,7 +222,7 @@ export default {
       assert.deepEqual(await checkedFlags(), [false, false, false, false]);
     },
 
-  'TableScroll dismisses a row menu and keeps focus when its anchor scrolls out under zoom':
+  'TableContainer dismisses a row menu and keeps focus when its anchor scrolls out under zoom':
     async ({ page, mount }) => {
       await mountExample(page, mount, 'Build queue');
       await page.getByTestId('Build queue').evaluate((host) => {

@@ -5,12 +5,13 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
   Input,
+  Table,
+  TableContainer,
   Text,
   Title,
 } from '@docouno/unica';
 import { useId, useState } from 'react';
 import type { ReactElement } from 'react';
-import { Table, TableScroll } from '../../prototypes/table/table.proto.js';
 import type { PreviewProps } from '../../workbench/types.js';
 import { ExampleSurface } from '../shared/example-surface.js';
 import '../shared/disclosure.examples.css';
@@ -94,7 +95,7 @@ export function FlushContent({ ctx }: PreviewProps): ReactElement {
       <Collapsible {...ctx.subject} defaultOpen>
         <CollapsibleTrigger>Recent deliveries</CollapsibleTrigger>
         <CollapsibleContent padded={false}>
-          <TableScroll aria-label="Scroll recent deliveries">
+          <TableContainer aria-label="Scroll recent deliveries">
             <Table aria-label="Recent deliveries" style={{ whiteSpace: 'nowrap' }}>
               <thead>
                 <tr>
@@ -122,7 +123,7 @@ export function FlushContent({ ctx }: PreviewProps): ReactElement {
                 </tr>
               </tbody>
             </Table>
-          </TableScroll>
+          </TableContainer>
         </CollapsibleContent>
       </Collapsible>
     </Card>

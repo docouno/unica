@@ -470,6 +470,15 @@ export default {
         backgroundColor: 'var(--_table-overlay-header-bg)',
       });
       for (const key of ['subtle', 'default']) {
+        const table = page.getByTestId(`table-${key}`);
+        const firstRow = table.locator('tbody > tr').first();
+        const rowTop = (await getBox(firstRow)).y;
+        const headTop = (await getBox(head(key))).y;
+        await table.evaluate((node) =>
+          node.parentElement.scrollTo({ top: 40, behavior: 'instant' }),
+        );
+        near((await getBox(firstRow)).y, rowTop - 40, 'body scrolls beneath the header');
+        near((await getBox(head(key))).y, headTop, 'header stays at the scrollport start');
         assert.deepEqual(await readStyle(head(key), 'backgroundColor', 'position'), [
           overlayHeader,
           'sticky',

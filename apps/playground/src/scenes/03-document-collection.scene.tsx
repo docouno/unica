@@ -22,17 +22,18 @@ import {
   MenuItem,
   MenuTrigger,
 } from '@docouno/unica';
-import { Pagination, SegmentedControl, Select } from '@docouno/unica';
 import {
+  Pagination,
+  SegmentedControl,
+  Select,
   Table,
   TableBody,
   TableCell,
-  TableColumnHeader,
+  TableContainer,
+  TableHead,
   TableHeader,
   TableRow,
-  TableRowHeader,
-  TableScroll,
-} from '../prototypes/table/table.proto.js';
+} from '@docouno/unica';
 import { TagGroup, Text, Title } from '@docouno/unica';
 import type { TagGroupItem } from '@docouno/unica';
 import { defineScene } from '../workbench/types.js';
@@ -178,7 +179,7 @@ function RunbookMenu({
                 size="s"
                 variant="ghost"
                 icon={DotsThreeIcon}
-                className="folio-runbook-menu-button table-cell-action-proto"
+                className="folio-runbook-menu-button"
                 aria-label={`Actions for ${title}`}
               />
             </MenuTrigger>
@@ -493,8 +494,8 @@ function CollectionScene(): ReactElement {
                 <Text size="body-s">No runbooks match the current filters.</Text>
               </Card>
             ) : view === 'list' ? (
-              <TableScroll aria-label="Runbook directory">
-                <Table aria-label="Runbook directory">
+              <TableContainer aria-label="Runbook directory">
+                <Table aria-label="Runbook directory" className="folio-runbook-table">
                   <TableHeader>
                     <TableRow>
                       <TableCell align="center">
@@ -512,12 +513,16 @@ function CollectionScene(): ReactElement {
                           }
                         />
                       </TableCell>
-                      <TableColumnHeader>Runbook</TableColumnHeader>
-                      <TableColumnHeader>Tier</TableColumnHeader>
-                      <TableColumnHeader>Last modified</TableColumnHeader>
-                      <TableColumnHeader>Last verified</TableColumnHeader>
-                      <TableColumnHeader>Owner</TableColumnHeader>
-                      <TableColumnHeader aria-label="Actions" className="folio-runbook-menu-cell" />
+                      <th scope="col" aria-sort={sort === 'name' ? 'ascending' : undefined}>
+                        Runbook
+                      </th>
+                      <TableHead>Tier</TableHead>
+                      <TableHead>Last modified</TableHead>
+                      <th scope="col" aria-sort={sort === 'verified' ? 'descending' : undefined}>
+                        Last verified
+                      </th>
+                      <TableHead>Owner</TableHead>
+                      <TableHead aria-label="Actions" className="folio-runbook-menu-cell" />
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -536,9 +541,9 @@ function CollectionScene(): ReactElement {
                                 onChange={() => toggle(row.title)}
                               />
                             </TableCell>
-                            <TableRowHeader>
+                            <TableHead scope="row">
                               <DocumentName>{row.title}</DocumentName>
-                            </TableRowHeader>
+                            </TableHead>
                             <TableCell>
                               <Badge
                                 size="s"
@@ -567,7 +572,7 @@ function CollectionScene(): ReactElement {
                     ))}
                   </TableBody>
                 </Table>
-              </TableScroll>
+              </TableContainer>
             ) : (
               <div className="folio-grid-2">
                 {visibleRows.map((row) => (

@@ -8,6 +8,7 @@ import { registerOverlay } from '../../core/overlay/runtime.js';
 import { useControllableState } from '../../core/useControllableState.js';
 import { useIsoLayoutEffect } from '../../core/useIsoLayoutEffect.js';
 import { isVisibleTrigger, trackTabExit } from '../Popover/interaction.js';
+import { clippingTableContainer, restoreClippedAnchorFocus } from '../Table/viewport.js';
 
 type OpenInput = 'direct' | 'touch';
 
@@ -202,8 +203,14 @@ export function useSelectPopover(options: Options): SelectPopover {
         popover: {
           measureBlockSize: measureContent,
           preserveSide: true,
-          isAnchorAvailable: isVisibleTrigger,
-          onUnavailable: () => dismiss(false),
+          isAnchorAvailable: (trigger) =>
+            isVisibleTrigger(trigger) && !clippingTableContainer(trigger),
+          onUnavailable: () => {
+            restoreClippedAnchorFocus(anchor, node);
+            if (active) {
+              dismiss(false);
+            }
+          },
           onPositioned: () => node.setAttribute('data-unica-select-positioned', ''),
         },
       }),

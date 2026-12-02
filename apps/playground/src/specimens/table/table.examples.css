@@ -5,23 +5,17 @@
 .table-example-queue :is(th, td):nth-last-child(2) {
   white-space: nowrap;
 }
-.table-example-routes,
 .table-example-results {
   table-layout: fixed;
 }
 .table-example-routes {
-  --route-policy-width: 9rem;
-  /* The path needs seven characters and a caret beside the policy picker and row action. */
-  min-inline-size: calc(
-    7ch + 2px + 2 * var(--table-cell-x) + var(--route-policy-width) + var(--table-control-height) +
-      2 * var(--table-control-inset-inline)
-  );
+  min-inline-size: 19rem;
 }
 .table-example-policy-column {
-  width: var(--route-policy-width);
+  width: 9rem;
 }
 .table-example-actions-column {
-  width: calc(var(--table-control-height) + 2 * var(--table-control-inset-inline));
+  width: 1%;
 }
 .table-example-route-notice {
   display: block;
@@ -41,7 +35,8 @@
   inline-size: 1%;
 }
 .table-example-queue .table-example-choice,
-.table-proto > thead > tr > th:is(.table-example-actions, .table-example-action-heading) {
+.table-example-queue th.table-example-actions,
+.table-example-action-heading {
   padding-block: 0;
   padding-inline: var(--space-4);
 }
@@ -70,7 +65,7 @@
 .table-example-number-placeholder {
   margin-inline-start: auto;
 }
-.table-proto > tbody > tr > .table-example-feedback {
+.table-example-feedback {
   padding-block: var(--space-16);
 }
 .table-example-feedback-action {

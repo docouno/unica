@@ -17,6 +17,13 @@ import {
   Icon,
   IconButton,
   Input,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableHeader,
+  TableRow,
   Text,
   Title,
 } from '@docouno/unica';
@@ -36,16 +43,6 @@ import {
 import type { RailDestination, ShortcutHint } from './folio.navigation.js';
 import { CodeBlock } from '../../prototypes/code-block/code-block.proto.js';
 import { List, ListItem } from '../../prototypes/list/list.proto.js';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableColumnHeader,
-  TableHeader,
-  TableRow,
-  TableRowHeader,
-  TableScroll,
-} from '../../prototypes/table/table.proto.js';
 import { folioSceneHref } from './folio.routes.js';
 import './folio.css';
 
@@ -309,19 +306,19 @@ export function Person({
 
 export function RecoveryTable(): ReactElement {
   return (
-    <TableScroll aria-label="Recovery targets by cluster tier">
-      <Table aria-label="Recovery targets by cluster tier">
+    <TableContainer aria-label="Recovery targets by cluster tier">
+      <Table aria-label="Recovery targets by cluster tier" className="folio-recovery-table">
         <TableHeader>
           <TableRow>
-            <TableColumnHeader>Cluster tier</TableColumnHeader>
-            <TableColumnHeader align="end">Target RTO</TableColumnHeader>
-            <TableColumnHeader>WAL mode</TableColumnHeader>
-            <TableColumnHeader>Verification probe</TableColumnHeader>
+            <TableHead>Cluster tier</TableHead>
+            <TableHead align="end">Target RTO</TableHead>
+            <TableHead>WAL mode</TableHead>
+            <TableHead>Verification probe</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           <TableRow>
-            <TableRowHeader>Tier-0 Ledger</TableRowHeader>
+            <TableHead scope="row">Tier-0 Ledger</TableHead>
             <TableCell align="end">
               <bdi>&lt; 30 sec</bdi>
             </TableCell>
@@ -331,7 +328,7 @@ export function RecoveryTable(): ReactElement {
             </TableCell>
           </TableRow>
           <TableRow>
-            <TableRowHeader>Tier-1 Product</TableRowHeader>
+            <TableHead scope="row">Tier-1 Product</TableHead>
             <TableCell align="end">
               <bdi>&lt; 2 min</bdi>
             </TableCell>
@@ -341,7 +338,7 @@ export function RecoveryTable(): ReactElement {
             </TableCell>
           </TableRow>
           <TableRow>
-            <TableRowHeader>Tier-2 Analytics</TableRowHeader>
+            <TableHead scope="row">Tier-2 Analytics</TableHead>
             <TableCell align="end">
               <bdi>&lt; 15 min</bdi>
             </TableCell>
@@ -352,7 +349,7 @@ export function RecoveryTable(): ReactElement {
           </TableRow>
         </TableBody>
       </Table>
-    </TableScroll>
+    </TableContainer>
   );
 }
 

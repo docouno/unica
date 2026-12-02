@@ -11,20 +11,17 @@ import {
   Flex,
   Input,
   Stack,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
   Text,
   Title,
 } from '@docouno/unica';
 import { CloudSlashIcon, MagnifyingGlassIcon } from '@phosphor-icons/react';
 import type { PreviewProps } from '../../workbench/types.js';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableColumnHeader,
-  TableHeader,
-  TableRow,
-  TableRowHeader,
-} from '../../prototypes/table/table.proto.js';
 import './empty.examples.css';
 
 const runbooks = [
@@ -75,15 +72,15 @@ export function EmptySearchExample({ ctx }: PreviewProps): ReactElement {
         <Table size="s" className="empty-example-table" aria-label="Runbooks">
           <TableHeader>
             <TableRow>
-              <TableColumnHeader>Name</TableColumnHeader>
-              <TableColumnHeader>Owner</TableColumnHeader>
+              <TableHead>Name</TableHead>
+              <TableHead>Owner</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {results.length ? (
               results.map(({ title, owner }) => (
                 <TableRow key={title}>
-                  <TableRowHeader>{title}</TableRowHeader>
+                  <TableHead scope="row">{title}</TableHead>
                   <TableCell>{owner}</TableCell>
                 </TableRow>
               ))

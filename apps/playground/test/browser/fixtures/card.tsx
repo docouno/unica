@@ -13,11 +13,12 @@ import {
   Code,
   Divider,
   Link,
+  Table,
+  TableContainer,
 } from '@docouno/unica';
 import { useId, useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 import { IconButton } from '@docouno/unica';
-import { Table, TableScroll } from '../../../src/prototypes/table/table.proto.js';
 import { unicaWorkbenchBase } from '../../../src/unica.workbench.shared.js';
 import './card.fixture.css';
 
@@ -113,7 +114,7 @@ function Ink({ where }: { readonly where: string }): ReactElement {
 
 function SampleTable({ id }: { readonly id: string }): ReactElement {
   return (
-    <TableScroll>
+    <TableContainer aria-label="Document list" style={{ maxBlockSize: 96 }}>
       <Table stickyHeader data-testid={id}>
         <thead>
           <tr>
@@ -121,12 +122,14 @@ function SampleTable({ id }: { readonly id: string }): ReactElement {
           </tr>
         </thead>
         <tbody>
-          <tr>
-            <td>Release guide</td>
-          </tr>
+          {['Release guide', 'Incident notes', 'Runbook'].map((document) => (
+            <tr key={document}>
+              <td>{document}</td>
+            </tr>
+          ))}
         </tbody>
       </Table>
-    </TableScroll>
+    </TableContainer>
   );
 }
 

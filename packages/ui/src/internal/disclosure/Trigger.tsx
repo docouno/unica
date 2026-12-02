@@ -6,9 +6,9 @@ import { composeEventHandlers } from '../../core/composeEventHandlers.js';
 import { cx } from '../../core/cx.js';
 import { guardActivation } from '../../core/guardActivation.js';
 import { mergeRefs } from '../../core/mergeRefs.js';
+import { withoutOwnedAttributes } from '../../core/withoutOwnedAttributes.js';
 import { CaretGlyph } from '../glyphs/index.js';
 import type { DisclosureState } from './context.js';
-import { withoutOwnedAttributes } from './host-attributes.js';
 
 type OwnedAttribute =
   | 'popoverTarget'

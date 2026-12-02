@@ -5,10 +5,10 @@ import { getComputedStyleSafe } from '../../core/dom.js';
 import { mergeRefs } from '../../core/mergeRefs.js';
 import { nonBlank } from '../../core/passiveRoot.js';
 import { useIsoLayoutEffect } from '../../core/useIsoLayoutEffect.js';
+import { withoutOwnedAttributes } from '../../core/withoutOwnedAttributes.js';
 import type { DisclosureState } from './context.js';
 import { followReturnedFocus, returnPanelFocus } from './focus.js';
 import type { ReturnedFocus } from './focus.js';
-import { withoutOwnedAttributes } from './host-attributes.js';
 
 export interface PanelAttributes extends Omit<
   ComponentPropsWithRef<'div'>,
