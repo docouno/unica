@@ -25,6 +25,8 @@ export interface FormValueOptions<T> extends ControllableStateOptions<T> {
   readonly beforeReset?: (() => void) | undefined;
   readonly onReset?: (() => void) | undefined;
   readonly normalize?: ((value: T) => T) | undefined;
+  /** Track ownership when a native input already replaced the reset default. */
+  readonly trackResetEdits?: boolean | undefined;
   readonly prepareReset?: ((value: T, defaultValue: T) => () => void) | undefined;
 }
 
@@ -253,9 +255,12 @@ export function useFormValue<T>(options: FormValueOptions<T>): FormValueState<T>
             forceWrite(read());
           }
         },
-        config.current.prepareReset
-          ? () => config.current.prepareReset?.(read(), initial) ?? (() => {})
-          : undefined,
+        {
+          prepare: config.current.prepareReset
+            ? () => config.current.prepareReset?.(read(), initial) ?? (() => {})
+            : undefined,
+          trackFollowOnEdit: config.current.trackResetEdits,
+        },
       );
       binding.current = { controls, ...subscription };
     } else {

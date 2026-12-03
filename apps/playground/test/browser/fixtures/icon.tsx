@@ -1,6 +1,7 @@
 import {
   Avatar,
   Button,
+  Combobox,
   Drawer,
   DrawerClose,
   DrawerContent,
@@ -43,7 +44,6 @@ import { DocumentTabs, NavItem, NavList, TreeItem, TreeView } from '@docouno/uni
 import { FolioRail } from '../../../src/scenes/folio/folio.navigation.js';
 import { FolderGlyph, TrashGlyph } from '../../../src/prototypes/control-glyphs.js';
 import { FileList, FileListItem } from '@docouno/unica';
-import { Combobox } from '../../../src/prototypes/combobox/combobox.proto.js';
 
 function ProjectSvg({ children, ...props }: ComponentPropsWithRef<'svg'>) {
   const clip = useId();
@@ -263,7 +263,7 @@ export default function IconFixture() {
         })}
         <UnicaProvider iconAdapter={replacement}>
           <Select options={[]} aria-label="Invalid selection" size="l" status="danger" />
-          <Combobox options={[]} label="Lookup" searchState="error" previewOpen />
+          <Combobox options={[]} aria-label="Lookup" searchError="Search is unavailable." />
         </UnicaProvider>
         <UnicaProvider iconAdapter={() => null}>
           <DocumentTabs items={[]} onAdd={() => null} />

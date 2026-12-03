@@ -12,6 +12,7 @@ export default defineConfig({
   outputOptions: {
     codeSplitting: {
       groups: [
+        { name: 'forms', test: /[/\\]src[/\\]core[/\\]forms[/\\][\w-]+\.tsx?$/ },
         { name: 'overlay', test: /[/\\]src[/\\]core[/\\]overlay[/\\][\w-]+\.ts$/ },
         {
           name: 'date-pickers',

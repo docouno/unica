@@ -1,0 +1,20 @@
+@layer unica.components {
+  @container unica-editable-picker (max-width: 15rem) {
+    .unica-editable-picker-panel[data-unica-editable-picker-mode='selection']
+      .unica-editable-picker-option[data-unica-listbox-reserve-icon] {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .unica-editable-picker-panel[data-unica-editable-picker-mode='selection']
+      .unica-editable-picker-option
+      .unica-listbox-copy {
+      grid-column: 1;
+    }
+
+    .unica-editable-picker-panel[data-unica-editable-picker-mode='selection']
+      .unica-editable-picker-option
+      .unica-listbox-icon {
+      display: none;
+    }
+  }
+}

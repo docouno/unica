@@ -48,57 +48,7 @@ For a failed catalog request, use the Select panel's `errorState` to show the ex
 
 ## `Combobox` vs `Autocomplete` Value Authority
 
-Unica keeps catalog entity selection and free-text completion cleanly separated:
+- [Combobox](../components/combobox.md) submits a confirmed catalog ID. The first accepted edit of a confirmed label removes its ID from the form and starts a replacement draft. Dismissing the popup preserves that draft. Use Restore to confirm the previous pair or Clear to explicitly empty the field. An unfinished draft blocks submission even when the field is optional.
+- [Autocomplete](../components/autocomplete.md) submits the visible input text. Enter with no active result allows normal form submission. Explicitly accepting a suggestion writes its `insertText` or label and calls `onSelect` with the original option.
 
-- **`Combobox` (entity selection by stable ID):** Exposes two independent axes — the editable search draft (`inputValue` / `defaultInputValue` / `onInputValueChange`) and the committed selection (`value` / `defaultValue` / `onValueChange`). Typing updates the draft without corrupting the committed form value; dismissing without choosing restores the committed display text.
-- **`Autocomplete` (free-text entry with suggestions):** Exposes a **single string form value** (`value` / `defaultValue` / `onValueChange`). The visible text in the field is always the form's answer, even when no suggestion matches, when the user presses `Tab` or `Enter` without an active option, or when suggestion loading fails. Accepting a suggestion updates that same string (using `insertText` when provided) and optionally notifies the caller via `onSelect`.
-
-### `Autocomplete` Examples
-
-**1. Free-text answer accepted without selecting a suggestion**
-
-```tsx
-// User types "custom-tag" and presses Enter with no active option or tabs away:
-// FormData submits "custom-tag" and onValueChange("custom-tag") reflects the draft directly.
-<Autocomplete
-  name="branch"
-  value={branch}
-  onValueChange={setBranch}
-  options={recentBranches}
-/>
-```
-
-**2. Accepting a suggestion whose `insertText` differs from its display label**
-
-```tsx
-// Suggestion displays "Release Checklist — Template" but inserts "/template release-checklist".
-// Selecting it updates `value` to `option.insertText` and invokes optional `onSelect(option)`.
-<Autocomplete
-  name="command"
-  value={command}
-  onValueChange={setCommand}
-  onSelect={(option) => trackTemplateUse(option.id)}
-  options={[
-    { id: 'tpl-release', label: 'Release Checklist — Template', insertText: '/template release-checklist' },
-  ]}
-/>
-```
-
-**3. Suggestion fetch failure without losing user text**
-
-```tsx
-// When async suggestions fail, render an inline error and retry button inside the results popup.
-// Keep `status="neutral"` on the field and preserve the user's typed `value` for normal form submission.
-<Autocomplete
-  name="owner"
-  value={owner}
-  onValueChange={setOwner}
-  loading={isFetching}
-  options={suggestions}
-  emptyContent={
-    fetchError ? (
-      <InlineRetry message="Couldn't load suggestions" onRetry={retryFetch} />
-    ) : undefined
-  }
-/>
-```
+Use `searchError` and `onRetry` for local request feedback. The query remains editable and an Autocomplete field can still submit valid text. Use a FormField message for validation feedback that applies to the answer.

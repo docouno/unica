@@ -347,8 +347,12 @@ export default {
     assert.equal(status[0].replaced, false);
     assert.equal(status[0].fill, status[0].color);
     assert.notEqual(status[0].fill, status[0].parentColor);
-    const warning = chrome.locator('.suggestion-notice-proto[data-warning] > svg');
-    assert.equal(await warning.count(), 1);
+    await chrome.getByRole('combobox', { name: 'Lookup' }).press('ArrowDown');
+    const warning = chrome
+      .locator('.unica-editable-picker-notice')
+      .filter({ hasText: 'Search is unavailable.' })
+      .locator(':scope > svg');
+    await warning.waitFor();
     assert.equal(await warning.getAttribute('data-replacement'), null);
     const warningColor = await warning.evaluate((node) => [
       getComputedStyle(node).fill,

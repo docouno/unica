@@ -1,0 +1,80 @@
+@layer unica.components {
+  .unica-editable-picker-panel[data-unica-editable-picker-mode='completion']
+    .unica-editable-picker-option {
+    --_completion-icon: var(--size-m-icon);
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .unica-editable-picker-panel[data-unica-editable-picker-mode='completion']
+    .unica-editable-picker-option[data-unica-listbox-size='s'] {
+    --_completion-icon: var(--size-s-icon);
+  }
+
+  .unica-editable-picker-panel[data-unica-editable-picker-mode='completion']
+    .unica-editable-picker-option[data-unica-listbox-size='l'] {
+    --_completion-icon: var(--size-l-icon);
+  }
+
+  .unica-editable-picker-panel[data-unica-editable-picker-mode='completion']
+    .unica-editable-picker-list[data-unica-editable-picker-icons]
+    .unica-editable-picker-option {
+    grid-template-columns: var(--_completion-icon) minmax(0, 1fr);
+  }
+
+  .unica-editable-picker-panel[data-unica-editable-picker-mode='completion']
+    .unica-editable-picker-list[data-unica-editable-picker-shortcuts]
+    .unica-editable-picker-option {
+    grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+  }
+
+  .unica-editable-picker-panel[data-unica-editable-picker-mode='completion']
+    .unica-editable-picker-list[data-unica-editable-picker-icons][data-unica-editable-picker-shortcuts]
+    .unica-editable-picker-option {
+    grid-template-columns: var(--_completion-icon) minmax(0, 1fr) minmax(0, auto);
+  }
+
+  .unica-editable-picker-shortcut {
+    --kbd-bg: transparent;
+    --kbd-border: var(--border-subtle);
+    --kbd-shadow: none;
+    grid-column: -2;
+    grid-row: 1;
+    justify-self: end;
+    align-self: start;
+    max-inline-size: 100%;
+    margin-block-start: 1px;
+    font-size: var(--text-size-caption-l);
+    line-height: 1.4;
+    overflow: hidden;
+  }
+
+  .unica-editable-picker-option[aria-disabled='true'] .unica-editable-picker-shortcut {
+    --kbd-fg: var(--fg-disabled);
+  }
+
+  @container unica-editable-picker (max-width: 16rem) {
+    .unica-editable-picker-panel[data-unica-editable-picker-mode='completion']
+      .unica-editable-picker-list[data-unica-editable-picker-shortcuts]
+      .unica-editable-picker-option {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: var(--space-4);
+    }
+
+    .unica-editable-picker-panel[data-unica-editable-picker-mode='completion']
+      .unica-editable-picker-list[data-unica-editable-picker-icons][data-unica-editable-picker-shortcuts]
+      .unica-editable-picker-option {
+      grid-template-columns: var(--_completion-icon) minmax(0, 1fr);
+    }
+
+    .unica-editable-picker-shortcut {
+      grid-row: 2;
+      justify-self: start;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .unica-editable-picker-option[aria-disabled='true'] .unica-editable-picker-shortcut {
+      --kbd-forced-fg: GrayText;
+    }
+  }
+}

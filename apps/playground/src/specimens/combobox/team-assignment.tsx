@@ -1,71 +1,92 @@
 import { useState } from 'react';
-import { Button, Text } from '@docouno/unica';
-import { Combobox } from '../../prototypes/combobox/combobox.proto.js';
-import '../../prototypes/combobox/combobox.examples.css';
+import { Button, Combobox, Flex, FormField, Stack, Text } from '@docouno/unica';
 import '@docouno/unica/styles.css';
 import { teams } from './team-options.js';
 import { longTeam, regionalTeams } from './regional-teams.js';
 
-const catalog = [...teams, longTeam, ...regionalTeams];
-const initial = teams.find((team) => team.value === 'data');
+const catalog = [
+  ...teams.map((section) =>
+    section.label === 'Operations'
+      ? { ...section, options: [...section.options, longTeam] }
+      : section,
+  ),
+  regionalTeams,
+];
 
-export function TeamAssignment({ fieldProps = {}, surface = 'overlay' } = {}) {
-  const [teamId, setTeamId] = useState(initial?.value ?? '');
-  const [attempted, setAttempted] = useState(false);
+export function TeamAssignment({ fieldProps = {}, formProps = {}, surface = 'overlay' } = {}) {
+  const [invalid, setInvalid] = useState(false);
   const [saved, setSaved] = useState('');
-  const invalid = attempted && !teamId;
+
+  function clearFeedback() {
+    setInvalid(false);
+    setSaved('');
+  }
+
   return (
     <form
+      {...formProps}
       data-surface={surface}
-      className={`suggestion-save-pair-proto${surface === 'overlay' ? ' unica-overlay-surface' : ''}`}
-      noValidate
+      className={surface === 'overlay' ? 'unica-overlay-surface' : undefined}
+      style={{
+        position: 'relative',
+        boxSizing: 'border-box',
+        inlineSize: 'min(100%, 32rem)',
+        padding: surface === 'overlay' ? 'var(--surface-s-padding)' : undefined,
+      }}
+      onInvalid={() => {
+        setInvalid(true);
+        setSaved('');
+      }}
       onSubmit={(event) => {
         event.preventDefault();
         const id = new FormData(event.currentTarget).get('team');
-        const selected = catalog.find((team) => team.value === id);
-        setAttempted(true);
+        const selected = catalog
+          .flatMap((section) => section.options)
+          .find((team) => team.value === id);
+        setInvalid(false);
         setSaved(selected?.label ?? '');
-        if (!selected) {
-          const editor = event.currentTarget.querySelector('[role="combobox"]');
-          if (editor instanceof HTMLInputElement) {
-            editor.focus();
-          }
+      }}
+      onReset={(event) => {
+        const reset = event.nativeEvent;
+        if (reset.isTrusted) {
+          setTimeout(() => {
+            if (!reset.defaultPrevented) {
+              clearFeedback();
+            }
+          }, 0);
         }
       }}
     >
-      <input type="hidden" name="team" value={teamId} disabled={!teamId} />
-      <Combobox
-        {...fieldProps}
-        label="Escalation team"
-        iconLeft={null}
-        options={catalog}
-        defaultSelection={initial}
-        required
-        status={invalid ? 'danger' : 'neutral'}
-        description={<bdi>This team receives incident notifications.</bdi>}
-        message={invalid ? <bdi>Choose a team from the list before saving.</bdi> : undefined}
-        editorAction={
-          <Button type="submit" aria-label="Save assignment">
-            Save
-          </Button>
-        }
-        onSelectionChange={(selection) => setTeamId(selection?.value ?? '')}
-        onQueryChange={() => {
-          setAttempted(false);
-          setSaved('');
-        }}
-      />
-      {saved && (
-        <Text
-          as="p"
-          size="caption-l"
-          color="secondary"
-          role="status"
-          className="suggestion-saved-proto"
+      <Stack gap={8}>
+        <FormField
+          label="Escalation team"
+          required
+          status={invalid ? 'danger' : 'neutral'}
+          description="This team receives incident notifications."
+          message={invalid ? 'Choose a team from the list before saving.' : undefined}
         >
-          <bdi>Assigned to {saved}.</bdi>
-        </Text>
-      )}
+          <Flex gap={12} align="start" wrap="wrap">
+            <Combobox
+              {...fieldProps}
+              name="team"
+              iconLeft={null}
+              options={catalog}
+              defaultValue="data"
+              style={{ flex: '1 1 10rem', minInlineSize: 0 }}
+              onValueChange={clearFeedback}
+              onInputValueChange={clearFeedback}
+            />
+            <Button type="submit" aria-label="Save assignment">
+              Save
+            </Button>
+          </Flex>
+        </FormField>
+        {saved && (
+          <Text as="p" size="caption-l" color="secondary" role="status">
+            <bdi>Assigned to {saved}.</bdi>
+          </Text>
+        )}
+      </Stack>
     </form>
   );
 }

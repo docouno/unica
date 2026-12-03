@@ -4,6 +4,7 @@ import {
   BreadcrumbPage,
   Button,
   CheckboxCard,
+  Combobox,
   DatePicker,
   Drawer,
   DrawerBody,
@@ -21,12 +22,11 @@ import {
   ToastProvider,
   useToast,
 } from '@docouno/unica';
+import type { ListboxSection } from '@docouno/unica';
 import { SlidersHorizontalIcon } from '@phosphor-icons/react';
 import { useId, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import { OverlayExampleFrame } from '../examples/OverlayExampleFrame.js';
-import { Combobox } from '../prototypes/combobox/combobox.proto.js';
-import type { Suggestion } from '../prototypes/combobox/combobox.proto.js';
 import { defineScene } from '../workbench/types.js';
 import type { SceneContext } from '../workbench/types.js';
 import { folioSceneHref } from './folio/folio.routes.js';
@@ -36,18 +36,13 @@ import { FolioToastRegion } from './folio/folio.toast.js';
 const workspaceHeight = 1200;
 const reviewers = [
   {
-    value: 'network',
-    label: 'Core networking',
-    description: 'Staff Engineer',
-    group: 'Core Infrastructure',
+    label: 'Core Infrastructure',
+    options: [
+      { value: 'network', label: 'Core networking', description: 'Staff Engineer' },
+      { value: 'edge', label: 'Edge reliability', description: 'Edge SRE' },
+    ],
   },
-  {
-    value: 'edge',
-    label: 'Edge reliability',
-    description: 'Edge SRE',
-    group: 'Core Infrastructure',
-  },
-] as const satisfies readonly Suggestion[];
+] satisfies readonly ListboxSection[];
 
 function PropertiesWorkspace(): ReactElement {
   const toast = useToast();
@@ -61,13 +56,13 @@ function PropertiesWorkspace(): ReactElement {
     paging: boolean;
     date: string | null;
     scope: string;
-    reviewer: Suggestion | null;
+    reviewer: string | null;
   }>({
     visibility: 'workspace',
     paging: true,
     date: '2027-01-15',
     scope: 'Verify synchronous standby lag and VIP fencing script.',
-    reviewer: reviewers[0],
+    reviewer: 'network',
   });
   const [draft, setDraft] = useState(properties);
   const [dateSession, setDateSession] = useState(0);
@@ -134,10 +129,18 @@ function PropertiesWorkspace(): ReactElement {
               className="folio-stack-lg"
               onSubmit={(event) => {
                 event.preventDefault();
-                const verificationDate = new FormData(event.currentTarget).get('verificationDate');
+                const form = event.currentTarget;
+                const view = form.ownerDocument.defaultView;
+                if (!view) {
+                  return;
+                }
+                const values = new view.FormData(form);
+                const verificationDate = values.get('verificationDate');
+                const reviewer = values.get('reviewer');
                 setProperties({
                   ...draft,
                   date: typeof verificationDate === 'string' ? verificationDate : null,
+                  reviewer: typeof reviewer === 'string' ? reviewer : null,
                 });
                 setOpen(false);
                 toast.show({
@@ -197,13 +200,9 @@ function PropertiesWorkspace(): ReactElement {
                   onChange={(event) => setDraft({ ...draft, scope: event.currentTarget.value })}
                 />
               </FormField>
-              <Combobox
-                label="Backup reviewer"
-                size="s"
-                defaultSelection={draft.reviewer ?? undefined}
-                onSelectionChange={(reviewer) => setDraft({ ...draft, reviewer })}
-                options={reviewers}
-              />
+              <FormField label="Backup reviewer" size="s">
+                <Combobox name="reviewer" defaultValue={draft.reviewer} options={reviewers} />
+              </FormField>
             </form>
           </DrawerBody>
           <DrawerFooter>

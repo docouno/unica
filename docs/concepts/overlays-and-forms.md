@@ -66,6 +66,8 @@ Every Unica data-entry control (`Input`, `Textarea`, `NumberInput`, `Checkbox`, 
 
    Listbox and Select keep one native carrier per field. A multiple selection submits in the committed selection order. A completed native reset restores the default order in time for a synchronous form read. [Listbox](../components/listbox.md#native-forms) · [Select](../components/select.md#placement-and-forms)
 
+   [Combobox](../components/combobox.md) stores its confirmed ID on a permanent native select. The visible editor keeps the draft and receives interactive validation focus. An unfinished draft omits the ID and blocks submission. [Autocomplete](../components/autocomplete.md) submits and validates the text on its visible input, independently of suggestion availability.
+
    `checkValidity()` leaves focus in place. During interactive validation, the browser chooses the first invalid control in form order. A binary input receives focus directly and paints a visible ring on its indicator. A composite that delegates focus sends it from its hidden control to the visible field or trigger. [TagsInput](../components/tags-input.md#form-behavior) supplies feedback for an unaccepted draft or a missing required tag.
 
    Forms that span the canvas and an inspector can open the side containing the first invalid field after submission. [AppShell form example](../components/app-shell.md#an-invalid-field-in-a-closed-inspector)

@@ -1,12 +1,19 @@
-import { Kbd, KbdGroup, Tooltip } from '@docouno/unica';
+import {
+  Autocomplete,
+  Button,
+  Kbd,
+  KbdGroup,
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuTrigger,
+  Tooltip,
+} from '@docouno/unica';
 import { TableIcon } from '@phosphor-icons/react';
 import { useRef, useState } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import '@fontsource-variable/inter';
 import '@fontsource-variable/jetbrains-mono';
-import { Button } from '@docouno/unica';
-import { Autocomplete } from '../../../src/prototypes/combobox/combobox.proto.js';
-import { Menu, MenuContent, MenuItem, MenuTrigger } from '@docouno/unica';
 import KbdSsrFixture from './kbd-ssr.js';
 
 const typeSizes = ['caption-l', 'body-s', 'body-m', 'body-l', 'heading-m'] as const;
@@ -228,16 +235,16 @@ export default function KbdFixture() {
         </MenuContent>
       </Menu>
       <Autocomplete
-        label="Insert a block"
+        aria-label="Insert a block"
         browsable
-        filter={null}
+        filter={false}
         options={[
           {
             value: 'release',
             label: 'International release checklist',
             description: 'Track deployment readiness, rollback owners, and follow-up checks.',
             shortcut: '/release',
-            icon: TableIcon,
+            iconLeft: TableIcon,
           },
           {
             value: 'locked',

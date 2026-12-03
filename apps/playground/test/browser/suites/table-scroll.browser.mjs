@@ -451,6 +451,44 @@ export default {
       );
     },
 
+  'TableContainer closes editable picker results when the sticky header fully covers their field':
+    async ({ page, mount }) => {
+      await mount('table-scroll');
+      const container = port(page);
+      // Isolate anchor clipping from native scroll anchoring when draft help moves into the row.
+      await style(container, { height: '120px', overflowAnchor: 'none' });
+      await style(container.locator('table'), { width: '100%', tableLayout: 'fixed' });
+      for (const name of ['Catalog policy', 'Suggested policy']) {
+        const editor = page.getByRole('combobox', { name, exact: true });
+        const frame = editor.locator('xpath=..');
+        const list = page.getByRole('listbox');
+        await editor.fill('Policy 1');
+        await list.waitFor();
+        await editor.press('ArrowDown');
+        assert.ok(await editor.getAttribute('aria-activedescendant'));
+        await coveredByHeader(page, frame, 5);
+        assert.equal(await list.isVisible(), true);
+
+        const offset = await coveredByHeader(page, frame, -1);
+        assert.equal(await editor.getAttribute('aria-expanded'), 'false');
+        assert.equal(await list.isVisible(), false);
+        assert.equal(await editor.getAttribute('aria-activedescendant'), null);
+        assert.equal(await editor.inputValue(), 'Policy 1');
+        await assertFocused(editor);
+        assert.equal((await offsets(container))[1], offset);
+
+        await page.keyboard.press('ArrowDown');
+        await settle(page);
+        assert.equal(await editor.getAttribute('aria-expanded'), 'false');
+        assert.equal((await offsets(container))[1], offset);
+        await coveredByHeader(page, frame, 12);
+        await page.keyboard.press('ArrowDown');
+        await list.waitFor();
+        await page.keyboard.press('Escape');
+        await list.waitFor({ state: 'hidden' });
+      }
+    },
+
   'TableContainer preserves foreign focus and handles point and horizontal anchor loss': async ({
     page,
     mount,

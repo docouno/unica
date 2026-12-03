@@ -72,6 +72,14 @@ export type {
   AppShellSubbarProps,
   AppShellTopRailProps,
 } from './components/AppShell/index.js';
+export { Autocomplete } from './components/Autocomplete/index.js';
+export type {
+  AutocompleteGroup,
+  AutocompleteOption,
+  AutocompleteProps,
+  EditablePickerMessages,
+  EditablePickerSearchProps,
+} from './components/Autocomplete/index.js';
 export { Avatar, AvatarGroup } from './components/Avatar/index.js';
 export type { AvatarGroupProps, AvatarProps, AvatarSize } from './components/Avatar/index.js';
 export { Badge } from './components/Badge/index.js';
@@ -183,6 +191,8 @@ export type {
   CollapsibleProps,
   CollapsibleTriggerProps,
 } from './components/Collapsible/index.js';
+export { Combobox } from './components/Combobox/index.js';
+export type { ComboboxProps } from './components/Combobox/index.js';
 export { DatePicker } from './components/DatePicker/index.js';
 export type { DatePickerProps } from './components/DatePicker/index.js';
 export { DateRangePicker } from './components/DateRangePicker/index.js';

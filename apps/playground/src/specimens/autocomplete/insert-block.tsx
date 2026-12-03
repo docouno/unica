@@ -1,13 +1,13 @@
 import { useState } from 'react';
-import { Stack, Text } from '@docouno/unica';
-import { Autocomplete } from '../../prototypes/combobox/combobox.proto.js';
+import { Autocomplete, Button, FormField, Stack, Text } from '@docouno/unica';
 import '@docouno/unica/styles.css';
 import { blocks } from './block-commands.js';
 
-export function InsertBlock({ fieldProps = {}, surface = 'overlay' } = {}) {
+export function InsertBlock({ fieldProps = {}, formProps = {}, surface = 'overlay' } = {}) {
   const [result, setResult] = useState('');
   return (
     <form
+      {...formProps}
       data-surface={surface}
       className={surface === 'overlay' ? 'unica-overlay-surface' : undefined}
       style={{
@@ -19,30 +19,31 @@ export function InsertBlock({ fieldProps = {}, surface = 'overlay' } = {}) {
       onSubmit={(event) => {
         event.preventDefault();
         const command = new FormData(event.currentTarget).get('command');
-        const block = blocks.find((option) => option.insertText === command && !option.disabled);
+        const block = blocks
+          .flatMap((section) => section.options)
+          .find((option) => option.insertText === command && !option.disabled);
         setResult(
           block ? `${block.label} inserted.` : 'Choose an available block or enter its command.',
         );
       }}
     >
       <Stack gap={12}>
-        <Autocomplete
-          {...fieldProps}
-          name="command"
-          label="Insert a block"
-          variant="ghost"
-          size="s"
-          placeholder="Type / to browse"
-          options={blocks}
-          filter={(option, query) => {
-            const text = query.trim().replace(/^\//u, '').toLocaleLowerCase();
-            return [option.label, option.description, option.insertText].some((part) =>
-              part?.toLocaleLowerCase().includes(text),
-            );
-          }}
-          onTextChange={() => setResult('')}
-          onSuggestion={(option) => setResult(`${option.label} inserted.`)}
-        />
+        <FormField label="Insert a block" size="s" required>
+          <Autocomplete
+            {...fieldProps}
+            name="command"
+            variant="ghost"
+            placeholder="Type / to browse"
+            options={blocks}
+            onValueChange={() => setResult('')}
+            onSelect={(option) => setResult(`${option.label} inserted.`)}
+          />
+        </FormField>
+        <div>
+          <Button type="submit" size="s">
+            Insert block
+          </Button>
+        </div>
         {result && (
           <Text as="p" size="body-s" color="secondary" role="status">
             <bdi>{result}</bdi>

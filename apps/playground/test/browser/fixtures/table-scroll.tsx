@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import type { JSX } from 'react';
 import {
+  Autocomplete,
+  Combobox,
   ContextMenu,
   ContextMenuTrigger,
   Drawer,
@@ -97,6 +99,20 @@ function Records(): JSX.Element {
               </PopoverContent>
             </Popover>
           </TableCell>
+        </TableRow>
+        <TableRow>
+          <TableCell control="field" style={{ verticalAlign: 'top' }}>
+            <Combobox
+              aria-label="Catalog policy"
+              options={options}
+              defaultValue="0"
+              variant="ghost"
+            />
+          </TableCell>
+          <TableCell control="field" style={{ verticalAlign: 'top' }}>
+            <Autocomplete aria-label="Suggested policy" options={options} variant="ghost" />
+          </TableCell>
+          <TableCell>Record policy</TableCell>
         </TableRow>
         {Array.from({ length: 12 }, (_, index) => (
           <TableRow key={index}>

@@ -1,0 +1,26 @@
+.picker-study-grid {
+  display: grid;
+  inline-size: 100%;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  align-items: start;
+  gap: var(--space-24);
+}
+
+.picker-study {
+  display: grid;
+  align-content: start;
+  gap: var(--space-12);
+  min-inline-size: 0;
+}
+
+[data-picker-intrinsic] {
+  max-inline-size: 20rem;
+}
+
+.picker-stage {
+  display: grid;
+  inline-size: 100%;
+  min-block-size: 27rem;
+  align-items: start;
+  justify-items: center;
+}
