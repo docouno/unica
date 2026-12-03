@@ -18,6 +18,10 @@ export default function EditablePickerSsr(): JSX.Element {
       <FormField label="Server title">
         <Autocomplete name="title" defaultValue={'A\r\nB'} options={[]} />
       </FormField>
+      <fieldset disabled>
+        <Combobox aria-label="Unavailable team" loading options={[]} />
+        <Autocomplete aria-label="Unavailable title" loading options={[]} />
+      </fieldset>
     </form>
   );
 }

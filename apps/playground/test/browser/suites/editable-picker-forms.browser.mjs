@@ -335,6 +335,13 @@ export default {
       assert.equal(await title.inputValue(), 'AB');
       assert.equal(await team.getAttribute('aria-controls'), null);
       assert.equal(await team.getAttribute('aria-required'), 'true');
+      const disabledSpinners = form.locator('fieldset .unica-input-spinner');
+      assert.deepEqual(
+        await disabledSpinners.evaluateAll((nodes) =>
+          nodes.map((node) => node.getBoundingClientRect().width),
+        ),
+        [0, 0],
+      );
       const before = [
         ['team', ''],
         ['title', 'AB'],
@@ -343,6 +350,7 @@ export default {
       assert.equal(await form.evaluate((node) => node.checkValidity()), true);
       assert.equal(await carrier.evaluate((node) => node.value), '');
       await button(page, 'Hydrate editable pickers').click();
+      assert.equal(await disabledSpinners.count(), 0);
       assert.equal(
         await form.evaluate((node, beforeNodes) => {
           const after = [...node.querySelectorAll('select, input')];

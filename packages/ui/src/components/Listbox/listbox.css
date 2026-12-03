@@ -128,7 +128,8 @@
     cursor: default;
   }
 
-  .unica-listbox:focus-visible .unica-listbox-option[data-unica-listbox-active],
+  :is(.unica-listbox:focus-visible, .unica-listbox[data-unica-listbox-keyboard-focus])
+    .unica-listbox-option[data-unica-listbox-active],
   .unica-listbox[data-unica-listbox-empty-active]:focus-visible {
     outline: 2px solid var(--focus-ring-color);
     outline-offset: -2px;
@@ -190,7 +191,8 @@
     .unica-listbox-check {
       color: Highlight;
     }
-    .unica-listbox:focus-visible .unica-listbox-option[data-unica-listbox-active],
+    :is(.unica-listbox:focus-visible, .unica-listbox[data-unica-listbox-keyboard-focus])
+      .unica-listbox-option[data-unica-listbox-active],
     .unica-listbox[data-unica-listbox-empty-active]:focus-visible {
       outline-color: Highlight;
     }

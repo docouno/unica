@@ -15,6 +15,7 @@ interface PickerRowsProps<TOption extends EditablePickerOption> {
   readonly busy: boolean;
   readonly ids: ReadonlyMap<string, string>;
   readonly active: string | null;
+  readonly keyboardFocus: boolean;
   readonly selected: string | null;
   readonly list: RefObject<HTMLDivElement | null>;
   readonly onHover: (key: string) => void;
@@ -36,6 +37,7 @@ export function PickerRows<TOption extends EditablePickerOption>({
   entries,
   ids,
   active,
+  keyboardFocus,
   selected,
   list,
   onHover,
@@ -95,6 +97,7 @@ export function PickerRows<TOption extends EditablePickerOption>({
       aria-busy={busy || undefined}
       className="unica-listbox unica-editable-picker-list"
       data-unica-listbox-external-focus=""
+      data-unica-listbox-keyboard-focus={dataFlag(keyboardFocus)}
       data-unica-editable-picker-icons={dataFlag(reserveIconSpace)}
       data-unica-editable-picker-shortcuts={dataFlag(hasShortcuts)}
     >

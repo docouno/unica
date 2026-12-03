@@ -22,7 +22,6 @@
     min-inline-size: 0;
   }
 
-  .unica-editable-picker-progress,
   .unica-editable-picker-lock {
     display: grid;
     flex: none;
@@ -30,19 +29,11 @@
     color: var(--fg-muted);
   }
 
-  .unica-editable-picker-frame:has(.unica-input-native:disabled, .unica-input-native[readonly])
-    .unica-editable-picker-progress {
+  /* A disabled fieldset applies before the editor observes it. */
+  .unica-editable-picker-frame
+    > .unica-input-native:is(:disabled, [readonly])
+    ~ .unica-input-spinner {
     display: none;
-  }
-
-  .unica-editable-picker-button:disabled {
-    color: var(--fg-disabled);
-    cursor: not-allowed;
-  }
-
-  .unica-editable-picker-button[data-unica-editable-picker-empty] {
-    visibility: hidden;
-    pointer-events: none;
   }
 
   .unica-editable-picker-panel {
@@ -94,18 +85,8 @@
     padding: 0;
   }
 
-  .unica-editable-picker-list .unica-editable-picker-option {
-    border-inline-start-width: 2px;
-  }
-
   .unica-editable-picker-list .unica-editable-picker-option .unica-listbox-copy > [dir] {
     text-align: match-parent;
-  }
-
-  .unica-editable-picker-list
-    .unica-editable-picker-option[data-unica-listbox-active]:not([aria-disabled='true']) {
-    border-color: var(--border-subtle);
-    border-inline-start-color: color-mix(in oklab, var(--fg-muted) 82%, var(--neutral-soft-bg));
   }
 
   .unica-editable-picker-recovery {
@@ -200,10 +181,10 @@
   }
 
   @media (forced-colors: active) {
-    .unica-editable-picker-button[aria-expanded='true'],
     .unica-editable-picker-list
       .unica-editable-picker-option[data-unica-listbox-active]:not([aria-disabled='true']) {
-      border-color: Highlight;
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
     }
 
     .unica-editable-picker-recovery-action {

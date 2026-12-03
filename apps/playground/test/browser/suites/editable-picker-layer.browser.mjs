@@ -95,12 +95,12 @@ export default {
           const rowBounds = row.getBoundingClientRect();
           const railBounds = rail.getBoundingClientRect();
           const rowStyle = getComputedStyle(row);
-          const inactiveStyle = getComputedStyle(row.previousElementSibling);
           return (
             Math.round(rowBounds.bottom) <= Math.round(railBounds.bottom) &&
             Math.round(rowBounds.top) >= Math.round(railBounds.top) &&
-            parseFloat(rowStyle.borderInlineStartWidth) >= 2 &&
-            rowStyle.borderInlineStartColor !== inactiveStyle.borderInlineStartColor
+            rowStyle.outlineStyle === 'solid' &&
+            rowStyle.outlineWidth === '2px' &&
+            getComputedStyle(row.previousElementSibling).outlineStyle === 'none'
           );
         }),
         true,

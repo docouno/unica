@@ -3,7 +3,7 @@ import type { KeyboardEvent, ReactElement, ReactNode, Ref, RefObject } from 'rea
 import { findNavigable } from '../../core/collections/navigation.js';
 import { useActiveDescendant } from '../../core/collections/useActiveDescendant.js';
 import type { DescendantItem } from '../../core/collections/useActiveDescendant.js';
-import { cx, dataFlag } from '../../core/cx.js';
+import { cx } from '../../core/cx.js';
 import { getRootActiveElement, getRootNodeSafe } from '../../core/dom.js';
 import { markKeyboardNavigation } from '../../core/focus-origin.js';
 import { FormInput } from '../../core/forms/carriers.js';
@@ -48,6 +48,12 @@ interface EditablePickerProps<TOption extends EditablePickerOption>
 }
 
 type UserData = Pick<EditablePickerFieldProps, `data-${string}`>;
+
+interface PickerCursor {
+  readonly key: string;
+  readonly query: string;
+  readonly origin: 'keyboard' | 'pointer';
+}
 
 function takeRootData(props: EditablePickerFieldProps): UserData {
   const data: Record<string, unknown> = {};
@@ -156,16 +162,22 @@ export function EditablePicker<TOption extends EditablePickerOption>({
   const panel = useRef<HTMLDivElement>(null);
   const rail = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
-  const [cursor, setCursor] = useState<{ readonly key: string; readonly query: string } | null>(
-    null,
-  );
-  const lastInput = useRef<'keyboard' | 'pointer'>('keyboard');
+  const [cursor, setCursor] = useState<PickerCursor | null>(null);
   const revealActiveRow = useCallback((): void => {
     const activeId = input.current?.getAttribute('aria-activedescendant');
-    if (activeId && rail.current && list.current && lastInput.current === 'keyboard') {
-      revealRow(rail.current, list.current, activeId);
+    const listbox = list.current;
+    if (activeId && rail.current && listbox?.hasAttribute('data-unica-listbox-keyboard-focus')) {
+      revealRow(rail.current, listbox, activeId);
     }
   }, []);
+
+  function moveCursor(key: string, origin: PickerCursor['origin']): void {
+    setCursor((previous) =>
+      previous?.key === key && previous.query === query && previous.origin === origin
+        ? previous
+        : { key, query, origin },
+    );
+  }
 
   const {
     ref: visibleRef,
@@ -287,9 +299,9 @@ export function EditablePicker<TOption extends EditablePickerOption>({
     typeahead: false,
     wrap: false,
     homeEnd: false,
+    navigateOnCurrent: true,
     onActiveChange(key) {
-      lastInput.current = 'keyboard';
-      setCursor({ key, query });
+      moveCursor(key, 'keyboard');
     },
   });
   useIsoLayoutEffect(() => {
@@ -298,7 +310,8 @@ export function EditablePicker<TOption extends EditablePickerOption>({
     }
   }, [active, cursor]);
   const activeId = navigation['aria-activedescendant'];
-  useIsoLayoutEffect(revealActiveRow, [activeId, revealActiveRow]);
+  const keyboardFocus = Boolean(activeId && cursor?.origin === 'keyboard');
+  useIsoLayoutEffect(revealActiveRow, [activeId, keyboardFocus, revealActiveRow]);
 
   const enabledCount = items.filter((item) => item.navigable).length;
   const canRetry = Boolean(available && error && onRetry);
@@ -427,13 +440,12 @@ export function EditablePicker<TOption extends EditablePickerOption>({
       event.preventDefault();
       markKeyboardNavigation(event.currentTarget);
       show();
-      lastInput.current = 'keyboard';
       const entry =
         findNavigable(current.items, current.selected) ??
         (event.key === 'ArrowDown'
           ? current.items.find((item) => item.navigable)
           : current.items.findLast((item) => item.navigable));
-      setCursor(entry ? { key: entry.key, query: current.query } : null);
+      setCursor(entry ? { key: entry.key, query: current.query, origin: 'keyboard' } : null);
     }
   }
 
@@ -468,59 +480,55 @@ export function EditablePicker<TOption extends EditablePickerOption>({
         variant={variant}
         status={effectiveStatus}
         width="full"
-        beforeStatus={
-          <span className="unica-input-glyph unica-editable-picker-progress" aria-hidden="true">
-            {busy && <Spinner size={size} tone="muted" />}
-          </span>
-        }
+        beforeStatus={busy && <Spinner className="unica-input-spinner" size={size} tone="muted" />}
         afterStatus={
-          <>
-            {clearable && (
-              <button
-                type="button"
-                className="unica-input-action unica-editable-picker-button"
-                aria-label={copy.clear}
-                aria-controls={inputId}
-                data-unica-editable-picker-empty={dataFlag(!showClear)}
-                disabled={!available}
-                onMouseDown={keepEditorFocus}
-                onClick={() => activateAction('onClear')}
-              >
-                <CloseGlyph className="unica-input-glyph" />
-              </button>
-            )}
-            {readOnly && !unavailable ? (
-              <span className="unica-input-glyph unica-editable-picker-lock">
-                <LockGlyph className="unica-input-glyph" />
-              </span>
-            ) : (
-              browsable && (
-                <button
-                  type="button"
-                  className="unica-input-action unica-editable-picker-button"
-                  aria-label={opened ? copy.hideOptions : copy.showOptions}
-                  aria-expanded={opened}
-                  aria-controls={opened ? listId : undefined}
-                  disabled={!available}
-                  tabIndex={-1}
-                  onMouseDown={keepEditorFocus}
-                  onClick={() => {
-                    live.current.settleReset();
-                    if (focusEditor()) {
-                      setCursor(null);
-                      if (live.current.opened) {
-                        close();
-                      } else {
-                        show();
+          readOnly && !unavailable ? (
+            <span className="unica-input-glyph unica-editable-picker-lock">
+              <LockGlyph className="unica-input-glyph" />
+            </span>
+          ) : (
+            (showClear || browsable) && (
+              <span className="unica-input-actions">
+                {showClear && (
+                  <button
+                    type="button"
+                    className="unica-input-action"
+                    aria-label={copy.clear}
+                    aria-controls={inputId}
+                    onMouseDown={keepEditorFocus}
+                    onClick={() => activateAction('onClear')}
+                  >
+                    <CloseGlyph className="unica-input-glyph" />
+                  </button>
+                )}
+                {browsable && (
+                  <button
+                    type="button"
+                    className="unica-input-action"
+                    aria-label={opened ? copy.hideOptions : copy.showOptions}
+                    aria-expanded={opened}
+                    aria-controls={opened ? listId : undefined}
+                    disabled={!available}
+                    tabIndex={-1}
+                    onMouseDown={keepEditorFocus}
+                    onClick={() => {
+                      live.current.settleReset();
+                      if (focusEditor()) {
+                        setCursor(null);
+                        if (live.current.opened) {
+                          close();
+                        } else {
+                          show();
+                        }
                       }
-                    }
-                  }}
-                >
-                  <CaretGlyph direction="down" className="unica-input-glyph" />
-                </button>
-              )
-            )}
-          </>
+                    }}
+                  >
+                    <CaretGlyph direction="down" className="unica-input-glyph" />
+                  </button>
+                )}
+              </span>
+            )
+          )
         }
       >
         <FormInput
@@ -610,14 +618,12 @@ export function EditablePicker<TOption extends EditablePickerOption>({
             entries={opened ? entries : []}
             ids={ids}
             active={navigation.activeKey}
+            keyboardFocus={keyboardFocus}
             selected={selected}
             list={list}
             onHover={(key) => {
               if (!isComposing() && !visible.get(key)?.disabled) {
-                lastInput.current = 'pointer';
-                setCursor((previous) =>
-                  previous?.key === key && previous.query === query ? previous : { key, query },
-                );
+                moveCursor(key, 'pointer');
               }
             }}
             onChoose={accept}

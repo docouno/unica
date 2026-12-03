@@ -40,7 +40,7 @@ export function TeamForm() {
 | `selectedLabels` | Optional record of ID-to-label pairs for selections outside the current result set. The current catalog supplies labels when available. The field retains the last known label for the mount default and the exact previously displayed label for Restore. |
 | `filter`, `minimumQueryLength`, `loading`, `searchError`, `onRetry`, `messages` | Shared search controls. See [Search and remote results](autocomplete.md#search-and-remote-results). |
 | `variant`, `size`, `width`, `status` | Structural variant (`default` or `ghost`), size (`s`, `m`, or `l`), width (`auto` or `full`), and field status. Defaults are `default`, `m`, `full`, and `neutral`, with compatible axes inherited from [FormField](form-field.md). |
-| `iconLeft`, `clearable` | Leading search glyph by default. Pass `null` to remove it. Clear is enabled by default. |
+| `iconLeft`, `clearable` | Leading search glyph by default. Pass `null` to remove it. Clear is enabled by default and takes space only while there is a selection or draft to clear. |
 | `name`, `form`, `required`, `disabled`, `readOnly` | Native form association and field availability. Both controls share the same form owner. |
 | `id`, `ref`, `placeholder`, ARIA naming and description, native events | Apply to the visible text input. Provide a FormField label, a native label, or an ARIA name. The component manages the combobox role and popup relationships. |
 | `className`, `style`, `data-*` | Apply to the outer field. |
@@ -50,6 +50,8 @@ export function TeamForm() {
 The first accepted edit removes the confirmed ID and keeps the previous ID and label available through Restore. Typed text remains a draft even when it exactly matches one result. Escape, Tab, and clicking away preserve the draft. Restore returns the previous pair and Clear removes both the draft and its snapshot. Clear and Restore remain available during loading.
 
 Arrow Down and Arrow Up open the anchored native popover or navigate enabled options while the editor retains focus. Navigation starts at the visible, enabled selection when available. Otherwise it starts at the edge in the arrow direction. Enter accepts an active option and keeps focus in the editor. Enter without an active option lets the form validate or submit. Home, End, cursor movement, and text selection retain their native editing behavior. Escape closes the popup. Inside a Drawer, a subsequent Escape reaches the Drawer.
+
+The list uses the Listbox background for hover and the active option. Arrow navigation adds the Listbox focus outline to the active option. A checkmark identifies the confirmed selection. Forced colors use a system outline for the active option.
 
 An unfinished draft blocks native form submission even when the field is optional. An explicitly empty field omits the form entry and validates if optional. A confirmed ID submits exactly one entry with that ID. A native reset restores the initial uncontrolled axes and the latest controlled axes, closes the popup, and clears the replacement snapshot. Disabled fields are omitted. Read-only fields keep their accepted ID and permit copying the label.
 
