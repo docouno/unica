@@ -1,4 +1,7 @@
 import type { ComponentPropsWithRef } from 'react';
+import type { DocumentTabsMessages } from '../../core/messages.js';
+
+export type { DocumentTabsMessages } from '../../core/messages.js';
 
 export interface DocumentTabItem {
   readonly value: string;
@@ -8,15 +11,6 @@ export interface DocumentTabItem {
   readonly rel?: string | undefined;
   readonly pinned?: boolean | undefined;
   readonly dirty?: boolean | undefined;
-}
-
-export interface DocumentTabsMessages {
-  readonly label: string;
-  readonly add: string;
-  readonly all: string;
-  readonly pinned: string;
-  readonly dirty: string;
-  readonly close: (label: string) => string;
 }
 
 export interface DocumentTabsProps extends Omit<

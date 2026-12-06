@@ -29,11 +29,13 @@ function result({ source, accepted, rejected }: FileIntakeResult): void {
   void [intake, accepted, first?.file, first?.code];
 }
 
-export const compact = <FileInput ref={inputRef} maxSize={size} value={files} onIntake={result} />;
+export const compact = (
+  <FileInput ref={inputRef} maxSize={size} showLimits={false} value={files} onIntake={result} />
+);
 export const drop = (
   <Dropzone
     ref={inputRef}
-    {...({ description: <em>Guide</em> } satisfies DropzoneProps)}
+    {...({ description: <em>Guide</em>, showLimits: false } satisfies DropzoneProps)}
     messages={messages}
   />
 );

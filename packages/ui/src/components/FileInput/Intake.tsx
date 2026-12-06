@@ -11,13 +11,14 @@ import {
 } from '../../core/forms/field-context.js';
 import { useIsoLayoutEffect } from '../../core/useIsoLayoutEffect.js';
 import { mergeRefs } from '../../core/mergeRefs.js';
+import { useUnicaMessages } from '../../core/messages.js';
 import { pickConsumerDataAttributes } from '../../core/passiveRoot.js';
 import { Button, IconButton } from '../Button/index.js';
 import { Icon } from '../Icon/index.js';
 import { VisuallyHidden } from '../Layout/index.js';
 import { Spinner } from '../Progress/index.js';
 import { rejectionGlyph, removeGlyph } from './glyphs.js';
-import { formatFileSize, intakeCopy, resolveMessages } from './messages.js';
+import { resolveIntakeMessages } from './messages.js';
 import type { DropzoneProps, FileInputProps } from './types.js';
 import { suppressRepeatedActivation, useFileIntake } from './use-file-intake.js';
 import { useNativeLabelIds } from './use-native-label.js';
@@ -38,6 +39,7 @@ export function Intake({
   maxSize,
   maxFiles,
   allowPaste = false,
+  showLimits = true,
   announceIntake = true,
   messages: customMessages,
   variant = 'default',
@@ -89,7 +91,13 @@ export function Intake({
   const required = requiredProp ?? field?.required ?? false;
   const status =
     statusProp ?? (well && field?.status !== 'danger' ? 'neutral' : field?.status) ?? 'neutral';
-  const messages = useMemo(() => resolveMessages(intakeCopy, customMessages), [customMessages]);
+  const providerMessages = useUnicaMessages('fileIntake');
+  const messages = useMemo(
+    () => resolveIntakeMessages(providerMessages, customMessages),
+    [providerMessages, customMessages],
+  );
+  const hasCustomSelection =
+    customMessages?.selection !== undefined || providerMessages?.selection !== undefined;
   const ids = useId();
   const compactTarget = useRef<HTMLElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -156,11 +164,9 @@ export function Intake({
   const { rules } = intake;
   const showCount =
     well || multiple || (maxFiles !== undefined && Number.isInteger(maxFiles) && maxFiles >= 0);
-  const limits = messages.limits(
-    rules.accept,
-    rules.maxSize,
-    showCount ? rules.maxFiles : undefined,
-  );
+  const limits = showLimits
+    ? messages.limits(rules.accept, rules.maxSize, showCount ? rules.maxFiles : undefined)
+    : '';
   const feedback = isDisabled ? null : intake.feedback;
   const fieldName = labelledBy ?? (label === undefined ? field?.labelId : undefined);
   const nativeLabelIds = useNativeLabelIds(
@@ -305,7 +311,7 @@ export function Intake({
           />
           {actionName && <VisuallyHidden id={actionId}>{messages.browse}</VisuallyHidden>}
           <VisuallyHidden id={selectionId}>
-            {!multiple && file && !customMessages?.selection ? (
+            {!multiple && file && !hasCustomSelection ? (
               <bdi>{file.name}</bdi>
             ) : (
               messages.selection(intake.files, showSize)
@@ -328,12 +334,14 @@ export function Intake({
               >
                 <span className="unica-file-input-selection" id={selectionId}>
                   <bdi>
-                    {file && !customMessages?.selection && !multiple
+                    {file && !hasCustomSelection && !multiple
                       ? file.name
                       : messages.selection(intake.files, showSize)}
                   </bdi>
-                  {file && showSize && !multiple && !customMessages?.selection && (
-                    <span className="unica-file-input-detail">{formatFileSize(file.size)}</span>
+                  {file && showSize && !multiple && !hasCustomSelection && (
+                    <span className="unica-file-input-detail">
+                      {messages.formatSize(file.size)}
+                    </span>
                   )}
                 </span>
                 <span className="unica-file-input-note" id={readOnlyId}>
@@ -372,12 +380,14 @@ export function Intake({
                   <span className="unica-file-input-selection">
                     <span id={selectionId} className="unica-file-input-copy">
                       <bdi>
-                        {multiple || customMessages?.selection
+                        {multiple || hasCustomSelection
                           ? messages.selection(intake.files, showSize)
                           : file?.name}
                       </bdi>
-                      {file && showSize && !multiple && !customMessages?.selection && (
-                        <span className="unica-file-input-detail">{formatFileSize(file.size)}</span>
+                      {file && showSize && !multiple && !hasCustomSelection && (
+                        <span className="unica-file-input-detail">
+                          {messages.formatSize(file.size)}
+                        </span>
                       )}
                     </span>
                     {!multiple && file && clearable && !isDisabled && (

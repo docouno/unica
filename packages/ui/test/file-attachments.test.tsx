@@ -1,7 +1,7 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { createRef } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   Dropzone,
   FileInput,
@@ -10,6 +10,8 @@ import {
   FormField,
   UnicaProvider,
 } from '../src/index.js';
+
+afterEach(cleanup);
 
 describe('file attachment controls', () => {
   it('renders a closed native carrier and a labelable target on the server', () => {
@@ -101,5 +103,63 @@ describe('file attachment controls', () => {
         .querySelector('svg'),
     ).toBeTruthy();
     expect(adapter).not.toHaveBeenCalled();
+  });
+
+  it('suppresses auto-generated limits helper text when showLimits={false} and respects custom formatSize', () => {
+    const { container, rerender } = render(
+      <>
+        <Dropzone
+          aria-label="With description"
+          accept=".pdf,.md"
+          maxSize={2_000_000}
+          description="Only PDF or Markdown up to 2 MB"
+          showLimits={false}
+        />
+        <Dropzone
+          aria-label="Without description"
+          accept=".pdf"
+          maxSize={2_000_000}
+          showLimits={false}
+        />
+        <FileInput
+          aria-label="Compact picker"
+          accept=".pdf"
+          maxSize={2_000_000}
+          showLimits={false}
+        />
+      </>,
+    );
+
+    expect(screen.getByText('Only PDF or Markdown up to 2 MB')).toBeTruthy();
+    expect(screen.queryByText(/Accepted:/)).toBeNull();
+    expect(screen.queryByText(/Up to 2\.0 MB each/)).toBeNull();
+    expect(container.querySelectorAll('.unica-dropzone-description')).toHaveLength(1);
+    expect(container.querySelector('.unica-file-intake-limits')).toBeNull();
+
+    const file = new File([new Uint8Array(1024 * 1024)], 'report.pdf', {
+      type: 'application/pdf',
+    });
+    rerender(
+      <>
+        <Dropzone
+          aria-label="Binary limits"
+          accept=".pdf"
+          maxSize={1024 * 1024}
+          messages={{
+            formatSize: (bytes) => `${(bytes / (1024 * 1024)).toFixed(0)} MiB`,
+          }}
+        />
+        <FileInput
+          aria-label="Binary picker"
+          value={[file]}
+          showSize
+          messages={{
+            formatSize: (bytes) => `${(bytes / (1024 * 1024)).toFixed(0)} MiB`,
+          }}
+        />
+      </>,
+    );
+    expect(screen.getByText('Accepted: .pdf · Up to 1 MiB each')).toBeTruthy();
+    expect(screen.getByText('1 MiB')).toBeTruthy();
   });
 });

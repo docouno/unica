@@ -37,7 +37,7 @@ const props = {
     group: 'Role',
     default: 'default',
     description: 'Card.variant sets the surface hierarchy.',
-    choices: [{ value: 'default' }, { value: 'subtle' }],
+    choices: [{ value: 'default' }, { value: 'subtle' }, { value: 'outline' }],
   },
   size: {
     kind: 'enum',

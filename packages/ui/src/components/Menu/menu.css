@@ -132,24 +132,40 @@
   }
 
   .unica-menu-scroll {
-    --_menu-mark-display: none;
-    --_menu-icon-display: none;
+    --_menu-slot-display: none;
+    --_menu-plain-spacer-display: none;
+    --_menu-dual-spacer-display: none;
   }
 
-  .unica-menu-scroll[data-unica-menu-marks] {
-    --_menu-mark-display: flex;
+  .unica-menu-scroll[data-unica-menu-leading] {
+    --_menu-slot-display: flex;
+    --_menu-plain-spacer-display: flex;
   }
 
-  .unica-menu-scroll[data-unica-menu-icons] {
-    --_menu-icon-display: flex;
+  .unica-menu-scroll[data-unica-menu-dual-leading] {
+    --_menu-slot-display: flex;
+    --_menu-plain-spacer-display: flex;
+    --_menu-dual-spacer-display: flex;
   }
 
   .unica-menu-mark {
-    display: var(--_menu-mark-display);
+    display: var(--_menu-dual-spacer-display);
+  }
+
+  .unica-menu-mark[data-unica-menu-mark] {
+    display: var(--_menu-slot-display);
   }
 
   .unica-menu-icon {
-    display: var(--_menu-icon-display);
+    display: var(--_menu-dual-spacer-display);
+  }
+
+  .unica-menu-icon[data-unica-menu-icon] {
+    display: var(--_menu-slot-display);
+  }
+
+  .unica-menu-icon[data-unica-menu-spacer] {
+    display: var(--_menu-plain-spacer-display);
   }
 
   .unica-menu-glyph {

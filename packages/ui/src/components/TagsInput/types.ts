@@ -1,26 +1,10 @@
 import type { ComponentPropsWithRef } from 'react';
 import type { ControlSize, FieldStatus, FieldVariant } from '../../core/forms/fieldAxes.js';
+import type { TagsInputMessages } from '../../core/messages.js';
 import type { DataAttributeValue } from '../../core/passiveRoot.js';
 import type { tagsInputOwnedAttributes } from './editor-props.js';
 
-export interface TagsInputMessages {
-  readonly add: string;
-  readonly addLabel: string;
-  readonly placeholder: string;
-  readonly emptyReadOnly: string;
-  readonly unaddedDraft: string;
-  readonly limitReached: string;
-  readonly pendingDraft: string;
-  readonly required: string;
-  readonly invalidNormalized: string;
-  readonly removeLabel: (value: string) => string;
-  readonly added: (count: number) => string;
-  readonly removed: (value: string) => string;
-  readonly duplicate: (value: string) => string;
-  readonly invalidLine: (line: number, reason: string) => string;
-  readonly limitExceeded: (max: number, remaining: number) => string;
-  readonly atCapacity: (count: number, max: number) => string;
-}
+export type { TagsInputMessages } from '../../core/messages.js';
 
 type AcceptedValue =
   | { readonly value: readonly string[]; readonly defaultValue?: never }

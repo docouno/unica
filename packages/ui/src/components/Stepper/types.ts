@@ -1,22 +1,14 @@
 import type { CSSProperties, HTMLAttributes, ReactNode, Ref } from 'react';
 import type { ORIENTATION, SIZE, STATUS } from '../../consts.js';
+import type { StepperMessages } from '../../core/messages.js';
 import type { DataAttributeValue } from '../../core/passiveRoot.js';
+
+export type { StepperMessages } from '../../core/messages.js';
 
 export type StepperSize = (typeof SIZE)['s' | 'm' | 'l'];
 export type StepperLayout =
   'responsive' | 'compact' | (typeof ORIENTATION)[keyof typeof ORIENTATION];
 export type StepperStepStatus = (typeof STATUS)['neutral' | 'danger'];
-
-export interface StepperMessages {
-  readonly allSteps: string;
-  readonly allComplete: string;
-  readonly markerNumber: (index: number) => string;
-  readonly position: (index: number, total: number) => string;
-  readonly completedCount: (count: number, total: number) => string;
-  readonly stepLabel: (index: number, label: string, completed: boolean) => string;
-  readonly needsAttention: (message?: string) => string;
-  readonly checkStep: (label: string) => string;
-}
 
 interface StepperHost<Element extends HTMLElement> {
   readonly id?: string | undefined;

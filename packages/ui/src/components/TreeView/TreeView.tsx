@@ -8,6 +8,7 @@ import { getComputedStyleSafe } from '../../core/dom.js';
 import { markKeyboardNavigation } from '../../core/focus-origin.js';
 import { observeFocusTransfer } from '../../core/focus-transfer.js';
 import { mergeRefs } from '../../core/mergeRefs.js';
+import { useUnicaMessages } from '../../core/messages.js';
 import { useControllableState } from '../../core/useControllableState.js';
 import { useIsoLayoutEffect } from '../../core/useIsoLayoutEffect.js';
 import { readNavigation } from '../../internal/navigation/collection.js';
@@ -181,6 +182,10 @@ export function TreeView({
     }
   }
 
+  const providerMessages = useUnicaMessages('treeView');
+  const emptyBranchText = messages?.emptyBranch ?? providerMessages?.emptyBranch ?? 'Empty folder';
+  const emptyTreeText = messages?.emptyTree ?? providerMessages?.emptyTree ?? 'No documents yet';
+
   function rows(items: readonly Node[]): ReactElement[] {
     return items.map((item) => (
       <TreeRow
@@ -191,7 +196,7 @@ export function TreeView({
         formatCount={formatCount}
         selected={item.key === current}
         expanded={expanded.has(item.key)}
-        emptyBranch={messages?.emptyBranch ?? 'Empty folder'}
+        emptyBranch={emptyBranchText}
         onKeyDown={(event) => keyDown(event, item)}
         onToggle={() => toggle(item.key)}
         onSelect={() => activate(item.key)}
@@ -230,9 +235,7 @@ export function TreeView({
         {nodes.length ? (
           rows(nodes)
         ) : (
-          <div className="unica-tree-empty">
-            {emptyContent ?? messages?.emptyTree ?? 'No documents yet'}
-          </div>
+          <div className="unica-tree-empty">{emptyContent ?? emptyTreeText}</div>
         )}
       </div>
     </div>

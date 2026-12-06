@@ -1,7 +1,10 @@
 import type { ComponentPropsWithRef, ReactNode } from 'react';
 import type { ControlSize } from '../../core/forms/fieldAxes.js';
 import type { GlyphSource } from '../../core/glyph.js';
+import type { PickerMessages } from '../../core/messages.js';
 import type { DataAttributeValue } from '../../core/passiveRoot.js';
+
+export type { PickerMessages } from '../../core/messages.js';
 
 export interface ListboxItem {
   readonly value: string;
@@ -14,26 +17,6 @@ export interface ListboxItem {
 export interface ListboxSection {
   readonly label: string;
   readonly options: readonly ListboxItem[];
-}
-
-export interface PickerMessages {
-  readonly placeholder: string;
-  readonly searchLabel: string;
-  readonly clearSearch: string;
-  readonly clearSelection: string;
-  readonly selectedValue: string;
-  readonly readOnly: string;
-  readonly loading: string;
-  readonly updating: string;
-  readonly empty: string;
-  readonly unavailableGroup: string;
-  readonly unavailableOption: string;
-  readonly removeUnavailable: string;
-  readonly unavailableDescription: string;
-  readonly noMatchesHint: string;
-  readonly selectedCount: (count: number) => string;
-  readonly noMatches: (query: string) => string;
-  readonly selectionAnnouncement: (labels: readonly string[]) => string;
 }
 
 export type PickerValueProps =

@@ -716,7 +716,7 @@ class OverlayRuntime implements OverlayRuntimeProtocol {
   private readonly pending = new Set<Layer>();
   private readonly deferredOpens = new Set<Layer>();
   private readonly stack: Layer[] = [];
-  private readonly resize: ResizeObserver;
+  private readonly resize: ResizeObserver | null;
   private readonly resizeTargets = new Map<Element, number>();
   private readonly mutations: MutationObserver;
   private readonly modalAncestors = new Set<Element>();
@@ -737,7 +737,8 @@ class OverlayRuntime implements OverlayRuntimeProtocol {
     view: Realm,
   ) {
     this.viewRef = view;
-    this.resize = new view.ResizeObserver(this.onResize);
+    this.resize =
+      typeof view.ResizeObserver === 'function' ? new view.ResizeObserver(this.onResize) : null;
     this.mutations = new view.MutationObserver(this.onMutations);
     addListener(document, 'keydown', this.onEscapeCapture, true);
     addListener(document, 'keydown', this.onEscape);
@@ -987,7 +988,7 @@ class OverlayRuntime implements OverlayRuntimeProtocol {
   }
 
   private observe(element: HTMLElement | null): void {
-    if (element) {
+    if (element && this.resize) {
       const count = this.resizeTargets.get(element) ?? 0;
       if (count === 0) {
         this.resize.observe(element, { box: 'border-box' });
@@ -997,7 +998,7 @@ class OverlayRuntime implements OverlayRuntimeProtocol {
   }
 
   private unobserve(element: HTMLElement | null): void {
-    if (element) {
+    if (element && this.resize) {
       const count = this.resizeTargets.get(element);
       if (count === 1) {
         this.resize.unobserve(element);
@@ -1633,7 +1634,7 @@ class OverlayRuntime implements OverlayRuntimeProtocol {
     ) {
       return;
     }
-    this.resize.disconnect();
+    this.resize?.disconnect();
     this.mutations.disconnect();
     if (this.releaseScroll) {
       const release = this.releaseScroll;

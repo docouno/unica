@@ -177,12 +177,13 @@
     inset: auto;
     margin: 0;
     flex-direction: column;
-    inline-size: min(
-      max(var(--anchor-width, 0px), 264px),
+    inline-size: max-content;
+    min-inline-size: min(
+      var(--anchor-width, 0px),
       var(--overlay-available-width, calc(100vw - 32px))
     );
+    max-inline-size: var(--overlay-available-width, calc(100vw - 32px));
     max-block-size: var(--overlay-available-height, calc(100dvh - 32px));
-    min-inline-size: 0;
     padding: var(--space-4);
     color: var(--fg-primary);
     font-family: var(--font-family-base);

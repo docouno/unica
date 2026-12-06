@@ -2,6 +2,7 @@ import { useContext, useId, useMemo, useState } from 'react';
 import type { CSSProperties, ReactElement } from 'react';
 import { cx, dataFlag } from '../../core/cx.js';
 import { mergeRefs } from '../../core/mergeRefs.js';
+import { mergeFamilyMessages, useUnicaMessages } from '../../core/messages.js';
 import { pickConsumerDataAttributes } from '../../core/passiveRoot.js';
 import { useIsoLayoutEffect } from '../../core/useIsoLayoutEffect.js';
 import {
@@ -118,7 +119,14 @@ export function ToastCard({
   ...attributes
 }: ToastCardProps): ReactElement {
   assertToastContent(title, action);
-  const messages = useContext(ToastContext)?.messages ?? defaultToastMessages;
+  const toastContext = useContext(ToastContext);
+  const providerMessages = useUnicaMessages('toast');
+  const messages = useMemo(
+    () =>
+      toastContext?.messages ??
+      mergeFamilyMessages(defaultToastMessages, providerMessages, undefined),
+    [toastContext?.messages, providerMessages],
+  );
   const titleId = useId();
   const stateId = useId();
   const [node, setNode] = useState<HTMLDivElement | null>(null);

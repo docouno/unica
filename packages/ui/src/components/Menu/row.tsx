@@ -119,11 +119,12 @@ function MenuShortcut({ keys }: { readonly keys: string }): ReactElement {
         available > 0 && cap.offsetWidth > available + 0.5,
       );
     };
-    const observer = new view.ResizeObserver(update);
-    observer.observe(row);
-    observer.observe(cap);
+    const observer =
+      typeof view.ResizeObserver === 'function' ? new view.ResizeObserver(update) : null;
+    observer?.observe(row);
+    observer?.observe(cap);
     update();
-    return () => observer.disconnect();
+    return () => observer?.disconnect();
   }, [keys]);
   return (
     <span ref={ref} className="unica-menu-shortcut" aria-hidden="true">
@@ -153,13 +154,11 @@ export function RowContent({
   radio,
   branch,
 }: RowContentProps): ReactElement {
+  const hasMark = checked !== undefined;
+  const hasIcon = Boolean(icon);
   return (
     <>
-      <span
-        className="unica-menu-mark"
-        aria-hidden="true"
-        data-unica-menu-mark={dataFlag(checked !== undefined)}
-      >
+      <span className="unica-menu-mark" aria-hidden="true" data-unica-menu-mark={dataFlag(hasMark)}>
         {checked &&
           (radio ? (
             <span className="unica-menu-dot" />
@@ -170,7 +169,8 @@ export function RowContent({
       <span
         className="unica-menu-icon"
         aria-hidden="true"
-        data-unica-menu-icon={dataFlag(Boolean(icon))}
+        data-unica-menu-icon={dataFlag(hasIcon)}
+        data-unica-menu-spacer={dataFlag(!hasMark && !hasIcon)}
       >
         {icon && <Icon usage="slot" icon={icon} className="unica-menu-glyph" />}
       </span>

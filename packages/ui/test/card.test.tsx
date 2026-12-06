@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import postcss from 'postcss';
 import { Fragment, createRef, useId, useState } from 'react';
 import type { ComponentPropsWithRef, ReactElement } from 'react';
 import { hydrateRoot } from 'react-dom/client';
@@ -476,4 +479,42 @@ it('hydrates two uniquely named native anchors on their existing nodes and prese
     act(() => root.unmount());
     container.remove();
   }
+});
+
+it('supports variant="outline" and leaves CardAction unconstrained in width', () => {
+  const { container } = render(
+    <Card variant="outline">
+      <CardHeader>
+        <CardTitle>Settings</CardTitle>
+        <CardAction>
+          <button type="button">Reset</button>
+          <button type="button">Save changes</button>
+        </CardAction>
+      </CardHeader>
+    </Card>,
+  );
+  const card = container.firstElementChild;
+  expect(card?.getAttribute('data-unica-card-variant')).toBe('outline');
+
+  const css = readFileSync(resolve(import.meta.dirname, '../src/components/Card/card.css'), 'utf8');
+  const root = postcss.parse(css);
+  const outlineDecls = new Map<string, string>();
+  const actionDecls = new Map<string, string>();
+  root.walkRules((rule) => {
+    if (rule.selector.trim() === ".unica-card:where([data-unica-card-variant='outline'])") {
+      rule.walkDecls((decl) => {
+        outlineDecls.set(decl.prop, decl.value.trim());
+      });
+    }
+    if (rule.selector.trim() === '.unica-card-action') {
+      rule.walkDecls((decl) => {
+        actionDecls.set(decl.prop, decl.value.trim());
+      });
+    }
+  });
+  expect(outlineDecls.get('background')).toBe('transparent');
+  expect(outlineDecls.get('border-color')).toBe('var(--card-border-subtle)');
+  expect(outlineDecls.get('box-shadow')).toBe('none');
+  expect(actionDecls.get('min-inline-size')).toBe('0');
+  expect(actionDecls.has('max-inline-size')).toBe(false);
 });

@@ -246,6 +246,96 @@ it('handles built-in phosphor adapter defaults, mirrored, and style pass-through
   });
 });
 
+it('handles built-in lucide adapter defaults, overrides, slot usage, and accessible names', () => {
+  const received: Record<string, unknown>[] = [];
+  function FakeLucide(
+    props: SvgProps & {
+      size?: string | number;
+      strokeWidth?: number;
+      absoluteStrokeWidth?: boolean;
+      color?: string;
+    },
+  ) {
+    received.push(props as Record<string, unknown>);
+    const { size, strokeWidth, absoluteStrokeWidth, color, ...svg } = props;
+    return (
+      <svg
+        {...svg}
+        width={size}
+        height={size}
+        stroke={color}
+        strokeWidth={strokeWidth}
+        data-absolute={absoluteStrokeWidth ? 'yes' : undefined}
+      />
+    );
+  }
+  const pinnedLucide = defineGlyph(FakeLucide, 'lucide');
+
+  render(
+    <UnicaProvider iconAdapter="lucide">
+      <Icon icon={FakeLucide} data-testid="decorative" />
+      <Icon icon={FakeLucide} size="l" usage="slot" data-testid="slot" />
+      <Icon
+        icon={FakeLucide}
+        size="m"
+        strokeWidth={2.25}
+        absoluteStrokeWidth
+        className="extra"
+        style={{ opacity: 0.8 }}
+        aria-label="Search"
+        data-testid="named"
+      />
+      <Icon icon={pinnedLucide} size="s" data-testid="pinned" />
+    </UnicaProvider>,
+  );
+
+  expect(received[0]).toMatchObject({
+    size: '1em',
+    strokeWidth: 1.75,
+    color: 'currentColor',
+    'aria-hidden': true,
+    focusable: 'false',
+    className: 'unica-icon',
+    style: undefined,
+  });
+  expect('fill' in (received[0] ?? {})).toBe(false);
+
+  expect(received[1]).toMatchObject({
+    size: '20',
+    strokeWidth: 1.75,
+    color: 'currentColor',
+    'aria-hidden': true,
+    focusable: 'false',
+  });
+
+  expect(received[2]).toMatchObject({
+    size: '16',
+    strokeWidth: 2.25,
+    absoluteStrokeWidth: true,
+    color: 'currentColor',
+    role: 'img',
+    'aria-label': 'Search',
+    'aria-hidden': undefined,
+    focusable: 'false',
+    className: 'unica-icon extra',
+    style: { opacity: 0.8 },
+  });
+
+  expect(received[3]).toMatchObject({
+    size: '14',
+    strokeWidth: 1.75,
+    color: 'currentColor',
+    'aria-hidden': true,
+    focusable: 'false',
+  });
+
+  const namedSvg = screen.getByRole('img', { name: 'Search' });
+  expect(namedSvg).toBe(screen.getByTestId('named'));
+  expect(namedSvg.getAttribute('stroke')).toBe('currentColor');
+  expect(namedSvg.getAttribute('stroke-width')).toBe('2.25');
+  expect(namedSvg.getAttribute('data-absolute')).toBe('yes');
+});
+
 it('sanitizes naming, focus, prototype keys, and competing attributes before handing props to a source', () => {
   const click = vi.fn();
   const parsedProto = JSON.parse('{"__proto__":{"weight":"fill","mirrored":true}}') as Record<
@@ -360,7 +450,7 @@ it('recognizes Flight-serialized descriptors and rejects invalid adapters or non
     'mark',
   );
 
-  for (const badAdapter of ['toString', 'constructor', 'valueOf', '__proto__', 'lucide']) {
+  for (const badAdapter of ['toString', 'constructor', 'valueOf', '__proto__', 'tabler']) {
     expect(() => defineGlyph(Mark, badAdapter as never)).toThrow(TypeError);
     expect(() =>
       renderToString(

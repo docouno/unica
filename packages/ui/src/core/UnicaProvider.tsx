@@ -8,10 +8,13 @@ import type {
 } from './defaults.js';
 import type { BuiltinIconAdapterName, IconAdapter } from './glyph.js';
 import { IconAdapterContext } from './icon-adapter.js';
+import { LocaleContext, MessagesContext, mergeMessages } from './messages.js';
+import type { UnicaMessages } from './messages.js';
 import { PortalContext } from './portal-context.js';
 import type { ThemeConfig, ThemePreset } from './themes.js';
 
 export type { ComponentDefaultAxes, UnicaComponentDefaults } from './defaults.js';
+export type { UnicaMessages } from './messages.js';
 export type { ThemeConfig } from './themes.js';
 
 export interface UnicaProviderProps {
@@ -20,6 +23,8 @@ export interface UnicaProviderProps {
   readonly overrides?: UnicaComponentDefaults | undefined;
   readonly portalContainer?: HTMLElement | null | undefined;
   readonly iconAdapter?: BuiltinIconAdapterName | IconAdapter | undefined;
+  readonly locale?: string | undefined;
+  readonly messages?: UnicaMessages | undefined;
 }
 
 interface UnicaInternalScope {
@@ -46,7 +51,7 @@ const LinkDefaultsContext = /* @__PURE__ */ createContext<LinkSize | undefined>(
 
 /**
  * Wrapper-less root and scope provider for Unica structural defaults, portal containers,
- * and icon adapters. Renders `children` directly without emitting DOM nodes.
+ * icon adapters, locale, and localized messages. Renders `children` directly without emitting DOM nodes.
  */
 export function UnicaProvider({
   children,
@@ -54,10 +59,14 @@ export function UnicaProvider({
   overrides,
   portalContainer,
   iconAdapter,
+  locale,
+  messages,
 }: UnicaProviderProps): JSX.Element {
   const parentScope = use(UnicaInternalScopeContext);
   const parentPortal = use(PortalContext);
   const parentIconAdapter = use(IconAdapterContext);
+  const parentLocale = use(LocaleContext);
+  const parentMessages = use(MessagesContext);
 
   const preset: ThemePreset =
     theme === undefined ? parentScope.preset : typeof theme === 'string' ? theme : theme.preset;
@@ -102,6 +111,11 @@ export function UnicaProvider({
   const resolvedLinkSize = overrideLinkSize ?? themeLinkSize;
   const resolvedPortal = portalContainer === undefined ? parentPortal : portalContainer;
   const resolvedAdapter = iconAdapter === undefined ? parentIconAdapter : iconAdapter;
+  const resolvedLocale = locale === undefined ? parentLocale : locale;
+  const resolvedMessages = useMemo(
+    () => mergeMessages(parentMessages, messages),
+    [parentMessages, messages],
+  );
 
   // Always render split contexts in a fixed order so toggling optional props never remounts children.
   return (
@@ -110,7 +124,11 @@ export function UnicaProvider({
         <IconDefaultsContext value={resolvedIconSize}>
           <LinkDefaultsContext value={resolvedLinkSize}>
             <PortalContext value={resolvedPortal}>
-              <IconAdapterContext value={resolvedAdapter}>{children}</IconAdapterContext>
+              <IconAdapterContext value={resolvedAdapter}>
+                <LocaleContext value={resolvedLocale}>
+                  <MessagesContext value={resolvedMessages}>{children}</MessagesContext>
+                </LocaleContext>
+              </IconAdapterContext>
             </PortalContext>
           </LinkDefaultsContext>
         </IconDefaultsContext>

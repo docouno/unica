@@ -3,6 +3,7 @@ import type { ReactElement, RefObject } from 'react';
 import { cx, dataFlag } from '../../core/cx.js';
 import { getDefaultView, isInertElement, matchesSafe } from '../../core/dom.js';
 import { mergeRefs } from '../../core/mergeRefs.js';
+import { mergeFamilyMessages, useUnicaMessages } from '../../core/messages.js';
 import { useIsoLayoutEffect } from '../../core/useIsoLayoutEffect.js';
 import { Button, IconButton } from '../Button/index.js';
 import { Icon } from '../Icon/index.js';
@@ -79,11 +80,14 @@ export function FileListItem({
   ...props
 }: FileListItemProps): ReactElement {
   const list = useContext(FileListContext);
+  const providerMessages = useUnicaMessages('fileList');
   const size = sizeProp ?? list?.size ?? 'm';
-  const inherited = list?.messages ?? listCopy;
   const messages = useMemo(
-    () => resolveMessages(inherited, customMessages),
-    [inherited, customMessages],
+    () =>
+      list
+        ? resolveMessages(list.messages, customMessages)
+        : mergeFamilyMessages(listCopy, providerMessages, customMessages),
+    [list, providerMessages, customMessages],
   );
   const row = useRef<HTMLLIElement>(null);
   const rowRef = useMemo(() => mergeRefs(row, ref), [ref]);

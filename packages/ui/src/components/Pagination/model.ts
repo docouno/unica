@@ -1,3 +1,4 @@
+import type { MessageOverrides } from '../../core/messages.js';
 import type { PaginationMessages } from './types.js';
 
 export function normalizePage(page: number): number {
@@ -84,21 +85,42 @@ interface ResolvedMessages extends Omit<PaginationMessages, 'position' | 'digits
   readonly digits: readonly string[];
 }
 
+function validDigitsList(value: string | undefined): readonly string[] | undefined {
+  if (typeof value !== 'string') {
+    return undefined;
+  }
+  const digits = Array.from(value);
+  return digits.length === 10 && new Set(digits).size === 10 && digits.every(isPrintableDigit)
+    ? digits
+    : undefined;
+}
+
 export function resolveMessages(
-  messages: Partial<PaginationMessages> | undefined,
+  messages: MessageOverrides<PaginationMessages> | undefined,
+  provider?: MessageOverrides<PaginationMessages>,
 ): ResolvedMessages {
-  const digits = typeof messages?.digits === 'string' ? Array.from(messages.digits) : [];
-  const validDigits =
-    digits.length === 10 && new Set(digits).size === 10 && digits.every(isPrintableDigit);
+  const digits =
+    validDigitsList(messages?.digits) ??
+    validDigitsList(provider?.digits) ??
+    Array.from(defaults.digits);
 
   return {
-    previousPage: message(messages?.previousPage, defaults.previousPage),
-    nextPage: message(messages?.nextPage, defaults.nextPage),
-    pageLabel: template(messages?.pageLabel, defaults.pageLabel, ['{page}']),
-    position: template(messages?.position, defaults.position, ['{page}', '{pageCount}']).split(
-      /(\{page\}|\{pageCount\})/u,
+    previousPage: message(
+      messages?.previousPage,
+      message(provider?.previousPage, defaults.previousPage),
     ),
-    digits: validDigits ? digits : Array.from(defaults.digits),
+    nextPage: message(messages?.nextPage, message(provider?.nextPage, defaults.nextPage)),
+    pageLabel: template(
+      messages?.pageLabel,
+      template(provider?.pageLabel, defaults.pageLabel, ['{page}']),
+      ['{page}'],
+    ),
+    position: template(
+      messages?.position,
+      template(provider?.position, defaults.position, ['{page}', '{pageCount}']),
+      ['{page}', '{pageCount}'],
+    ).split(/(\{page\}|\{pageCount\})/u),
+    digits,
   };
 }
 

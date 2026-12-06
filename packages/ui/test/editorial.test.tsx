@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import postcss from 'postcss';
 import { createRef } from 'react';
 import type { MouseEvent } from 'react';
 import { renderToString } from 'react-dom/server';
@@ -186,4 +189,28 @@ it('applies status semantics and single-hyphen structural attributes on Blockquo
   expect(codes[0]?.getAttribute('data-unica-code-plate')).toBe('');
   expect(codes[1]?.getAttribute('data-unica-code-status')).toBe('info');
   expect(codes[1]?.hasAttribute('data-unica-code-plate')).toBe(false);
+});
+
+it('inherits surrounding line-height by default so flex and grid code items never collapse', () => {
+  const css = readFileSync(resolve(import.meta.dirname, '../src/components/Code/code.css'), 'utf8');
+  const root = postcss.parse(css);
+  const lineHeights = new Map<string, string>();
+  root.walkRules((rule) => {
+    rule.walkDecls((decl) => {
+      if (decl.prop === 'line-height' || decl.prop === '--_code-line-height') {
+        expect(decl.value.trim()).not.toBe('0');
+        lineHeights.set(rule.selector.trim(), decl.value.trim());
+      }
+    });
+  });
+  expect(lineHeights.get('.unica-code')).toBe('inherit');
+  expect(lineHeights.get(".unica-code[data-unica-code-size='s']")).toBe(
+    'var(--text-size-body-s-lh)',
+  );
+  expect(lineHeights.get(".unica-code[data-unica-code-size='m']")).toBe(
+    'var(--text-size-body-m-lh)',
+  );
+  expect(lineHeights.get(".unica-code[data-unica-code-size='l']")).toBe(
+    'var(--text-size-body-l-lh)',
+  );
 });

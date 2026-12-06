@@ -1,33 +1,13 @@
 import type { GlyphSource } from '../../core/glyph.js';
+import type { EditablePickerMessages } from '../../core/messages.js';
 import type { InputProps } from '../Input/types.js';
 import type { ListboxItem } from '../Listbox/types.js';
+
+export type { EditablePickerMessages } from '../../core/messages.js';
 
 export interface EditablePickerGroup<TOption extends ListboxItem> {
   readonly label: string;
   readonly options: readonly TOption[];
-}
-
-export interface EditablePickerMessages {
-  readonly clear: string;
-  readonly showOptions: string;
-  readonly hideOptions: string;
-  readonly listLabel: string;
-  readonly loading: string;
-  readonly loadingHint: string;
-  readonly searchError: string;
-  readonly retry: string;
-  readonly searchErrorHint: string;
-  readonly typeToSearch: string;
-  readonly minimumQuery: (length: number) => string;
-  readonly empty: string;
-  readonly noMatches: string;
-  readonly noMatchesHint: string;
-  readonly unavailable: string;
-  readonly unavailableOption: string;
-  readonly pendingSelection: string;
-  readonly chooseResult: string;
-  readonly restore: string;
-  readonly resultCount: (count: number) => string;
 }
 
 export interface EditablePickerSearchProps<TOption extends ListboxItem> {

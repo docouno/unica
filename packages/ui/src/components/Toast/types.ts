@@ -1,7 +1,10 @@
 import type { CSSProperties, ReactNode, Ref, RefObject } from 'react';
 import type { STATUS } from '../../consts.js';
+import type { ToastMessages } from '../../core/messages.js';
 import type { ExactAxisSubset } from '../../types.js';
 import type { TOAST_STATUS } from './consts.js';
+
+export type { ToastMessages } from '../../core/messages.js';
 
 declare const toastId: unique symbol;
 
@@ -45,19 +48,6 @@ export interface ToastStore {
   readonly update: (id: ToastId, patch: ToastUpdate, command?: ToastCommandOptions) => boolean;
   readonly dismiss: (id: ToastId) => boolean;
   readonly dismissAll: () => void;
-}
-
-export interface ToastMessages {
-  readonly regionLabel: string;
-  readonly listLabel: string;
-  readonly actionsLabel: string;
-  readonly dismissAll: string;
-  readonly dismiss: (title: string) => string;
-  readonly dismissAllLabel: (count: number) => string;
-  readonly expand: (count: number) => string;
-  readonly collapse: (count: number) => string;
-  readonly summary: (count: number, hiddenIssues: number) => string;
-  readonly stateLabel: (status: ToastStatus, loading: boolean) => string;
 }
 
 interface ToastRootProps {

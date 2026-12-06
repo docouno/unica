@@ -1,10 +1,8 @@
 import type { ComponentPropsWithRef, ReactNode } from 'react';
 import type { GlyphSource } from '../../core/glyph.js';
+import type { TreeViewMessages } from '../../core/messages.js';
 
-export interface TreeViewMessages {
-  readonly emptyTree: string;
-  readonly emptyBranch: string;
-}
+export type { TreeViewMessages } from '../../core/messages.js';
 
 export interface TreeViewProps extends Omit<
   ComponentPropsWithRef<'div'>,

@@ -6,6 +6,7 @@ import { cx } from '../../core/cx.js';
 import { warnOnce } from '../../core/devWarning.js';
 import { matchesSafe } from '../../core/dom.js';
 import { mergeRefs } from '../../core/mergeRefs.js';
+import { mergePartialMessages, useUnicaMessages } from '../../core/messages.js';
 import { focusElement } from '../../core/overlay/dom.js';
 import { nonBlank } from '../../core/passiveRoot.js';
 import { useControllableState } from '../../core/useControllableState.js';
@@ -157,7 +158,14 @@ export function TagGroup({
     label: text,
     navigable: !disabled && !fieldsetDisabled && !item.disabled,
   }));
-  const disclosure = hasDisclosure ? disclosureCopy(isExpanded, count - limit, messages) : null;
+  const providerMessages = useUnicaMessages('tagGroup');
+  const resolvedMessages = useMemo(
+    () => mergePartialMessages(providerMessages, messages),
+    [providerMessages, messages],
+  );
+  const disclosure = hasDisclosure
+    ? disclosureCopy(isExpanded, count - limit, resolvedMessages)
+    : null;
   if (disclosure) {
     navigation.push({ key: disclosureKey, label: '', navigable: !fieldsetDisabled });
   }
@@ -180,7 +188,7 @@ export function TagGroup({
     },
   });
 
-  const removedMessage = messages?.removed ?? defaults.removed;
+  const removedMessage = resolvedMessages?.removed ?? defaults.removed;
   useIsoLayoutEffect(() => {
     const old = previous.current;
     previous.current = assigned;
@@ -293,7 +301,9 @@ export function TagGroup({
           <bdi>{disclosure.text}</bdi>
         </button>
       )}
-      {count === 0 && <span className="unica-tag-empty">{messages?.empty ?? defaults.empty}</span>}
+      {count === 0 && (
+        <span className="unica-tag-empty">{resolvedMessages?.empty ?? defaults.empty}</span>
+      )}
       <VisuallyHidden role="status" aria-atomic="true">
         <span key={announcement.turn}>{announcement.text}</span>
       </VisuallyHidden>

@@ -1,6 +1,6 @@
 # Card
 
-Card groups the content and actions of one entity on a neutral surface. Use `default` for the main bounded surface and `subtle` for supporting content. Omit any part the content does not need.
+Card groups the content and actions of one entity on a neutral surface. Use `default` for the main bounded surface, `subtle` for quiet supporting content, and `outline` for a transparent bordered frame with no fill or shadow. Omit any part the content does not need.
 
 ```tsx
 import {
@@ -20,7 +20,7 @@ import {
 
 | Part | Native element | Props and defaults |
 | --- | --- | --- |
-| `Card` | `div` | `variant="default" \| "subtle"` (default `default`), `size="s" \| "m" \| "l"` (default `m`), `orientation="vertical" \| "horizontal"` (default `vertical`), `asChild` (default `false`) |
+| `Card` | `div` | `variant="default" \| "subtle" \| "outline"` (default `default`), `size="s" \| "m" \| "l"` (default `m`), `orientation="vertical" \| "horizontal"` (default `vertical`), `asChild` (default `false`) |
 | `CardHeader` | `div` | Groups the title and description. A direct `CardAction` occupies the inline-end column. |
 | `CardTitle` | `h3` | Accepts [Title props](title.md). Defaults to `as="h3"`, `size="body-m"`, and `weight="semibold"`. Choose the level from the surrounding document outline. |
 | `CardDescription` | `p` | A secondary paragraph using the body S scale. |

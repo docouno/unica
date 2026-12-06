@@ -1,9 +1,41 @@
-import type { ThemeConfig, UnicaComponentDefaults } from '../src/index.js';
+import type {
+  BuiltinIconAdapterName,
+  CardVariant,
+  ThemeConfig,
+  UnicaComponentDefaults,
+  UnicaMessages,
+  UnicaProviderProps,
+} from '../src/index.js';
 
 export const supportedTheme = {
   preset: 'soft-dark',
   defaults: { Icon: { size: 'm' } },
 } satisfies ThemeConfig;
+
+export const lucideAdapter: BuiltinIconAdapterName = 'lucide';
+export const outlineCard: CardVariant = 'outline';
+export const providerMessages: UnicaMessages = {
+  appShell: { canvas: 'Workspace' },
+  calendar: { today: 'Today' },
+  documentTabs: { add: 'New tab' },
+  editablePicker: { clear: 'Clear' },
+  fileIntake: { chooseFile: 'Pick file', formatSize: (bytes) => `${bytes} B` },
+  fileList: { removing: 'Removing' },
+  pagination: { nextPage: 'Next' },
+  picker: { placeholder: 'Select' },
+  stepper: { allSteps: 'Steps' },
+  tabsList: { scrollBack: 'Back' },
+  tagGroup: { empty: 'None' },
+  tagsInput: { add: 'Add' },
+  toast: { dismissAll: 'Clear all' },
+  treeView: { emptyTree: 'Empty' },
+};
+export const providerProps: UnicaProviderProps = {
+  children: null,
+  iconAdapter: 'lucide',
+  locale: 'en-US',
+  messages: providerMessages,
+};
 
 export const unknownFamily = {
   // @ts-expect-error Families opt into configurable defaults.

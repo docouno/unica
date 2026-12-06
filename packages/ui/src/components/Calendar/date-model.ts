@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { warnOnce } from '../../core/devWarning.js';
+import { mergePartialMessages, useUnicaLocale, useUnicaMessages } from '../../core/messages.js';
 import {
   FIRST_DATE,
   LAST_DATE,
@@ -181,13 +182,20 @@ export function useDateModel(
   trackToday = true,
 ): DateModel {
   const { min, max, minRangeDays, maxRangeDays, allowUnavailableInRange } = props;
+  const providerLocale = useUnicaLocale();
+  const providerMessages = useUnicaMessages('calendar');
+  const resolvedLocale = props.locale ?? providerLocale;
+  const mergedMessages = useMemo(
+    () => mergePartialMessages(providerMessages, props.messages),
+    [providerMessages, props.messages],
+  );
   const locale = useMemo(
-    () => createDateLocale(effectiveLocale(props.locale), props.weekStartsOn),
-    [props.locale, props.weekStartsOn],
+    () => createDateLocale(effectiveLocale(resolvedLocale), props.weekStartsOn),
+    [resolvedLocale, props.weekStartsOn],
   );
   const messages = useMemo(
-    () => calendarMessages(locale.tag, props.messages),
-    [locale.tag, props.messages],
+    () => calendarMessages(locale.tag, mergedMessages),
+    [locale.tag, mergedMessages],
   );
   const unavailable = useMemo(() => indexUnavailable(props.unavailable), [props.unavailable]);
   const rules = useMemo(

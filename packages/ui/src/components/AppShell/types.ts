@@ -1,22 +1,11 @@
 import type { ComponentPropsWithRef, ReactNode, Ref } from 'react';
+import type { AppShellMessages } from '../../core/messages.js';
+
+export type { AppShellMessages } from '../../core/messages.js';
 
 export type AppShellPanel = 'navigation' | 'inspector';
 export type AppShellPresentation = 'dock-open' | 'dock-collapsed' | 'drawer-open' | 'drawer-closed';
 export type AppShellRailPresentation = 'rail' | 'navigation';
-
-export interface AppShellMessages {
-  readonly skipToContent: string;
-  readonly canvas: string;
-  readonly navigation: string;
-  readonly inspector: string;
-  readonly workspaceSections: string;
-  readonly showNavigation: string;
-  readonly hideNavigation: string;
-  readonly showInspector: string;
-  readonly hideInspector: string;
-  readonly closeNavigation: string;
-  readonly closeInspector: string;
-}
 
 export interface AppShellProps extends Omit<
   ComponentPropsWithRef<'div'>,

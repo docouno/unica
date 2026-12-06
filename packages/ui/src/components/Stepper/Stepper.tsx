@@ -4,6 +4,7 @@ import { cx } from '../../core/cx.js';
 import { warnOnce } from '../../core/devWarning.js';
 import { matchesSafe } from '../../core/dom.js';
 import { mergeRefs } from '../../core/mergeRefs.js';
+import { mergeFamilyMessages, useUnicaMessages } from '../../core/messages.js';
 import { nonBlank, pickConsumerDataAttributes } from '../../core/passiveRoot.js';
 import { useControllableState } from '../../core/useControllableState.js';
 import { useIsoLayoutEffect } from '../../core/useIsoLayoutEffect.js';
@@ -11,7 +12,7 @@ import { CaretGlyph } from '../../internal/glyphs/index.js';
 import { stepperMessages } from './messages.js';
 import { preventRepeatedActivation, StepperItem, StepperStep } from './StepperStep.js';
 import { StepperSummary } from './StepperSummary.js';
-import type { StepperMessages, StepperProps, StepperStepProps } from './types.js';
+import type { StepperProps, StepperStepProps } from './types.js';
 import { StepperFocusBoundary, useStepperFocus } from './useStepperFocus.js';
 import './stepper.css';
 
@@ -55,19 +56,6 @@ function isComplete(step: StepperStepProps): boolean {
   return step.completed === true && step.status !== 'danger';
 }
 
-function resolveMessages(messages: Partial<StepperMessages> | undefined): StepperMessages {
-  return {
-    allSteps: messages?.allSteps ?? stepperMessages.allSteps,
-    allComplete: messages?.allComplete ?? stepperMessages.allComplete,
-    markerNumber: messages?.markerNumber ?? stepperMessages.markerNumber,
-    position: messages?.position ?? stepperMessages.position,
-    completedCount: messages?.completedCount ?? stepperMessages.completedCount,
-    stepLabel: messages?.stepLabel ?? stepperMessages.stepLabel,
-    needsAttention: messages?.needsAttention ?? stepperMessages.needsAttention,
-    checkStep: messages?.checkStep ?? stepperMessages.checkStep,
-  };
-}
-
 /** Presents ordered process stages with optional return to completed or problematic steps. */
 export function Stepper({
   children,
@@ -109,6 +97,11 @@ export function Stepper({
   const list = useRef<HTMLOListElement>(null);
   const focus = useStepperFocus({ root, compact, summary, list }, steps.length > 0, setExpanded);
   const rootRef = useMemo(() => mergeRefs(root, ref), [ref]);
+  const providerMessages = useUnicaMessages('stepper');
+  const messages = useMemo(
+    () => mergeFamilyMessages(stepperMessages, providerMessages, suppliedMessages),
+    [providerMessages, suppliedMessages],
+  );
 
   useIsoLayoutEffect(() => {
     if (!interactive && expanded) {
@@ -132,7 +125,6 @@ export function Stepper({
     );
   }
 
-  const messages = resolveMessages(suppliedMessages);
   const activeIndex = steps.findIndex((step) => step.value === currentValue);
   const mapStyle: CSSProperties & { readonly '--_stepper-step-count': number } = {
     ...style,

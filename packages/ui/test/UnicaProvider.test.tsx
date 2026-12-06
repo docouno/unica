@@ -1,12 +1,36 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { memo, Profiler, useEffect } from 'react';
 import type { JSX } from 'react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, expect, it, vi } from 'vitest';
 import {
+  AppShell,
+  AppShellStage,
+  Calendar,
+  Combobox,
+  DatePicker,
+  DocumentTabs,
+  Dropzone,
+  FileInput,
+  FileList,
+  FileListItem,
   getUnicaRootProps,
   Icon,
   Link,
+  Listbox,
+  Pagination,
+  Select,
+  Stepper,
+  StepperStep,
+  Tabs,
+  TabsList,
+  TabsPanel,
+  TabsTrigger,
+  TagGroup,
+  TagsInput,
+  Toast,
+  ToastProvider,
+  TreeView,
   UnicaProvider,
   usePortalContainer,
   defineGlyph,
@@ -15,11 +39,14 @@ import {
   type ThemeConfig,
   type ThemePreset,
   type UnicaComponentDefaults,
+  type UnicaMessages,
   type UnicaRootAttributes,
 } from '../src/index.js';
 import { getUnicaRootProps as serverGetUnicaRootProps } from '../src/server.js';
 import type {
   LinkSize as ServerLinkSize,
+  TagsInputMessages as ServerTagsInputMessages,
+  UnicaMessages as ServerUnicaMessages,
   UnicaRootAttributes as ServerRootAttributes,
 } from '../src/server.js';
 import { IconSizeProbe } from './fixtures/icon-size-probe.js';
@@ -346,4 +373,230 @@ it('builds root data-theme attributes cleanly via client-free getUnicaRootProps'
   });
   expect(fromString).toEqual({ 'data-theme': 'frost-dark' });
   expect(fromConfig).toEqual({ 'data-theme': 'pixel-light' });
+});
+
+it('localizes message-consuming families via UnicaProvider with nested merging and instance override precedence', () => {
+  const outerMessages: ServerUnicaMessages = {
+    appShell: { canvas: 'Arbeitsbereich' },
+    calendar: {
+      today: 'Heute',
+      chooseDate: 'Datum wählen',
+      previous: () => 'Vorheriger Monat',
+    },
+    documentTabs: { label: 'Geöffnete Dokumente', add: 'Neues Dokument' },
+    editablePicker: { clear: 'Auswahl leeren' },
+    fileIntake: { chooseFile: 'Datei wählen', browse: 'durchsuchen' },
+    fileList: {
+      removing: 'Wird entfernt…',
+      retryAction: 'Erneut versuchen',
+      retry: (name) => `${name} erneut versuchen`,
+    },
+    pagination: {
+      previousPage: 'Vorherige Seite',
+      nextPage: 'Nächste Seite',
+      pageLabel: 'Seite {page}',
+    },
+    picker: { placeholder: 'Option wählen', empty: 'Keine Einträge' },
+    stepper: { allSteps: 'Alle Schritte', allComplete: 'Abgeschlossen' },
+    tabsList: { scrollBack: 'Zurück scrollen', scrollForward: 'Weiter scrollen' },
+    tagGroup: { empty: 'Keine Schlagwörter', less: 'Weniger' },
+    tagsInput: { add: 'Hinzufügen', placeholder: 'Schlagwort eingeben' },
+    toast: { dismiss: (title) => `${title} schließen`, stateLabel: () => 'Hinweis' },
+    treeView: { emptyTree: 'Noch keine Einträge', emptyBranch: 'Leerer Ordner' },
+  };
+  const tagsInputCheck: Partial<ServerTagsInputMessages> = { add: 'Hinzufügen' };
+  expect(tagsInputCheck.add).toBe('Hinzufügen');
+
+  render(
+    <UnicaProvider locale="de-DE" messages={outerMessages}>
+      <AppShell>
+        <AppShellStage>
+          <p>Body</p>
+        </AppShellStage>
+      </AppShell>
+      <TreeView label="Files" />
+      <FileInput aria-label="Upload" />
+      <Dropzone aria-label="Drop" />
+      <FileList aria-label="Files list">
+        <FileListItem
+          name="doc.pdf"
+          state={{ phase: 'failed', reason: 'Offline' }}
+          onRetry={() => {}}
+        />
+      </FileList>
+      <FileListItem name="standalone.pdf" removing />
+      <Listbox aria-label="Empty list" options={[]} />
+      <Select aria-label="Role select" options={[]} />
+      <Pagination aria-label="Outer pager" pageCount={5} defaultPage={2} />
+      <Calendar aria-label="Schedule" defaultValue="2026-03-10" today="2026-03-15" />
+      <DatePicker aria-label="Start date" />
+      <DocumentTabs items={[{ value: 'a', label: 'Doc A' }]} onAdd={() => null} />
+      <Combobox
+        aria-label="Fruit"
+        defaultValue="apple"
+        options={[{ value: 'apple', label: 'Apple' }]}
+      />
+      <Stepper aria-label="Setup" defaultValue={null}>
+        <StepperStep value="one" label="One" completed />
+      </Stepper>
+      <Tabs defaultValue="a">
+        <TabsList aria-label="Sections">
+          <TabsTrigger value="a">First</TabsTrigger>
+          <TabsTrigger value="b">Second</TabsTrigger>
+        </TabsList>
+        <TabsPanel value="a">A</TabsPanel>
+        <TabsPanel value="b">B</TabsPanel>
+      </Tabs>
+      <TagGroup aria-label="Tags" items={[]} onRemove={() => {}} />
+      <TagsInput aria-label="New tags" />
+      <ToastProvider>
+        <Toast title="Saved" onDismiss={() => {}} />
+      </ToastProvider>
+      <Toast title="Standalone toast" onDismiss={() => {}} />
+
+      <UnicaProvider
+        locale="fr-FR"
+        messages={{
+          pagination: { nextPage: 'Page suivante', previousPage: undefined },
+          treeView: { emptyTree: 'Aucun document' },
+        }}
+      >
+        <Pagination aria-label="Nested pager" pageCount={5} defaultPage={2} />
+        <Pagination
+          aria-label="Instance pager"
+          pageCount={5}
+          defaultPage={2}
+          messages={{ nextPage: 'Custom next' }}
+        />
+        <TreeView label="Nested files" />
+        <TreeView label="Instance files" messages={{ emptyTree: 'Instance empty' }} />
+        <DatePicker aria-label="French date" />
+        <DatePicker aria-label="English override date" locale="en-US" />
+      </UnicaProvider>
+    </UnicaProvider>,
+  );
+
+  // Outer provider messages across families
+  expect(screen.getByRole('main', { name: 'Arbeitsbereich' })).toBeTruthy();
+  expect(screen.getByText('Noch keine Einträge')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Datei wählen · Upload' })).toBeTruthy();
+  expect(screen.getByText('durchsuchen')).toBeTruthy();
+  expect(screen.getByText('Erneut versuchen')).toBeTruthy();
+  expect(screen.getByRole('button', { name: /doc\.pdf erneut versuchen/ })).toBeTruthy();
+  expect(screen.getByText('Wird entfernt…')).toBeTruthy();
+  expect(screen.getByRole('listbox', { name: 'Empty list' }).parentElement?.textContent).toContain(
+    'Keine Einträge',
+  );
+  expect(screen.getByRole('button', { name: 'Role select' }).textContent).toContain(
+    'Option wählen',
+  );
+  expect(screen.getByRole('button', { name: 'Vorheriger Monat' })).toBeTruthy();
+  expect(screen.getAllByRole('button', { name: 'Datum wählen' })).toHaveLength(3);
+  expect(screen.getByRole('navigation', { name: 'Geöffnete Dokumente' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Neues Dokument' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Auswahl leeren' })).toBeTruthy();
+  expect(screen.getByText('Abgeschlossen')).toBeTruthy();
+  const tablist = screen.getByRole('tablist', { name: 'Sections' });
+  Object.defineProperty(tablist, 'scrollWidth', { configurable: true, value: 400 });
+  Object.defineProperty(tablist, 'clientWidth', { configurable: true, value: 200 });
+  Object.defineProperty(tablist, 'scrollLeft', { configurable: true, value: 50 });
+  fireEvent.scroll(tablist);
+  expect(screen.getByRole('button', { name: 'Zurück scrollen' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Weiter scrollen' })).toBeTruthy();
+  expect(screen.getByText('Keine Schlagwörter')).toBeTruthy();
+  expect(screen.getByPlaceholderText('Schlagwort eingeben')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Hinzufügen' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Saved schließen' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Standalone toast schließen' })).toBeTruthy();
+
+  // Outer pagination
+  const outerPager = screen.getByRole('navigation', { name: 'Outer pager' });
+  expect(within(outerPager).getByRole('button', { name: 'Vorherige Seite' })).toBeTruthy();
+  expect(within(outerPager).getByRole('button', { name: 'Nächste Seite' })).toBeTruthy();
+  expect(within(outerPager).getByRole('button', { name: 'Seite 1' })).toBeTruthy();
+
+  // Nested provider merges by key (undefined does not erase outer)
+  const nestedPager = screen.getByRole('navigation', { name: 'Nested pager' });
+  expect(within(nestedPager).getByRole('button', { name: 'Vorherige Seite' })).toBeTruthy();
+  expect(within(nestedPager).getByRole('button', { name: 'Page suivante' })).toBeTruthy();
+  expect(within(nestedPager).getByRole('button', { name: 'Seite 1' })).toBeTruthy();
+
+  // Instance prop overrides nested provider while keeping merged siblings
+  const instancePager = screen.getByRole('navigation', { name: 'Instance pager' });
+  expect(within(instancePager).getByRole('button', { name: 'Vorherige Seite' })).toBeTruthy();
+  expect(within(instancePager).getByRole('button', { name: 'Custom next' })).toBeTruthy();
+  expect(within(instancePager).getByRole('button', { name: 'Seite 1' })).toBeTruthy();
+
+  // Nested and instance TreeView overrides
+  expect(screen.getByText('Aucun document')).toBeTruthy();
+  expect(screen.getByText('Instance empty')).toBeTruthy();
+
+  // Locale inheritance from UnicaProvider into DatePicker/Calendar and instance override
+  expect(screen.getByRole('textbox', { name: 'Start date' }).getAttribute('placeholder')).toBe(
+    'DD.MM.YYYY',
+  );
+  expect(screen.getByRole('textbox', { name: 'French date' }).getAttribute('placeholder')).toBe(
+    'DD/MM/YYYY',
+  );
+  expect(
+    screen.getByRole('textbox', { name: 'English override date' }).getAttribute('placeholder'),
+  ).toBe('MM/DD/YYYY');
+});
+
+it('isolates message/locale updates from unrelated leaves and preserves Fiber identity when toggling', () => {
+  const Mark = defineGlyph((props) => <svg {...props} viewBox="0 0 16 16" />);
+  let iconCommits = 0;
+  let mounts = 0;
+  let unmounts = 0;
+
+  const IconLeaf = memo(function IconLeaf() {
+    useEffect(() => {
+      mounts++;
+      return () => {
+        unmounts++;
+      };
+    }, []);
+    return (
+      <Profiler
+        id="icon"
+        onRender={() => {
+          iconCommits++;
+        }}
+      >
+        <Icon icon={Mark} />
+      </Profiler>
+    );
+  });
+
+  function Harness({
+    locale,
+    messages,
+  }: {
+    readonly locale?: string | undefined;
+    readonly messages?: UnicaMessages | undefined;
+  }) {
+    return (
+      <UnicaProvider locale={locale} messages={messages}>
+        <IconLeaf />
+        <TreeView label="Tree" />
+      </UnicaProvider>
+    );
+  }
+
+  const { rerender, unmount } = render(<Harness />);
+  expect(iconCommits).toBe(1);
+  expect(screen.getByText('No documents yet')).toBeTruthy();
+
+  rerender(<Harness locale="fr-FR" messages={{ treeView: { emptyTree: 'Vide' } }} />);
+  expect(iconCommits).toBe(1);
+  expect([mounts, unmounts]).toEqual([1, 0]);
+  expect(screen.getByText('Vide')).toBeTruthy();
+
+  rerender(<Harness />);
+  expect(iconCommits).toBe(1);
+  expect([mounts, unmounts]).toEqual([1, 0]);
+  expect(screen.getByText('No documents yet')).toBeTruthy();
+
+  unmount();
+  expect([mounts, unmounts]).toEqual([1, 1]);
 });

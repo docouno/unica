@@ -8,7 +8,11 @@ export type {
   UnicaRootAttributes,
 } from './core/themes.js';
 export { UnicaProvider } from './core/UnicaProvider.js';
-export type { UnicaComponentDefaults, UnicaProviderProps } from './core/UnicaProvider.js';
+export type {
+  UnicaComponentDefaults,
+  UnicaMessages,
+  UnicaProviderProps,
+} from './core/UnicaProvider.js';
 export { Portal, usePortalContainer } from './core/Portal.js';
 export type { PortalProps } from './core/Portal.js';
 export { defineGlyph } from './core/glyph.js';
@@ -567,7 +571,7 @@ export type {
   TagStatus,
 } from './components/Tag/index.js';
 export { TagsInput } from './components/TagsInput/index.js';
-export type { TagsInputProps } from './components/TagsInput/index.js';
+export type { TagsInputMessages, TagsInputProps } from './components/TagsInput/index.js';
 export { Text } from './components/Text/index.js';
 export type {
   TextAlign,

@@ -19,12 +19,13 @@ import {
 } from '../../core/focus-transfer.js';
 import type { FocusTransfer } from '../../core/focus-transfer.js';
 import { mergeRefs } from '../../core/mergeRefs.js';
+import { mergeFamilyMessages, useUnicaMessages } from '../../core/messages.js';
 import { focusElement } from '../../core/overlay/dom.js';
 import { useIsoLayoutEffect } from '../../core/useIsoLayoutEffect.js';
 import { VisuallyHidden } from '../Layout/index.js';
 import { FileListContext } from './list-context.js';
 import type { FileRow } from './list-context.js';
-import { listCopy, resolveMessages } from './messages.js';
+import { listCopy } from './messages.js';
 import type { FileListProps } from './types.js';
 import './file-input.css';
 
@@ -97,7 +98,11 @@ export function FileList({
   const focused = useRef<FocusedRow | null>(null);
   const queued = useRef(false);
   const [announcement, setAnnouncement] = useState({ turn: 0, text: '' });
-  const messages = useMemo(() => resolveMessages(listCopy, customMessages), [customMessages]);
+  const providerMessages = useUnicaMessages('fileList');
+  const messages = useMemo(
+    () => mergeFamilyMessages(listCopy, providerMessages, customMessages),
+    [providerMessages, customMessages],
+  );
   const options = useRef({ emptyFocusRef, messages });
 
   const flush = useCallback((): void => {

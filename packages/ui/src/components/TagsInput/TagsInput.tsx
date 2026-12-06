@@ -14,6 +14,11 @@ import {
   idRefs,
   useFormField,
 } from '../../core/forms/field-context.js';
+import {
+  mergeFamilyMessages,
+  mergePartialMessages,
+  useUnicaMessages,
+} from '../../core/messages.js';
 import { pickConsumerDataAttributes } from '../../core/passiveRoot.js';
 import { useIsoLayoutEffect } from '../../core/useIsoLayoutEffect.js';
 import { FormFieldFeedback } from '../FormField/parts.js';
@@ -109,9 +114,15 @@ export function TagsInput({
     maxTags !== undefined && Number.isFinite(maxTags)
       ? Math.max(0, Math.floor(maxTags))
       : undefined;
-  const messages = { ...defaultTagsInputMessages, ...messageOverrides };
+  const providerMessages = useUnicaMessages('tagsInput');
+  const combinedOverrides = mergePartialMessages(providerMessages, messageOverrides);
+  const messages = mergeFamilyMessages(
+    defaultTagsInputMessages,
+    providerMessages,
+    messageOverrides,
+  );
   const addLabel =
-    messageOverrides?.addLabel?.trim() || (messageOverrides?.add ?? messages.addLabel);
+    combinedOverrides?.addLabel?.trim() || (combinedOverrides?.add ?? messages.addLabel);
   const generated = useId();
   const editorId = fieldControlId(field, id) ?? generated;
   const errorId = `${generated}-error`;

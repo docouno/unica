@@ -246,13 +246,24 @@ function syncColumns(panel: MenuPanel): void {
   if (!level || !scroll) {
     return;
   }
-  for (const part of ['mark', 'icon']) {
-    const members = scroll.querySelectorAll(`[data-unica-menu-${part}]`);
-    scroll.toggleAttribute(
-      `data-unica-menu-${part}s`,
-      Array.from(members).some((node) => nearestLevel(node) === level && !node.closest('[hidden]')),
-    );
+  let hasLeading = false;
+  let hasDualLeading = false;
+  for (const row of scroll.querySelectorAll<HTMLElement>(rowSelector)) {
+    if (nearestLevel(row) !== level || row.closest('[hidden]')) {
+      continue;
+    }
+    const hasMark = row.querySelector(':scope > [data-unica-menu-mark]') !== null;
+    const hasIcon = row.querySelector(':scope > [data-unica-menu-icon]') !== null;
+    if (hasMark || hasIcon) {
+      hasLeading = true;
+    }
+    if (hasMark && hasIcon) {
+      hasDualLeading = true;
+      break;
+    }
   }
+  scroll.toggleAttribute('data-unica-menu-leading', hasLeading);
+  scroll.toggleAttribute('data-unica-menu-dual-leading', hasDualLeading);
 }
 
 function measureBlockSize(host: HTMLElement): number {

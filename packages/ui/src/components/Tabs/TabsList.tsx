@@ -10,6 +10,7 @@ import { observeControlPath } from '../../core/forms/observeControlPath.js';
 import { defineGlyph } from '../../core/glyph.js';
 import type { GlyphSvgProps } from '../../core/glyph.js';
 import { mergeRefs } from '../../core/mergeRefs.js';
+import { useUnicaMessages } from '../../core/messages.js';
 import { nonBlank } from '../../core/passiveRoot.js';
 import { useIsoLayoutEffect } from '../../core/useIsoLayoutEffect.js';
 import { CaretGlyph } from '../../internal/glyphs/index.js';
@@ -58,6 +59,7 @@ export function TabsList({
   ...props
 }: TabsListProps): JSX.Element {
   const tabs = useTabs();
+  const providerMessages = useUnicaMessages('tabsList');
   const { attachList, publish } = tabs.collection;
   const { items: committedItems, selected, size, orientation, activationMode, select } = tabs;
   const items = committedItems ?? emptyItems;
@@ -243,8 +245,12 @@ export function TabsList({
             icon={(edge === 'start') !== rtl ? leftCaret : rightCaret}
             aria-label={
               edge === 'start'
-                ? (nonBlank(messages?.scrollBack) ?? 'Scroll tabs back')
-                : (nonBlank(messages?.scrollForward) ?? 'Scroll tabs forward')
+                ? (nonBlank(messages?.scrollBack) ??
+                  nonBlank(providerMessages?.scrollBack) ??
+                  'Scroll tabs back')
+                : (nonBlank(messages?.scrollForward) ??
+                  nonBlank(providerMessages?.scrollForward) ??
+                  'Scroll tabs forward')
             }
             hidden={edge === 'start' ? !start : !end}
             size={size}

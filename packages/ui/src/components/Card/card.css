@@ -51,6 +51,12 @@
     box-shadow: none;
   }
 
+  .unica-card:where([data-unica-card-variant='outline']) {
+    background: transparent;
+    border-color: var(--card-border-subtle);
+    box-shadow: none;
+  }
+
   .unica-card[data-unica-card-size='s'] {
     --_card-padding: var(--surface-s-padding);
     --_card-gap: var(--surface-s-gap);
@@ -89,7 +95,6 @@
     align-items: center;
     gap: var(--space-8);
     min-inline-size: 0;
-    max-inline-size: 10rem;
   }
 
   .unica-card-action:where(:not([hidden], [popover]:not(:popover-open))),

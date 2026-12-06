@@ -572,7 +572,7 @@ export default {
       const top = await getBox(panel);
       assert.ok(Math.abs(top.y + top.height + 8 - initial.y) <= 1);
       assert.ok(Math.abs(top.x + top.width - (initial.x + initial.width)) <= 1);
-      assert.ok(top.width >= 264);
+      assert.ok(top.width >= initial.width);
       const choices = panel.getByRole('listbox');
       assert.equal(await choices.evaluate((node) => node.scrollHeight > node.clientHeight), true);
       await search.fill('Target result');
