@@ -295,18 +295,28 @@ it('tracks scroll progress into --_shell-scroll-lift for floating stage and asid
   flushRaf();
   expect(asideHeader.style.getPropertyValue('--_shell-scroll-lift')).toBe('1');
 
-  // Document scroll mode listens to window scrollY.
+  // Document scroll mode listens to window scrollY for both stage and aside floating headers.
   rerender(
     <AppShell scrollMode="document">
-      <AppShellStage floatingHeader header={<AppShellHeader>Document</AppShellHeader>}>
+      <AppShellStage
+        floatingHeader
+        header={<AppShellHeader>Document</AppShellHeader>}
+        navigation={
+          <AppShellAside floatingHeader title="Explorer">
+            Tree
+          </AppShellAside>
+        }
+      >
         Article
       </AppShellStage>
     </AppShell>,
   );
+  const docAsideHeader = container.querySelector<HTMLDivElement>('.unica-app-shell-aside-header')!;
   Object.defineProperty(view, 'scrollY', { configurable: true, writable: true, value: 14 });
   fireEvent.scroll(view);
   flushRaf();
   expect(stageHeader.style.getPropertyValue('--_shell-scroll-lift')).toBe('0.500');
+  expect(docAsideHeader.style.getPropertyValue('--_shell-scroll-lift')).toBe('0.500');
   Object.defineProperty(view, 'scrollY', { configurable: true, writable: true, value: 0 });
 });
 
@@ -315,7 +325,7 @@ it('supports pointer drag, RTL-aware keyboard stepping, clamping, and double-cli
   const onNavWidth = vi.fn();
   const onInspWidth = vi.fn();
 
-  const { container, rerender } = render(
+  const { container, unmount } = render(
     <AppShell>
       <AppShellStage
         header={<AppShellHeader>Workspace</AppShellHeader>}
@@ -394,8 +404,10 @@ it('supports pointer drag, RTL-aware keyboard stepping, clamping, and double-cli
   expect(onInspWidth).toHaveBeenLastCalledWith(316);
   rtlSpy.mockRestore();
 
-  // Collapsing the dock hides its resize handle.
-  rerender(
+  unmount();
+
+  // Collapsing the dock hides its resize handle (separate mount keeps authority clean).
+  render(
     <AppShell>
       <AppShellStage
         header={<AppShellHeader>Workspace</AppShellHeader>}
@@ -408,6 +420,260 @@ it('supports pointer drag, RTL-aware keyboard stepping, clamping, and double-cli
     </AppShell>,
   );
   expect(screen.queryByRole('separator', { name: 'Resize navigation' })).toBeNull();
+});
+
+it('clamps resizable dock widths and aria-valuemax dynamically on viewport shrink and opposite-dock growth without mutating preferred width', () => {
+  const view = getDefaultView(document)!;
+  let shellWidth = 1200;
+  let stageWidth = 1200;
+  const observers: { callback: ResizeObserverCallback; targets: Set<Element> }[] = [];
+
+  const OriginalResizeObserver = view.ResizeObserver;
+  class MockResizeObserver {
+    private readonly entry: { callback: ResizeObserverCallback; targets: Set<Element> };
+    constructor(callback: ResizeObserverCallback) {
+      this.entry = { callback, targets: new Set() };
+      observers.push(this.entry);
+    }
+    observe(target: Element): void {
+      this.entry.targets.add(target);
+    }
+    unobserve(target: Element): void {
+      this.entry.targets.delete(target);
+    }
+    disconnect(): void {
+      this.entry.targets.clear();
+    }
+  }
+  Object.defineProperty(view, 'ResizeObserver', {
+    configurable: true,
+    writable: true,
+    value: MockResizeObserver,
+  });
+
+  vi.spyOn(Element.prototype, 'clientWidth', 'get').mockImplementation(function (this: Element) {
+    if (this.classList.contains('unica-app-shell-stage')) {
+      return stageWidth;
+    }
+    return shellWidth;
+  });
+
+  const fireResize = (): void => {
+    act(() => {
+      for (const observer of observers) {
+        if (observer.targets.size > 0) {
+          observer.callback([], {} as ResizeObserver);
+        }
+      }
+    });
+  };
+
+  try {
+    const { container, rerender } = render(
+      <AppShell>
+        <AppShellStage
+          header={<AppShellHeader>Workspace</AppShellHeader>}
+          navigation={<AppShellAside title="Explorer">Files</AppShellAside>}
+          navigationResizable
+          defaultNavigationWidth={360}
+          navigationMinWidth={200}
+          navigationMaxWidth={420}
+          inspector={<AppShellAside title="Inspector">Details</AppShellAside>}
+          inspectorResizable
+          inspectorWidth={400}
+          inspectorMinWidth={240}
+          inspectorMaxWidth={480}
+        >
+          Canvas
+        </AppShellStage>
+      </AppShell>,
+    );
+
+    const navHandle = screen.getByRole('separator', { name: 'Resize navigation' });
+    const inspHandle = screen.getByRole('separator', { name: 'Resize inspector' });
+    const navDock = container.querySelector<HTMLDivElement>(
+      '[data-unica-app-shell-side="navigation"] > .unica-app-shell-dock',
+    )!;
+    const inspDock = container.querySelector<HTMLDivElement>(
+      '[data-unica-app-shell-side="inspector"] > .unica-app-shell-dock',
+    )!;
+
+    expect(navDock.style.getPropertyValue('--_panel-width')).toBe('360px');
+    expect(inspDock.style.getPropertyValue('--_panel-width')).toBe('400px');
+    expect(navHandle.getAttribute('aria-valuemax')).toBe('420');
+    expect(inspHandle.getAttribute('aria-valuemax')).toBe('480');
+
+    // Shrink stage to 900px (while shell stays wide so both docks stay open): available budget = 900 - 240 = 660.
+    stageWidth = 900;
+    fireResize();
+
+    const clampedNav = Number(navHandle.getAttribute('aria-valuenow'));
+    const clampedInsp = Number(inspHandle.getAttribute('aria-valuenow'));
+    expect(clampedNav + clampedInsp).toBeLessThanOrEqual(660);
+    expect(clampedNav).toBeLessThan(360);
+    expect(clampedInsp).toBeLessThan(400);
+    expect(navDock.style.getPropertyValue('--_panel-width')).toBe(`${clampedNav}px`);
+    expect(inspDock.style.getPropertyValue('--_panel-width')).toBe(`${clampedInsp}px`);
+    // aria-valuemax tracks the live effective bound so End matches announced max.
+    expect(navHandle.getAttribute('aria-valuemax')).toBe(String(clampedNav));
+    expect(inspHandle.getAttribute('aria-valuemax')).toBe(String(clampedInsp));
+
+    // Widen stage back to 1200px: user's preferred widths return intact without mutation.
+    stageWidth = 1200;
+    fireResize();
+    expect(navDock.style.getPropertyValue('--_panel-width')).toBe('360px');
+    expect(inspDock.style.getPropertyValue('--_panel-width')).toBe('400px');
+
+    // At stageWidth = 1000px, expanding inspector reduces navigation's effective aria-valuemax.
+    stageWidth = 1000;
+    fireResize();
+    rerender(
+      <AppShell>
+        <AppShellStage
+          header={<AppShellHeader>Workspace</AppShellHeader>}
+          navigation={<AppShellAside title="Explorer">Files</AppShellAside>}
+          navigationResizable
+          defaultNavigationWidth={360}
+          navigationMinWidth={200}
+          navigationMaxWidth={420}
+          inspector={<AppShellAside title="Inspector">Details</AppShellAside>}
+          inspectorResizable
+          inspectorWidth={460}
+          inspectorMinWidth={240}
+          inspectorMaxWidth={480}
+        >
+          Canvas
+        </AppShellStage>
+      </AppShell>,
+    );
+    const navVal = Number(navHandle.getAttribute('aria-valuenow'));
+    const inspVal = Number(inspHandle.getAttribute('aria-valuenow'));
+    expect(navVal + inspVal).toBeLessThanOrEqual(760);
+    expect(Number(navHandle.getAttribute('aria-valuemax'))).toBe(1000 - inspVal - 240);
+    fireEvent.keyDown(navHandle, { key: 'End' });
+    expect(navHandle.getAttribute('aria-valuenow')).toBe(navHandle.getAttribute('aria-valuemax'));
+  } finally {
+    shellWidth = 1200;
+    Object.defineProperty(view, 'ResizeObserver', {
+      configurable: true,
+      writable: true,
+      value: OriginalResizeObserver,
+    });
+  }
+});
+
+it('guards ResizeHandle against multi-pointer clobbering and clears resizing state on mid-drag unmount', () => {
+  vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(1200);
+
+  const renderShell = (resizable: boolean) => (
+    <AppShell>
+      <AppShellStage
+        header={<AppShellHeader>Workspace</AppShellHeader>}
+        navigation={<AppShellAside title="Explorer">Files</AppShellAside>}
+        navigationResizable={resizable}
+        defaultNavigationWidth={260}
+        navigationMinWidth={200}
+        navigationMaxWidth={380}
+      >
+        Canvas
+      </AppShellStage>
+    </AppShell>
+  );
+
+  const { container, rerender } = render(renderShell(true));
+  const navHandle = screen.getByRole('separator', { name: 'Resize navigation' });
+  const navDock = container.querySelector<HTMLDivElement>(
+    '[data-unica-app-shell-side="navigation"] > .unica-app-shell-dock',
+  )!;
+
+  // Start drag with pointer 1.
+  fireEvent.pointerDown(navHandle, { button: 0, clientX: 260, pointerId: 1 });
+  expect(navDock.hasAttribute('data-unica-app-shell-resizing')).toBe(true);
+
+  // Second pointer must not clobber active drag capture.
+  fireEvent.pointerDown(navHandle, { button: 0, clientX: 500, pointerId: 2 });
+  fireEvent.pointerMove(navHandle, { clientX: 600, pointerId: 2 });
+  expect(navDock.style.getPropertyValue('--_panel-width')).toBe('260px');
+
+  // Pointer 1 still owns the drag cleanly.
+  fireEvent.pointerMove(navHandle, { clientX: 300, pointerId: 1 });
+  expect(navDock.style.getPropertyValue('--_panel-width')).toBe('300px');
+
+  // Unmounting the handle mid-drag clears resizing state immediately.
+  rerender(renderShell(false));
+  expect(screen.queryByRole('separator', { name: 'Resize navigation' })).toBeNull();
+  expect(navDock.hasAttribute('data-unica-app-shell-resizing')).toBe(false);
+
+  // Re-enabling resize starts cleanly in non-resizing state.
+  rerender(renderShell(true));
+  expect(navDock.hasAttribute('data-unica-app-shell-resizing')).toBe(false);
+  expect(
+    screen
+      .getByRole('separator', { name: 'Resize navigation' })
+      .hasAttribute('data-unica-app-shell-resizing'),
+  ).toBe(false);
+});
+
+it('keeps mobile triggers reachable, avoids phantom floating-header offset, and recovers focus to canvas when a custom header is supplied', () => {
+  vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(640);
+  const { container, unmount } = render(
+    <AppShell scrollMode="contained">
+      <AppShellStage
+        floatingHeader
+        header={<div className="custom-workspace-header">Custom bar</div>}
+        navigation={<AppShellAside title="Explorer">Files</AppShellAside>}
+      >
+        Body
+      </AppShellStage>
+    </AppShell>,
+  );
+
+  // Compact mode with non-AppShellHeader custom header still renders mobile bar triggers.
+  const mobileBar = container.querySelector<HTMLDivElement>('.unica-app-shell-mobile-bar');
+  expect(mobileBar).not.toBeNull();
+  expect(within(mobileBar!).getByRole('button', { name: 'Navigation' })).toBeTruthy();
+  expect(
+    container
+      .querySelector('.unica-app-shell-canvas')
+      ?.hasAttribute('data-unica-app-shell-floating-header'),
+  ).toBe(false);
+  unmount();
+
+  // Desktop mode with custom header: no phantom floating header marker, and collapsing a focused dock recovers focus to canvas.
+  vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(1200);
+  vi.spyOn(document, 'hasFocus').mockReturnValue(true);
+
+  const renderDesktop = (collapsed: boolean) => (
+    <AppShell scrollMode="contained">
+      <AppShellStage
+        floatingHeader
+        navigationCollapsed={collapsed}
+        header={<div className="custom-workspace-header">Custom desktop bar</div>}
+        navigation={
+          <AppShellAside title="Explorer">
+            <button type="button">Outline node</button>
+          </AppShellAside>
+        }
+      >
+        Body
+      </AppShellStage>
+    </AppShell>
+  );
+
+  const desktop = render(renderDesktop(false));
+  const canvas = desktop.container.querySelector<HTMLElement>('.unica-app-shell-main')!;
+  expect(
+    desktop.container
+      .querySelector('.unica-app-shell-canvas')
+      ?.hasAttribute('data-unica-app-shell-floating-header'),
+  ).toBe(false);
+
+  const outlineButton = screen.getByRole('button', { name: 'Outline node' });
+  outlineButton.focus();
+  expect(document.activeElement).toBe(outlineButton);
+
+  desktop.rerender(renderDesktop(true));
+  expect(document.activeElement).toBe(canvas);
 });
 
 it('adapts AppShellRailItem across rail and navigation modes for native buttons and asChild links', () => {
@@ -580,16 +846,33 @@ it('aligns AppShellAside and navigation stylesheets on a unified optical rail an
     readFile(resolve(import.meta.dirname, '../src/styles.css'), 'utf8'),
   ]);
 
-  // Unified optical rail & trailing square IconButton compensation
+  // Unified optical rail & Tooltip-safe trailing square IconButton compensation
   expect(appShellCss).toContain(
     '.unica-app-shell-aside-body > :is(.unica-nav-list, .unica-tree-view)',
   );
-  expect(appShellCss).toContain('.unica-app-shell-aside-actions:last-child');
+  expect(appShellCss).toContain(
+    '.unica-app-shell-aside-actions:nth-last-child(1 of :not([hidden], [popover]))',
+  );
   expect(navigationCss).toContain(
-    '.unica-navigation-actions > .unica-button[data-unica-button-square]:last-child',
+    '.unica-navigation-actions\n    > .unica-button[data-unica-button-square]:nth-last-child(1 of :not([hidden], [popover]))',
   );
   expect(treeViewCss).toContain('.unica-tree-view[data-unica-tree-truncate]');
   expect(treeViewCss).toContain('text-overflow: ellipsis;');
+
+  // Floating header corner inheritance, inspector collapse alignment, document-mode sticky aside,
+  // contained skip-link focus ring clearance, rail badge forced-colors, and Frost color-mix tokens.
+  expect(appShellCss).toMatch(
+    /\.unica-app-shell-header-slot\s*\{\s*border-start-start-radius:\s*inherit;/,
+  );
+  expect(appShellCss).toMatch(
+    /\[data-unica-app-shell-side='inspector'\]\s*>\s*\.unica-app-shell-dock\s*\{[^}]*align-items:\s*flex-start;/,
+  );
+  expect(appShellCss).toContain(
+    'inset-block-start: calc(var(--_shell-floating-header-height) + 2px);',
+  );
+  expect(appShellCss).toContain('border: 1px solid CanvasText;');
+  expect(stylesCss).toContain('color-mix(in srgb, var(--bg-canvas) 72%, transparent)');
+  expect(stylesCss).toContain('color-mix(in srgb, var(--bg-aside) 80%, transparent)');
 
   // Reduced motion & Pixel instant dock transitions
   expect(appShellCss).toContain('@media (prefers-reduced-motion: reduce)');

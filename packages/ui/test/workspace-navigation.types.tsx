@@ -57,9 +57,19 @@ const tree: TreeViewProps = {
 <TreeView label={<button type="button">Scope</button>} aria-label="Scope files" truncate={false}>
   <TreeItem {...branch} />
 </TreeView>;
+<TreeView aria-label="Aria-named tree">
+  <TreeItem {...branch} />
+</TreeView>;
+<TreeView aria-labelledby="tree-heading">
+  <TreeItem {...branch} />
+</TreeView>;
 
 // @ts-expect-error A navigation landmark needs an accessible name.
 <NavList />;
+// @ts-expect-error A tree widget needs a string label, aria-label, or aria-labelledby.
+<TreeView />;
+// @ts-expect-error A non-string ReactNode label requires an explicit aria-label or aria-labelledby.
+<TreeView label={<button type="button">Scope</button>} />;
 // @ts-expect-error A disclosure and a native destination cannot share one row.
 <NavItem value="t" label="Tools" href="#t">
   <NavItem {...route} />

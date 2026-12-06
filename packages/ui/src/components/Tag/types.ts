@@ -8,7 +8,7 @@ import type {
 } from 'react';
 import type { MARK_STATUS, SIZE } from '../../consts.js';
 import type { GlyphSource } from '../../core/glyph.js';
-import type { TagGroupMessages } from '../../core/messages.js';
+import type { MessageOverrides, TagGroupMessages } from '../../core/messages.js';
 import type { ExactAxisSubset } from '../../types.js';
 
 export type { TagGroupMessages } from '../../core/messages.js';
@@ -108,5 +108,5 @@ export type TagGroupProps = Omit<
     readonly defaultExpanded?: boolean | undefined;
     readonly onExpandedChange?: ((expanded: boolean) => void) | undefined;
     readonly emptyFocusRef?: RefObject<HTMLElement | null> | undefined;
-    readonly messages?: Partial<TagGroupMessages> | undefined;
+    readonly messages?: MessageOverrides<TagGroupMessages> | undefined;
   };

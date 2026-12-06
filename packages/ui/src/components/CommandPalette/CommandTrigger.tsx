@@ -42,6 +42,16 @@ function renderShortcut(shortcut: ReactNode | readonly string[] | undefined): Re
   return shortcut;
 }
 
+function hasRenderablePlaceholder(placeholder: ReactNode): boolean {
+  if (placeholder === undefined || placeholder === null || typeof placeholder === 'boolean') {
+    return false;
+  }
+  if (typeof placeholder === 'string') {
+    return placeholder.trim().length > 0;
+  }
+  return true;
+}
+
 /** Launches a command palette or workspace search from a toolbar or navigation rail. */
 export function CommandTrigger({
   icon,
@@ -57,6 +67,7 @@ export function CommandTrigger({
   const resolvedSize = Object.hasOwn(COMMAND_TRIGGER_SIZE, size) ? size : 's';
   const resolvedWidth = Object.hasOwn(COMMAND_TRIGGER_WIDTH, width) ? width : 'auto';
   const renderedShortcut = renderShortcut(shortcut);
+  const showPlaceholder = hasRenderablePlaceholder(placeholder);
 
   return (
     <button
@@ -71,7 +82,7 @@ export function CommandTrigger({
       <span aria-hidden="true" className="unica-command-trigger-icon">
         <Icon icon={icon ?? defaultSearchGlyph} size={resolvedSize} usage="slot" />
       </span>
-      {placeholder !== undefined && placeholder !== null && placeholder !== false && (
+      {showPlaceholder && (
         <span className="unica-command-trigger-label" dir="auto">
           {placeholder}
         </span>
@@ -80,6 +91,7 @@ export function CommandTrigger({
         <span
           aria-hidden={ariaKeyshortcuts ? true : undefined}
           className="unica-command-trigger-shortcut"
+          dir="ltr"
         >
           {renderedShortcut}
         </span>

@@ -1,5 +1,5 @@
 import type { ComponentPropsWithRef } from 'react';
-import type { DocumentTabsMessages } from '../../core/messages.js';
+import type { DocumentTabsMessages, MessageOverrides } from '../../core/messages.js';
 
 export type { DocumentTabsMessages } from '../../core/messages.js';
 
@@ -18,7 +18,7 @@ export interface DocumentTabsProps extends Omit<
   'role' | 'children' | 'dangerouslySetInnerHTML' | 'defaultValue'
 > {
   readonly items: readonly DocumentTabItem[];
-  readonly messages?: Partial<DocumentTabsMessages> | undefined;
+  readonly messages?: MessageOverrides<DocumentTabsMessages> | undefined;
   readonly value?: string | null | undefined;
   readonly defaultValue?: string | null | undefined;
   readonly onValueChange?: ((value: string) => void) | undefined;

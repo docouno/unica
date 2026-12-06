@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode, Ref, RefObject } from 'react';
 import type { STATUS } from '../../consts.js';
-import type { ToastMessages } from '../../core/messages.js';
+import type { MessageOverrides, ToastMessages } from '../../core/messages.js';
 import type { ExactAxisSubset } from '../../types.js';
 import type { TOAST_STATUS } from './consts.js';
 
@@ -71,7 +71,7 @@ export interface ToastProps
 
 export interface ToastProviderProps {
   readonly children?: ReactNode | undefined;
-  readonly messages?: Partial<ToastMessages> | undefined;
+  readonly messages?: MessageOverrides<ToastMessages> | undefined;
   readonly ref?: Ref<ToastStore> | undefined;
 }
 

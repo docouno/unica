@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { cleanup, fireEvent, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import postcss from 'postcss';
-import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import {
   Menu,
   MenuCheckboxItem,
@@ -44,23 +44,46 @@ beforeAll(() => {
     toJSON: () => ({}),
   } as DOMRect;
 
+  const originalClientWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth');
+  const originalClientHeight = Object.getOwnPropertyDescriptor(
+    HTMLElement.prototype,
+    'clientHeight',
+  );
+  Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
+    configurable: true,
+    get(this: HTMLElement) {
+      return this === document.documentElement ? 1024 : 120;
+    },
+  });
+  Object.defineProperty(HTMLElement.prototype, 'clientHeight', {
+    configurable: true,
+    get(this: HTMLElement) {
+      return this === document.documentElement ? 768 : 32;
+    },
+  });
+
   Object.defineProperty(HTMLElement.prototype, 'showPopover', {
     configurable: true,
     value(this: HTMLElement) {
       openPopovers.add(this);
+      this.style.display = 'flex';
     },
   });
   Object.defineProperty(HTMLElement.prototype, 'hidePopover', {
     configurable: true,
     value(this: HTMLElement) {
       openPopovers.delete(this);
+      this.style.display = '';
     },
   });
   Object.defineProperty(Element.prototype, 'matches', {
     configurable: true,
     value(this: Element, selector: string): boolean {
-      if (selector.includes(':popover-open')) {
+      if (selector === ':popover-open') {
         return openPopovers.has(this);
+      }
+      if (selector === ':popover-open:not([data-unica-menu-positioned])') {
+        return openPopovers.has(this) && !this.hasAttribute('data-unica-menu-positioned');
       }
       return Reflect.apply(originalMatches!.value as (this: Element, s: string) => boolean, this, [
         selector,
@@ -106,6 +129,16 @@ beforeAll(() => {
       Object.defineProperty(HTMLElement.prototype, 'hidePopover', originalHide);
     } else {
       Reflect.deleteProperty(HTMLElement.prototype, 'hidePopover');
+    }
+    if (originalClientWidth) {
+      Object.defineProperty(HTMLElement.prototype, 'clientWidth', originalClientWidth);
+    } else {
+      Reflect.deleteProperty(HTMLElement.prototype, 'clientWidth');
+    }
+    if (originalClientHeight) {
+      Object.defineProperty(HTMLElement.prototype, 'clientHeight', originalClientHeight);
+    } else {
+      Reflect.deleteProperty(HTMLElement.prototype, 'clientHeight');
     }
   };
 });
@@ -252,4 +285,85 @@ it('scopes menu leading rail variables cleanly on .unica-menu-scroll so nested l
       .get('.unica-menu-scroll[data-unica-menu-dual-leading]')
       ?.get('--_menu-dual-spacer-display'),
   ).toBe('flex');
+});
+
+it('preserves root leading columns when an inline submenu mutates and when returning via Back', async () => {
+  const originalMatchMedia = Object.getOwnPropertyDescriptor(window, 'matchMedia');
+  Object.defineProperty(window, 'matchMedia', {
+    configurable: true,
+    writable: true,
+    value: vi.fn().mockImplementation((query: string) => ({
+      matches: query.includes('pointer: coarse'),
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    })),
+  });
+
+  try {
+    const view = (extraChild: boolean) => (
+      <Menu>
+        <MenuTrigger>Actions</MenuTrigger>
+        <MenuContent aria-label="Actions">
+          <MenuRadioGroup defaultValue="light">
+            <MenuRadioItem value="light">Light</MenuRadioItem>
+            <MenuRadioItem value="dark">Dark</MenuRadioItem>
+          </MenuRadioGroup>
+          <MenuItem icon={TestGlyph}>Preferences</MenuItem>
+          <MenuSub>
+            <MenuSubTrigger>More</MenuSubTrigger>
+            <MenuSubContent>
+              <MenuCheckboxItem defaultChecked>Auto-save</MenuCheckboxItem>
+              {extraChild && <MenuItem>Added dynamically</MenuItem>}
+            </MenuSubContent>
+          </MenuSub>
+        </MenuContent>
+      </Menu>
+    );
+
+    const { container, rerender } = render(view(false));
+
+    // Open root menu: root scroll has leading column attribute.
+    fireEvent.click(container.querySelector('button')!);
+    const rootLevel = container.querySelector('.unica-menu-level')!;
+    const rootScroll = rootLevel.querySelector(':scope > .unica-menu-scroll')!;
+    expect(rootScroll.hasAttribute('data-unica-menu-leading')).toBe(true);
+
+    // Drill into inline submenu (coarse pointer forces inline mode).
+    const subTrigger = Array.from(container.querySelectorAll('[role="menuitem"]')).find((el) =>
+      el.textContent?.includes('More'),
+    )!;
+    fireEvent.click(subTrigger);
+    expect(rootLevel.hasAttribute('data-unica-menu-inactive')).toBe(true);
+    expect(container.querySelector('[data-unica-menu-back]')).not.toBeNull();
+
+    // Mutate the active inline submenu while root row frames are [hidden].
+    rerender(view(true));
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    // Root scroll must keep its leading column intact (not stripped while inactive).
+    expect(rootScroll.hasAttribute('data-unica-menu-leading')).toBe(true);
+    expect(rootLevel.hasAttribute('data-unica-menu-inactive')).toBe(true);
+
+    // Click Back to return to root and confirm leading column remains intact.
+    const backBtn = container.querySelector<HTMLButtonElement>('[data-unica-menu-back]')!;
+    fireEvent.click(backBtn);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(rootLevel.hasAttribute('data-unica-menu-inactive')).toBe(false);
+    expect(rootScroll.hasAttribute('data-unica-menu-leading')).toBe(true);
+  } finally {
+    if (originalMatchMedia) {
+      Object.defineProperty(window, 'matchMedia', originalMatchMedia);
+    } else {
+      Reflect.deleteProperty(window, 'matchMedia');
+    }
+  }
 });

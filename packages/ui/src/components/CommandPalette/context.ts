@@ -16,16 +16,19 @@ export type CommandPaletteNavigation = 'next' | 'prev' | 'first' | 'last';
 export interface CommandPaletteContextValue {
   readonly messages: CommandPaletteMessages;
   readonly inputRef: RefObject<HTMLInputElement | null>;
+  readonly defaultListId: string;
   readonly listId: string;
-  readonly setListId: (id: string) => void;
+  readonly hasList: boolean;
+  readonly registerList: (id: string) => () => void;
   readonly setListElement: (element: HTMLDivElement | null) => void;
+  readonly syncList: () => void;
   readonly activeId: string | null;
   readonly registerItem: (record: CommandItemRecord) => () => void;
   readonly notifyItemsChanged: () => void;
   readonly setActiveFromPointer: (id: string, x: number, y: number, trusted: boolean) => void;
   readonly activateItem: (id: string) => void;
   readonly moveActive: (direction: CommandPaletteNavigation) => void;
-  readonly selectActive: (detail: CommandPaletteSelectDetail) => void;
+  readonly selectActive: (options: { readonly newTab: boolean }) => void;
   readonly resetActive: () => void;
 }
 

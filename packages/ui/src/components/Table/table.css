@@ -268,19 +268,19 @@
       :where(
         .unica-input[data-unica-input-variant='default']:not(
             :has(> .unica-input-native:disabled, > .unica-input-native[readonly])
-          ),
-        .unica-select-trigger[data-unica-select-variant='default']:enabled,
+          ):hover,
+        .unica-select-trigger[data-unica-select-variant='default']:enabled:hover,
         .unica-number-input[data-unica-number-input-variant='default']:not(
             :has(.unica-number-input-native:disabled, .unica-number-input-native[readonly])
-          ),
+          ):hover,
         .unica-textarea[data-unica-textarea-variant='default']:not(
             :has(> .unica-textarea-editor:disabled, > .unica-textarea-editor[readonly])
-          ),
+          ):hover,
         .unica-tags-input-shell[data-unica-tags-input-variant='default']:not(
             [data-unica-tags-input-disabled],
             [data-unica-tags-input-readonly]
-          )
-      ):hover {
+          ):hover
+      ) {
       --control-bg: var(--_table-cell-control-hover-bg, var(--_surface-control-bg));
     }
   }

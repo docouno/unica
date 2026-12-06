@@ -3,7 +3,7 @@ import type { ReactElement } from 'react';
 import { cx, dataFlag } from '../../core/cx.js';
 import { mergeRefs } from '../../core/mergeRefs.js';
 import { useIsoLayoutEffect } from '../../core/useIsoLayoutEffect.js';
-import { AsideContext, HeaderContext } from './context.js';
+import { AsideContext, FrameContext, HeaderContext } from './context.js';
 import type {
   AppShellAsideProps,
   AppShellHeaderProps,
@@ -26,6 +26,7 @@ export function AppShellAside({
   ref,
   ...props
 }: AppShellAsideProps): ReactElement {
+  const frame = use(FrameContext);
   const panel = use(AsideContext);
   const previous = useRef<AppShellPresentation | null>(null);
   const [asideEl, setAsideEl] = useState<HTMLElement | null>(null);
@@ -37,6 +38,7 @@ export function AppShellAside({
     (title !== undefined && title !== null) || leading || actions || panel?.control,
   );
   const activeFloatingHeader = floatingHeader && hasHeader;
+  const asideUsesWindowScroll = Boolean(frame && !frame.contained && mode !== 'drawer-open');
 
   useIsoLayoutEffect(() => {
     if (mode && mode !== previous.current) {
@@ -49,9 +51,10 @@ export function AppShellAside({
     enabled: activeFloatingHeader,
     source: asideBodyEl,
     target: asideHeaderEl,
+    windowScroll: asideUsesWindowScroll,
   });
   useFloatingHeaderHeight({
-    enabled: activeFloatingHeader,
+    enabled: activeFloatingHeader && !asideUsesWindowScroll,
     header: asideHeaderEl,
     target: asideEl,
     property: '--_shell-aside-header-height',

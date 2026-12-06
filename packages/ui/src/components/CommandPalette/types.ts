@@ -1,7 +1,7 @@
 import type { ComponentPropsWithRef, ReactNode, RefObject } from 'react';
 import type { SIZE } from '../../consts.js';
 import type { GlyphSource } from '../../core/glyph.js';
-import type { CommandPaletteMessages } from '../../core/messages.js';
+import type { CommandPaletteMessages, MessageOverrides } from '../../core/messages.js';
 import type { ExactAxisSubset } from '../../types.js';
 import type {
   COMMAND_PALETTE_HINT_ALIGN,
@@ -29,20 +29,27 @@ export type CommandPaletteHintAlign =
   (typeof COMMAND_PALETTE_HINT_ALIGN)[keyof typeof COMMAND_PALETTE_HINT_ALIGN];
 
 export interface CommandPaletteSelectDetail {
+  readonly value: string;
   readonly newTab: boolean;
 }
 
-export interface CommandTriggerProps extends Omit<
+type CommandTriggerName =
+  | { readonly placeholder: ReactNode }
+  | { readonly 'aria-label': string }
+  | { readonly 'aria-labelledby': string };
+
+export type CommandTriggerProps = Omit<
   ComponentPropsWithRef<'button'>,
   'type' | 'children' | 'dangerouslySetInnerHTML'
-> {
-  readonly icon?: GlyphSource | undefined;
-  readonly placeholder?: ReactNode | undefined;
-  readonly shortcut?: ReactNode | readonly string[] | undefined;
-  readonly size?: CommandTriggerSize | undefined;
-  readonly width?: CommandTriggerWidth | undefined;
-  readonly disabled?: boolean | undefined;
-}
+> &
+  CommandTriggerName & {
+    readonly icon?: GlyphSource | undefined;
+    readonly placeholder?: ReactNode | undefined;
+    readonly shortcut?: ReactNode | readonly string[] | undefined;
+    readonly size?: CommandTriggerSize | undefined;
+    readonly width?: CommandTriggerWidth | undefined;
+    readonly disabled?: boolean | undefined;
+  };
 
 export interface CommandPaletteProps extends Omit<
   ComponentPropsWithRef<'dialog'>,
@@ -65,7 +72,7 @@ export interface CommandPaletteProps extends Omit<
   readonly width?: CommandPaletteWidth | undefined;
   readonly dismissOnBackdrop?: boolean | undefined;
   readonly returnFocus?: RefObject<HTMLElement | null> | undefined;
-  readonly messages?: Partial<CommandPaletteMessages> | undefined;
+  readonly messages?: MessageOverrides<CommandPaletteMessages> | undefined;
 }
 
 export interface CommandPaletteInputProps extends Omit<

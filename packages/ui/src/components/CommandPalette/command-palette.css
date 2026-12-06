@@ -346,6 +346,11 @@
   }
 
   @media (pointer: coarse) {
+    .unica-command-trigger {
+      min-block-size: max(44px, var(--_trigger-height));
+      min-inline-size: 44px;
+    }
+
     .unica-command-item {
       min-block-size: max(44px, var(--size-m-height));
     }

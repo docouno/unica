@@ -1,7 +1,7 @@
 import { use, useId, useMemo, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import { cx, dataFlag } from '../../core/cx.js';
-import { getDeepActiveElement, isInertElement } from '../../core/dom.js';
+import { getDeepActiveElement, getLiveView, isInertElement } from '../../core/dom.js';
 import { mergeRefs } from '../../core/mergeRefs.js';
 import { resolveOverlayRuntime } from '../../core/overlay-protocol.js';
 import { useControllableState, useStateAuthority } from '../../core/useControllableState.js';
@@ -36,6 +36,102 @@ function presentation(docked: boolean, collapsed: boolean, open: boolean): AppSh
 
 function clampBetween(value: number, min: number, max: number): number {
   return Math.round(Math.min(max, Math.max(min, value)));
+}
+
+function resolveDockGeometry({
+  stageWidth,
+  navOpen,
+  inspOpen,
+  navPreferred,
+  inspPreferred,
+  navMin,
+  navMax,
+  inspMin,
+  inspMax,
+  navDynamic,
+  inspDynamic,
+}: {
+  readonly stageWidth: number;
+  readonly navOpen: boolean;
+  readonly inspOpen: boolean;
+  readonly navPreferred: number;
+  readonly inspPreferred: number;
+  readonly navMin: number;
+  readonly navMax: number;
+  readonly inspMin: number;
+  readonly inspMax: number;
+  readonly navDynamic: boolean;
+  readonly inspDynamic: boolean;
+}): {
+  readonly navWidth: number;
+  readonly inspWidth: number;
+  readonly navEffectiveMax: number;
+  readonly inspEffectiveMax: number;
+} {
+  let navWidth = navPreferred;
+  let inspWidth = inspPreferred;
+
+  if (stageWidth > 0) {
+    const available = Math.max(0, stageWidth - MIN_CANVAS_WIDTH);
+    if (navOpen && !inspOpen) {
+      navWidth = clampBetween(navPreferred, navMin, Math.max(navMin, Math.min(navMax, available)));
+    } else if (!navOpen && inspOpen) {
+      inspWidth = clampBetween(
+        inspPreferred,
+        inspMin,
+        Math.max(inspMin, Math.min(inspMax, available)),
+      );
+    } else if (navOpen && inspOpen) {
+      if (navDynamic && !inspDynamic) {
+        navWidth = clampBetween(
+          navPreferred,
+          navMin,
+          Math.max(navMin, Math.min(navMax, available - inspPreferred)),
+        );
+      } else if (!navDynamic && inspDynamic) {
+        inspWidth = clampBetween(
+          inspPreferred,
+          inspMin,
+          Math.max(inspMin, Math.min(inspMax, available - navPreferred)),
+        );
+      } else if (navDynamic && inspDynamic) {
+        const overflow = navPreferred + inspPreferred - available;
+        if (overflow > 0) {
+          const navSlack = Math.max(0, navPreferred - navMin);
+          const inspSlack = Math.max(0, inspPreferred - inspMin);
+          const totalSlack = navSlack + inspSlack;
+          if (totalSlack > 0) {
+            const trim = Math.min(overflow, totalSlack);
+            const navTrim = Math.min(navSlack, Math.round((trim * navSlack) / totalSlack));
+            const inspTrim = Math.min(inspSlack, trim - navTrim);
+            const remainder = trim - navTrim - inspTrim;
+            navWidth = navPreferred - navTrim - Math.min(navSlack - navTrim, remainder);
+            inspWidth = inspPreferred - inspTrim;
+          } else {
+            navWidth = navMin;
+            inspWidth = inspMin;
+          }
+        }
+      }
+    }
+  }
+
+  const navEffectiveMax =
+    stageWidth > 0
+      ? Math.max(
+          navMin,
+          Math.min(navMax, stageWidth - (inspOpen ? inspWidth : 0) - MIN_CANVAS_WIDTH),
+        )
+      : navMax;
+  const inspEffectiveMax =
+    stageWidth > 0
+      ? Math.max(
+          inspMin,
+          Math.min(inspMax, stageWidth - (navOpen ? navWidth : 0) - MIN_CANVAS_WIDTH),
+        )
+      : inspMax;
+
+  return { navWidth, inspWidth, navEffectiveMax, inspEffectiveMax };
 }
 
 /** Owns the stage seam, persistent panel editors and the focusable content destination. */
@@ -88,11 +184,14 @@ export function AppShellStage({
   const navId = useId();
   const inspectorId = useId();
   const stageRef = useRef<HTMLDivElement>(null);
-  const assignStage = useMemo(() => mergeRefs(stageRef, ref), [ref]);
+  const [stageEl, setStageEl] = useState<HTMLDivElement | null>(null);
+  const [stageWidth, setStageWidth] = useState<number>(0);
+  const assignStage = useMemo(() => mergeRefs(stageRef, setStageEl, ref), [ref]);
   const [canvasShellEl, setCanvasShellEl] = useState<HTMLDivElement | null>(null);
   const canvas = useRef<HTMLElement>(null);
   const [canvasEl, setCanvasEl] = useState<HTMLElement | null>(null);
-  const [headerEl, setHeaderEl] = useState<HTMLDivElement | null>(null);
+  const [userHeaderEl, setUserHeaderEl] = useState<HTMLDivElement | null>(null);
+  const [fallbackHeaderEl, setFallbackHeaderEl] = useState<HTMLDivElement | null>(null);
   const assignCanvas = useMemo(
     () => mergeRefs<HTMLElement>(canvas, setCanvasEl, canvasRef),
     [canvasRef],
@@ -294,7 +393,10 @@ export function AppShellStage({
     }
     let next: HTMLElement | null = null;
     if (part === 'rail') {
-      next = range === 'small' && frame.railPresent ? navOpen.current : canvas.current;
+      next =
+        range === 'small' && frame.railPresent
+          ? (navOpen.current ?? canvas.current)
+          : canvas.current;
     }
     if (
       part === 'sheet-rail' &&
@@ -302,24 +404,24 @@ export function AppShellStage({
     ) {
       next =
         sheet === 'navigation'
-          ? root.querySelector<HTMLElement>('.unica-app-shell-sheet:modal h2')
+          ? (root.querySelector<HTMLElement>('.unica-app-shell-sheet:modal h2') ?? canvas.current)
           : canvas.current;
     }
     if (part === 'navigation') {
       next =
         sheet === 'navigation' && !navPresent
-          ? root.querySelector<HTMLElement>('.unica-app-shell-sheet:modal h2')
+          ? (root.querySelector<HTMLElement>('.unica-app-shell-sheet:modal h2') ?? canvas.current)
           : navCompact
-            ? navOpen.current
+            ? (navOpen.current ?? canvas.current)
             : navPresent && !prior.sheet
-              ? navDock.current
+              ? (navDock.current ?? canvas.current)
               : canvas.current;
     }
     if (part === 'inspector') {
       next = inspectorCompact
-        ? inspectorOpen.current
+        ? (inspectorOpen.current ?? canvas.current)
         : inspectorPresent && !prior.sheet
-          ? inspectorDock.current
+          ? (inspectorDock.current ?? canvas.current)
           : canvas.current;
     }
     if (next && (!top || top.contains(next))) {
@@ -380,120 +482,171 @@ export function AppShellStage({
     />
   );
 
+  const hasUserHeader = headerPresent && (range === null || userHeaderEl !== null);
   const renderMobileBar =
-    (showNavTrigger || showInspectorTrigger) && (!headerPresent || range === null);
+    (showNavTrigger || showInspectorTrigger) && (!hasUserHeader || range === null);
   const mobileRail = range === 'small' ? leftRail : null;
   const dockControls = { navigation: navButton, inspector: inspectorHidden && inspectorControl };
   const hasControlsHeader =
     (!headerPresent || range === null) &&
     Boolean(dockControls.navigation || dockControls.inspector);
-  const hasHeaderSurface = headerPresent || (!renderMobileBar && hasControlsHeader);
+  const activeHeaderEl = hasUserHeader
+    ? userHeaderEl
+    : hasControlsHeader && !renderMobileBar
+      ? fallbackHeaderEl
+      : null;
+  const hasHeaderSurface =
+    range === null
+      ? headerPresent || (!renderMobileBar && hasControlsHeader)
+      : activeHeaderEl !== null;
   const activeFloatingHeader = floatingHeader && hasHeaderSurface;
 
-  const userHeaderControls = headerPresent
-    ? {
-        navigation:
-          range === null ? (
-            navButton || navCompactButton ? (
-              <>
-                {navButton}
-                {navCompactButton}
-              </>
-            ) : null
-          ) : navDocked ? (
-            navButton
-          ) : (
-            navCompactButton
-          ),
-        inspector:
-          range === null ? (
-            (inspectorHidden && inspectorControl) || inspectorCompactButton ? (
-              <>
-                {inspectorHidden && inspectorControl}
-                {inspectorCompactButton}
-              </>
-            ) : null
-          ) : inspectorDocked ? (
-            inspectorHidden && inspectorControl
-          ) : (
-            inspectorCompactButton
-          ),
-        floating: activeFloatingHeader,
-        headerRef: setHeaderEl,
-      }
-    : null;
+  const userHeaderControls =
+    header !== undefined && header !== null && header !== false
+      ? {
+          navigation:
+            range === null ? (
+              navButton || navCompactButton ? (
+                <>
+                  {navButton}
+                  {navCompactButton}
+                </>
+              ) : null
+            ) : navDocked ? (
+              navButton
+            ) : (
+              navCompactButton
+            ),
+          inspector:
+            range === null ? (
+              (inspectorHidden && inspectorControl) || inspectorCompactButton ? (
+                <>
+                  {inspectorHidden && inspectorControl}
+                  {inspectorCompactButton}
+                </>
+              ) : null
+            ) : inspectorDocked ? (
+              inspectorHidden && inspectorControl
+            ) : (
+              inspectorCompactButton
+            ),
+          floating: activeFloatingHeader && hasUserHeader,
+          headerRef: setUserHeaderEl,
+        }
+      : null;
 
   const fallbackHeaderControls = {
     ...dockControls,
-    floating: activeFloatingHeader && !headerPresent,
-    headerRef: headerPresent ? undefined : setHeaderEl,
+    floating: activeFloatingHeader && !hasUserHeader,
+    headerRef: setFallbackHeaderEl,
   };
 
   useScrollLift({
     enabled: activeFloatingHeader,
     source: canvasEl,
-    target: headerEl,
+    target: activeHeaderEl,
     windowScroll: !contained,
   });
   useFloatingHeaderHeight({
-    enabled: activeFloatingHeader && contained,
-    header: headerEl,
+    enabled: activeFloatingHeader,
+    header: activeHeaderEl,
     target: canvasShellEl,
     property: '--_shell-floating-header-height',
   });
 
-  const navWidth = clampBetween(navWidthRaw, navMin, navMax);
-  const inspWidth = clampBetween(inspWidthRaw, inspMin, inspMax);
   const navCustomWidth =
     navigationResizable || navigationWidth !== undefined || defaultNavigationWidth !== undefined;
   const inspCustomWidth =
     inspectorResizable || inspectorWidth !== undefined || defaultInspectorWidth !== undefined;
 
-  const navEffectiveMax = (): number => {
-    const stageWidth = stageRef.current?.clientWidth ?? 0;
-    if (stageWidth <= 0) {
-      return navMax;
+  useIsoLayoutEffect(() => {
+    if (!stageEl || (!navCustomWidth && !inspCustomWidth)) {
+      setStageWidth(0);
+      return;
     }
-    const otherWidth =
-      inspectorPresent && inspectorDocked && !inspectorHidden
-        ? clampBetween(inspWidthAuthority.read(), inspMin, inspMax)
-        : 0;
-    return Math.max(navMin, Math.min(navMax, stageWidth - otherWidth - MIN_CANVAS_WIDTH));
-  };
-  const inspEffectiveMax = (): number => {
-    const stageWidth = stageRef.current?.clientWidth ?? 0;
-    if (stageWidth <= 0) {
-      return inspMax;
+    const readWidth = (): number =>
+      Math.round(stageEl.clientWidth || stageEl.getBoundingClientRect().width);
+    const sync = (): void => {
+      const next = readWidth();
+      setStageWidth((prev) => (prev === next ? prev : next));
+    };
+    sync();
+    const view = getLiveView(stageEl.ownerDocument);
+    if (!view || typeof view.ResizeObserver !== 'function') {
+      return;
     }
-    const otherWidth =
-      navPresent && navDocked && !navHidden
-        ? clampBetween(navWidthAuthority.read(), navMin, navMax)
-        : 0;
-    return Math.max(inspMin, Math.min(inspMax, stageWidth - otherWidth - MIN_CANVAS_WIDTH));
+    const observer = new view.ResizeObserver(sync);
+    observer.observe(stageEl);
+    return () => {
+      observer.disconnect();
+    };
+  }, [stageEl, navCustomWidth, inspCustomWidth]);
+
+  const navDockOpen = navPresent && navDocked && !navHidden;
+  const inspDockOpen = inspectorPresent && inspectorDocked && !inspectorHidden;
+  const navPreferred = clampBetween(navWidthRaw, navMin, navMax);
+  const inspPreferred = clampBetween(inspWidthRaw, inspMin, inspMax);
+
+  const geometry = resolveDockGeometry({
+    stageWidth,
+    navOpen: navDockOpen,
+    inspOpen: inspDockOpen,
+    navPreferred,
+    inspPreferred,
+    navMin,
+    navMax,
+    inspMin,
+    inspMax,
+    navDynamic: navCustomWidth,
+    inspDynamic: inspCustomWidth,
+  });
+
+  const readLiveGeometry = (): ReturnType<typeof resolveDockGeometry> => {
+    const liveStageWidth = stageRef.current
+      ? Math.round(stageRef.current.clientWidth || stageRef.current.getBoundingClientRect().width)
+      : 0;
+    return resolveDockGeometry({
+      stageWidth: liveStageWidth > 0 ? liveStageWidth : stageWidth,
+      navOpen: navDockOpen,
+      inspOpen: inspDockOpen,
+      navPreferred: clampBetween(navWidthAuthority.read(), navMin, navMax),
+      inspPreferred: clampBetween(inspWidthAuthority.read(), inspMin, inspMax),
+      navMin,
+      navMax,
+      inspMin,
+      inspMax,
+      navDynamic: navCustomWidth,
+      inspDynamic: inspCustomWidth,
+    });
   };
+
+  const navEffectiveMax = (): number => readLiveGeometry().navEffectiveMax;
+  const inspEffectiveMax = (): number => readLiveGeometry().inspEffectiveMax;
 
   const navResize: PanelResizeConfig = {
     enabled: navigationResizable,
-    width: navWidth,
+    width: geometry.navWidth,
     customWidth: navCustomWidth,
     defaultWidth: navDefault,
     minWidth: navMin,
     maxWidth: navMax,
+    effectiveMaxWidth: geometry.navEffectiveMax,
     effectiveMax: navEffectiveMax,
     clamp: (value) => clampBetween(value, navMin, navEffectiveMax()),
-    readWidth: () => clampBetween(navWidthAuthority.read(), navMin, navMax),
+    readWidth: () => readLiveGeometry().navWidth,
     onResize: (next) => navWidthAuthority.propose(next),
   };
   const inspResize: PanelResizeConfig = {
     enabled: inspectorResizable,
-    width: inspWidth,
+    width: geometry.inspWidth,
     customWidth: inspCustomWidth,
     defaultWidth: inspDefault,
     minWidth: inspMin,
     maxWidth: inspMax,
+    effectiveMaxWidth: geometry.inspEffectiveMax,
     effectiveMax: inspEffectiveMax,
     clamp: (value) => clampBetween(value, inspMin, inspEffectiveMax()),
-    readWidth: () => clampBetween(inspWidthAuthority.read(), inspMin, inspMax),
+    readWidth: () => readLiveGeometry().inspWidth,
     onResize: (next) => inspWidthAuthority.propose(next),
   };
 
@@ -538,7 +691,7 @@ export function AppShellStage({
                 label={messages.navigation}
                 controls={`${navId}-sheet`}
                 expanded={sheet === 'navigation'}
-                buttonRef={range && !headerPresent ? navOpen : null}
+                buttonRef={range && !hasUserHeader ? navOpen : null}
                 onClick={() => propose('navigation')}
               />
             )}
@@ -549,7 +702,7 @@ export function AppShellStage({
                 label={messages.inspector}
                 controls={`${inspectorId}-sheet`}
                 expanded={sheet === 'inspector'}
-                buttonRef={range && !headerPresent ? inspectorOpen : null}
+                buttonRef={range && !hasUserHeader ? inspectorOpen : null}
                 onClick={() => propose('inspector')}
               />
             )}

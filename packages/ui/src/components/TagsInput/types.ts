@@ -1,6 +1,6 @@
 import type { ComponentPropsWithRef } from 'react';
 import type { ControlSize, FieldStatus, FieldVariant } from '../../core/forms/fieldAxes.js';
-import type { TagsInputMessages } from '../../core/messages.js';
+import type { MessageOverrides, TagsInputMessages } from '../../core/messages.js';
 import type { DataAttributeValue } from '../../core/passiveRoot.js';
 import type { tagsInputOwnedAttributes } from './editor-props.js';
 
@@ -20,7 +20,7 @@ interface TagsInputOptions {
   readonly status?: FieldStatus | undefined;
   readonly loading?: boolean | undefined;
   readonly maxTags?: number | undefined;
-  readonly messages?: Partial<TagsInputMessages> | undefined;
+  readonly messages?: MessageOverrides<TagsInputMessages> | undefined;
   readonly normalizeTag?: ((value: string) => string) | undefined;
   readonly validate?: ((value: string) => string | undefined) | undefined;
   readonly onValueChange?: ((value: readonly string[]) => void) | undefined;

@@ -38,6 +38,7 @@ export interface PanelResizeConfig {
   readonly defaultWidth: number;
   readonly minWidth: number;
   readonly maxWidth: number;
+  readonly effectiveMaxWidth: number;
   readonly effectiveMax: () => number;
   readonly clamp: (value: number) => number;
   readonly readWidth: () => number;
@@ -132,6 +133,19 @@ function ResizeHandle({
   readonly onResizingChange: (active: boolean) => void;
 }): ReactElement {
   const dragRef = useRef<DragState | null>(null);
+  const onResizingChangeRef = useRef(onResizingChange);
+  useInsertionEffect(() => {
+    onResizingChangeRef.current = onResizingChange;
+  });
+
+  useIsoLayoutEffect(() => {
+    return () => {
+      if (dragRef.current) {
+        dragRef.current = null;
+        onResizingChangeRef.current(false);
+      }
+    };
+  }, []);
 
   function stopDrag(element?: HTMLElement, pointerId?: number): void {
     const active = dragRef.current;
@@ -155,7 +169,7 @@ function ResizeHandle({
   }
 
   function handlePointerDown(event: PointerEvent<HTMLDivElement>): void {
-    if (event.button !== 0) {
+    if (event.button !== 0 || dragRef.current) {
       return;
     }
     event.preventDefault();
@@ -214,7 +228,7 @@ function ResizeHandle({
       aria-label={label}
       aria-controls={id}
       aria-valuemin={resize.minWidth}
-      aria-valuemax={resize.maxWidth}
+      aria-valuemax={resize.effectiveMaxWidth}
       aria-valuenow={Math.round(resize.width)}
       tabIndex={0}
       className="unica-app-shell-resize-handle"
@@ -288,7 +302,8 @@ export function Panel({
         (transitionState.mode === 'dock-collapsed' && mode === 'dock-open'));
     setTransitionState({ present, mode, width: resize.width, animated: dockToggle });
   }
-  const animateCollapse = transitionState.animated && !resizing;
+  const activeResizing = resizing && showResizeHandle;
+  const animateCollapse = transitionState.animated && !activeResizing;
 
   const current = useRef({ dismiss, returnToCanvas });
   useInsertionEffect(() => {
@@ -369,7 +384,7 @@ export function Panel({
       id={id}
       label={navigation ? messages.resizeNavigation : messages.resizeInspector}
       resize={resize}
-      resizing={resizing}
+      resizing={activeResizing}
       onResizingChange={setResizing}
     />
   );
@@ -398,7 +413,7 @@ export function Panel({
         aria-hidden={dockCollapsed || undefined}
         data-unica-app-shell-dock-collapsed={dataFlag(dockCollapsed)}
         data-unica-app-shell-dock-animated={dataFlag(animateCollapse)}
-        data-unica-app-shell-resizing={dataFlag(resizing)}
+        data-unica-app-shell-resizing={dataFlag(activeResizing)}
       >
         <div ref={assignHost} className="unica-app-shell-host">
           <PortalContext value={open && dialog ? dialog : inheritedPortal}>

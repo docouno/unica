@@ -336,6 +336,67 @@ it('handles built-in lucide adapter defaults, overrides, slot usage, and accessi
   expect(namedSvg.getAttribute('data-absolute')).toBe('yes');
 });
 
+it('guards lucideAdapter absoluteStrokeWidth against NaN at non-numeric size="inherit" while preserving it at fixed sizes', () => {
+  function RealisticLucide(
+    props: SvgProps & {
+      size?: string | number;
+      strokeWidth?: number;
+      absoluteStrokeWidth?: boolean;
+      color?: string;
+    },
+  ) {
+    const { size = 24, strokeWidth = 2, absoluteStrokeWidth, color, ...svg } = props;
+    const computedStroke = absoluteStrokeWidth
+      ? (Number(strokeWidth) * 24) / Number(size)
+      : strokeWidth;
+    return (
+      <svg
+        {...svg}
+        width={size}
+        height={size}
+        stroke={color}
+        strokeWidth={computedStroke}
+        data-absolute={absoluteStrokeWidth ? 'yes' : 'no'}
+      />
+    );
+  }
+
+  render(
+    <UnicaProvider iconAdapter="lucide">
+      <Icon icon={RealisticLucide} absoluteStrokeWidth data-testid="inherit-default" />
+      <Icon
+        icon={RealisticLucide}
+        size="inherit"
+        strokeWidth={2}
+        absoluteStrokeWidth
+        data-testid="inherit-explicit"
+      />
+      <Icon
+        icon={RealisticLucide}
+        size="m"
+        strokeWidth={2}
+        absoluteStrokeWidth
+        data-testid="fixed-m"
+      />
+    </UnicaProvider>,
+  );
+
+  const inheritDefault = screen.getByTestId('inherit-default');
+  expect(inheritDefault.getAttribute('width')).toBe('1em');
+  expect(inheritDefault.getAttribute('stroke-width')).toBe('1.75');
+  expect(inheritDefault.getAttribute('data-absolute')).toBe('no');
+
+  const inheritExplicit = screen.getByTestId('inherit-explicit');
+  expect(inheritExplicit.getAttribute('width')).toBe('1em');
+  expect(inheritExplicit.getAttribute('stroke-width')).toBe('2');
+  expect(inheritExplicit.getAttribute('data-absolute')).toBe('no');
+
+  const fixedM = screen.getByTestId('fixed-m');
+  expect(fixedM.getAttribute('width')).toBe('16');
+  expect(fixedM.getAttribute('stroke-width')).toBe('3');
+  expect(fixedM.getAttribute('data-absolute')).toBe('yes');
+});
+
 it('sanitizes naming, focus, prototype keys, and competing attributes before handing props to a source', () => {
   const click = vi.fn();
   const parsedProto = JSON.parse('{"__proto__":{"weight":"fill","mirrored":true}}') as Record<

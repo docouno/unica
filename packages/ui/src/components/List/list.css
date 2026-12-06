@@ -332,7 +332,9 @@
   }
 
   .unica-list-item-layout:has(
-    > .unica-list-item-action[href][aria-current]:not([aria-current='false' i], [aria-current=''])
+    > .unica-list-item-action[href]:where(
+        [aria-current]:not([aria-current='false' i], [aria-current=''])
+      )
   ) {
     background-color: color-mix(in srgb, var(--fg-primary) 6%, transparent);
   }

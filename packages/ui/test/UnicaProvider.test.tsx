@@ -601,3 +601,99 @@ it('isolates message/locale updates from unrelated leaves and preserves Fiber id
   unmount();
   expect([mounts, unmounts]).toEqual([1, 1]);
 });
+
+it('prevents message fan-out across unrelated families and stabilizes inline root messages literals', () => {
+  const commits = {
+    treeView: 0,
+    pagination: 0,
+    appShell: 0,
+  };
+  const onRender = (id: string) => {
+    if (id in commits) {
+      commits[id as keyof typeof commits] += 1;
+    }
+  };
+
+  const TreeLeaf = memo(function TreeLeaf() {
+    return (
+      <Profiler id="treeView" onRender={onRender}>
+        <TreeView label="Tree" />
+      </Profiler>
+    );
+  });
+
+  const PaginationLeaf = memo(function PaginationLeaf() {
+    return (
+      <Profiler id="pagination" onRender={onRender}>
+        <Pagination aria-label="Pages" pageCount={3} defaultPage={2} />
+      </Profiler>
+    );
+  });
+
+  const ShellLeaf = memo(function ShellLeaf() {
+    return (
+      <Profiler id="appShell" onRender={onRender}>
+        <AppShell>
+          <AppShellStage>Body</AppShellStage>
+        </AppShell>
+      </Profiler>
+    );
+  });
+
+  function Harness({
+    tick,
+    treeEmpty,
+    nextPage,
+    canvasLabel,
+  }: {
+    readonly tick: number;
+    readonly treeEmpty: string;
+    readonly nextPage: string;
+    readonly canvasLabel: string;
+  }) {
+    return (
+      <UnicaProvider
+        messages={{
+          treeView: { emptyTree: treeEmpty },
+          pagination: { nextPage },
+          appShell: { canvas: canvasLabel },
+        }}
+      >
+        <span data-tick={tick} />
+        <TreeLeaf />
+        <PaginationLeaf />
+        <ShellLeaf />
+      </UnicaProvider>
+    );
+  }
+
+  const { rerender } = render(
+    <Harness tick={1} treeEmpty="Empty tree" nextPage="Next page" canvasLabel="Main canvas" />,
+  );
+  const baseline = { ...commits };
+  expect(baseline.treeView).toBe(1);
+  expect(baseline.pagination).toBe(1);
+  expect(baseline.appShell).toBeGreaterThanOrEqual(1);
+
+  // Equivalent inline root `messages` literal must cause 0 re-renders across all message families.
+  rerender(
+    <Harness tick={2} treeEmpty="Empty tree" nextPage="Next page" canvasLabel="Main canvas" />,
+  );
+  expect(commits).toEqual(baseline);
+
+  // Changing ONLY `pagination` must re-render PaginationLeaf and ZERO other family consumers.
+  rerender(
+    <Harness tick={3} treeEmpty="Empty tree" nextPage="Forward" canvasLabel="Main canvas" />,
+  );
+  expect(commits.pagination).toBe(baseline.pagination + 1);
+  expect(commits.treeView).toBe(baseline.treeView);
+  expect(commits.appShell).toBe(baseline.appShell);
+  expect(screen.getByRole('button', { name: 'Forward' })).toBeTruthy();
+
+  // Changing ONLY `treeView` must re-render TreeLeaf and ZERO other family consumers.
+  rerender(<Harness tick={4} treeEmpty="No files" nextPage="Forward" canvasLabel="Main canvas" />);
+  expect(commits.treeView).toBe(baseline.treeView + 1);
+  expect(commits.pagination).toBe(baseline.pagination + 1);
+  expect(commits.appShell).toBe(baseline.appShell);
+  expect(screen.getByText('No files')).toBeTruthy();
+});

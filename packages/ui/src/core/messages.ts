@@ -1,5 +1,5 @@
-import { createContext, use } from 'react';
-import type { Context, ReactNode } from 'react';
+import { createContext, createElement, use, useState } from 'react';
+import type { Context, ReactElement, ReactNode } from 'react';
 import type { STATUS } from '../consts.js';
 
 export interface AppShellMessages {
@@ -59,6 +59,7 @@ export interface CalendarMessages {
 }
 
 export interface CommandPaletteMessages {
+  readonly dialogLabel: string;
   readonly clearSearch: string;
   readonly resultsLabel: string;
 }
@@ -271,45 +272,66 @@ export interface UnicaMessageFamilies {
   readonly treeView: TreeViewMessages;
 }
 
-export type UnicaMessages = {
-  readonly [Family in keyof UnicaMessageFamilies]?:
-    | {
-        readonly [Key in keyof UnicaMessageFamilies[Family]]?:
-          UnicaMessageFamilies[Family][Key] | undefined;
-      }
-    | undefined;
-};
-
 export type MessageOverrides<T> = {
   readonly [Key in keyof T]?: T[Key] | undefined;
 };
 
-const EMPTY_MESSAGES: UnicaMessages = /* @__PURE__ */ Object.freeze({});
+export type UnicaMessages = {
+  readonly [Family in keyof UnicaMessageFamilies]?:
+    MessageOverrides<UnicaMessageFamilies[Family]> | undefined;
+};
 
-const MESSAGE_FAMILIES: readonly (keyof UnicaMessages)[] = [
-  'appShell',
-  'calendar',
-  'commandPalette',
-  'documentTabs',
-  'editablePicker',
-  'fileIntake',
-  'fileList',
-  'pagination',
-  'picker',
-  'stepper',
-  'tabsList',
-  'tagGroup',
-  'tagsInput',
-  'toast',
-  'treeView',
-];
+type MessageFamilyContextMap = {
+  readonly [Family in keyof UnicaMessageFamilies]: Context<
+    MessageOverrides<UnicaMessageFamilies[Family]> | undefined
+  >;
+};
+
+const MESSAGE_FAMILY_CONTEXTS: MessageFamilyContextMap = {
+  appShell: /* @__PURE__ */ createContext<MessageOverrides<AppShellMessages> | undefined>(
+    undefined,
+  ),
+  calendar: /* @__PURE__ */ createContext<MessageOverrides<CalendarMessages> | undefined>(
+    undefined,
+  ),
+  commandPalette: /* @__PURE__ */ createContext<
+    MessageOverrides<CommandPaletteMessages> | undefined
+  >(undefined),
+  documentTabs: /* @__PURE__ */ createContext<MessageOverrides<DocumentTabsMessages> | undefined>(
+    undefined,
+  ),
+  editablePicker: /* @__PURE__ */ createContext<
+    MessageOverrides<EditablePickerMessages> | undefined
+  >(undefined),
+  fileIntake: /* @__PURE__ */ createContext<MessageOverrides<FileIntakeMessages> | undefined>(
+    undefined,
+  ),
+  fileList: /* @__PURE__ */ createContext<MessageOverrides<FileListMessages> | undefined>(
+    undefined,
+  ),
+  pagination: /* @__PURE__ */ createContext<MessageOverrides<PaginationMessages> | undefined>(
+    undefined,
+  ),
+  picker: /* @__PURE__ */ createContext<MessageOverrides<PickerMessages> | undefined>(undefined),
+  stepper: /* @__PURE__ */ createContext<MessageOverrides<StepperMessages> | undefined>(undefined),
+  tabsList: /* @__PURE__ */ createContext<MessageOverrides<TabsListMessages> | undefined>(
+    undefined,
+  ),
+  tagGroup: /* @__PURE__ */ createContext<MessageOverrides<TagGroupMessages> | undefined>(
+    undefined,
+  ),
+  tagsInput: /* @__PURE__ */ createContext<MessageOverrides<TagsInputMessages> | undefined>(
+    undefined,
+  ),
+  toast: /* @__PURE__ */ createContext<MessageOverrides<ToastMessages> | undefined>(undefined),
+  treeView: /* @__PURE__ */ createContext<MessageOverrides<TreeViewMessages> | undefined>(
+    undefined,
+  ),
+};
 
 export const LocaleContext: Context<string | undefined> = /* @__PURE__ */ createContext<
   string | undefined
 >(undefined);
-
-export const MessagesContext: Context<UnicaMessages> =
-  /* @__PURE__ */ createContext<UnicaMessages>(EMPTY_MESSAGES);
 
 function shallowEqual(
   a: Readonly<Record<string, unknown>>,
@@ -394,34 +416,153 @@ export function mergeFamilyMessages<T extends object>(
   return result as T;
 }
 
-export function mergeMessages(
-  parent: UnicaMessages,
-  child: UnicaMessages | undefined,
-): UnicaMessages {
-  if (!child) {
-    return parent;
+function useStabilizedFamilyMessages<T extends object>(
+  parent: MessageOverrides<T> | undefined,
+  child: MessageOverrides<T> | undefined,
+): MessageOverrides<T> | undefined {
+  const merged = child === undefined ? parent : mergePartialMessages(parent, child);
+  const [stable, setStable] = useState<MessageOverrides<T> | undefined>(merged);
+  if (merged === stable) {
+    return stable;
   }
-  const next: Record<string, unknown> = {};
-  let changed = false;
-  for (const family of MESSAGE_FAMILIES) {
-    const prevFamily = parent[family] as Partial<Record<string, unknown>> | undefined;
-    const nextFamily = child[family] as Partial<Record<string, unknown>> | undefined;
-    const mergedFamily =
-      nextFamily === undefined ? prevFamily : mergePartialMessages(prevFamily, nextFamily);
-    if (mergedFamily !== undefined) {
-      next[family] = mergedFamily;
-    }
-    if (mergedFamily !== prevFamily) {
-      changed = true;
-    }
+  if (merged && stable && shallowEqual(stable, merged)) {
+    return stable;
   }
-  return changed ? next : parent;
+  setStable(merged);
+  return merged;
+}
+
+export function UnicaMessagesProvider({
+  messages,
+  children,
+}: {
+  readonly messages: UnicaMessages | undefined;
+  readonly children: ReactNode;
+}): ReactElement {
+  const appShell = useStabilizedFamilyMessages(
+    use(MESSAGE_FAMILY_CONTEXTS.appShell),
+    messages?.appShell,
+  );
+  const calendar = useStabilizedFamilyMessages(
+    use(MESSAGE_FAMILY_CONTEXTS.calendar),
+    messages?.calendar,
+  );
+  const commandPalette = useStabilizedFamilyMessages(
+    use(MESSAGE_FAMILY_CONTEXTS.commandPalette),
+    messages?.commandPalette,
+  );
+  const documentTabs = useStabilizedFamilyMessages(
+    use(MESSAGE_FAMILY_CONTEXTS.documentTabs),
+    messages?.documentTabs,
+  );
+  const editablePicker = useStabilizedFamilyMessages(
+    use(MESSAGE_FAMILY_CONTEXTS.editablePicker),
+    messages?.editablePicker,
+  );
+  const fileIntake = useStabilizedFamilyMessages(
+    use(MESSAGE_FAMILY_CONTEXTS.fileIntake),
+    messages?.fileIntake,
+  );
+  const fileList = useStabilizedFamilyMessages(
+    use(MESSAGE_FAMILY_CONTEXTS.fileList),
+    messages?.fileList,
+  );
+  const pagination = useStabilizedFamilyMessages(
+    use(MESSAGE_FAMILY_CONTEXTS.pagination),
+    messages?.pagination,
+  );
+  const picker = useStabilizedFamilyMessages(use(MESSAGE_FAMILY_CONTEXTS.picker), messages?.picker);
+  const stepper = useStabilizedFamilyMessages(
+    use(MESSAGE_FAMILY_CONTEXTS.stepper),
+    messages?.stepper,
+  );
+  const tabsList = useStabilizedFamilyMessages(
+    use(MESSAGE_FAMILY_CONTEXTS.tabsList),
+    messages?.tabsList,
+  );
+  const tagGroup = useStabilizedFamilyMessages(
+    use(MESSAGE_FAMILY_CONTEXTS.tagGroup),
+    messages?.tagGroup,
+  );
+  const tagsInput = useStabilizedFamilyMessages(
+    use(MESSAGE_FAMILY_CONTEXTS.tagsInput),
+    messages?.tagsInput,
+  );
+  const toast = useStabilizedFamilyMessages(use(MESSAGE_FAMILY_CONTEXTS.toast), messages?.toast);
+  const treeView = useStabilizedFamilyMessages(
+    use(MESSAGE_FAMILY_CONTEXTS.treeView),
+    messages?.treeView,
+  );
+
+  return createElement(
+    MESSAGE_FAMILY_CONTEXTS.appShell,
+    { value: appShell },
+    createElement(
+      MESSAGE_FAMILY_CONTEXTS.calendar,
+      { value: calendar },
+      createElement(
+        MESSAGE_FAMILY_CONTEXTS.commandPalette,
+        { value: commandPalette },
+        createElement(
+          MESSAGE_FAMILY_CONTEXTS.documentTabs,
+          { value: documentTabs },
+          createElement(
+            MESSAGE_FAMILY_CONTEXTS.editablePicker,
+            { value: editablePicker },
+            createElement(
+              MESSAGE_FAMILY_CONTEXTS.fileIntake,
+              { value: fileIntake },
+              createElement(
+                MESSAGE_FAMILY_CONTEXTS.fileList,
+                { value: fileList },
+                createElement(
+                  MESSAGE_FAMILY_CONTEXTS.pagination,
+                  { value: pagination },
+                  createElement(
+                    MESSAGE_FAMILY_CONTEXTS.picker,
+                    { value: picker },
+                    createElement(
+                      MESSAGE_FAMILY_CONTEXTS.stepper,
+                      { value: stepper },
+                      createElement(
+                        MESSAGE_FAMILY_CONTEXTS.tabsList,
+                        { value: tabsList },
+                        createElement(
+                          MESSAGE_FAMILY_CONTEXTS.tagGroup,
+                          { value: tagGroup },
+                          createElement(
+                            MESSAGE_FAMILY_CONTEXTS.tagsInput,
+                            { value: tagsInput },
+                            createElement(
+                              MESSAGE_FAMILY_CONTEXTS.toast,
+                              { value: toast },
+                              createElement(
+                                MESSAGE_FAMILY_CONTEXTS.treeView,
+                                { value: treeView },
+                                children,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 export function useUnicaLocale(): string | undefined {
   return use(LocaleContext);
 }
 
-export function useUnicaMessages<K extends keyof UnicaMessages>(family: K): UnicaMessages[K] {
-  return use(MessagesContext)[family];
+export function useUnicaMessages<K extends keyof UnicaMessageFamilies>(
+  family: K,
+): MessageOverrides<UnicaMessageFamilies[K]> | undefined {
+  return use(MESSAGE_FAMILY_CONTEXTS[family]);
 }

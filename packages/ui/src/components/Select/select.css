@@ -182,7 +182,10 @@
       var(--anchor-width, 0px),
       var(--overlay-available-width, calc(100vw - 32px))
     );
-    max-inline-size: var(--overlay-available-width, calc(100vw - 32px));
+    max-inline-size: min(
+      max(var(--anchor-width, 0px), 26rem),
+      var(--overlay-available-width, calc(100vw - 32px))
+    );
     max-block-size: var(--overlay-available-height, calc(100dvh - 32px));
     padding: var(--space-4);
     color: var(--fg-primary);

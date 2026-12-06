@@ -9,6 +9,7 @@ export type {
 } from './core/themes.js';
 export { UnicaProvider } from './core/UnicaProvider.js';
 export type {
+  MessageOverrides,
   UnicaComponentDefaults,
   UnicaMessages,
   UnicaProviderProps,

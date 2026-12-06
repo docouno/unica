@@ -1,6 +1,6 @@
 import type { ComponentPropsWithRef } from 'react';
 import type { ControlSize } from '../../core/forms/fieldAxes.js';
-import type { CalendarMessages } from '../../core/messages.js';
+import type { CalendarMessages, MessageOverrides } from '../../core/messages.js';
 import type { DataAttributeValue } from '../../core/passiveRoot.js';
 
 export type { CalendarMessages } from '../../core/messages.js';
@@ -31,7 +31,7 @@ interface DatePresentation {
   readonly locale?: string | undefined;
   readonly weekStartsOn?: 0 | 1 | 2 | 3 | 4 | 5 | 6 | undefined;
   readonly today?: CalendarDate | undefined;
-  readonly messages?: Partial<CalendarMessages> | undefined;
+  readonly messages?: MessageOverrides<CalendarMessages> | undefined;
 }
 
 export type DateDisplayProps = DateConstraints & DatePresentation;

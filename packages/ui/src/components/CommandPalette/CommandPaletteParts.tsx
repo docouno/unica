@@ -49,11 +49,12 @@ export function CommandPaletteInput({
   ref,
   ...inputProps
 }: CommandPaletteInputProps): ReactElement {
-  const ctx = useCommandPaletteContext('CommandPaletteInput');
+  const { inputRef, messages, activeId, hasList, listId, resetActive, moveActive, selectActive } =
+    useCommandPaletteContext('CommandPaletteInput');
   const localRef = useRef<HTMLInputElement | null>(null);
   const mergedRef = useMemo(
-    () => mergeRefs<HTMLInputElement>(localRef, ctx.inputRef, ref),
-    [ctx.inputRef, ref],
+    () => mergeRefs<HTMLInputElement>(localRef, inputRef, ref),
+    [inputRef, ref],
   );
   const [uncontrolledHasValue, setUncontrolledHasValue] = useState<boolean>(() =>
     Boolean(defaultValue && defaultValue.length > 0),
@@ -67,48 +68,41 @@ export function CommandPaletteInput({
       if (!controlled) {
         setUncontrolledHasValue(event.currentTarget.value.length > 0);
       }
-      ctx.resetActive();
+      resetActive();
       onChange?.(event);
     },
-    [controlled, ctx, onChange],
+    [controlled, onChange, resetActive],
   );
 
   const handleKeyDown = useCallback(
     (event: KeyboardEvent<HTMLInputElement>): void => {
       onKeyDown?.(event);
-      if (event.defaultPrevented || event.nativeEvent.isComposing) {
+      if (
+        event.defaultPrevented ||
+        event.nativeEvent.isComposing ||
+        event.nativeEvent.keyCode === 229
+      ) {
         return;
       }
-      if (event.key === 'ArrowDown') {
+      const noModifiers = !event.shiftKey && !event.altKey && !event.ctrlKey && !event.metaKey;
+      if (event.key === 'ArrowDown' && noModifiers) {
         event.preventDefault();
-        ctx.moveActive('next');
-      } else if (event.key === 'ArrowUp') {
+        moveActive('next');
+      } else if (event.key === 'ArrowUp' && noModifiers) {
         event.preventDefault();
-        ctx.moveActive('prev');
-      } else if (
-        event.key === 'Home' &&
-        !event.shiftKey &&
-        !event.altKey &&
-        !event.ctrlKey &&
-        !event.metaKey
-      ) {
+        moveActive('prev');
+      } else if (event.key === 'Home' && noModifiers && event.currentTarget.value.length === 0) {
         event.preventDefault();
-        ctx.moveActive('first');
-      } else if (
-        event.key === 'End' &&
-        !event.shiftKey &&
-        !event.altKey &&
-        !event.ctrlKey &&
-        !event.metaKey
-      ) {
+        moveActive('first');
+      } else if (event.key === 'End' && noModifiers && event.currentTarget.value.length === 0) {
         event.preventDefault();
-        ctx.moveActive('last');
-      } else if (event.key === 'Enter' && !event.altKey) {
+        moveActive('last');
+      } else if (event.key === 'Enter' && !event.repeat && !event.altKey) {
         event.preventDefault();
-        ctx.selectActive({ newTab: event.metaKey || event.ctrlKey });
+        selectActive({ newTab: event.metaKey || event.ctrlKey });
       }
     },
-    [ctx, onKeyDown],
+    [moveActive, onKeyDown, selectActive],
   );
 
   const handleClear = useCallback((): void => {
@@ -127,18 +121,18 @@ export function CommandPaletteInput({
     if (!controlled) {
       setUncontrolledHasValue(false);
     }
-    ctx.resetActive();
+    resetActive();
     onClear?.();
     queueMicrotask(() => {
       if (localRef.current === node && !node.disabled) {
         node.focus();
       }
     });
-  }, [controlled, ctx, disabled, onClear, readOnly]);
+  }, [controlled, disabled, onClear, readOnly, resetActive]);
 
-  const resolvedClearLabel = clearLabel?.trim() || ctx.messages.clearSearch;
+  const resolvedClearLabel = clearLabel?.trim() || messages.clearSearch;
   const resolvedAriaLabel =
-    ariaLabel ?? (ariaLabelledBy ? undefined : placeholder || ctx.messages.resultsLabel);
+    ariaLabel ?? (ariaLabelledBy ? undefined : placeholder || messages.dialogLabel);
 
   return (
     <div
@@ -164,10 +158,10 @@ export function CommandPaletteInput({
       </span>
       <Input
         {...inputProps}
-        aria-activedescendant={ctx.activeId ?? undefined}
+        aria-activedescendant={hasList ? (activeId ?? undefined) : undefined}
         aria-autocomplete="list"
-        aria-controls={ctx.listId}
-        aria-expanded="true"
+        aria-controls={hasList ? listId : undefined}
+        aria-expanded={hasList}
         aria-label={resolvedAriaLabel}
         aria-labelledby={ariaLabelledBy}
         autoComplete={autoComplete}
@@ -225,23 +219,25 @@ export function CommandPaletteList({
   ref,
   ...props
 }: CommandPaletteListProps): ReactElement {
-  const ctx = useCommandPaletteContext('CommandPaletteList');
-  const fallbackId = useId();
-  const resolvedId = id ?? fallbackId;
+  const { defaultListId, registerList, setListElement, syncList, messages } =
+    useCommandPaletteContext('CommandPaletteList');
+  const resolvedId = id ?? defaultListId;
+
+  useIsoLayoutEffect(() => registerList(resolvedId), [registerList, resolvedId]);
 
   useIsoLayoutEffect(() => {
-    ctx.setListId(resolvedId);
-  }, [ctx, resolvedId]);
+    syncList();
+  }, [children, syncList]);
 
   const mergedRef = useMemo(
-    () => mergeRefs<HTMLDivElement>(ctx.setListElement, ref),
-    [ctx.setListElement, ref],
+    () => mergeRefs<HTMLDivElement>(setListElement, ref),
+    [setListElement, ref],
   );
 
   return (
     <div
       {...props}
-      aria-label={ariaLabel ?? (ariaLabelledBy ? undefined : ctx.messages.resultsLabel)}
+      aria-label={ariaLabel ?? (ariaLabelledBy ? undefined : messages.resultsLabel)}
       aria-labelledby={ariaLabelledBy}
       className={cx('unica-command-list unica-scrollbar unica-scrollbar--compact', className)}
       id={resolvedId}
@@ -301,7 +297,8 @@ export function CommandPaletteItem({
   ref,
   ...props
 }: CommandPaletteItemProps): ReactElement {
-  const ctx = useCommandPaletteContext('CommandPaletteItem');
+  const { registerItem, notifyItemsChanged, activeId, setActiveFromPointer, activateItem } =
+    useCommandPaletteContext('CommandPaletteItem');
   const fallbackId = useId();
   const resolvedId = id ?? fallbackId;
   const elementRef = useRef<HTMLDivElement | null>(null);
@@ -329,14 +326,14 @@ export function CommandPaletteItem({
     };
     recordRef.current = record;
     prevDisabledRef.current = disabled;
-    const unregister = ctx.registerItem(record);
+    const unregister = registerItem(record);
     return () => {
       if (recordRef.current === record) {
         recordRef.current = null;
       }
       unregister();
     };
-  }, [ctx.registerItem, resolvedId]);
+  }, [registerItem, resolvedId]);
 
   useIsoLayoutEffect(() => {
     const record = recordRef.current;
@@ -349,11 +346,11 @@ export function CommandPaletteItem({
     record.onSelect = onSelect;
     if (prevDisabledRef.current !== disabled) {
       prevDisabledRef.current = disabled;
-      ctx.notifyItemsChanged();
+      notifyItemsChanged();
     }
-  }, [ctx, value, disabled, onSelect]);
+  }, [notifyItemsChanged, value, disabled, onSelect]);
 
-  const isActive = !disabled && ctx.activeId === resolvedId;
+  const isActive = !disabled && activeId === resolvedId;
   const hasStructured = title !== undefined || meta !== undefined || description !== undefined;
 
   const handleMouseDown = (event: MouseEvent<HTMLDivElement>): void => {
@@ -366,24 +363,14 @@ export function CommandPaletteItem({
   const handleMouseEnter = (event: MouseEvent<HTMLDivElement>): void => {
     onMouseEnter?.(event);
     if (!disabled) {
-      ctx.setActiveFromPointer(
-        resolvedId,
-        event.clientX,
-        event.clientY,
-        event.nativeEvent.isTrusted,
-      );
+      setActiveFromPointer(resolvedId, event.clientX, event.clientY, event.nativeEvent.isTrusted);
     }
   };
 
   const handlePointerMove = (event: PointerEvent<HTMLDivElement>): void => {
     onPointerMove?.(event);
     if (!disabled && event.pointerType !== 'touch') {
-      ctx.setActiveFromPointer(
-        resolvedId,
-        event.clientX,
-        event.clientY,
-        event.nativeEvent.isTrusted,
-      );
+      setActiveFromPointer(resolvedId, event.clientX, event.clientY, event.nativeEvent.isTrusted);
     }
   };
 
@@ -392,8 +379,8 @@ export function CommandPaletteItem({
     if (event.defaultPrevented || disabled) {
       return;
     }
-    ctx.activateItem(resolvedId);
-    onSelect?.({ newTab: event.metaKey || event.ctrlKey });
+    activateItem(resolvedId);
+    onSelect?.({ value, newTab: event.metaKey || event.ctrlKey });
   };
 
   return (

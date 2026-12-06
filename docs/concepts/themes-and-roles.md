@@ -22,7 +22,7 @@ export type ThemePreset =
 | Family | Presets | Material & Surface Physics |
 | --- | --- | --- |
 | **Soft** | `soft-dark`, `soft-light` | Warm matte graphite (`Dark`) and clean limestone paper (`Light`) surfaces, muted ochre and botanical accents, borderless pills and callouts, soft matte secondary plates, and 100% opaque floating overlays. |
-| **Frost** | `frost-dark`, `frost-light` | Deep obsidian-sapphire (`Dark`) and crystalline alabaster (`Light`) neutrals, deep violet CTAs with a vertical contact edge and diffuse ambient light, quiet neutral and danger solids, `1px`-rimmed jewel badges, and `backdrop-filter` frosted glass exclusively on floating overlays. |
+| **Frost** | `frost-dark`, `frost-light` | Deep obsidian-graphite (`Dark`) and crystalline alabaster (`Light`) neutrals, deep violet CTAs with a vertical contact edge and diffuse ambient light, quiet neutral and danger solids, `1px`-rimmed jewel badges, and `backdrop-filter` frosted glass on floating overlays and scroll-lifted floating shell headers. |
 | **Pixel** | `pixel-dark`, `pixel-light` | Cozy twilight-plum (`Dark`) and soft cloud-paper (`Light`) surfaces, `0px` sharp corners (`--radius-factor: 0`), `JetBrains Mono` base typography, `1px` structural borders, `5×2px` integer corner registration ticks, coordinate grids, flat signal buttons, and crisp hue-shifted `{6px, 6px}` `blur: 0` block shadows on floating panels. |
 
 `THEME_PRESETS` exposes the six presets and their display metadata, and `getUnicaRootProps` builds the matching `data-theme` attribute for server or client root containers. React Server Components can import `THEME_PRESETS`, `defineGlyph`, and `getUnicaRootProps` from the package root under the `react-server` condition. Use `UnicaProvider` inside a client boundary.
@@ -148,15 +148,15 @@ The host's `--element-radius` defaults to `--surface-s-radius`. A local override
 
 ## Role-Based API Over Decorative `appearance`
 
-Exposing low-level material switches (`solid`, `soft`, `glass`, `lamp`, `outline`) on components couples product code to a single visual style and breaks cross-theme portability. Unica replaces decorative `appearance` props with strict role contracts:
+Exposing low-level material switches (`solid`, `soft`, `glass`, `lamp`) on components couples product code to a single visual style and breaks cross-theme portability. Unica replaces decorative `appearance` props with strict role contracts:
 
 | Component Category | Public Variant Prop | Contract |
 | --- | --- | --- |
 | **Status markers** (`Badge`, `Tag`, `Chip`, `Indicator`) | *None (`0` variants)* | Themes own material treatment. [Indicator](../components/indicator.md) uses semantic solid fill and matching ink for counts, signal color for dots, and a surface-aware separator. |
-| **Overlays** (`Modal`, `Drawer`, `Popover`, `Tooltip`, `HoverCard`, `Menu`, `Toast`) | *None (`0` variants)* | Floating panels automatically render as frosted glass in `Frost` and opaque elevated plates in `Soft` and `Pixel`. |
+| **Overlays** (`Modal`, `Drawer`, `Popover`, `Tooltip`, `HoverCard`, `Menu`, `ContextMenu`, `Toast`, `CommandPalette`) | *None (`0` variants)* | Floating panels automatically render as frosted glass in `Frost` and opaque elevated plates in `Soft` and `Pixel`. |
 | **Binary, choice-card & continuous controls** (`Checkbox`, `Radio`, `Switch`, `CheckboxCard`, `RadioCard`, `SwitchCard`, `Slider`, `RangeSlider`, `SegmentedControl`, `Progress`) | *None (`0` variants)* | Track fills, `--choice-card-*` plates, thumb contrast, and edge rules follow theme tokens directly (with automatic `[data-surface="overlay"]` adaptation). |
 | **In-flow catalog choices** ([Listbox](../components/listbox.md)) | *None (`0` variants)* | The list stays transparent. Rows take their neutral feedback and selection checks from the active theme and surface. |
-| **Fields & pickers** (`Input`, `Textarea`, `NumberInput`, `Select`, `Combobox`, `Autocomplete`, `DatePicker`, `DateRangePicker`, `TagsInput`, `FileInput`) | `variant?: 'default' \| 'ghost'` | Selects framed field chrome (`default`) vs quiet inline/toolbar placement (`ghost`). Minimal field cues are defined by the component family; Ghost does not require every edge to be absent. |
+| **Fields & pickers** (`Input`, `Textarea`, `NumberInput`, `Select`, `Combobox`, `Autocomplete`, `DatePicker`, `DateRangePicker`, `TagsInput`, `FileInput`) | `variant?: 'default' \| 'ghost'` (`Input` also supports `'plain'`) | Selects framed field chrome (`default`), quiet inline/toolbar placement (`ghost`), or frameless composite input (`plain` on `Input`). Minimal field cues are defined by the component family; Ghost does not require every edge to be absent. |
 | **Surface containers** (`Card`) | `variant?: 'default' \| 'subtle' \| 'outline'` | Selects primary bounded surfaces (`default`), quiet secondary groupings (`subtle`), or transparent bordered frames (`outline`), plus optional `status` (`neutral \| info \| success \| warning \| danger`) and automatic contextual material adaptation. |
 | **Action triggers** (`Button`, `IconButton`) | `variant?: 'primary' \| 'secondary' \| 'ghost'` | Expresses action weight. Soft and Pixel use flat plates with color/edge feedback; Frost uses shallow vertical elevation on primary/secondary, with ambient light on primary accent. Ghost stays quiet and stationary. |
 

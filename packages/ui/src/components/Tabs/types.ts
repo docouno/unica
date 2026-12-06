@@ -1,7 +1,7 @@
 import type { ComponentPropsWithRef } from 'react';
 import type { ORIENTATION, SIZE } from '../../consts.js';
 import type { GlyphSource } from '../../core/glyph.js';
-import type { TabsListMessages } from '../../core/messages.js';
+import type { MessageOverrides, TabsListMessages } from '../../core/messages.js';
 import type { ExactAxisSubset } from '../../types.js';
 
 export type { TabsListMessages } from '../../core/messages.js';
@@ -43,7 +43,7 @@ export type TabsListProps = DivHost<
 > &
   Name & {
     readonly distribution?: Responsive<TabsDistribution> | undefined;
-    readonly messages?: TabsListMessages | undefined;
+    readonly messages?: MessageOverrides<TabsListMessages> | undefined;
   };
 
 type TriggerOwned =

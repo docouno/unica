@@ -1,12 +1,14 @@
+import { mergeFamilyMessages } from '../../core/messages.js';
+import type { MessageOverrides } from '../../core/messages.js';
 import type { CalendarMessages } from './types.js';
 
 export function calendarMessages(
   locale: string,
-  overrides: Partial<CalendarMessages> | undefined,
+  overrides: MessageOverrides<CalendarMessages> | undefined,
 ): CalendarMessages {
   const number = new Intl.NumberFormat(locale);
   const days = (count: number): string => `${number.format(count)} ${count === 1 ? 'day' : 'days'}`;
-  return {
+  const defaults: CalendarMessages = {
     chooseDate: 'Choose date',
     chooseRange: 'Choose date range',
     viewDate: 'View date',
@@ -42,6 +44,6 @@ export function calendarMessages(
     unavailableDate: (day) => `${day} is unavailable`,
     minRangeDays: (count) => `Choose at least ${days(count)}.`,
     maxRangeDays: (count) => `Choose no more than ${days(count)}.`,
-    ...overrides,
   };
+  return mergeFamilyMessages(defaults, undefined, overrides);
 }

@@ -67,12 +67,12 @@ Keep temporary renders, logs, probes, and scratch scripts in a task-specific sub
 
 ### 1. Role-based API, zero decorative `appearance` prop
 
-Material physics belong to the active theme (`Soft`, `Frost`, `Pixel` in `Dark` and `Light`), never to per-component decorative switches such as `solid`, `soft`, `glass`, `lamp`, or `outline`:
+Material physics belong to the active theme (`Soft`, `Frost`, `Pixel` in `Dark` and `Light`), never to per-component decorative switches such as `solid`, `soft`, `glass`, or `lamp`:
 
-- **Zero material variants (`0`):** status markers (`Badge`, `Tag`, `Chip`, `Indicator`), overlays (`Modal`, `Drawer`, `Popover`, `Tooltip`, `HoverCard`, `Menu`, `Toast`), choice cards (`CheckboxCard`, `RadioCard`, `SwitchCard`), and binary/range controls (`Checkbox`, `Radio`, `Switch`, `Slider`, `RangeSlider`, `SegmentedControl`, `Progress`).
-- **Field & picker context:** `variant="default" | "ghost"` on inputs and pickers (`Input`, `Textarea`, `NumberInput`, `Select`, `Combobox`, `Autocomplete`, `DatePicker`, `DateRangePicker`, `TagsInput`, `FileInput`), plus automatic `[data-surface="overlay"]` adaptation inside floating surfaces (including `*Card` choices).
-- **Card hierarchy:** `variant="default" | "subtle"` on `Card` (`CheckboxCard`, `RadioCard`, and `SwitchCard` expose zero decorative variants).
-- **Button roles & tones:** `variant="primary" | "secondary" | "ghost"` crossed with `tone="accent" | "neutral" | "danger"`. Status hues (`info`, `success`, `warning`, `danger`) belong exclusively to passive markers and validation feedback.
+- **Zero material variants (`0`):** status markers (`Badge`, `Tag`, `Chip`, `Indicator`), overlays (`Modal`, `Drawer`, `Popover`, `Tooltip`, `HoverCard`, `Menu`, `Toast`, `CommandPalette`), choice cards (`CheckboxCard`, `RadioCard`, `SwitchCard`), and binary/range controls (`Checkbox`, `Radio`, `Switch`, `Slider`, `RangeSlider`, `SegmentedControl`, `Progress`).
+- **Field & picker context:** `variant="default" | "ghost"` on inputs and pickers (`Input`, `Textarea`, `NumberInput`, `Select`, `Combobox`, `Autocomplete`, `DatePicker`, `DateRangePicker`, `TagsInput`, `FileInput`), plus `variant="plain"` on `Input` for frameless composite surfaces such as `CommandPaletteInput`, and automatic `[data-surface="overlay"]` adaptation inside floating surfaces (including `*Card` choices).
+- **Card hierarchy:** `variant="default" | "subtle" | "outline"` on `Card` with optional `status` for semantic surfaces (`CheckboxCard`, `RadioCard`, and `SwitchCard` expose zero decorative variants).
+- **Button roles & tones:** `variant="primary" | "secondary" | "ghost"` crossed with `tone="accent" | "neutral" | "danger"`. Status hues (`info`, `success`, `warning`, `danger`) belong exclusively to passive markers, semantic surfaces, and feedback/validation.
 
 ```tsx
 // Target component API; see package exports for currently implemented families.

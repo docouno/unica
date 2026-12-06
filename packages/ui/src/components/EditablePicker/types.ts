@@ -1,5 +1,5 @@
 import type { GlyphSource } from '../../core/glyph.js';
-import type { EditablePickerMessages } from '../../core/messages.js';
+import type { EditablePickerMessages, MessageOverrides } from '../../core/messages.js';
 import type { InputProps } from '../Input/types.js';
 import type { ListboxItem } from '../Listbox/types.js';
 
@@ -16,7 +16,7 @@ export interface EditablePickerSearchProps<TOption extends ListboxItem> {
   readonly loading?: boolean | undefined;
   readonly searchError?: string | undefined;
   readonly onRetry?: (() => void) | undefined;
-  readonly messages?: Partial<EditablePickerMessages> | undefined;
+  readonly messages?: MessageOverrides<EditablePickerMessages> | undefined;
 }
 
 type Owned =

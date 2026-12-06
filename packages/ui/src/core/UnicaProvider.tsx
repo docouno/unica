@@ -8,13 +8,13 @@ import type {
 } from './defaults.js';
 import type { BuiltinIconAdapterName, IconAdapter } from './glyph.js';
 import { IconAdapterContext } from './icon-adapter.js';
-import { LocaleContext, MessagesContext, mergeMessages } from './messages.js';
+import { LocaleContext, UnicaMessagesProvider } from './messages.js';
 import type { UnicaMessages } from './messages.js';
 import { PortalContext } from './portal-context.js';
 import type { ThemeConfig, ThemePreset } from './themes.js';
 
 export type { ComponentDefaultAxes, UnicaComponentDefaults } from './defaults.js';
-export type { UnicaMessages } from './messages.js';
+export type { MessageOverrides, UnicaMessages } from './messages.js';
 export type { ThemeConfig } from './themes.js';
 
 export interface UnicaProviderProps {
@@ -66,7 +66,6 @@ export function UnicaProvider({
   const parentPortal = use(PortalContext);
   const parentIconAdapter = use(IconAdapterContext);
   const parentLocale = use(LocaleContext);
-  const parentMessages = use(MessagesContext);
 
   const preset: ThemePreset =
     theme === undefined ? parentScope.preset : typeof theme === 'string' ? theme : theme.preset;
@@ -112,10 +111,6 @@ export function UnicaProvider({
   const resolvedPortal = portalContainer === undefined ? parentPortal : portalContainer;
   const resolvedAdapter = iconAdapter === undefined ? parentIconAdapter : iconAdapter;
   const resolvedLocale = locale === undefined ? parentLocale : locale;
-  const resolvedMessages = useMemo(
-    () => mergeMessages(parentMessages, messages),
-    [parentMessages, messages],
-  );
 
   // Always render split contexts in a fixed order so toggling optional props never remounts children.
   return (
@@ -126,7 +121,7 @@ export function UnicaProvider({
             <PortalContext value={resolvedPortal}>
               <IconAdapterContext value={resolvedAdapter}>
                 <LocaleContext value={resolvedLocale}>
-                  <MessagesContext value={resolvedMessages}>{children}</MessagesContext>
+                  <UnicaMessagesProvider messages={messages}>{children}</UnicaMessagesProvider>
                 </LocaleContext>
               </IconAdapterContext>
             </PortalContext>

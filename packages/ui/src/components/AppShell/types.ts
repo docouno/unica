@@ -1,6 +1,6 @@
 import type { ComponentPropsWithRef, ReactElement, ReactNode, Ref } from 'react';
 import type { GlyphSource } from '../../core/glyph.js';
-import type { AppShellMessages } from '../../core/messages.js';
+import type { AppShellMessages, MessageOverrides } from '../../core/messages.js';
 
 export type { AppShellMessages } from '../../core/messages.js';
 
@@ -15,7 +15,7 @@ export interface AppShellProps extends Omit<
   readonly topRail?: ReactNode | undefined;
   readonly leftRail?: ReactNode | undefined;
   readonly scrollMode?: 'document' | 'contained' | undefined;
-  readonly messages?: Partial<AppShellMessages> | undefined;
+  readonly messages?: MessageOverrides<AppShellMessages> | undefined;
   readonly children: ReactNode;
 }
 

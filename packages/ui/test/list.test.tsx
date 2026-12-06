@@ -297,6 +297,10 @@ it('uses symmetric full-row hover plates without negative bleed and mutes adjace
   let hasFullRowHover = false;
   let hasFullRowActive = false;
   let hasFullRowCurrent = false;
+  let currentWrappedInWhere = false;
+  let currentIndex = -1;
+  let hoverIndex = -1;
+  let activeIndex = -1;
   let mutesOwnAndNextDivider = false;
   let preservesForcedColorsDivider = false;
 
@@ -306,6 +310,7 @@ it('uses symmetric full-row hover plates without negative bleed and mutes adjace
     }
   });
 
+  let ruleIndex = 0;
   root.walkRules((rule) => {
     const sel = rule.selector
       .replace(/\s+/g, ' ')
@@ -318,6 +323,7 @@ it('uses symmetric full-row hover plates without negative bleed and mutes adjace
       )
     ) {
       hasFullRowHover = true;
+      hoverIndex = ruleIndex;
     }
     if (
       sel.includes(
@@ -325,9 +331,15 @@ it('uses symmetric full-row hover plates without negative bleed and mutes adjace
       )
     ) {
       hasFullRowActive = true;
+      activeIndex = ruleIndex;
     }
-    if (sel.includes('.unica-list-item-layout:has(> .unica-list-item-action[href][aria-current]')) {
+    if (
+      sel.includes('.unica-list-item-layout:has(> .unica-list-item-action[href]') &&
+      sel.includes('[aria-current]')
+    ) {
       hasFullRowCurrent = true;
+      currentIndex = ruleIndex;
+      currentWrappedInWhere = sel.includes(':where([aria-current]');
     }
     if (
       sel.includes('[data-unica-list-dividers]') &&
@@ -351,12 +363,16 @@ it('uses symmetric full-row hover plates without negative bleed and mutes adjace
         }
       });
     }
+    ruleIndex++;
   });
 
   expect(hasNegativeInlineMargin).toBe(false);
   expect(hasFullRowHover).toBe(true);
   expect(hasFullRowActive).toBe(true);
   expect(hasFullRowCurrent).toBe(true);
+  expect(currentWrappedInWhere).toBe(true);
+  expect(currentIndex).toBeLessThan(hoverIndex);
+  expect(hoverIndex).toBeLessThan(activeIndex);
   expect(mutesOwnAndNextDivider).toBe(true);
   expect(preservesForcedColorsDivider).toBe(true);
 });

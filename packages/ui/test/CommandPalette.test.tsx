@@ -1,4 +1,6 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { createRef, StrictMode, useState } from 'react';
 import type { ReactElement } from 'react';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
@@ -114,6 +116,7 @@ it('renders CommandTrigger with default search icon, shortcut variants, sizes, w
   );
   const shortcutWrap = button.querySelector('.unica-command-trigger-shortcut');
   expect(shortcutWrap?.getAttribute('aria-hidden')).toBe('true');
+  expect(shortcutWrap?.getAttribute('dir')).toBe('ltr');
   expect(shortcutWrap?.querySelectorAll('kbd')).toHaveLength(2);
 
   fireEvent.click(button);
@@ -265,21 +268,21 @@ it('navigates with ArrowDown/ArrowUp/Home/End, skips disabled items, scrolls int
   fireEvent.keyDown(input, { key: 'Home' });
   expect(input.getAttribute('aria-activedescendant')).toBe('item-1');
 
-  // Enter selects active with newTab: false
+  // Enter selects active with value and newTab: false
   fireEvent.keyDown(input, { key: 'Enter' });
-  expect(selections).toEqual([{ value: 'one', detail: { newTab: false } }]);
+  expect(selections).toEqual([{ value: 'one', detail: { value: 'one', newTab: false } }]);
 
   // Cmd+Enter selects with newTab: true
   fireEvent.keyDown(input, { key: 'ArrowDown' });
   fireEvent.keyDown(input, { key: 'Enter', metaKey: true });
   expect(selections).toEqual([
-    { value: 'one', detail: { newTab: false } },
-    { value: 'three', detail: { newTab: true } },
+    { value: 'one', detail: { value: 'one', newTab: false } },
+    { value: 'three', detail: { value: 'three', newTab: true } },
   ]);
 
   // Ctrl+Enter selects with newTab: true
   fireEvent.keyDown(input, { key: 'Enter', ctrlKey: true });
-  expect(selections[2]).toEqual({ value: 'three', detail: { newTab: true } });
+  expect(selections[2]).toEqual({ value: 'three', detail: { value: 'three', newTab: true } });
 
   // Pointer hover syncs active item; disabled item ignored; mousedown prevents focus loss
   const item4 = document.getElementById('item-4')!;
@@ -298,7 +301,7 @@ it('navigates with ArrowDown/ArrowUp/Home/End, skips disabled items, scrolls int
   expect(selections).toHaveLength(3);
 
   fireEvent.click(item4, { metaKey: true });
-  expect(selections[3]).toEqual({ value: 'four', detail: { newTab: true } });
+  expect(selections[3]).toEqual({ value: 'four', detail: { value: 'four', newTab: true } });
 });
 
 it('filters dynamically, handles clear button focus restoration, and respects UnicaProvider messages', async () => {
@@ -376,7 +379,7 @@ it('filters dynamically, handles clear button focus restoration, and respects Un
   expect(document.activeElement).toBe(input);
 
   fireEvent.keyDown(input, { key: 'Enter' });
-  expect(onSelect).toHaveBeenCalledExactlyOnceWith('alpha', { newTab: false });
+  expect(onSelect).toHaveBeenCalledExactlyOnceWith('alpha', { value: 'alpha', newTab: false });
 });
 
 it('supports instance messages override, backdrop dismissal, and uncontrolled input clear', () => {
@@ -505,4 +508,195 @@ it('leaves CommandPalette open on backdrop click when dismissOnBackdrop is false
   });
   fireEvent.click(dialog, { button: 0, detail: 1, clientX: 10, clientY: 10 });
   expect(onOpenChange).not.toHaveBeenCalled();
+});
+
+it('resets active item to #1 after async/debounced/re-ordered filter results settle', () => {
+  vi.useFakeTimers();
+  try {
+    function AsyncSearchHarness(): ReactElement {
+      const [query, setQuery] = useState('');
+      const [items, setItems] = useState([
+        { id: 'alpha', title: 'Alpha' },
+        { id: 'beta', title: 'Beta' },
+        { id: 'gamma', title: 'Gamma' },
+      ]);
+
+      return (
+        <CommandPalette defaultOpen aria-label="Async search">
+          <CommandPaletteInput
+            value={query}
+            onChange={(event) => {
+              const next = event.currentTarget.value;
+              setQuery(next);
+              window.setTimeout(() => {
+                // Re-order existing keyed items without unmounting alpha!
+                if (next === 'g') {
+                  setItems([
+                    { id: 'gamma', title: 'Gamma' },
+                    { id: 'alpha', title: 'Alpha' },
+                    { id: 'beta', title: 'Beta' },
+                  ]);
+                }
+              }, 100);
+            }}
+            placeholder="Async query…"
+          />
+          <CommandPaletteList>
+            {items.map((item) => (
+              <CommandPaletteItem
+                key={item.id}
+                id={`async-${item.id}`}
+                value={item.id}
+                title={item.title}
+              />
+            ))}
+          </CommandPaletteList>
+        </CommandPalette>
+      );
+    }
+
+    render(<AsyncSearchHarness />);
+    const input = screen.getByRole<HTMLInputElement>('combobox', { name: 'Async query…' });
+    expect(input.getAttribute('aria-activedescendant')).toBe('async-alpha');
+
+    // User moves down to Beta, then types 'g' (debounced).
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    expect(input.getAttribute('aria-activedescendant')).toBe('async-beta');
+
+    fireEvent.change(input, { target: { value: 'g' } });
+    // Before async response arrives, active resets to current #1 (alpha) and stays armed.
+    expect(input.getAttribute('aria-activedescendant')).toBe('async-alpha');
+
+    // Async results arrive re-ordering keyed items to [gamma, alpha, beta] (alpha stays mounted).
+    act(() => {
+      vi.advanceTimersByTime(100);
+    });
+    expect(input.getAttribute('aria-activedescendant')).toBe('async-gamma');
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('ignores scroll-induced trusted mouseenter under a stationary cursor during keyboard navigation', () => {
+  render(
+    <CommandPalette defaultOpen aria-label="Scroll guard">
+      <CommandPaletteInput placeholder="Search…" />
+      <CommandPaletteList>
+        <CommandPaletteItem id="row-1" value="1" title="Row 1" />
+        <CommandPaletteItem id="row-2" value="2" title="Row 2" />
+        <CommandPaletteItem id="row-3" value="3" title="Row 3" />
+      </CommandPaletteList>
+    </CommandPalette>,
+  );
+
+  const input = screen.getByRole<HTMLInputElement>('combobox', { name: 'Search…' });
+  const row1 = document.getElementById('row-1')!;
+  const row3 = document.getElementById('row-3')!;
+
+  // Navigate via keyboard while lastPointerRef is null.
+  fireEvent.keyDown(input, { key: 'ArrowDown' });
+  expect(input.getAttribute('aria-activedescendant')).toBe('row-2');
+
+  // First scroll-induced mouseenter at stationary cursor (150, 200) must record coordinates and NOT hijack activeId.
+  fireEvent.mouseEnter(row1, { clientX: 150, clientY: 200 });
+  expect(input.getAttribute('aria-activedescendant')).toBe('row-2');
+
+  // Subsequent mouseenter at the same stationary coordinates (150, 200) also must NOT hijack.
+  fireEvent.mouseEnter(row3, { clientX: 150, clientY: 200 });
+  expect(input.getAttribute('aria-activedescendant')).toBe('row-2');
+
+  // A genuine pointer movement to new coordinates (165, 200) takes over cleanly.
+  fireEvent.pointerMove(row3, { clientX: 165, clientY: 200 });
+  expect(input.getAttribute('aria-activedescendant')).toBe('row-3');
+});
+
+it('guards Safari IME keyCode 229, repeat Enter, modified Arrows, non-empty Home/End, Escape returnFocus, dialogLabel, and conditional list ARIA', () => {
+  const onSelect = vi.fn();
+  const triggerRef = createRef<HTMLButtonElement>();
+
+  function Harness({ showList }: { readonly showList: boolean }): ReactElement {
+    const [open, setOpen] = useState(true);
+    return (
+      <>
+        <button ref={triggerRef} type="button">
+          Launcher
+        </button>
+        <CommandPalette open={open} onOpenChange={setOpen} returnFocus={triggerRef}>
+          <CommandPaletteInput defaultValue="" placeholder="Filter…" />
+          {showList && (
+            <CommandPaletteList>
+              <CommandPaletteItem id="k-1" value="one" title="One" onSelect={onSelect} />
+              <CommandPaletteItem id="k-2" value="two" title="Two" onSelect={onSelect} />
+              <CommandPaletteItem id="k-3" value="three" title="Three" onSelect={onSelect} />
+            </CommandPaletteList>
+          )}
+        </CommandPalette>
+      </>
+    );
+  }
+
+  const { rerender } = render(<Harness showList />);
+
+  // Default dialogLabel differs from resultsLabel.
+  expect(screen.getByRole('dialog', { name: 'Command palette' })).toBeTruthy();
+  expect(screen.getByRole('listbox', { name: 'Search results' })).toBeTruthy();
+
+  const input = screen.getByRole<HTMLInputElement>('combobox', { name: 'Filter…' });
+  expect(input.getAttribute('aria-expanded')).toBe('true');
+  expect(input.getAttribute('aria-controls')).toBe(screen.getByRole('listbox').id);
+  expect(input.getAttribute('aria-activedescendant')).toBe('k-1');
+
+  // Safari IME keyCode 229 must not trigger selection or navigation.
+  fireEvent.keyDown(input, { key: 'Enter', keyCode: 229 });
+  fireEvent.keyDown(input, { key: 'ArrowDown', keyCode: 229 });
+  expect(onSelect).not.toHaveBeenCalled();
+  expect(input.getAttribute('aria-activedescendant')).toBe('k-1');
+
+  // Repeated Enter must not re-fire selection.
+  fireEvent.keyDown(input, { key: 'Enter', repeat: true });
+  expect(onSelect).not.toHaveBeenCalled();
+
+  // Modified ArrowDown/ArrowUp must preserve native input editing and not move active item.
+  for (const mods of [{ shiftKey: true }, { metaKey: true }, { ctrlKey: true }, { altKey: true }]) {
+    const allowed = fireEvent.keyDown(input, { key: 'ArrowDown', ...mods });
+    expect(allowed).toBe(true);
+    expect(input.getAttribute('aria-activedescendant')).toBe('k-1');
+  }
+
+  // Empty query: End/Home jump to last/first item.
+  expect(fireEvent.keyDown(input, { key: 'End' })).toBe(false);
+  expect(input.getAttribute('aria-activedescendant')).toBe('k-3');
+  expect(fireEvent.keyDown(input, { key: 'Home' })).toBe(false);
+  expect(input.getAttribute('aria-activedescendant')).toBe('k-1');
+
+  // Non-empty query: Home/End preserve native text cursor movement (not prevented, active item unchanged).
+  fireEvent.change(input, { target: { value: 'abc' } });
+  fireEvent.keyDown(input, { key: 'ArrowDown' });
+  expect(input.getAttribute('aria-activedescendant')).toBe('k-2');
+  expect(fireEvent.keyDown(input, { key: 'Home' })).toBe(true);
+  expect(fireEvent.keyDown(input, { key: 'End' })).toBe(true);
+  expect(input.getAttribute('aria-activedescendant')).toBe('k-2');
+
+  // Unmounting CommandPaletteList sets aria-expanded="false" and omits dangling aria-controls.
+  rerender(<Harness showList={false} />);
+  expect(input.getAttribute('aria-expanded')).toBe('false');
+  expect(input.hasAttribute('aria-controls')).toBe(false);
+  expect(input.hasAttribute('aria-activedescendant')).toBe(false);
+
+  // Escape closes the palette and restores focus to returnFocus.
+  const dialog = document.querySelector<HTMLDialogElement>('dialog')!;
+  const cancelEvent = new Event('cancel', { cancelable: true });
+  act(() => {
+    dialog.dispatchEvent(cancelEvent);
+  });
+  expect(document.activeElement).toBe(triggerRef.current);
+
+  // Coarse pointer CSS guarantees 44px minimum target size on CommandTrigger.
+  const css = readFileSync(
+    resolve(import.meta.dirname, '../src/components/CommandPalette/command-palette.css'),
+    'utf8',
+  );
+  expect(css).toMatch(
+    /@media\s*\(pointer:\s*coarse\)\s*\{[^}]*\.unica-command-trigger\s*\{[^}]*min-block-size:\s*max\(44px,\s*var\(--_trigger-height\)\);/,
+  );
 });

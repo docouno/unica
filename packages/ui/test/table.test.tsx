@@ -398,3 +398,44 @@ it('keeps compact density tight, gives M/L rich cell breathing room, and optical
   expect(hasSquareIconCompensation).toBe(true);
   expect(hasFlexTrailingGhostCompensation).toBe(true);
 });
+
+it('keeps table inline control :hover inside :where() so focused and open controls win over hover', () => {
+  const css = readFileSync(
+    resolve(import.meta.dirname, '../src/components/Table/table.css'),
+    'utf8',
+  );
+  const root = postcss.parse(css);
+
+  let hoverIndex = -1;
+  let focusIndex = -1;
+  let hoverSelector = '';
+  let focusSelector = '';
+  let idx = 0;
+
+  root.walkRules((rule) => {
+    const sel = rule.selector.replace(/\s+/g, ' ').trim();
+    rule.walkDecls('--control-bg', (decl) => {
+      const value = decl.value.trim();
+      if (value.includes('--_table-cell-control-hover-bg')) {
+        hoverIndex = idx;
+        hoverSelector = sel;
+      }
+      if (value === 'var(--_surface-control-bg)') {
+        focusIndex = idx;
+        focusSelector = sel;
+      }
+    });
+    idx++;
+  });
+
+  expect(hoverIndex).toBeGreaterThan(-1);
+  expect(focusIndex).toBeGreaterThan(hoverIndex);
+  // :hover must sit inside :where(...) rather than raising selector specificity above focus/open.
+  const whereStart = hoverSelector.indexOf(':where(');
+  const whereEnd = hoverSelector.lastIndexOf(')');
+  expect(whereStart).toBeGreaterThan(-1);
+  expect(whereEnd).toBeGreaterThan(whereStart);
+  expect(hoverSelector.slice(whereStart, whereEnd)).toContain(':hover');
+  expect(hoverSelector.slice(whereEnd)).not.toContain(':hover');
+  expect(focusSelector).toContain('[data-unica-select-open]');
+});

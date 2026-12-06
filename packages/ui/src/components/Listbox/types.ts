@@ -1,7 +1,7 @@
 import type { ComponentPropsWithRef, ReactNode } from 'react';
 import type { ControlSize } from '../../core/forms/fieldAxes.js';
 import type { GlyphSource } from '../../core/glyph.js';
-import type { PickerMessages } from '../../core/messages.js';
+import type { MessageOverrides, PickerMessages } from '../../core/messages.js';
 import type { DataAttributeValue } from '../../core/passiveRoot.js';
 
 export type { PickerMessages } from '../../core/messages.js';
@@ -41,7 +41,7 @@ export interface PickerProps {
   readonly required?: boolean | undefined;
   readonly disabled?: boolean | undefined;
   readonly readOnly?: boolean | undefined;
-  readonly messages?: Partial<PickerMessages> | undefined;
+  readonly messages?: MessageOverrides<PickerMessages> | undefined;
   readonly selectedLabels?: Readonly<Record<string, string>> | undefined;
   readonly emptyState?: ReactNode | undefined;
 }

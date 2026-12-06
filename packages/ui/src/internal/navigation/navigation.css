@@ -27,7 +27,8 @@
     margin-inline-start: auto;
   }
 
-  .unica-navigation-actions > .unica-button[data-unica-button-square]:last-child {
+  .unica-navigation-actions
+    > .unica-button[data-unica-button-square]:nth-last-child(1 of :not([hidden], [popover])) {
     margin-inline-end: calc(-1 * var(--space-8));
   }
 

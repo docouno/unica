@@ -219,6 +219,7 @@ export type {
   MenuSubTriggerProps,
   MenuTone,
   MenuTriggerProps,
+  MessageOverrides,
   NavItemProps,
   NavListProps,
   NavListSelectionTone,

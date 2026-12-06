@@ -1,5 +1,5 @@
 import { useId, useMemo, useRef, useState } from 'react';
-import type { KeyboardEvent, ReactElement } from 'react';
+import type { KeyboardEvent, ReactElement, ReactNode } from 'react';
 import { recoverRovingKey } from '../../core/collections/navigation.js';
 import type { CollectionItem } from '../../core/collections/navigation.js';
 import { useRovingFocus } from '../../core/collections/useRovingFocus.js';
@@ -20,6 +20,16 @@ import './tree-view.css';
 
 type Node = NavigationNode<TreeItemProps>;
 const noExpansion: readonly string[] = [];
+
+function hasRenderableNode(node: ReactNode): boolean {
+  if (node === undefined || node === null || typeof node === 'boolean') {
+    return false;
+  }
+  if (typeof node === 'string') {
+    return node.trim().length > 0;
+  }
+  return true;
+}
 
 function visibleNodes(nodes: readonly Node[], expanded: ReadonlySet<string>): Node[] {
   return nodes.flatMap((node) =>
@@ -188,8 +198,8 @@ export function TreeView({
   const emptyBranchText = messages?.emptyBranch ?? providerMessages?.emptyBranch ?? 'Empty folder';
   const emptyTreeText = messages?.emptyTree ?? providerMessages?.emptyTree ?? 'No documents yet';
 
-  const hasLabel = label !== undefined && label !== null && label !== false;
-  const hasActions = actions !== undefined && actions !== null && actions !== false;
+  const hasLabel = hasRenderableNode(label);
+  const hasActions = hasRenderableNode(actions);
 
   function rows(items: readonly Node[]): ReactElement[] {
     return items.map((item) => (

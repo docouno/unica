@@ -532,8 +532,8 @@
   [data-theme='frost-dark'] {
     --_disclosure-duration: 140ms;
     --_shell-dock-duration: 180ms;
-    --_shell-floating-header-bg: rgb(15 16 21 / 0.72);
-    --_shell-floating-aside-header-bg: rgb(12 13 18 / 0.76);
+    --_shell-floating-header-bg: color-mix(in srgb, var(--bg-canvas) 72%, transparent);
+    --_shell-floating-aside-header-bg: color-mix(in srgb, var(--bg-aside) 76%, transparent);
     --_shell-floating-header-border: rgb(255 255 255 / 0.09);
     --_shell-floating-header-blur: 14px;
     --_shell-floating-header-saturate-delta: 35%;
@@ -770,8 +770,8 @@
   [data-theme='frost-light'] {
     --_disclosure-duration: 140ms;
     --_shell-dock-duration: 180ms;
-    --_shell-floating-header-bg: rgb(246 248 252 / 0.76);
-    --_shell-floating-aside-header-bg: rgb(239 242 249 / 0.8);
+    --_shell-floating-header-bg: color-mix(in srgb, var(--bg-canvas) 76%, transparent);
+    --_shell-floating-aside-header-bg: color-mix(in srgb, var(--bg-aside) 80%, transparent);
     --_shell-floating-header-border: rgb(15 23 42 / 0.08);
     --_shell-floating-header-blur: 14px;
     --_shell-floating-header-saturate-delta: 35%;

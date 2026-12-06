@@ -1,6 +1,6 @@
 import type { CSSProperties, HTMLAttributes, ReactNode, Ref } from 'react';
 import type { ORIENTATION, SIZE, STATUS } from '../../consts.js';
-import type { StepperMessages } from '../../core/messages.js';
+import type { MessageOverrides, StepperMessages } from '../../core/messages.js';
 import type { DataAttributeValue } from '../../core/passiveRoot.js';
 
 export type { StepperMessages } from '../../core/messages.js';
@@ -35,7 +35,7 @@ export type StepperProps = StepperHost<HTMLDivElement> &
     readonly allowReturn?: boolean | undefined;
     readonly size?: StepperSize | undefined;
     readonly layout?: StepperLayout | undefined;
-    readonly messages?: Partial<StepperMessages> | undefined;
+    readonly messages?: MessageOverrides<StepperMessages> | undefined;
   };
 
 export interface StepperStepProps extends StepperHost<HTMLLIElement> {

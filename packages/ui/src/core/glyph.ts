@@ -89,7 +89,26 @@ const phosphorAdapter: IconAdapter = (source, { inputProps, svgProps, usage }) =
   return createElement(source, props as GlyphSvgProps);
 };
 
+function isNumericSize(value: string | number | undefined): boolean {
+  if (typeof value === 'number') {
+    return Number.isFinite(value) && value > 0;
+  }
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (trimmed.length === 0) {
+      return false;
+    }
+    const parsed = Number(trimmed);
+    return Number.isFinite(parsed) && parsed > 0;
+  }
+  return false;
+}
+
 const lucideAdapter: IconAdapter = (source, { inputProps, svgProps }) => {
+  const absoluteStrokeWidth =
+    inputProps.absoluteStrokeWidth && !isNumericSize(svgProps.width)
+      ? undefined
+      : inputProps.absoluteStrokeWidth;
   const props = {
     ...inputProps,
     role: undefined,
@@ -104,6 +123,7 @@ const lucideAdapter: IconAdapter = (source, { inputProps, svgProps }) => {
     ...svgProps,
     size: svgProps.width,
     strokeWidth: inputProps.strokeWidth ?? 1.75,
+    ...(Object.hasOwn(inputProps, 'absoluteStrokeWidth') ? { absoluteStrokeWidth } : {}),
     color: 'currentColor',
   };
   return createElement(source, props as GlyphSvgProps);

@@ -7,6 +7,7 @@ import { warnOnce } from '../../core/devWarning.js';
 import { matchesSafe } from '../../core/dom.js';
 import { mergeRefs } from '../../core/mergeRefs.js';
 import { mergePartialMessages, useUnicaMessages } from '../../core/messages.js';
+import type { MessageOverrides } from '../../core/messages.js';
 import { focusElement } from '../../core/overlay/dom.js';
 import { nonBlank } from '../../core/passiveRoot.js';
 import { useControllableState } from '../../core/useControllableState.js';
@@ -38,7 +39,7 @@ const defaults: TagGroupMessages = {
 function disclosureCopy(
   expanded: boolean,
   hiddenCount: number,
-  messages: Partial<TagGroupMessages> | undefined,
+  messages: MessageOverrides<TagGroupMessages> | undefined,
 ): { text: string; name: string } {
   if (expanded) {
     const customText = nonBlank(messages?.less);

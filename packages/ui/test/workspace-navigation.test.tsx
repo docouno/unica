@@ -208,3 +208,27 @@ it('supports single-line truncation, ReactNode heading labels, and wrapped headi
     within(actionsWrap as HTMLElement).getByRole('button', { name: 'New document' }),
   ).toBeTruthy();
 });
+
+it('suppresses blank/boolean heading labels and actions on TreeView without dangling aria-labelledby', () => {
+  const { container } = render(
+    <>
+      <TreeView aria-label="Unnamed visual heading" label="" actions="">
+        <TreeItem value="a" label="Alpha" />
+      </TreeView>
+      <TreeView aria-label="Whitespace heading" label="   " actions={true}>
+        <TreeItem value="b" label="Beta" />
+      </TreeView>
+      <TreeView aria-label="No label prop">
+        <TreeItem value="c" label="Gamma" />
+      </TreeView>
+    </>,
+  );
+
+  expect(container.querySelector('.unica-navigation-heading')).toBeNull();
+  expect(container.querySelector('.unica-navigation-actions')).toBeNull();
+  for (const name of ['Unnamed visual heading', 'Whitespace heading', 'No label prop']) {
+    const tree = screen.getByRole('tree', { name });
+    expect(tree.getAttribute('aria-label')).toBe(name);
+    expect(tree.getAttribute('aria-labelledby')).toBeNull();
+  }
+});

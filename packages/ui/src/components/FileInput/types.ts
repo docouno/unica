@@ -16,6 +16,7 @@ import type {
   FileIntakeResult,
   FileListItemState,
   FileListMessages,
+  MessageOverrides,
 } from '../../core/messages.js';
 import type { DataAttributeValue } from '../../core/passiveRoot.js';
 
@@ -54,7 +55,7 @@ interface IntakeProps<Target extends HTMLElement> extends IntakeRootProps {
   readonly required?: boolean | undefined;
   readonly showLimits?: boolean | undefined;
   readonly announceIntake?: boolean | undefined;
-  readonly messages?: Partial<FileIntakeMessages> | undefined;
+  readonly messages?: MessageOverrides<FileIntakeMessages> | undefined;
   readonly ref?: Ref<HTMLInputElement> | undefined;
   readonly 'aria-label'?: string | undefined;
   readonly 'aria-labelledby'?: string | undefined;
@@ -90,7 +91,7 @@ export interface FileListProps extends HTMLAttributes<HTMLUListElement> {
   readonly ref?: Ref<HTMLUListElement> | undefined;
   readonly size?: ControlSize | undefined;
   readonly emptyFocusRef?: RefObject<HTMLElement | null> | undefined;
-  readonly messages?: Partial<FileListMessages> | undefined;
+  readonly messages?: MessageOverrides<FileListMessages> | undefined;
 }
 
 export interface FileListItemProps extends Omit<HTMLAttributes<HTMLLIElement>, 'children'> {
@@ -107,5 +108,5 @@ export interface FileListItemProps extends Omit<HTMLAttributes<HTMLLIElement>, '
   readonly removeError?: string | undefined;
   readonly onRemove?: (() => void) | undefined;
   readonly onRetry?: (() => void) | undefined;
-  readonly messages?: Partial<FileListMessages> | undefined;
+  readonly messages?: MessageOverrides<FileListMessages> | undefined;
 }

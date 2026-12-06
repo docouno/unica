@@ -29,6 +29,7 @@ import type {
   CommandTriggerProps,
   CommandTriggerSize,
   CommandTriggerWidth,
+  MessageOverrides,
 } from '../src/server.js';
 
 export function commandPaletteTypeCases(
@@ -36,7 +37,7 @@ export function commandPaletteTypeCases(
   triggerSize: CommandTriggerSize,
   triggerWidth: CommandTriggerWidth,
   hintAlign: CommandPaletteHintAlign,
-  messages: Partial<CommandPaletteMessages>,
+  messages: MessageOverrides<CommandPaletteMessages>,
   paletteProps: CommandPaletteProps,
   inputProps: CommandPaletteInputProps,
   listProps: CommandPaletteListProps,
@@ -53,21 +54,24 @@ export function commandPaletteTypeCases(
   const inputRef = createRef<HTMLInputElement>();
 
   const onSelect = (detail: CommandPaletteSelectDetail): void => {
+    const selectedValue: string = detail.value;
     const openInNewTab: boolean = detail.newTab;
-    void openInNewTab;
+    void [selectedValue, openInNewTab];
   };
 
+  // @ts-expect-error CommandTrigger requires an accessible name (placeholder, aria-label, or aria-labelledby).
+  const unnamedTrigger = <CommandTrigger />;
   // @ts-expect-error CommandTrigger only supports s, m, or l sizes.
-  const invalidSize = <CommandTrigger size="xl" />;
+  const invalidSize = <CommandTrigger placeholder="Search…" size="xl" />;
   // @ts-expect-error CommandTrigger does not allow overriding native button type.
-  const invalidType = <CommandTrigger type="submit" />;
+  const invalidType = <CommandTrigger placeholder="Search…" type="submit" />;
   // @ts-expect-error CommandPaletteItem requires a string value.
   const missingValue = <CommandPaletteItem title="Missing" />;
   // @ts-expect-error CommandPaletteHint align only supports start or end.
   const invalidAlign = <CommandPaletteHint align="center">Close</CommandPaletteHint>;
   // @ts-expect-error CommandPalette width only supports s, m, or l.
   const invalidWidth = <CommandPalette width="xl">Items</CommandPalette>;
-  void [invalidSize, invalidType, missingValue, invalidAlign, invalidWidth];
+  void [unnamedTrigger, invalidSize, invalidType, missingValue, invalidAlign, invalidWidth];
 
   return (
     <>

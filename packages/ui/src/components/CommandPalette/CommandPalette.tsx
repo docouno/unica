@@ -1,6 +1,7 @@
 import { useCallback, useId, useMemo, useRef, useState } from 'react';
 import type { ReactElement, ReactNode, RefObject } from 'react';
 import { cx } from '../../core/cx.js';
+import { getLiveView } from '../../core/dom.js';
 import { mergeFamilyMessages, useUnicaMessages } from '../../core/messages.js';
 import type { CommandPaletteMessages } from '../../core/messages.js';
 import { useIsoLayoutEffect } from '../../core/useIsoLayoutEffect.js';
@@ -12,10 +13,11 @@ import type {
   CommandPaletteContextValue,
   CommandPaletteNavigation,
 } from './context.js';
-import type { CommandPaletteProps, CommandPaletteSelectDetail } from './types.js';
+import type { CommandPaletteProps } from './types.js';
 import './command-palette.css';
 
 const DEFAULT_MESSAGES: CommandPaletteMessages = {
+  dialogLabel: 'Command palette',
   clearSearch: 'Clear search',
   resultsLabel: 'Search results',
 };
@@ -33,12 +35,17 @@ function CommandPaletteSession({
 }: CommandPaletteSessionProps): ReactElement {
   const defaultListId = useId();
   const [listId, setListIdState] = useState<string>(defaultListId);
+  const [hasList, setHasList] = useState<boolean>(false);
+  const listCountRef = useRef<number>(0);
   const listElementRef = useRef<HTMLDivElement | null>(null);
+  const [listElement, setListElementState] = useState<HTMLDivElement | null>(null);
   const registryRef = useRef<Map<string, CommandItemRecord>>(new Map());
   const [activeId, setActiveIdState] = useState<string | null>(null);
   const activeIdRef = useRef<string | null>(null);
   const [itemsTick, setItemsTick] = useState(0);
   const [resetTick, setResetTick] = useState(0);
+  const pendingResetRef = useRef(false);
+  const lastSignatureRef = useRef<string>('');
   const keyboardNavRef = useRef(false);
   const lastPointerRef = useRef<{ x: number; y: number } | null>(null);
 
@@ -48,12 +55,12 @@ function CommandPaletteSession({
   }, []);
 
   const getOrderedEnabledItems = useCallback((): CommandItemRecord[] => {
-    const listElement = listElementRef.current;
-    if (listElement) {
-      const nodes = listElement.querySelectorAll<HTMLElement>('[data-unica-command-item]');
+    const node = listElementRef.current;
+    if (node) {
+      const elements = node.querySelectorAll<HTMLElement>('[data-unica-command-item]');
       const ordered: CommandItemRecord[] = [];
-      for (const node of nodes) {
-        const record = registryRef.current.get(node.id);
+      for (const element of elements) {
+        const record = registryRef.current.get(element.id);
         if (record && !record.disabled) {
           ordered.push(record);
         }
@@ -70,20 +77,41 @@ function CommandPaletteSession({
   }, []);
 
   const reconcileActive = useCallback(
-    (preferFirst: boolean): void => {
+    (forceFirst: boolean): void => {
       const enabled = getOrderedEnabledItems();
+      const signature = enabled.map((item) => item.id).join('\0');
+      const orderChanged = signature !== lastSignatureRef.current;
+      lastSignatureRef.current = signature;
+
       if (enabled.length === 0) {
         commitActiveId(null);
         return;
       }
+
+      if (pendingResetRef.current) {
+        if (orderChanged) {
+          pendingResetRef.current = false;
+          commitActiveId(enabled[0]!.id);
+          return;
+        }
+        if (forceFirst) {
+          commitActiveId(enabled[0]!.id);
+        }
+        return;
+      }
+
       const current = activeIdRef.current;
-      if (!preferFirst && current !== null && enabled.some((item) => item.id === current)) {
+      if (!forceFirst && current !== null && enabled.some((item) => item.id === current)) {
         return;
       }
       commitActiveId(enabled[0]!.id);
     },
     [commitActiveId, getOrderedEnabledItems],
   );
+
+  const syncList = useCallback((): void => {
+    reconcileActive(false);
+  }, [reconcileActive]);
 
   useIsoLayoutEffect(() => {
     reconcileActive(false);
@@ -95,15 +123,43 @@ function CommandPaletteSession({
     }
   }, [resetTick, reconcileActive]);
 
-  const setListId = useCallback(
-    (id: string): void => {
-      setListIdState(id || defaultListId);
+  useIsoLayoutEffect(() => {
+    if (!listElement) {
+      return;
+    }
+    const view = getLiveView(listElement.ownerDocument);
+    if (!view || typeof view.MutationObserver !== 'function') {
+      return;
+    }
+    const observer = new view.MutationObserver(() => {
+      reconcileActive(false);
+    });
+    observer.observe(listElement, { childList: true, subtree: true });
+    return () => {
+      observer.disconnect();
+    };
+  }, [listElement, reconcileActive]);
+
+  const registerList = useCallback(
+    (id: string): (() => void) => {
+      const nextId = id || defaultListId;
+      listCountRef.current += 1;
+      setHasList(true);
+      setListIdState((current) => (current === nextId ? current : nextId));
+      return () => {
+        listCountRef.current = Math.max(0, listCountRef.current - 1);
+        if (listCountRef.current === 0) {
+          setHasList(false);
+          setListIdState(defaultListId);
+        }
+      };
     },
     [defaultListId],
   );
 
   const setListElement = useCallback((element: HTMLDivElement | null): void => {
     listElementRef.current = element;
+    setListElementState((current) => (current === element ? current : element));
     if (element) {
       setItemsTick((tick) => tick + 1);
     }
@@ -128,6 +184,7 @@ function CommandPaletteSession({
     (id: string): void => {
       const record = registryRef.current.get(id);
       if (record && !record.disabled) {
+        pendingResetRef.current = false;
         commitActiveId(id);
       }
     },
@@ -140,15 +197,21 @@ function CommandPaletteSession({
       if (!record || record.disabled) {
         return;
       }
-      if (trusted) {
+      if (trusted || x !== 0 || y !== 0) {
         const last = lastPointerRef.current;
-        const moved = last === null || last.x !== x || last.y !== y;
-        if (keyboardNavRef.current && !moved) {
-          return;
+        if (keyboardNavRef.current) {
+          if (last === null) {
+            lastPointerRef.current = { x, y };
+            return;
+          }
+          if (last.x === x && last.y === y) {
+            return;
+          }
         }
         lastPointerRef.current = { x, y };
         keyboardNavRef.current = false;
       }
+      pendingResetRef.current = false;
       commitActiveId(id);
     },
     [commitActiveId],
@@ -177,6 +240,7 @@ function CommandPaletteSession({
       }
       const target = enabled[nextIndex]!;
       keyboardNavRef.current = true;
+      pendingResetRef.current = false;
       commitActiveId(target.id);
       target.element?.scrollIntoView?.({ block: 'nearest' });
     },
@@ -184,19 +248,20 @@ function CommandPaletteSession({
   );
 
   const selectActive = useCallback(
-    (detail: CommandPaletteSelectDetail): void => {
+    ({ newTab }: { readonly newTab: boolean }): void => {
       const current = activeIdRef.current
         ? registryRef.current.get(activeIdRef.current)
         : undefined;
       const target = current && !current.disabled ? current : getOrderedEnabledItems()[0];
       if (target && !target.disabled) {
-        target.onSelect?.(detail);
+        target.onSelect?.({ value: target.value, newTab });
       }
     },
     [getOrderedEnabledItems],
   );
 
   const resetActive = useCallback((): void => {
+    pendingResetRef.current = true;
     setResetTick((tick) => tick + 1);
   }, []);
 
@@ -204,9 +269,12 @@ function CommandPaletteSession({
     () => ({
       messages,
       inputRef,
+      defaultListId,
       listId,
-      setListId,
+      hasList,
+      registerList,
       setListElement,
+      syncList,
       activeId,
       registerItem,
       notifyItemsChanged,
@@ -219,9 +287,12 @@ function CommandPaletteSession({
     [
       messages,
       inputRef,
+      defaultListId,
       listId,
-      setListId,
+      hasList,
+      registerList,
       setListElement,
+      syncList,
       activeId,
       registerItem,
       notifyItemsChanged,
@@ -268,7 +339,7 @@ export function CommandPalette({
     <Modal defaultOpen={defaultOpen} onOpenChange={onOpenChange} open={open} ref={ref}>
       <ModalContent
         {...dialogProps}
-        aria-label={ariaLabel ?? (ariaLabelledBy ? undefined : resolvedMessages.resultsLabel)}
+        aria-label={ariaLabel ?? (ariaLabelledBy ? undefined : resolvedMessages.dialogLabel)}
         aria-labelledby={ariaLabelledBy}
         className={cx('unica-command-palette', className)}
         dismissOnBackdrop={dismissOnBackdrop}

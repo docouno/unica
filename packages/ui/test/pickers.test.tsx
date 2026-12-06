@@ -292,12 +292,17 @@ it('sizes the Select popup to at least anchor width, grows to max-content, and c
   const decls = new Map<string, string>();
   root.walkRules('.unica-select-content', (rule) => {
     rule.walkDecls((decl) => {
-      decls.set(decl.prop, decl.value.replace(/\s+/gu, ' ').trim());
+      decls.set(
+        decl.prop,
+        decl.value.replace(/\s+/gu, ' ').replace(/\(\s+/gu, '(').replace(/\s+\)/gu, ')').trim(),
+      );
     });
   });
   expect(decls.get('inline-size')).toBe('max-content');
   expect(decls.get('min-inline-size')).toContain('var(--anchor-width, 0px)');
   expect(decls.get('min-inline-size')).toContain('var(--overlay-available-width');
   expect(decls.get('min-inline-size')).not.toContain('264px');
-  expect(decls.get('max-inline-size')).toBe('var(--overlay-available-width, calc(100vw - 32px))');
+  expect(decls.get('max-inline-size')).toBe(
+    'min(max(var(--anchor-width, 0px), 26rem), var(--overlay-available-width, calc(100vw - 32px)))',
+  );
 });
