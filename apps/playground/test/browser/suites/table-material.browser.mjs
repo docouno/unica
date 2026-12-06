@@ -160,14 +160,16 @@ export default {
         .locator('..');
       const cell = page.getByRole('table', { name: 'Card', exact: true });
       const before = await shell.screenshot({ scale: 'css' });
+      const shellBox = await getBox(shell);
+      const bottomY = Math.round(shellBox.height) - 1;
       await cell.evaluate((table) =>
         document.querySelector('table[aria-label="Overlay"]').before(table.parentElement),
       );
       const after = await shell.screenshot({ scale: 'css' });
       const rgb = async (png) =>
         sample(page, png, [
-          [40, 32],
-          [40, 31],
+          [40, bottomY],
+          [40, bottomY - 1],
         ]);
       const initial = await rgb(before);
       const moved = await rgb(after);
@@ -276,14 +278,15 @@ export default {
       await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: coarse, maxTouchPoints: 1 });
       for (const [size, height] of [
         ['s', 32],
-        ['m', 40],
-        ['l', 48],
+        ['m', 44],
+        ['l', 56],
       ]) {
         const table = page.getByTestId(size);
         const row = table.getByRole('row').nth(1);
-        const controlHeight = coarse ? 46 : height - 7;
+        const rowHeight = coarse ? Math.max(48, height) : height;
+        const controlHeight = coarse ? Math.max(46, height - 7) : height - 7;
         await assertBox(row, { height: controlHeight + 7 });
-        await assertBox(table.getByRole('row').nth(2), { height: coarse ? 48 : height });
+        await assertBox(table.getByRole('row').nth(2), { height: rowHeight });
         await assertBox(table.getByRole('textbox', { name: 'Path' }).locator('..'), {
           height: controlHeight,
         });
@@ -379,4 +382,52 @@ export default {
       assert.notEqual(await outside.evaluate(paint), fills[0][0]);
     }
   },
+
+  'Table optically aligns trailing ghost buttons and icon buttons with end-aligned column headings in LTR and RTL':
+    async ({ page, mount }) => {
+      for (const direction of ['ltr', 'rtl']) {
+        await mount('table-material', { direction, theme: 'soft-dark' });
+        const table = page.getByTestId('trailing-actions');
+        const geometry = await table.evaluate((node) => {
+          const isRtl = getComputedStyle(node).direction === 'rtl';
+          const endEdge = (rect) => (isRtl ? rect.left : rect.right);
+          const heading = node.querySelector('thead th[data-unica-table-align="end"]');
+          const headingRange = new Range();
+          headingRange.selectNodeContents(heading);
+          const headingEnd = endEdge(headingRange.getBoundingClientRect());
+
+          const textBtn = node.querySelector('tbody tr:nth-child(1) button');
+          const textRange = new Range();
+          textRange.selectNodeContents(textBtn.querySelector('.unica-button-label'));
+          const textEnd = endEdge(textRange.getBoundingClientRect());
+
+          const iconBtn = node.querySelector('tbody tr:nth-child(2) button');
+          const iconEnd = endEdge(iconBtn.querySelector('svg').getBoundingClientRect());
+
+          const tableBox = node.getBoundingClientRect();
+          const textBtnBox = textBtn.getBoundingClientRect();
+          const iconBtnBox = iconBtn.getBoundingClientRect();
+          const clearance = (box) =>
+            isRtl ? box.left - tableBox.left : tableBox.right - box.right;
+          return {
+            textDelta: Math.abs(textEnd - headingEnd),
+            iconDelta: Math.abs(iconEnd - headingEnd),
+            textClearance: clearance(textBtnBox),
+            iconClearance: clearance(iconBtnBox),
+          };
+        });
+        assert.ok(
+          geometry.textDelta <= 1.5,
+          `${direction}: ghost button label drifted ${geometry.textDelta}px from heading`,
+        );
+        assert.ok(
+          geometry.iconDelta <= 1.5,
+          `${direction}: ghost icon button drifted ${geometry.iconDelta}px from heading`,
+        );
+        assert.ok(
+          geometry.textClearance >= 3.5 && geometry.iconClearance >= 3.5,
+          `${direction}: insufficient focus-ring clearance (${geometry.textClearance}, ${geometry.iconClearance})`,
+        );
+      }
+    },
 };

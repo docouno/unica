@@ -30,7 +30,7 @@ The default host is `ul`. Set `as="ol"` for decimal numbering, with optional nat
 ```tsx
 import {
   Avatar, Button, Card, List, ListItem, ListItemActions, ListItemContent,
-  ListItemDescription, ListItemMedia, ListItemTitle,
+  ListItemDescription, ListItemMedia, ListItemMeta, ListItemTitle,
 } from '@docouno/unica';
 
 export function Runbooks({ currentPath, onPin }: {
@@ -45,10 +45,12 @@ export function Runbooks({ currentPath, onPin }: {
             as="a"
             href="/runbooks/replication"
             aria-current={currentPath === '/runbooks/replication' ? 'page' : undefined}
+            disclosure={false}
           >
             <ListItemMedia><Avatar size="s" alt="" fallback="RB" /></ListItemMedia>
             <ListItemTitle>Replication runbook</ListItemTitle>
             <ListItemDescription>Last revised yesterday</ListItemDescription>
+            <ListItemMeta>14 revisions</ListItemMeta>
           </ListItemContent>
           <ListItemActions>
             <Button size="s" variant="ghost" tone="neutral" onClick={onPin}>Pin</Button>
@@ -60,17 +62,18 @@ export function Runbooks({ currentPath, onPin }: {
 }
 ```
 
-Place one `ListItemContent` first and at most one `ListItemActions` after it. Use one of each media, title, and description slot, directly in Content or in an array or fragment of its children. The same applies inside the anchor supplied to `asChild`. Put inline formatting and custom text components inside these slots. Static Content renders a `div` and can also contain flow content such as [Progress](progress.md) below the description. Inside an interactive Content use non-interactive phrasing content. Place independent controls, menus, or metadata in Actions.
+Place one `ListItemContent` first and at most one `ListItemActions` after it. Use one of each media, title, description, and meta slot, directly in Content or in an array or fragment of its children. The same applies inside the anchor supplied to `asChild`. Put inline formatting and custom text components inside these slots. Static Content renders a `div` and can also contain flow content such as [Progress](progress.md) below the description. Inside an interactive Content use non-interactive phrasing content: place passive trailing metadata (timestamps, counts, or status badges) in `ListItemMeta` so it aligns cleanly before the fixed far-right disclosure caret, and place independent controls or menus in `ListItemActions`.
 
 | Part | Host and props |
 | --- | --- |
 | `List` | `ul` by default, or `ol` with `as="ol"`. `size?: 's' \| 'm' \| 'l'`, `markers=true`, `dividers=false`, `reserveLeading=false`, corresponding native attributes, and the marker gutter style hook. Ordered lists use a decimal marker. |
 | `ListItem` | Native `li`, including `value`, `hidden`, and other global attributes. |
-| `ListItemContent` | Static `div`, `as="button"` with `onClick`, `as="a"` with `href`, or `asChild` with one anchor or router link. Commands and links accept `disabled`. |
+| `ListItemContent` | Static `div`, `as="button"` with `onClick`, `as="a"` with `href`, or `asChild` with one anchor or router link. Commands and links accept `disabled` and `disclosure` (default `true` on links, `false` on commands; set `disclosure={false}` on links paired with explicit trailing controls in `ListItemActions`). |
 | `ListItemMedia` | `span` for a leading icon, avatar, or spinner. Give meaningful media its own alternative text and hide decorative icons from assistive technology. |
 | `ListItemTitle` | `span` for the main label. |
 | `ListItemDescription` | `span` for supporting text. |
-| `ListItemActions` | `div` for trailing facts or controls. Each control owns its state, form participation, and Tab stop. |
+| `ListItemMeta` | `span` for passive trailing facts (timestamps, counts, or status badges) inside `ListItemContent`, right-aligned with tabular numerals before the disclosure caret. |
+| `ListItemActions` | `div` for independent trailing controls or menus following `ListItemContent`. Each control owns its state, form participation, and Tab stop. |
 
 Each part accepts a React 19 `ref` for its host element. The package exports `ListProps`, `ListSize`, and the corresponding `*Props` types for all other parts.
 
@@ -106,7 +109,7 @@ Commands always use `type="button"`. Enter, Space, and pointer activation follow
 
 For a router link, supply the destination on the child and forward props, children, and the ref to one real anchor with an `href`. The child's event handler runs first and may prevent the outer handler. A router adapter should preserve modified clicks, middle clicks, downloads, and links targeting other contexts. When the resolved `target` prop is `_blank`, List adds `noopener noreferrer` to `rel` and removes `opener`. A router component that chooses its target internally is responsible for a safe `rel` on its anchor. A disabled link renders as an inert anchor with a link role and `aria-disabled`. Its router child unmounts and the visible content stays readable. Disabled commands use native `disabled`. Use a description to explain unavailability when the reason matters.
 
-Tab and Shift+Tab follow document order through the main action and then its siblings. Arrow keys retain their native behavior. Title supplies the default accessible name and Description supplements `aria-describedby`. Explicit `aria-labelledby` or `aria-label` can set another name. When an action has a Description, also provide a Title or an explicit name. The application updates `aria-current` on links to reflect the active destination. A current link shows a neutral primary rule and chevron. Unavailable links suppress these indicators.
+Tab and Shift+Tab follow document order through the main action and then its siblings. Arrow keys retain their native behavior. Title supplies the default accessible name, and Description and Meta supplement `aria-describedby`. Explicit `aria-labelledby` or `aria-label` can set another name. When an action has a Description or Meta, also provide a Title or an explicit name. The application updates `aria-current` on links to reflect the active destination. A current link shows a subtle neutral row plate, primary rule, and chevron. Unavailable links suppress these indicators.
 
 ## Layout and feedback
 
@@ -118,6 +121,6 @@ The containing card, section, or overlay supplies material and outer padding. Wh
 | M | Body S | Caption L | 32px | 40px |
 | L | Body M | Body S | 40px | 48px |
 
-Keep 8px, 12px, or 16px of surface clearance at inline start for markerless action plates at S, M, and L. The plate extends into this clearance to align its text with static records and nearby headings. Use `reserveLeading` to align titles across records with and without media. Dividers appear between visible direct items. Trailing content wraps as a group to inline end when there is too little space beside the main area. Long identifiers wrap without a line limit.
+Interactive rows and their sibling static records use symmetric inline padding within the list bounds without negative-margin bleed, so a `<List dividers>` aligns cleanly on both sides inside `Card` and `CardBody` across all card and list sizes. Use `reserveLeading` to align titles across records with and without media. Dividers appear between visible direct items and mute smoothly above and below hovered, focused, pressed, or current interactive rows so rounded row plates never clash with horizontal rules. Trailing controls in `ListItemActions` wrap as a group to inline end when there is too little space beside the main area. Long identifiers wrap without a line limit.
 
-Hover and press color the main action area. Keyboard focus draws a 2px inner contour. The main target is at least 44px tall and wide on coarse pointers. Logical spacing and the chevron mirror in RTL. Reduced motion removes the background transition. Forced colors use system inks for links, unavailability, focus, and current location.
+Hover, press, and current states fill the full row width across both `ListItemContent` and sibling `ListItemActions` without nesting interactive elements. Keyboard focus draws a 2px inner contour on the main action. The main target is at least 44px tall and wide on coarse pointers. Logical spacing and the chevron mirror in RTL. Reduced motion removes background and divider transitions. Forced colors retain structural dividers and use system inks for links, unavailability, focus, and current location.

@@ -28,14 +28,14 @@
     --_table-backing: var(--_table-row-backing, 0);
     --_table-row-paint: 0;
     --_table-input-align: var(--_if-ltr, left) var(--_if-rtl, right);
-    --_table-row-height: var(--size-m-height);
+    --_table-row-height: 44px;
     --_table-control-inset-block: 3px;
     --_table-control-inset-inline: var(--space-4);
     --_table-control-height: calc(
       var(--_table-row-height) - 2 * var(--_table-control-inset-block) - 1px
     );
     --_table-cell-x: var(--size-m-padding-x);
-    --_table-cell-y: var(--size-m-padding-y);
+    --_table-cell-y: 11px;
     --_table-font: var(--text-size-body-s);
     --_table-line: var(--text-size-body-s-lh);
     --_table-head-font: var(--text-size-body-xs);
@@ -73,9 +73,9 @@
     --_table-sort-radius: var(--size-s-radius);
   }
   .unica-table[data-unica-table-size='l'] {
-    --_table-row-height: var(--size-l-height);
+    --_table-row-height: 56px;
     --_table-cell-x: var(--size-l-padding-x);
-    --_table-cell-y: var(--size-l-padding-y);
+    --_table-cell-y: 14px;
     --_table-font: var(--text-size-body-m);
     --_table-line: var(--text-size-body-m-lh);
     --_table-head-font: var(--text-size-body-s);
@@ -413,8 +413,66 @@
     outline-offset: -2px;
   }
 
+  /* Optically align trailing ghost buttons and icon buttons in end-aligned cells with
+     the column heading edge while preserving hit area and focus-ring clearance. */
+  .unica-table
+    > :is(thead, tbody, tfoot)
+    > tr
+    > td[data-unica-table-align='end']:not([data-unica-table-control]) {
+    > .unica-button[data-unica-button-variant='ghost']:not(
+        [data-unica-button-width='full']
+      ):nth-last-child(1 of :not([hidden], [popover])),
+    > .unica-flex:nth-last-child(1 of :not([hidden], [popover]))
+      > .unica-button[data-unica-button-variant='ghost']:not(
+        [data-unica-button-width='full']
+      ):nth-last-child(1 of :not([hidden], [popover])) {
+      --_table-ghost-end-inset: calc(var(--size-m-padding-x) + 1px);
+      margin-inline-end: calc(
+        -1 * max(0px, min(var(--_table-ghost-end-inset), var(--_table-cell-x) - var(--space-4)))
+      );
+
+      &[data-unica-button-size='s'] {
+        --_table-ghost-end-inset: calc(var(--_button-s-padding-x) + 1px);
+      }
+
+      &[data-unica-button-size='l'] {
+        --_table-ghost-end-inset: calc(var(--size-l-padding-x) + 1px);
+      }
+
+      &[data-unica-button-icon-right] {
+        --_table-ghost-end-inset: calc(
+          max(var(--space-8), var(--size-m-padding-x) - var(--space-4)) + 1px
+        );
+      }
+
+      &[data-unica-button-size='s'][data-unica-button-icon-right] {
+        --_table-ghost-end-inset: calc(
+          max(var(--space-8), var(--_button-s-padding-x) - var(--space-4)) + 1px
+        );
+      }
+
+      &[data-unica-button-size='l'][data-unica-button-icon-right] {
+        --_table-ghost-end-inset: calc(
+          max(var(--space-8), var(--size-l-padding-x) - var(--space-4)) + 1px
+        );
+      }
+
+      &[data-unica-button-square] {
+        --_table-ghost-end-inset: calc((var(--size-m-height) - var(--size-m-icon)) / 2);
+      }
+
+      &[data-unica-button-square][data-unica-button-size='s'] {
+        --_table-ghost-end-inset: calc((var(--size-s-height) - var(--size-s-icon)) / 2);
+      }
+
+      &[data-unica-button-square][data-unica-button-size='l'] {
+        --_table-ghost-end-inset: calc((var(--size-l-height) - var(--size-l-icon)) / 2);
+      }
+    }
+  }
+
   @media (pointer: coarse) {
-    .unica-table[data-unica-table-size] {
+    .unica-table:not([data-unica-table-size='l']) {
       --_table-row-height: var(--size-l-height);
       --_table-control-height: 46px;
     }

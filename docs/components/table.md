@@ -39,14 +39,14 @@ Each part forwards a React 19 `ref` and native attributes to its element. The pa
 
 | Component | Renders / ref | Contract |
 | --- | --- | --- |
-| `Table` | `table` / `HTMLTableElement` | `size?: 's' \| 'm' \| 'l'` (default `'m'`), `striped?: boolean`, `stickyHeader?: boolean`. Both flags default to false. |
+| `Table` | `table` / `HTMLTableElement` | `size?: 's' \| 'm' \| 'l'` (default `'m'`), `striped?: boolean`, `stickyHeader?: boolean`. Both flags default to false. `s` stays compact for scalar tables, while `m` and `l` give multi-line cells, avatars, badges, and inline controls generous vertical breathing room. |
 | `TableContainer` | `div` / `HTMLDivElement` | Supply `aria-label` or `aria-labelledby`. Set the available width or height with ordinary CSS. The container owns its region role, tab stop, and compact scrollbars. |
 | `TableCaption` | `caption` / `HTMLTableCaptionElement` | A visible caption names the table. Put it first. To name a table from a nearby heading, use `aria-labelledby` on the table. |
 | `TableHeader`, `TableBody`, `TableFooter` | `thead`, `tbody`, `tfoot` / `HTMLTableSectionElement` | Group headings, records, and optional totals. |
 | `TableRow` | `tr` / `HTMLTableRowElement` | `selected?: boolean` highlights a record. The row excludes `tabIndex`, `onClick`, and `onClickCapture`. Put actions on individually named checkboxes, links, or buttons in its cells. |
 | `TableHead` | `th` / `HTMLTableCellElement` | `scope?: 'col' \| 'row' \| 'colgroup' \| 'rowgroup'` (default `'col'`). Column headers may take `onSort(event: MouseEvent<HTMLButtonElement>)` and `sortDirection?: 'none' \| 'ascending' \| 'descending'`. Group headers describe an actual row or column group. |
 | `TableCell` | `td` / `HTMLTableCellElement` | `control="field"` fits a default or ghost Input or Select. `control="action"` fits a square ghost IconButton. Ordinary cells need neither. Default form controls inside table cells rest quietly without background or border until hovered or focused, while nested Cards and overlay popovers retain normal framed controls. |
-| `TableHead`, `TableCell` | alignment | `align?: 'start' \| 'center' \| 'end'`, default `'start'`. Align quantities and their headings at the logical end in both reading directions. |
+| `TableHead`, `TableCell` | alignment | `align?: 'start' \| 'center' \| 'end'`, default `'start'`. Align quantities and their headings at the logical end in both reading directions. Trailing ghost `Button` and `IconButton` controls in ordinary end-aligned data cells optically compensate their inline-end padding to line up with the column heading while preserving hit targets and focus-ring clearance. |
 
 The package exports a `*Props` type for each component and the unions `TableSize`, `TableAlign`, `TableSortDirection`, and `TableCellControl`.
 
@@ -130,7 +130,7 @@ For bulk selection, put a named Checkbox in a header **data cell**. Compute chec
 
 A container with actual overflow on either axis becomes a named, keyboard-focusable region after layout. A fitting table stays in the ordinary reading order. Give focus outlines space at the edge of the container. Tab and Shift+Tab move between the native controls inside cells.
 
-For a sticky header, place `Table` directly inside `TableContainer`. The entire header sticks while there is room beneath it for a baseline row (32/40/48 px at S/M/L, 48 px on touch-primary devices). A taller header or shorter viewport releases it into normal flow. Resizing can enable it again. The caption scrolls away, totals stay in flow, and the header travels with the columns during horizontal scrolling.
+For a sticky header, place `Table` directly inside `TableContainer`. The entire header sticks while there is room beneath it for a baseline row (32/44/56 px at S/M/L, at least 48 px on touch-primary devices). A taller header or shorter viewport releases it into normal flow. Resizing can enable it again. The caption scrolls away, totals stay in flow, and the header travels with the columns during horizontal scrolling.
 
 The opaque header matches the current canvas, Card, or overlay. Body focus is revealed below it. Menu, Select, [Combobox](combobox.md), and [Autocomplete](autocomplete.md) keep their panels open while part of the trigger or field is visible. When scrolling hides it entirely, the panel closes. Focus inside a Menu or Select panel moves to the scroll region. Escape from a visible Menu or Select panel returns focus to the trigger. A focused text editor keeps its focus and draft.
 

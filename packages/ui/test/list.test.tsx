@@ -1,16 +1,21 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import postcss from 'postcss';
 import { createRef, Fragment } from 'react';
 import type { ComponentPropsWithRef, ReactElement } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, expect, it, vi } from 'vitest';
 import {
+  Badge,
   List,
   ListItem,
   ListItemActions,
   ListItemContent,
   ListItemDescription,
   ListItemMedia,
+  ListItemMeta,
   ListItemTitle,
 } from '../src/index.js';
 
@@ -193,4 +198,165 @@ it('merges anchor attributes, label references, and refs and uses a passive disa
   expect(outer.current?.hasAttribute('href')).toBe(false);
   unmount();
   expect([outer.current, inner.current]).toEqual([null, null]);
+});
+
+it('renders ListItemMeta before the trailing caret, wires aria-describedby, and honors disclosure', () => {
+  const linkMetaRef = createRef<HTMLSpanElement>();
+  const staticMetaRef = createRef<HTMLSpanElement>();
+
+  render(
+    <List markers={false} dividers>
+      <ListItem>
+        <ListItemContent as="a" href="#default-disclosure">
+          <ListItemTitle>Architecture notes</ListItemTitle>
+          <ListItemDescription>Updated by Maya</ListItemDescription>
+          <ListItemMeta ref={linkMetaRef}>2h ago</ListItemMeta>
+        </ListItemContent>
+      </ListItem>
+      <ListItem>
+        <ListItemContent asChild disclosure={false}>
+          <a href="#no-disclosure">
+            <Fragment>
+              <ListItemTitle>Release checklist</ListItemTitle>
+              <ListItemMeta>
+                <Badge size="s" status="success">
+                  Ready
+                </Badge>
+              </ListItemMeta>
+            </Fragment>
+          </a>
+        </ListItemContent>
+        <ListItemActions>
+          <button type="button">Pin</button>
+        </ListItemActions>
+      </ListItem>
+      <ListItem>
+        <ListItemContent as="button" disclosure onClick={() => undefined}>
+          <ListItemTitle>Open drawer</ListItemTitle>
+          <ListItemMeta aria-hidden="true">Hidden fact</ListItemMeta>
+        </ListItemContent>
+      </ListItem>
+      <ListItem>
+        <ListItemContent as="button" onClick={() => undefined}>
+          <ListItemTitle>Verify connection</ListItemTitle>
+          <ListItemMeta>3 checks</ListItemMeta>
+        </ListItemContent>
+      </ListItem>
+      <ListItem>
+        <ListItemContent>
+          <ListItemTitle>Retention policy</ListItemTitle>
+          <ListItemMeta ref={staticMetaRef}>30 days</ListItemMeta>
+        </ListItemContent>
+      </ListItem>
+    </List>,
+  );
+
+  const defaultLink = screen.getByRole('link', {
+    name: 'Architecture notes',
+    description: 'Updated by Maya 2h ago',
+  });
+  expect(defaultLink.hasAttribute('disclosure')).toBe(false);
+  expect(linkMetaRef.current?.tagName).toBe('SPAN');
+  expect(linkMetaRef.current?.classList.contains('unica-list-item-meta')).toBe(true);
+  // Meta sits directly after copy and directly before the far-right disclosure caret.
+  const linkChildren = Array.from(defaultLink.children);
+  expect(linkChildren.map((el) => el.classList[0])).toEqual([
+    'unica-list-item-copy',
+    'unica-list-item-meta',
+    'unica-list-item-caret',
+  ]);
+
+  const noDisclosureLink = screen.getByRole('link', {
+    name: 'Release checklist',
+    description: 'Ready',
+  });
+  expect(noDisclosureLink.hasAttribute('disclosure')).toBe(false);
+  expect(noDisclosureLink.querySelector('.unica-list-item-caret')).toBeNull();
+  expect(noDisclosureLink.querySelector('.unica-list-item-meta')).not.toBeNull();
+
+  const disclosureCommand = screen.getByRole('button', { name: 'Open drawer' });
+  expect(disclosureCommand.hasAttribute('disclosure')).toBe(false);
+  expect(disclosureCommand.getAttribute('aria-describedby')).toBeNull();
+  expect(disclosureCommand.querySelector('.unica-list-item-caret')).not.toBeNull();
+
+  const defaultCommand = screen.getByRole('button', {
+    name: 'Verify connection',
+    description: '3 checks',
+  });
+  expect(defaultCommand.querySelector('.unica-list-item-caret')).toBeNull();
+
+  expect(staticMetaRef.current?.tagName).toBe('SPAN');
+  expect(staticMetaRef.current?.closest('.unica-list-item-content')?.children).toHaveLength(2);
+});
+
+it('uses symmetric full-row hover plates without negative bleed and mutes adjacent dividers', () => {
+  const css = readFileSync(resolve(import.meta.dirname, '../src/components/List/list.css'), 'utf8');
+  const root = postcss.parse(css);
+
+  let hasNegativeInlineMargin = false;
+  let hasFullRowHover = false;
+  let hasFullRowActive = false;
+  let hasFullRowCurrent = false;
+  let mutesOwnAndNextDivider = false;
+  let preservesForcedColorsDivider = false;
+
+  root.walkDecls((decl) => {
+    if (decl.prop.startsWith('margin-inline') && decl.value.includes('-')) {
+      hasNegativeInlineMargin = true;
+    }
+  });
+
+  root.walkRules((rule) => {
+    const sel = rule.selector
+      .replace(/\s+/g, ' ')
+      .replace(/\(\s+/g, '(')
+      .replace(/\s+\)/g, ')')
+      .trim();
+    if (
+      sel.includes(
+        '.unica-list-item-layout:has(> .unica-list-item-action:is(a[href], button:enabled):hover)',
+      )
+    ) {
+      hasFullRowHover = true;
+    }
+    if (
+      sel.includes(
+        '.unica-list-item-layout:has(> .unica-list-item-action:is(a[href], button:enabled):active)',
+      )
+    ) {
+      hasFullRowActive = true;
+    }
+    if (sel.includes('.unica-list-item-layout:has(> .unica-list-item-action[href][aria-current]')) {
+      hasFullRowCurrent = true;
+    }
+    if (
+      sel.includes('[data-unica-list-dividers]') &&
+      sel.includes('+ .unica-list-item:not([hidden])')
+    ) {
+      rule.walkDecls('border-block-start-color', (decl) => {
+        if (decl.value.trim() === 'transparent') {
+          mutesOwnAndNextDivider = true;
+        }
+      });
+    }
+    if (
+      rule.parent?.type === 'atrule' &&
+      rule.parent.name === 'media' &&
+      rule.parent.params.includes('forced-colors: active') &&
+      sel.includes('[data-unica-list-dividers]')
+    ) {
+      rule.walkDecls('border-block-start-color', (decl) => {
+        if (decl.value.trim() === 'GrayText') {
+          preservesForcedColorsDivider = true;
+        }
+      });
+    }
+  });
+
+  expect(hasNegativeInlineMargin).toBe(false);
+  expect(hasFullRowHover).toBe(true);
+  expect(hasFullRowActive).toBe(true);
+  expect(hasFullRowCurrent).toBe(true);
+  expect(mutesOwnAndNextDivider).toBe(true);
+  expect(preservesForcedColorsDivider).toBe(true);
 });

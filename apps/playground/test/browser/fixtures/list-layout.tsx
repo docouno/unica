@@ -1,7 +1,9 @@
 import { DatabaseIcon } from '@phosphor-icons/react';
 import {
+  Badge,
   Button,
   Card,
+  CardBody,
   Icon,
   List,
   ListItem,
@@ -9,6 +11,7 @@ import {
   ListItemContent,
   ListItemDescription,
   ListItemMedia,
+  ListItemMeta,
   ListItemTitle,
   Popover,
   PopoverContent,
@@ -58,6 +61,38 @@ export default function ListLayoutFixture() {
     <div style={{ padding: 16, minInlineSize: 0 }}>
       <Card data-testid="base" style={{ inlineSize: 'min(100%, 520px)' }}>
         <Rows />
+      </Card>
+      <Card
+        data-testid="meta-card"
+        style={{ inlineSize: 'min(100%, 520px)', marginBlockStart: 16 }}
+      >
+        <CardBody>
+          <List size="m" markers={false} dividers aria-label="Recent records">
+            <ListItem data-testid="meta-row-1">
+              <ListItemContent as="a" href="#elsewhere">
+                <ListItemTitle>Architecture notes</ListItemTitle>
+                <ListItemDescription>Updated by Maya</ListItemDescription>
+                <ListItemMeta>2h ago</ListItemMeta>
+              </ListItemContent>
+            </ListItem>
+            <ListItem data-testid="meta-row-2">
+              <ListItemContent as="a" href="#elsewhere">
+                <ListItemTitle>Release checklist</ListItemTitle>
+                <ListItemMeta>
+                  <Badge size="s" status="success">
+                    Published
+                  </Badge>
+                  <span>14 revisions</span>
+                </ListItemMeta>
+              </ListItemContent>
+            </ListItem>
+            <ListItem data-testid="meta-row-3">
+              <ListItemContent as="a" href="#elsewhere">
+                <ListItemTitle>Sync runbook</ListItemTitle>
+              </ListItemContent>
+            </ListItem>
+          </List>
+        </CardBody>
       </Card>
       <Popover>
         <PopoverTrigger>Show archive overlay</PopoverTrigger>

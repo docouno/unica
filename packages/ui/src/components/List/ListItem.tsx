@@ -4,6 +4,7 @@ import type {
   ListItemActionsProps,
   ListItemDescriptionProps,
   ListItemMediaProps,
+  ListItemMetaProps,
   ListItemProps,
   ListItemTitleProps,
 } from './types.js';
@@ -52,7 +53,16 @@ export function ListItemDescription({
   );
 }
 
-/** Facts and independent controls following the main area of a record. */
+/** Passive trailing metadata (timestamps, counts, or status badges) inside record content. */
+export function ListItemMeta({ children, className, ...props }: ListItemMetaProps): ReactElement {
+  return (
+    <span {...props} className={cx('unica-list-item-meta', className)}>
+      {isolateText(children)}
+    </span>
+  );
+}
+
+/** Independent controls or trailing content following the main area of a record. */
 export function ListItemActions({
   children,
   className,

@@ -15,14 +15,16 @@ import {
 import { cx } from '../../core/cx.js';
 import { resolveSlotProps, Slot } from '../../core/Slot.js';
 import { CaretGlyph } from '../../internal/glyphs/index.js';
-import { ListItemDescription, ListItemMedia, ListItemTitle } from './ListItem.js';
+import { ListItemDescription, ListItemMedia, ListItemMeta, ListItemTitle } from './ListItem.js';
 import type { ListItemContentProps } from './types.js';
 import './list.css';
 
 function arrangeContent(children: ReactNode, id?: string) {
   let media: ReactNode;
+  let meta: ReactNode;
   let titleId: string | undefined;
   let descriptionId: string | undefined;
+  let metaId: string | undefined;
 
   function visit(nodes: ReactNode): ReactNode {
     return Children.map(nodes, (node) => {
@@ -34,6 +36,20 @@ function arrangeContent(children: ReactNode, id?: string) {
       }
       if (node.type === ListItemMedia) {
         media = node;
+        return null;
+      }
+      if (node.type === ListItemMeta) {
+        if (
+          id &&
+          !node.props.hidden &&
+          node.props['aria-hidden'] !== true &&
+          node.props['aria-hidden'] !== 'true'
+        ) {
+          metaId = node.props.id || `${id}-meta`;
+          meta = cloneElement(node, { id: metaId });
+        } else {
+          meta = node;
+        }
         return null;
       }
       if (
@@ -57,20 +73,22 @@ function arrangeContent(children: ReactNode, id?: string) {
   }
 
   const copy = visit(children);
-  return { copy, media, titleId, descriptionId };
+  return { copy, media, meta, titleId, descriptionId, metaId };
 }
 
 function actionLabels(
   props: Pick<AriaAttributes, 'aria-label' | 'aria-labelledby' | 'aria-describedby'>,
   titleId: string | undefined,
   descriptionId: string | undefined,
+  metaId: string | undefined,
 ) {
+  const describedBy = [descriptionId, metaId].filter(Boolean).join(' ') || undefined;
   return {
     'aria-labelledby':
       props['aria-labelledby']?.trim() || (props['aria-label']?.trim() ? undefined : titleId),
     'aria-describedby': resolveSlotProps({
       childProps: { 'aria-describedby': props['aria-describedby'] },
-      slotProps: { 'aria-describedby': descriptionId },
+      slotProps: { 'aria-describedby': describedBy },
     })['aria-describedby'] as string | undefined,
   };
 }
@@ -92,6 +110,7 @@ export function ListItemContent(props: ListItemContentProps): ReactElement {
       asChild,
       as: Anchor = 'a',
       disabled,
+      disclosure = true,
       children,
       className,
       href,
@@ -111,17 +130,18 @@ export function ListItemContent(props: ListItemContentProps): ReactElement {
           rel?: string;
         })
       : attributes;
-    const { copy, media, titleId, descriptionId } = arrangeContent(
+    const { copy, media, meta, titleId, descriptionId, metaId } = arrangeContent(
       child ? child.props.children : children,
       id,
     );
-    const name = actionLabels(effective, titleId, descriptionId);
+    const name = actionLabels(effective, titleId, descriptionId, metaId);
     const anchorClass = cx('unica-list-item-content', 'unica-list-item-action', className);
     const content = (
       <>
         {media}
         <span className="unica-list-item-copy">{copy}</span>
-        <CaretGlyph direction="right" className="unica-list-item-caret" />
+        {meta}
+        {disclosure && <CaretGlyph direction="right" className="unica-list-item-caret" />}
       </>
     );
 
@@ -176,30 +196,34 @@ export function ListItemContent(props: ListItemContentProps): ReactElement {
   }
 
   if (props.as === 'button') {
-    const { as: Command, className, children, ...attributes } = props;
+    const { as: Command, disclosure = false, className, children, ...attributes } = props;
     delete attributes.asChild;
-    const { copy, media, titleId, descriptionId } = arrangeContent(children, id);
+    const { copy, media, meta, titleId, descriptionId, metaId } = arrangeContent(children, id);
     return (
       <Command
         {...attributes}
-        {...actionLabels(attributes, titleId, descriptionId)}
+        {...actionLabels(attributes, titleId, descriptionId, metaId)}
         className={cx('unica-list-item-content', 'unica-list-item-action', className)}
         type="button"
         role={undefined}
       >
         {media}
         <span className="unica-list-item-copy">{copy}</span>
+        {meta}
+        {disclosure && <CaretGlyph direction="right" className="unica-list-item-caret" />}
       </Command>
     );
   }
 
   const { as: Static = 'div', className, children, ...attributes } = props;
   delete attributes.asChild;
-  const { copy, media } = arrangeContent(children);
+  delete attributes.disclosure;
+  const { copy, media, meta } = arrangeContent(children);
   return (
     <Static {...attributes} role={undefined} className={cx('unica-list-item-content', className)}>
       {media}
       <div className="unica-list-item-copy">{copy}</div>
+      {meta}
     </Static>
   );
 }

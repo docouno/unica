@@ -333,6 +333,7 @@ export {
   ListItemContent,
   ListItemDescription,
   ListItemMedia,
+  ListItemMeta,
   ListItemTitle,
 } from './components/List/index.js';
 export type {
@@ -340,6 +341,7 @@ export type {
   ListItemContentProps,
   ListItemDescriptionProps,
   ListItemMediaProps,
+  ListItemMetaProps,
   ListItemProps,
   ListItemTitleProps,
   ListProps,

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { ReactElement } from 'react';
 import { DotsThreeIcon } from '@phosphor-icons/react';
 import {
+  Button,
   Card,
   Checkbox,
   IconButton,
@@ -251,6 +252,32 @@ export default function TableMaterialFixture(): ReactElement {
               </tr>
             ))}
           </tbody>
+        </Table>
+      </TableContainer>
+      <TableContainer aria-label="Trailing actions">
+        <Table data-testid="trailing-actions">
+          <TableHeader>
+            <TableRow>
+              <TableHead>Token</TableHead>
+              <TableHead align="end">Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            <TableRow>
+              <TableHead scope="row">CI deploy key</TableHead>
+              <TableCell align="end">
+                <Button size="s" variant="ghost">
+                  Revoke
+                </Button>
+              </TableCell>
+            </TableRow>
+            <TableRow>
+              <TableHead scope="row">Audit reader</TableHead>
+              <TableCell align="end">
+                <IconButton size="s" variant="ghost" aria-label="Row menu" icon={DotsThreeIcon} />
+              </TableCell>
+            </TableRow>
+          </TableBody>
         </Table>
       </TableContainer>
     </div>

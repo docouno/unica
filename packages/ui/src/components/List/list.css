@@ -98,15 +98,101 @@
   .unica-list[data-unica-list-dividers] > li:not([hidden]) ~ .unica-list-item:not([hidden]) {
     border-block-start: 1px solid var(--_disclosure-divider-color);
     padding-block-start: var(--space-2);
+    transition: border-color var(--_btn-state-duration) ease-out;
+  }
+
+  @media (hover: hover) and (forced-colors: none) {
+    .unica-list[data-unica-list-dividers]
+      > li:not([hidden])
+      ~ .unica-list-item:not([hidden]):has(
+        > .unica-list-item-layout > .unica-list-item-action:is(a[href], button:enabled):hover
+      ),
+    .unica-list[data-unica-list-dividers]
+      > .unica-list-item:not([hidden]):has(
+        > .unica-list-item-layout > .unica-list-item-action:is(a[href], button:enabled):hover
+      )
+      + .unica-list-item:not([hidden]),
+    .unica-list[data-unica-list-dividers]
+      > .unica-list-item:not([hidden]):has(
+        > .unica-list-item-layout > .unica-list-item-action:is(a[href], button:enabled):hover
+      )
+      + [hidden]
+      + .unica-list-item:not([hidden]) {
+      border-block-start-color: transparent;
+    }
+  }
+
+  @media (forced-colors: none) {
+    .unica-list[data-unica-list-dividers]
+      > li:not([hidden])
+      ~ .unica-list-item:not([hidden]):has(
+        > .unica-list-item-layout
+          > .unica-list-item-action:is(
+            a[href]:active,
+            a[href]:focus-visible,
+            button:enabled:active,
+            button:enabled:focus-visible,
+            [href][aria-current]:not([aria-current='false' i], [aria-current=''])
+          )
+      ),
+    .unica-list[data-unica-list-dividers]
+      > .unica-list-item:not([hidden]):has(
+        > .unica-list-item-layout
+          > .unica-list-item-action:is(
+            a[href]:active,
+            a[href]:focus-visible,
+            button:enabled:active,
+            button:enabled:focus-visible,
+            [href][aria-current]:not([aria-current='false' i], [aria-current=''])
+          )
+      )
+      + .unica-list-item:not([hidden]),
+    .unica-list[data-unica-list-dividers]
+      > .unica-list-item:not([hidden]):has(
+        > .unica-list-item-layout
+          > .unica-list-item-action:is(
+            a[href]:active,
+            a[href]:focus-visible,
+            button:enabled:active,
+            button:enabled:focus-visible,
+            [href][aria-current]:not([aria-current='false' i], [aria-current=''])
+          )
+      )
+      + [hidden]
+      + .unica-list-item:not([hidden]) {
+      border-block-start-color: transparent;
+    }
   }
 
   .unica-list-item-layout:has(
     > :is(.unica-list-item-content, .unica-list-item-actions):not([hidden])
   ) {
+    position: relative;
+    box-sizing: border-box;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2) var(--_list-gap);
+    border-radius: var(--_list-radius);
+    background-color: transparent;
+    transition: background-color var(--_btn-state-duration) ease-out;
+  }
+
+  /* Keep horizontal padding symmetric across interactive and sibling static rows. */
+  .unica-list:has(> .unica-list-item > .unica-list-item-layout > .unica-list-item-action)
+    > .unica-list-item
+    > .unica-list-item-layout {
+    &:has(> .unica-list-item-content:not([hidden])):has(> .unica-list-item-actions:not([hidden])) {
+      column-gap: 0;
+    }
+
+    > .unica-list-item-content:not(.unica-list-item-action) {
+      padding-inline: var(--_list-pad-x);
+    }
+
+    > .unica-list-item-actions {
+      padding-inline-end: var(--_list-pad-x);
+    }
   }
 
   .unica-list-item-content {
@@ -132,6 +218,7 @@
   }
 
   .unica-list-item-description,
+  .unica-list-item-meta,
   .unica-list-item-actions {
     color: var(--fg-muted);
     font-size: var(--_list-description-size);
@@ -162,6 +249,19 @@
     block-size: var(--_list-icon);
   }
 
+  .unica-list-item-meta {
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-8);
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    margin-inline-start: auto;
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+  }
+
   .unica-list-item-actions {
     flex-wrap: wrap;
     align-items: center;
@@ -174,7 +274,7 @@
   }
 
   /* Let the browser choose display for hidden="until-found", including its native fallback. */
-  :is(.unica-list-item-content, .unica-list-item-actions):not([hidden]) {
+  :is(.unica-list-item-content, .unica-list-item-meta, .unica-list-item-actions):not([hidden]) {
     display: flex;
   }
 
@@ -187,7 +287,6 @@
     appearance: none;
     min-block-size: var(--_list-height);
     margin: 0;
-    margin-inline-start: calc(-1 * var(--_list-pad-x));
     padding-inline: var(--_list-pad-x);
     border: 0;
     border-radius: var(--_list-radius);
@@ -195,21 +294,14 @@
     font: inherit;
     text-align: start;
     text-decoration: none;
-    transition: background-color var(--_btn-state-duration) ease-out;
-  }
-
-  .unica-list[data-unica-list-markers]
-    > .unica-list-item
-    > .unica-list-item-layout
-    > .unica-list-item-action {
-    margin-inline-start: 0;
   }
 
   .unica-list-item-action:is(a[href], button:enabled) {
     cursor: pointer;
   }
 
-  .unica-list-item-action:is(a[href], button:enabled) .unica-list-item-description {
+  .unica-list-item-action:is(a[href], button:enabled)
+    :is(.unica-list-item-description, .unica-list-item-meta) {
     color: var(--fg-secondary);
   }
 
@@ -239,13 +331,19 @@
     color: var(--fg-primary);
   }
 
+  .unica-list-item-layout:has(
+    > .unica-list-item-action[href][aria-current]:not([aria-current='false' i], [aria-current=''])
+  ) {
+    background-color: color-mix(in srgb, var(--fg-primary) 6%, transparent);
+  }
+
   @media (hover: hover) {
-    .unica-list-item-action:is(a[href], button:enabled):hover {
+    .unica-list-item-layout:has(> .unica-list-item-action:is(a[href], button:enabled):hover) {
       background-color: color-mix(in srgb, var(--fg-primary) 9%, transparent);
     }
   }
 
-  .unica-list-item-action:is(a[href], button:enabled):active {
+  .unica-list-item-layout:has(> .unica-list-item-action:is(a[href], button:enabled):active) {
     background-color: color-mix(in srgb, var(--fg-primary) 15%, transparent);
   }
 
@@ -258,7 +356,7 @@
     color: var(--fg-muted);
   }
 
-  .unica-list-item-action[aria-disabled='true'] .unica-list-item-caret {
+  .unica-list-item-action:is(:disabled, [aria-disabled='true']) .unica-list-item-caret {
     visibility: hidden;
   }
 
@@ -270,12 +368,17 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .unica-list-item-action {
+    .unica-list-item-layout,
+    .unica-list[data-unica-list-dividers] > li:not([hidden]) ~ .unica-list-item:not([hidden]) {
       transition: none;
     }
   }
 
   @media (forced-colors: active) {
+    .unica-list[data-unica-list-dividers] > li:not([hidden]) ~ .unica-list-item:not([hidden]) {
+      border-block-start-color: GrayText;
+    }
+
     .unica-list-item-action[href] :is(.unica-list-item-title, .unica-list-item-caret) {
       color: LinkText;
     }
@@ -313,6 +416,7 @@
       .unica-list-item-media,
       .unica-list-item-title,
       .unica-list-item-description,
+      .unica-list-item-meta,
       .unica-list-item-actions
     )[hidden]:not([hidden='until-found' i]) {
     display: none;

@@ -45,6 +45,18 @@ export default defineComponent({
       ),
       demo: true,
     },
+    disclosure: {
+      kind: 'enum',
+      group: 'Main area',
+      publicType: 'boolean',
+      default: 'auto',
+      choices: [
+        { value: 'auto', label: 'Default', omit: true },
+        { value: 'true', label: 'Shown' },
+        { value: 'false', label: 'Hidden' },
+      ],
+      description: 'Show or hide the trailing disclosure caret on links and commands.',
+    },
     disabled: toggle('Main area', 'Disable a link or command while preserving sibling controls.'),
     'aria-current': {
       kind: 'enum',
@@ -60,6 +72,10 @@ export default defineComponent({
     },
     media: { ...toggle('Content', 'Include ListItemMedia on the first row.'), demo: true },
     description: { ...toggle('Content', 'Include ListItemDescription in both rows.'), demo: true },
+    meta: {
+      ...toggle('Content', 'Include ListItemMeta with passive timestamps inside ListItemContent.'),
+      demo: true,
+    },
     actions: { ...toggle('Content', 'Include ListItemActions with a status badge.'), demo: true },
     onOpen: {
       ...eventProp(
@@ -70,6 +86,15 @@ export default defineComponent({
     },
   },
   constraints: [
+    {
+      kind: 'ignored',
+      when: { interaction: 'static' },
+      affects: [
+        { key: 'disclosure', value: 'true' },
+        { key: 'disclosure', value: 'false' },
+      ],
+      reason: 'Disclosure carets belong to links and commands.',
+    },
     {
       kind: 'ignored',
       when: { interaction: 'static' },
@@ -189,8 +214,8 @@ export function ProjectDocuments() {
       caption: 'Toggle notifications or open the handoff menu independently of the link.',
       code: `import { useId } from 'react';
 import {
-  Card, List, ListItem, ListItemActions, ListItemContent, ListItemDescription, ListItemTitle,
-  Menu, MenuContent, MenuItem, MenuTrigger, Switch,
+  Card, List, ListItem, ListItemActions, ListItemContent, ListItemDescription, ListItemMeta,
+  ListItemTitle, Menu, MenuContent, MenuItem, MenuTrigger, Switch,
 } from '@docouno/unica';
 import '@docouno/unica/styles.css';
 
@@ -209,9 +234,10 @@ export function ServiceConfiguration({ onPin }) {
           </ListItemActions>
         </ListItem>
         <ListItem>
-          <ListItemContent as="a" href={'#' + handoff}>
+          <ListItemContent as="a" href={'#' + handoff} disclosure={false}>
             <ListItemTitle>Credential handoff</ListItemTitle>
             <ListItemDescription>Instructions for the next maintainer</ListItemDescription>
+            <ListItemMeta>Updated 2h ago</ListItemMeta>
           </ListItemContent>
           <ListItemActions>
             <Menu size="s">

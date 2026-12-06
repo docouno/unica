@@ -9,6 +9,7 @@ import {
   ListItemContent,
   ListItemDescription,
   ListItemMedia,
+  ListItemMeta,
   ListItemTitle,
   Stack,
   Text,
@@ -54,10 +55,12 @@ interface DocumentListOptions {
   readonly dividers?: boolean;
   readonly reserveLeading?: boolean;
   readonly interaction?: 'static' | 'command' | 'link' | 'router';
+  readonly disclosure?: 'auto' | 'true' | 'false';
   readonly disabled?: boolean;
   readonly current?: '' | 'page' | 'location';
   readonly media?: boolean;
   readonly description?: boolean;
+  readonly meta?: boolean;
   readonly actions?: boolean;
   readonly surface?: 'base' | 'overlay';
   readonly subject?: Readonly<Record<string, string>>;
@@ -71,10 +74,12 @@ export function DocumentList({
   dividers = false,
   reserveLeading = false,
   interaction = 'command',
+  disclosure = 'auto',
   disabled = false,
   current = '',
   media = false,
   description = false,
+  meta = false,
   actions = false,
   subject,
   onOpen = console.log,
@@ -87,6 +92,7 @@ export function DocumentList({
     onOpen(title);
   }
   const element = as === 'ol' ? ({ as: 'ol' } as const) : ({ as: 'ul' } as const);
+  const disclosureFlag = disclosure === 'true' ? true : disclosure === 'false' ? false : undefined;
   return (
     <Stack
       gap={0}
@@ -96,7 +102,6 @@ export function DocumentList({
         inlineSize: 'min(100%, 420px)',
         boxSizing: 'border-box',
         padding: surface === 'overlay' ? 'var(--surface-s-padding)' : undefined,
-        paddingInlineStart: 'var(--space-16)',
       }}
     >
       <List
@@ -109,9 +114,13 @@ export function DocumentList({
         reserveLeading={reserveLeading}
       >
         {[
-          { title: 'Launch plan', summary: 'Publish after the final review.' },
-          { title: 'Review notes', summary: 'Confirm the handoff before publication.' },
-        ].map(({ title, summary }, index) => {
+          { title: 'Launch plan', summary: 'Publish after the final review.', updated: '2h ago' },
+          {
+            title: 'Review notes',
+            summary: 'Confirm the handoff before publication.',
+            updated: 'Yesterday',
+          },
+        ].map(({ title, summary, updated }, index) => {
           const href = `#${section}-${index}`;
           const currentPage = current && index === 0 ? current : undefined;
           const label = (
@@ -123,6 +132,7 @@ export function DocumentList({
               )}
               <ListItemTitle>{title}</ListItemTitle>
               {description && <ListItemDescription>{summary}</ListItemDescription>}
+              {meta && <ListItemMeta>{updated}</ListItemMeta>}
             </>
           );
           return (
@@ -130,17 +140,29 @@ export function DocumentList({
               {interaction === 'command' ? (
                 <ListItemContent
                   as="button"
+                  disclosure={disclosureFlag}
                   disabled={disabled}
                   onClick={() => openDocument(title)}
                 >
                   {label}
                 </ListItemContent>
               ) : interaction === 'link' ? (
-                <ListItemContent as="a" href={href} aria-current={currentPage} disabled={disabled}>
+                <ListItemContent
+                  as="a"
+                  href={href}
+                  aria-current={currentPage}
+                  disclosure={disclosureFlag}
+                  disabled={disabled}
+                >
                   {label}
                 </ListItemContent>
               ) : interaction === 'router' ? (
-                <ListItemContent asChild aria-current={currentPage} disabled={disabled}>
+                <ListItemContent
+                  asChild
+                  aria-current={currentPage}
+                  disclosure={disclosureFlag}
+                  disabled={disabled}
+                >
                   <RouterPreview href={href} onNavigate={() => openDocument(title)}>
                     {label}
                   </RouterPreview>
