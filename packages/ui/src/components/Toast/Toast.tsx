@@ -81,6 +81,9 @@ function useActionLine(
       setWrap(required > node.clientWidth + 0.5 || actionWidth > 160);
     }
     measure();
+    if (typeof view.ResizeObserver !== 'function') {
+      return undefined;
+    }
     const observer = new view.ResizeObserver(measure);
     observer.observe(node);
     observer.observe(titleProbe);

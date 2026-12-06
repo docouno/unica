@@ -103,6 +103,9 @@ export function SliderMarks({ marks, scale, orientation }: MarksProps): JSX.Elem
     }
     const layout = (): void => layOutLabels(node, vertical);
     layout();
+    if (typeof view.ResizeObserver !== 'function') {
+      return;
+    }
     const observer = new view.ResizeObserver(layout);
     observer.observe(node);
     for (const label of node.querySelectorAll('.unica-slider-mark-label')) {
