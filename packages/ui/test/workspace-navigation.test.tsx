@@ -125,3 +125,43 @@ it('keeps the first declaration and stable ARIA ownership in server markup', () 
   expect(doc.getElementById(items[0]!.getAttribute('aria-owns')!)?.contains(items[1]!)).toBe(true);
   expect(warn).toHaveBeenCalledWith(expect.stringContaining('values must be unique'));
 });
+
+it('defaults selectionTone to neutral on NavList and TreeView and supports explicit accent opt-in', () => {
+  render(
+    <>
+      <NavList label="Default nav" value="a">
+        <NavItem value="a" label="Overview" />
+      </NavList>
+      <NavList label="Accent nav" value="a" selectionTone="accent">
+        <NavItem value="a" label="Overview" />
+      </NavList>
+      <TreeView label="Default tree" defaultValue="a">
+        <TreeItem value="a" label="Folder" />
+      </TreeView>
+      <TreeView label="Accent tree" defaultValue="a" selectionTone="accent">
+        <TreeItem value="a" label="Folder" />
+      </TreeView>
+    </>,
+  );
+
+  expect(
+    screen
+      .getByRole('navigation', { name: 'Default nav' })
+      .getAttribute('data-unica-navigation-selection-tone'),
+  ).toBe('neutral');
+  expect(
+    screen
+      .getByRole('navigation', { name: 'Accent nav' })
+      .getAttribute('data-unica-navigation-selection-tone'),
+  ).toBe('accent');
+  expect(
+    screen
+      .getByRole('tree', { name: 'Default tree' })
+      .getAttribute('data-unica-navigation-selection-tone'),
+  ).toBe('neutral');
+  expect(
+    screen
+      .getByRole('tree', { name: 'Accent tree' })
+      .getAttribute('data-unica-navigation-selection-tone'),
+  ).toBe('accent');
+});

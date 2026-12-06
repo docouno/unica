@@ -86,6 +86,9 @@
   /* A newly painted surface owns the contrast budget of tables inside it. */
   :where(.unica-card, .unica-overlay-surface) {
     --_table-row-backing: 0;
+    --_table-cell-control-bg: initial;
+    --_table-cell-control-border: initial;
+    --_table-cell-control-hover-bg: initial;
   }
   /* Inherit the variant and resolve its surface color in the table's local theme. */
   .unica-card:where([data-unica-card-variant='default']) {
@@ -219,7 +222,7 @@
     color: var(--fg-primary);
   }
   th[aria-sort] > .unica-table-sort svg {
-    color: var(--accent-signal);
+    color: var(--fg-primary);
   }
   @media (hover: hover) {
     .unica-table-sort:hover {
@@ -234,6 +237,82 @@
     outline-offset: 1px;
   }
 
+  /* Default form controls inside table cells rest quietly until hovered or focused.
+     Nested cards and overlays reset --_table-cell-control-* so their own controls stay framed. */
+  .unica-table > :is(thead, tbody, tfoot) > tr > td {
+    --_table-cell-control-bg: transparent;
+    --_table-cell-control-border: transparent;
+    --_table-cell-control-hover-bg: var(--_btn-ghost-neutral-bg-hover);
+  }
+
+  .unica-table
+    > :is(thead, tbody, tfoot)
+    > tr
+    > td
+    :where(
+      .unica-input[data-unica-input-variant='default'],
+      .unica-select-trigger[data-unica-select-variant='default'],
+      .unica-number-input[data-unica-number-input-variant='default'],
+      .unica-textarea[data-unica-textarea-variant='default'],
+      .unica-tags-input-shell[data-unica-tags-input-variant='default']
+    ) {
+    --control-bg: var(--_table-cell-control-bg, var(--_surface-control-bg));
+    --control-border: var(--_table-cell-control-border, var(--_surface-control-border));
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .unica-table
+      > :is(thead, tbody, tfoot)
+      > tr
+      > td
+      :where(
+        .unica-input[data-unica-input-variant='default']:not(
+            :has(> .unica-input-native:disabled, > .unica-input-native[readonly])
+          ),
+        .unica-select-trigger[data-unica-select-variant='default']:enabled,
+        .unica-number-input[data-unica-number-input-variant='default']:not(
+            :has(.unica-number-input-native:disabled, .unica-number-input-native[readonly])
+          ),
+        .unica-textarea[data-unica-textarea-variant='default']:not(
+            :has(> .unica-textarea-editor:disabled, > .unica-textarea-editor[readonly])
+          ),
+        .unica-tags-input-shell[data-unica-tags-input-variant='default']:not(
+            [data-unica-tags-input-disabled],
+            [data-unica-tags-input-readonly]
+          )
+      ):hover {
+      --control-bg: var(--_table-cell-control-hover-bg, var(--_surface-control-bg));
+    }
+  }
+
+  .unica-table
+    > :is(thead, tbody, tfoot)
+    > tr
+    > td
+    :where(
+      .unica-input[data-unica-input-variant='default']:has(
+          > .unica-input-native:focus:not([readonly])
+        ),
+      .unica-date-picker[data-unica-date-picker-open]
+        > .unica-input[data-unica-input-variant='default'],
+      .unica-select-trigger[data-unica-select-variant='default']:enabled:is(
+          [data-unica-select-open],
+          :focus-visible
+        ),
+      .unica-number-input[data-unica-number-input-variant='default']:has(
+          .unica-number-input-native:focus:not([readonly])
+        ),
+      .unica-textarea[data-unica-textarea-variant='default']:has(
+          > .unica-textarea-editor:focus:not(:disabled, [readonly])
+        ),
+      .unica-tags-input-shell[data-unica-tags-input-variant='default']:not(
+          [data-unica-tags-input-disabled],
+          [data-unica-tags-input-readonly]
+        ):focus-within
+    ) {
+    --control-bg: var(--_surface-control-bg);
+  }
+
   .unica-table > :is(thead, tbody, tfoot) > tr > td[data-unica-table-control] {
     padding: var(--_table-control-inset-block) var(--_table-control-inset-inline);
     line-height: 0;
@@ -241,13 +320,27 @@
 
   /* A cell fits its direct controls. Panels, nested tables and adjacent cells keep their density. */
   .unica-table > :is(thead, tbody, tfoot) > tr > td[data-unica-table-control='field'] {
-    > .unica-input[data-unica-input-variant='ghost'],
-    > .unica-select > .unica-select-trigger[data-unica-select-variant='ghost'] {
+    > .unica-input:where([data-unica-input-variant='default'], [data-unica-input-variant='ghost']),
+    > .unica-select
+      > .unica-select-trigger:where(
+        [data-unica-select-variant='default'],
+        [data-unica-select-variant='ghost']
+      ) {
       inline-size: 100%;
       min-block-size: var(--_table-control-height);
       padding-inline: calc(var(--_table-cell-x) - var(--_table-control-inset-inline) - 1px);
       font-size: var(--_table-font);
       outline-offset: -2px;
+    }
+
+    > .unica-input:where([data-unica-input-variant='default'], [data-unica-input-variant='ghost']) {
+      > input {
+        block-size: calc(var(--_table-control-height) - 2px);
+        padding-block: 0;
+      }
+      > input[dir='ltr'] {
+        text-align: var(--_table-input-align);
+      }
     }
 
     > .unica-input[data-unica-input-variant='ghost'] {
@@ -273,18 +366,17 @@
       &:has(> input[readonly]) {
         --control-border: transparent;
       }
-      > input {
-        block-size: calc(var(--_table-control-height) - 2px);
-        padding-block: 0;
-      }
-      > input[dir='ltr'] {
-        text-align: var(--_table-input-align);
-      }
+    }
+
+    > .unica-select
+      > .unica-select-trigger:where(
+        [data-unica-select-variant='default'],
+        [data-unica-select-variant='ghost']
+      ) {
+      block-size: var(--_table-control-height);
     }
 
     > .unica-select > .unica-select-trigger[data-unica-select-variant='ghost'] {
-      block-size: var(--_table-control-height);
-
       @media (forced-colors: none) {
         &[data-unica-select-status='neutral']:enabled {
           &[data-unica-select-open] {

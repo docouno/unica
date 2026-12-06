@@ -1,5 +1,6 @@
 import { ArrowRightIcon } from '@phosphor-icons/react';
 import {
+  Button,
   Card,
   CardAction,
   CardBody,
@@ -29,6 +30,7 @@ import {
   SaveAction,
   Sections,
   States,
+  Status,
 } from './card.examples.js';
 
 const props = {
@@ -38,6 +40,20 @@ const props = {
     default: 'default',
     description: 'Card.variant sets the surface hierarchy.',
     choices: [{ value: 'default' }, { value: 'subtle' }, { value: 'outline' }],
+  },
+  status: {
+    kind: 'enum',
+    group: 'Role',
+    default: 'neutral',
+    description:
+      'Card.status tints the border and surface for semantic groups and publishes action and inline code context.',
+    choices: [
+      { value: 'neutral' },
+      { value: 'info' },
+      { value: 'success' },
+      { value: 'warning' },
+      { value: 'danger' },
+    ],
   },
   size: {
     kind: 'enum',
@@ -228,6 +244,7 @@ export default defineComponent({
   render: withOverlaySurface(({ ctx, values }) => {
     const {
       variant,
+      status,
       size,
       orientation,
       host,
@@ -244,7 +261,7 @@ export default defineComponent({
       fit,
       styleRatio,
     } = values;
-    const surface = { ...ctx.subject, variant, size, orientation };
+    const surface = { ...ctx.subject, variant, status, size, orientation };
     const title = heading(values);
     const titleId = `${ctx.id}-heading`;
     const destinationId = `${ctx.id}-destination`;
@@ -349,6 +366,7 @@ export default defineComponent({
   }, 'border-box'),
   code: ({
     variant,
+    status,
     size,
     orientation,
     host,
@@ -367,8 +385,8 @@ export default defineComponent({
     styleRatio,
   }) => {
     const root = previewProps(
-      { variant, size, orientation, asChild: host !== 'div' },
-      { variant: 'default', size: 'm', orientation: 'vertical', asChild: false },
+      { variant, status, size, orientation, asChild: host !== 'div' },
+      { variant: 'default', status: 'neutral', size: 'm', orientation: 'vertical', asChild: false },
     );
     const titleAttrs = previewProps({ as, size: titleSize }, { as: 'h3', size: 'body-m' });
     const footer = previewProps({ justify, withBorder }, { justify: 'between', withBorder: false });
@@ -630,6 +648,24 @@ export default defineComponent({
         'Inspect content hierarchy, pinned navigation states and live links against one host material. The enclosing panel supplies the floating surface.',
       render: Overlay,
     },
+    {
+      id: 'status',
+      title: 'Semantic status and contextual actions',
+      kind: 'surface',
+      mode: 'live',
+      controls: {
+        variant: {
+          kind: 'enum',
+          label: 'Variant',
+          default: 'default',
+          choices: ['default', 'subtle', 'outline'],
+        },
+      },
+      reset: true,
+      caption:
+        'Non-neutral status cards publish action and code context so default secondary and ghost buttons adapt automatically while explicit tone="neutral" stays neutral.',
+      render: withOverlaySurface(Status, 'border-box'),
+    },
   ],
   compositions: [
     {
@@ -663,6 +699,46 @@ export default defineComponent({
                 <Text size="body-s">Release notes</Text>
               </CardSection>
             </article>
+          </Card>
+        ),
+        'border-box',
+      ),
+    },
+    {
+      id: 'danger-zone',
+      title: 'Danger zone card with contextual action',
+      mode: 'pinned',
+      caption:
+        'A danger card adapts its default secondary button automatically while an explicit neutral secondary action remains calm.',
+      code: `import { Button, Card, CardDescription, CardFooter, CardHeader, CardTitle } from '@docouno/unica';
+
+<Card status="danger">
+  <CardHeader>
+    <CardTitle as="h2">Delete workspace</CardTitle>
+    <CardDescription><bdi>This removes all saved documents and cannot be undone.</bdi></CardDescription>
+  </CardHeader>
+  <CardFooter justify="end">
+    <Button size="s" variant="secondary" tone="neutral">Cancel</Button>
+    <Button size="s" variant="secondary">Delete workspace</Button>
+  </CardFooter>
+</Card>`,
+      render: withOverlaySurface(
+        ({ ctx }) => (
+          <Card {...ctx.subject} status="danger">
+            <CardHeader>
+              <CardTitle as="h2">Delete workspace</CardTitle>
+              <CardDescription>
+                <bdi>This removes all saved documents and cannot be undone.</bdi>
+              </CardDescription>
+            </CardHeader>
+            <CardFooter justify="end">
+              <Button size="s" variant="secondary" tone="neutral">
+                Cancel
+              </Button>
+              <Button size="s" variant="secondary">
+                Delete workspace
+              </Button>
+            </CardFooter>
           </Card>
         ),
         'border-box',

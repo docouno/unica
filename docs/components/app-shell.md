@@ -93,7 +93,7 @@ When a focused panel becomes a dock, focus moves to the canvas. When a focused d
 
 The default document mode lets the page scroll the canvas. For an editor with stationary rails, header and subbar, set `scrollMode="contained"` and give the shell a definite block size, for example `style={{ blockSize: '100dvh' }}`. The canvas and each aside body then scroll independently. A compact panel scrolls as a whole if less than 96px remains for its body. The shell uses the package's [compact scrollbar treatment](../concepts/scrollbars.md).
 
-The top rail starts at 46px high. Its 56px brand cell aligns with the 56px side rail. Navigation starts at 243px wide and Inspector at 296px. When both rails meet, the stage has a 1px seam with a 14px outer and 13px inner corner in Soft and Frost. It mirrors in RTL and is square in Pixel. Docked surfaces are opaque. The theme steps up in luminance from rail to aside to canvas to card.
+The top rail starts at 46px high. Its 56px brand cell aligns with the 56px side rail. Navigation starts at 243px wide and Inspector at 296px. When both rails meet, the stage has a 1px `--border-subtle` seam with a 14px outer and 13px inner corner in Soft and Frost. It mirrors in RTL and is square in Pixel. Docked surfaces are opaque. The theme steps up in luminance from rail to aside to canvas to card.
 
 | CSS property | Set on | Default | Use |
 | --- | --- | --- | --- |
@@ -128,7 +128,7 @@ export function ProjectNavigation() {
 }
 ```
 
-Both roots accept `value`, `defaultValue`, `onValueChange(value)`, `onActivate(value)` and `formatCount(count)`. On a different local destination the root proposes the new value, then reports activation. Activating the same destination reports activation again. Use `onActivate` to request application navigation and change the stage's `navigationKey` when it succeeds. Native links retain their URL, modifier keys and browsing target. The optional `formatCount` supplies the count's accessible wording, including exact counts above a displayed cap.
+Both roots accept `value`, `defaultValue`, `onValueChange(value)`, `onActivate(value)`, `formatCount(count)`, and `selectionTone` (`'neutral'` by default, or `'accent'` as an explicit opt-in; exported as `NavListSelectionTone` and `TreeViewSelectionTone`). On a different local destination the root proposes the new value, then reports activation. Activating the same destination reports activation again. Use `onActivate` to request application navigation and change the stage's `navigationKey` when it succeeds. Native links retain their URL, modifier keys and browsing target. The optional `formatCount` supplies the count's accessible wording, including exact counts above a displayed cap.
 
 A `TreeView` takes `label`, `children`, optional `actions`, `emptyContent`, and `messages` (`emptyTree`, `emptyBranch`). `value` and `expandedValues` are independent. `defaultExpandedValues` establishes the initial open branches and `onExpandedValuesChange` proposes the next array of keys. `TreeItem` takes `value`, `label`, optional `icon`, `count`, `disabled`, and nested items. `branch` marks a known empty folder. The tree ref points to its root `div` even when empty. An item ref points to its focusable `treeitem`.
 

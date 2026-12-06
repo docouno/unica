@@ -45,7 +45,7 @@ Each part forwards a React 19 `ref` and native attributes to its element. The pa
 | `TableHeader`, `TableBody`, `TableFooter` | `thead`, `tbody`, `tfoot` / `HTMLTableSectionElement` | Group headings, records, and optional totals. |
 | `TableRow` | `tr` / `HTMLTableRowElement` | `selected?: boolean` highlights a record. The row excludes `tabIndex`, `onClick`, and `onClickCapture`. Put actions on individually named checkboxes, links, or buttons in its cells. |
 | `TableHead` | `th` / `HTMLTableCellElement` | `scope?: 'col' \| 'row' \| 'colgroup' \| 'rowgroup'` (default `'col'`). Column headers may take `onSort(event: MouseEvent<HTMLButtonElement>)` and `sortDirection?: 'none' \| 'ascending' \| 'descending'`. Group headers describe an actual row or column group. |
-| `TableCell` | `td` / `HTMLTableCellElement` | `control="field"` fits a ghost Input or Select. `control="action"` fits a square ghost IconButton. Ordinary cells need neither. |
+| `TableCell` | `td` / `HTMLTableCellElement` | `control="field"` fits a default or ghost Input or Select. `control="action"` fits a square ghost IconButton. Ordinary cells need neither. Default form controls inside table cells rest quietly without background or border until hovered or focused, while nested Cards and overlay popovers retain normal framed controls. |
 | `TableHead`, `TableCell` | alignment | `align?: 'start' \| 'center' \| 'end'`, default `'start'`. Align quantities and their headings at the logical end in both reading directions. |
 
 The package exports a `*Props` type for each component and the unions `TableSize`, `TableAlign`, `TableSortDirection`, and `TableCellControl`.

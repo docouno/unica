@@ -23,6 +23,7 @@ export type {
   CardSectionPlacement,
   CardSectionProps,
   CardSize,
+  CardStatus,
   CardTitleProps,
   CardVariant,
 } from './types.js';

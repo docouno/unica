@@ -190,7 +190,7 @@
     inset-inline: 0;
     inset-block: 4px;
     z-index: -1;
-    background: color-mix(in oklab, var(--accent-solid) 15%, transparent);
+    background: color-mix(in oklab, var(--fg-primary) 10%, transparent);
     content: '';
   }
   .unica-calendar-cell[data-unica-calendar-range]:first-child::before {
@@ -211,7 +211,7 @@
     display: none;
   }
   .unica-calendar-cell[data-unica-calendar-preview-range]::before {
-    background: color-mix(in oklab, var(--accent-solid) 10%, transparent);
+    background: color-mix(in oklab, var(--fg-primary) 6%, transparent);
   }
   .unica-calendar-day {
     position: relative;
@@ -235,29 +235,31 @@
       [data-unica-calendar-draft-anchor],
       [data-unica-calendar-rejected]
     ) {
-    --_calendar-state-hover: color-mix(in oklab, var(--accent-solid) 15%, transparent);
-    --_calendar-state-press: color-mix(in oklab, var(--accent-solid) 25%, transparent);
+    --_calendar-state-hover: color-mix(in oklab, var(--fg-primary) 12%, transparent);
+    --_calendar-state-press: color-mix(in oklab, var(--fg-primary) 20%, transparent);
   }
   .unica-calendar-day:is([data-unica-calendar-candidate], [data-unica-calendar-draft-anchor]) {
-    --_calendar-state-rest: var(--accent-soft-bg);
+    --_calendar-state-rest: var(--neutral-soft-bg);
     --_calendar-state-hover: color-mix(
       in oklab,
       var(--_calendar-state-rest) 88%,
-      var(--accent-solid)
+      var(--fg-primary)
     );
     --_calendar-state-press: color-mix(
       in oklab,
-      var(--_calendar-state-rest) 82%,
-      var(--accent-solid)
+      var(--_calendar-state-rest) 80%,
+      var(--fg-primary)
     );
-    color: var(--accent-soft-fg);
+    border-color: var(--border-strong);
+    color: var(--fg-primary);
     font-weight: 600;
   }
   .unica-calendar-day[data-unica-calendar-edge] {
-    --_calendar-state-rest: var(--accent-solid);
-    --_calendar-state-hover: var(--accent-solid-hover);
-    --_calendar-state-press: var(--accent-solid-active);
-    color: var(--fg-on-accent);
+    --_calendar-state-rest: var(--neutral-solid);
+    --_calendar-state-hover: var(--neutral-solid-hover);
+    --_calendar-state-press: var(--neutral-solid-active);
+    border-color: color-mix(in srgb, var(--neutral-solid) 82%, var(--fg-primary));
+    color: var(--fg-on-neutral);
     font-weight: 600;
   }
   .unica-calendar-day[data-unica-calendar-today] > span {
@@ -299,7 +301,7 @@
   }
   .unica-calendar-day[data-unica-calendar-rejected][data-unica-calendar-edge] {
     box-shadow: inset 0 0 0 2px
-      color-mix(in oklab, var(--fg-on-accent) 80%, var(--status-danger-soft-fg));
+      color-mix(in oklab, var(--fg-on-neutral) 80%, var(--status-danger-soft-fg));
   }
   .unica-calendar-day[data-unica-calendar-rejected][data-unica-calendar-draft-anchor] {
     box-shadow: inset 0 0 0 2px var(--status-danger-soft-fg);
@@ -340,21 +342,19 @@
     block-size: 100%;
   }
   [aria-selected='true'] > .unica-calendar-period:not(:disabled) {
-    --_calendar-state-rest: var(--accent-soft-bg);
+    --_calendar-state-rest: var(--neutral-soft-bg);
     --_calendar-state-hover: color-mix(
       in oklab,
       var(--_calendar-state-rest) 88%,
-      var(--accent-solid)
+      var(--fg-primary)
     );
     --_calendar-state-press: color-mix(
       in oklab,
       var(--_calendar-state-rest) 78%,
-      var(--accent-solid)
+      var(--fg-primary)
     );
-    color: var(--accent-soft-fg);
-  }
-  [aria-selected='true'] > .unica-calendar-period:not(:disabled) {
-    color: var(--accent-soft-fg);
+    border-color: var(--border-default);
+    color: var(--fg-primary);
     font-weight: 600;
   }
   .unica-calendar-feedback {
@@ -452,17 +452,17 @@
     background: transparent;
     padding: 0 var(--space-8);
     border-radius: var(--size-s-radius);
-    color: var(--accent-soft-fg);
+    color: var(--fg-primary);
     font: 500 var(--text-size-caption-l) / 1.4 var(--font-family-base);
     cursor: pointer;
   }
 
   .unica-calendar-today:hover {
-    background: color-mix(in oklab, var(--accent-solid) 12%, transparent);
+    background: color-mix(in oklab, var(--fg-primary) 8%, transparent);
   }
 
   .unica-calendar-today:active {
-    background: color-mix(in oklab, var(--accent-solid) 22%, transparent);
+    background: color-mix(in oklab, var(--fg-primary) 15%, transparent);
   }
 
   .unica-calendar-today:focus-visible {
@@ -471,7 +471,7 @@
   }
 
   .unica-calendar-day[data-unica-calendar-edge][aria-disabled='true'] {
-    color: var(--fg-on-accent);
+    color: var(--fg-on-neutral);
   }
 
   @media (pointer: coarse) {

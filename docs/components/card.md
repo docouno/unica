@@ -20,7 +20,7 @@ import {
 
 | Part | Native element | Props and defaults |
 | --- | --- | --- |
-| `Card` | `div` | `variant="default" \| "subtle" \| "outline"` (default `default`), `size="s" \| "m" \| "l"` (default `m`), `orientation="vertical" \| "horizontal"` (default `vertical`), `asChild` (default `false`) |
+| `Card` | `div` | `variant="default" \| "subtle" \| "outline"` (default `default`), `status="neutral" \| "info" \| "success" \| "warning" \| "danger"` (default `neutral`), `size="s" \| "m" \| "l"` (default `m`), `orientation="vertical" \| "horizontal"` (default `vertical`), `asChild` (default `false`) |
 | `CardHeader` | `div` | Groups the title and description. A direct `CardAction` occupies the inline-end column. |
 | `CardTitle` | `h3` | Accepts [Title props](title.md). Defaults to `as="h3"`, `size="body-m"`, and `weight="semibold"`. Choose the level from the surrounding document outline. |
 | `CardDescription` | `p` | A secondary paragraph using the body S scale. |
@@ -30,7 +30,7 @@ import {
 | `CardSection` | `div` | `placement="flush" \| "inset"` (default `flush`), `withBorder` and `padded` (both default `false`). A flush section reaches the inner edge of the card. |
 | `CardMedia` | `div` | `fit="cover" \| "contain"` (default `cover`), optional `aspectRatio` (a CSS aspect ratio). The prop takes precedence over `style.aspectRatio`. An unconstrained image uses its natural proportions. |
 
-The package exports a `*Props` type for each part, plus `CardVariant`, `CardSize`, `CardOrientation`, `CardFooterJustify`, `CardSectionPlacement`, and `CardMediaFit`. Each part accepts the attributes and React 19 `ref` of its native host.
+The package exports a `*Props` type for each part, plus `CardVariant`, `CardStatus`, `CardSize`, `CardOrientation`, `CardFooterJustify`, `CardSectionPlacement`, and `CardMediaFit`. Each part accepts the attributes and React 19 `ref` of its native host.
 
 `Card asChild` accepts one `div`, `article`, `section`, or `a` element, including an adapter that forwards the attributes, children and ref to that host. The Card ref receives the host as an `HTMLElement`, and a ref on the child retains its element type. Classes, styles and event handlers compose. The child handler runs first and can use `preventDefault()` to skip the outer handler. For ordinary attributes such as `aria-labelledby`, a defined child value takes precedence.
 
@@ -65,7 +65,7 @@ function GuideCard() {
 }
 ```
 
-The whole card is one Tab stop. Enter and native link gestures follow the address. The focus outline encloses the card. Fine-pointer hover underlines the title and changes the plate and edge. Holding the link changes its fill without moving it. Reduced motion removes the color transition. Forced colors use system-colored boundaries and focus outlines.
+The whole card is one Tab stop. Enter and native link gestures follow the address. The focus outline encloses the card. Fine-pointer hover updates the plate and edge without underlining the title. Holding the link changes its fill without moving it. Reduced motion removes the color transition. Forced colors use system-colored boundaries and focus outlines.
 
 ## Separate targets for a rich card
 
@@ -113,4 +113,4 @@ For a restricted destination, use a passive card with an explanation and any ava
 }
 ```
 
-Card adapts to the closest [Base or Overlay surface](../concepts/themes-and-roles.md#contextual-surface-adaptation-base-vs-overlay). A Frost overlay lets the panel material show through the card. The panel provides blur and elevation. A Card establishes neutral ink for contextual actions and inline code inside it while preserving the surrounding surface kind.
+Card adapts to the closest [Base or Overlay surface](../concepts/themes-and-roles.md#contextual-surface-adaptation-base-vs-overlay). A Frost overlay lets the panel material show through the card. The panel provides blur and elevation. A neutral Card clears `--action-context-ink` and establishes neutral ink for inline code inside it while preserving the surrounding surface kind. A semantic status Card (`info`, `success`, `warning`, or `danger`) applies a calm status border and subtle surface tint (whisper tint on `outline`) and publishes `--action-context-ink` and `--code-context-*` so default secondary and ghost buttons and inline code adapt automatically while explicit `tone="neutral"` or `variant="primary"` overrides keep their own palettes.

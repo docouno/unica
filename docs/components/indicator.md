@@ -28,7 +28,7 @@ function Notifications({ unread }: { unread: number }) {
 | `max` | `number` | `99`. Accepts a positive safe integer. Counts above it show the cap followed by `+`. |
 | `showZero` | `boolean` | `false`. Set `true` to display an explicit zero. |
 | `position` | `'top-end' \| 'top-start' \| 'bottom-end' \| 'bottom-start'` | `'top-end'`. Inline start and end follow the writing direction. |
-| `status` | `'neutral' \| 'accent' \| 'info' \| 'success' \| 'warning' \| 'danger'` | `'accent'`. Pick a status for its meaning. Accent fits new activity, neutral fits ordinary counts, and warning and danger signal actual caution or urgency. |
+| `status` | `'neutral' \| 'accent' \| 'info' \| 'success' \| 'warning' \| 'danger'` | `'neutral'`. Pick a status for its meaning. Neutral fits ordinary counts by default, accent opts into highlighted unread activity, and warning and danger signal actual caution or urgency. |
 | `size` | `'s' \| 'm' \| 'l'` | `'m'`. Counters start at 16, 20, or 24px and grow with the theme’s text metrics. Dots are 6, 8, or 12px. |
 | `overlap` | `'rectangular' \| 'circular'` | `'rectangular'`. Circular overlap insets the anchor along a theme-shaped avatar. It follows the square corner in Pixel. |
 | `width` | `'auto' \| 'full'` | `'auto'`. Full width stretches the wrapper and a host that accepts a flexible width. |

@@ -5,10 +5,11 @@ import { requireCardHost, useCardHostRef } from './host.js';
 import type { CardProps } from './types.js';
 import './card.css';
 
-/** Bounded neutral surface for an entity, with optional delegation to a semantic host. */
+/** Bounded surface for an entity, with optional semantic status and host delegation. */
 export function Card({
   asChild,
   variant = 'default',
+  status = 'neutral',
   size = 'm',
   orientation = 'vertical',
   className,
@@ -19,6 +20,7 @@ export function Card({
   const hostRef = useCardHostRef(asChild ? ref : undefined, asChild === true);
   const owned = {
     'data-unica-card-variant': variant,
+    'data-unica-card-status': status,
     'data-unica-card-size': size,
     'data-unica-card-orientation': orientation,
   };

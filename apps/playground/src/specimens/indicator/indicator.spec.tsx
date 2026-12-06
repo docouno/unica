@@ -47,7 +47,7 @@ const props = {
   status: {
     kind: 'enum',
     group: 'Role',
-    default: 'accent',
+    default: 'neutral',
     description: 'The semantic color of the signal.',
     choices: [
       { value: 'neutral' },

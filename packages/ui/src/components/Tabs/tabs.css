@@ -321,7 +321,7 @@
     inset-block-end: 0;
     block-size: 2px;
     border-radius: var(--radius-full);
-    background: var(--_tabs-marker-ink, var(--accent-signal));
+    background: var(--_tabs-marker-ink, var(--fg-primary));
     pointer-events: none;
     content: '';
   }

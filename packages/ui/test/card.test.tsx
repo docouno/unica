@@ -518,3 +518,55 @@ it('supports variant="outline" and leaves CardAction unconstrained in width', ()
   expect(actionDecls.get('min-inline-size')).toBe('0');
   expect(actionDecls.has('max-inline-size')).toBe(false);
 });
+
+it('publishes semantic status context on Card and omits title hover underlines on whole-card links', () => {
+  const { container } = render(
+    <>
+      <Card>
+        <CardTitle>Default</CardTitle>
+      </Card>
+      <Card status="danger">
+        <CardTitle>Danger zone</CardTitle>
+      </Card>
+      <Card status="warning" variant="outline">
+        <CardTitle>Warning outline</CardTitle>
+      </Card>
+    </>,
+  );
+
+  const cards = [...container.querySelectorAll('.unica-card')];
+  expect(cards.map((node) => node.getAttribute('data-unica-card-status'))).toEqual([
+    'neutral',
+    'danger',
+    'warning',
+  ]);
+
+  const css = readFileSync(resolve(import.meta.dirname, '../src/components/Card/card.css'), 'utf8');
+  const root = postcss.parse(css);
+  let hasActionContext = false;
+  let hasCodeContext = false;
+  let hasWholeCardTitleUnderline = false;
+  root.walkRules((rule) => {
+    if (
+      rule.selector.includes("[data-unica-card-status='danger']") &&
+      rule.selector.includes(':where')
+    ) {
+      rule.walkDecls((decl) => {
+        if (decl.prop === '--action-context-ink' && decl.value.includes('--_card-status-fg')) {
+          hasActionContext = true;
+        }
+        if (decl.prop === '--code-context-fg' && decl.value.includes('--_card-status-fg')) {
+          hasCodeContext = true;
+        }
+      });
+    }
+    if (
+      /\.unica-card:where\(a\[href\]:(?:hover|active)\)\s+\.unica-card-title/.test(rule.selector)
+    ) {
+      hasWholeCardTitleUnderline = true;
+    }
+  });
+  expect(hasActionContext).toBe(true);
+  expect(hasCodeContext).toBe(true);
+  expect(hasWholeCardTitleUnderline).toBe(false);
+});

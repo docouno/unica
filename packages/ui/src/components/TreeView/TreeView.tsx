@@ -59,6 +59,7 @@ export function TreeView({
   defaultExpandedValues = noExpansion,
   onExpandedValuesChange,
   formatCount = countLabel,
+  selectionTone = 'neutral',
   'aria-label': ariaLabel,
   'aria-labelledby': labelledBy,
   className,
@@ -216,6 +217,7 @@ export function TreeView({
         {...attrs}
         ref={rootRef}
         className={cx('unica-navigation-list', className)}
+        data-unica-navigation-selection-tone={selectionTone}
         role={nodes.length ? 'tree' : 'group'}
         aria-label={ariaLabel}
         aria-labelledby={labelledBy ?? (ariaLabel ? undefined : id)}

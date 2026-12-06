@@ -17,6 +17,7 @@
     );
     --_card-edge-radius: max(0px, calc(var(--element-radius) - 1px));
     --_card-media-gap: calc(var(--_card-padding) - var(--_card-gap));
+    --_card-divider: var(--card-border-subtle);
 
     position: relative;
     min-inline-size: 0;
@@ -55,6 +56,68 @@
     background: transparent;
     border-color: var(--card-border-subtle);
     box-shadow: none;
+  }
+
+  .unica-card[data-unica-card-status='info'] {
+    --_card-status-bg: var(--status-info-soft-bg);
+    --_card-status-fg: var(--status-info-soft-fg);
+    --_card-status-border: var(--status-info-border);
+  }
+
+  .unica-card[data-unica-card-status='success'] {
+    --_card-status-bg: var(--status-success-soft-bg);
+    --_card-status-fg: var(--status-success-soft-fg);
+    --_card-status-border: var(--status-success-border);
+  }
+
+  .unica-card[data-unica-card-status='warning'] {
+    --_card-status-bg: var(--status-warning-soft-bg);
+    --_card-status-fg: var(--status-warning-soft-fg);
+    --_card-status-border: var(--status-warning-border);
+  }
+
+  .unica-card[data-unica-card-status='danger'] {
+    --_card-status-bg: var(--status-danger-soft-bg);
+    --_card-status-fg: var(--status-danger-soft-fg);
+    --_card-status-border: var(--status-danger-border);
+  }
+
+  .unica-card:where(
+    [data-unica-card-status='info'],
+    [data-unica-card-status='success'],
+    [data-unica-card-status='warning'],
+    [data-unica-card-status='danger']
+  ) {
+    --action-context-ink: var(--_card-status-fg);
+    --code-context-bg: color-mix(
+      in srgb,
+      var(--_card-status-fg) var(--_code-plate-tint),
+      transparent
+    );
+    --code-context-fg: var(--_card-status-fg);
+    --code-context-border: var(--_card-status-border);
+    --_card-divider: color-mix(in srgb, var(--_card-status-border) 60%, transparent);
+
+    border-color: var(--_card-status-border);
+    background: color-mix(in srgb, var(--_card-status-bg) 38%, var(--card-bg));
+  }
+
+  .unica-card:where([data-unica-card-variant='subtle']):where(
+      [data-unica-card-status='info'],
+      [data-unica-card-status='success'],
+      [data-unica-card-status='warning'],
+      [data-unica-card-status='danger']
+    ) {
+    background: color-mix(in srgb, var(--_card-status-bg) 28%, var(--card-bg-subtle));
+  }
+
+  .unica-card:where([data-unica-card-variant='outline']):where(
+      [data-unica-card-status='info'],
+      [data-unica-card-status='success'],
+      [data-unica-card-status='warning'],
+      [data-unica-card-status='danger']
+    ) {
+    background: color-mix(in srgb, var(--_card-status-bg) 18%, transparent);
   }
 
   .unica-card[data-unica-card-size='s'] {
@@ -141,7 +204,7 @@
 
   .unica-card-footer[data-unica-card-footer-bordered] {
     padding-block-start: var(--_card-gap);
-    border-block-start: 1px solid var(--card-border-subtle);
+    border-block-start: 1px solid var(--_card-divider);
   }
 
   .unica-card-section {
@@ -173,7 +236,7 @@
   }
 
   .unica-card-section[data-unica-card-section-bordered] {
-    border-block: 1px solid var(--card-border-subtle);
+    border-block: 1px solid var(--_card-divider);
   }
 
   .unica-card > .unica-card-section:nth-child(1 of :not([hidden], [popover])) {
@@ -291,7 +354,7 @@
 
       &[data-unica-card-section-bordered] {
         border-block-width: 0;
-        border-inline-end: 1px solid var(--card-border-subtle);
+        border-inline-end: 1px solid var(--_card-divider);
       }
 
       ~ .unica-card-body:nth-child(2 of :not([hidden], [popover])) {
@@ -321,9 +384,14 @@
       border-color: var(--card-border-hover);
     }
 
-    .unica-card:where(a[href]:hover) .unica-card-title {
-      text-decoration: underline;
-      text-underline-offset: 0.2em;
+    .unica-card:where(a[href]:hover):where(
+        [data-unica-card-status='info'],
+        [data-unica-card-status='success'],
+        [data-unica-card-status='warning'],
+        [data-unica-card-status='danger']
+      ) {
+      background: color-mix(in srgb, var(--_card-status-bg) 52%, var(--card-bg-hover));
+      border-color: color-mix(in srgb, var(--_card-status-fg) 56%, var(--_card-status-border));
     }
 
     .unica-card-title > :where(a[href]:not(.unica-link):hover) {
@@ -337,9 +405,14 @@
     box-shadow: none;
   }
 
-  .unica-card:where(a[href]:active) .unica-card-title {
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
+  .unica-card:where(a[href]:active):where(
+      [data-unica-card-status='info'],
+      [data-unica-card-status='success'],
+      [data-unica-card-status='warning'],
+      [data-unica-card-status='danger']
+    ) {
+    background: color-mix(in srgb, var(--_card-status-bg) 62%, var(--card-bg-subtle));
+    border-color: color-mix(in srgb, var(--_card-status-fg) 68%, var(--_card-status-border));
   }
 
   .unica-card:where(a[href]:focus-visible),

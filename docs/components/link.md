@@ -24,7 +24,7 @@ export function EditingHelp() {
 | --- | --- |
 | `href` | String URL, including a fragment or the empty URL. Required for an enabled native Link. Optional when disabled. |
 | `asChild` | Defaults to `false`. With `true`, a single anchor or router element supplies the address and receives Link's anchor props. |
-| `tone` | `accent` (default), `neutral`, or `inherit`. Use `inherit` to follow the parent text ink, including painted contexts such as Alert. |
+| `tone` | `neutral` (default), `accent`, or `inherit`. Use `accent` for explicit brand emphasis and `inherit` to follow the parent text ink, including painted contexts such as Alert. |
 | `underline` | `always` (default), `hover` (also underlines on keyboard focus and press), or `none`. Reserve optional underlining for recognizable navigation groups. |
 | `size` | `inherit` (default), `body-l`, `body-m`, `body-s`, `caption-l`, `caption-m`, or `caption-s`. The instance wins over the nearest `UnicaProvider` override, then the theme's `defaults.Link.size`. Weight, family, italics, and tracking inherit in every size. |
 | `iconLeft`, `iconRight` | Decorative [glyph sources](icon.md) at logical start and end. The frame follows the text size. Use a directional `Icon` in the label when a specific arrow should mirror in RTL. |

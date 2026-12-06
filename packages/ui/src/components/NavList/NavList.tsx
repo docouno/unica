@@ -36,6 +36,7 @@ export function NavList({
   onValueChange,
   onActivate,
   formatCount = countLabel,
+  selectionTone = 'neutral',
   'aria-label': ariaLabel,
   'aria-labelledby': labelledBy,
   className,
@@ -67,6 +68,7 @@ export function NavList({
       aria-label={ariaLabel}
       aria-labelledby={labelledBy ?? (!ariaLabel && label ? id : undefined)}
       className={cx('unica-nav-list', className)}
+      data-unica-navigation-selection-tone={selectionTone}
     >
       {label && (
         <div className="unica-navigation-heading" id={id}>

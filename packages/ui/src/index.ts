@@ -141,6 +141,7 @@ export type {
   CardSectionPlacement,
   CardSectionProps,
   CardSize,
+  CardStatus,
   CardTitleProps,
   CardVariant,
 } from './components/Card/index.js';
@@ -394,7 +395,11 @@ export type {
   MenuTriggerProps,
 } from './components/Menu/index.js';
 export { NavItem, NavList } from './components/NavList/index.js';
-export type { NavItemProps, NavListProps } from './components/NavList/index.js';
+export type {
+  NavItemProps,
+  NavListProps,
+  NavListSelectionTone,
+} from './components/NavList/index.js';
 export { NumberInput } from './components/NumberInput/index.js';
 export type { NumberInputProps } from './components/NumberInput/index.js';
 export {
@@ -617,4 +622,5 @@ export type {
   TreeItemProps,
   TreeViewMessages,
   TreeViewProps,
+  TreeViewSelectionTone,
 } from './components/TreeView/index.js';

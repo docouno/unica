@@ -105,7 +105,8 @@
     --_binary-box: 20px;
     --_binary-well: var(--control-bg);
     --_binary-edge: var(--_binary-border);
-    --_binary-fill: var(--accent-solid);
+    --_binary-fill: var(--neutral-solid);
+    --_binary-checked-edge: color-mix(in srgb, var(--_binary-fill) 82%, var(--fg-primary));
     --_binary-danger-edge: var(--status-danger-soft-fg);
     position: relative;
     display: inline-flex;
@@ -116,7 +117,7 @@
     block-size: var(--_binary-box);
     border: 1px solid var(--_binary-edge);
     background: var(--_binary-well);
-    color: var(--fg-on-accent);
+    color: var(--fg-on-neutral);
     pointer-events: none;
   }
 
@@ -137,7 +138,7 @@
     :not(.unica-binary-native + *):is([data-unica-checkbox-checked], [data-unica-radio-checked])
   ) {
     background: var(--_binary-fill);
-    border-color: var(--_binary-fill);
+    border-color: var(--_binary-checked-edge);
   }
 
   :where(
@@ -149,7 +150,7 @@
     > :where(.unica-binary-target)
     > .unica-binary-indicator {
     --_binary-edge: var(--_binary-border-hover);
-    --_binary-fill: var(--accent-solid-hover);
+    --_binary-fill: var(--neutral-solid-hover);
   }
 
   :where(
@@ -162,7 +163,7 @@
     > .unica-binary-indicator {
     --_binary-well: var(--bg-surface-raised);
     --_binary-edge: var(--fg-secondary);
-    --_binary-fill: var(--accent-solid-active);
+    --_binary-fill: var(--neutral-solid-active);
   }
 
   :where(.unica-binary-control[data-unica-binary-status='danger'])
@@ -204,6 +205,7 @@
       --_binary-well: Canvas;
       --_binary-edge: ButtonText;
       --_binary-fill: Highlight;
+      --_binary-checked-edge: Highlight;
       --_binary-danger-edge: CanvasText;
       forced-color-adjust: none;
       color: HighlightText;

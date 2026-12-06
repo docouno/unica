@@ -87,7 +87,7 @@
   }
   .unica-listbox-check {
     visibility: hidden;
-    color: var(--accent-soft-fg);
+    color: var(--fg-primary);
   }
   .unica-listbox-option[aria-selected='true'] > .unica-listbox-check {
     visibility: visible;

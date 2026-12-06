@@ -77,7 +77,6 @@ function ReviewNotice({ values, ctx }: PlaygroundProps): ReactElement {
             <Button
               id={closeName ? undefined : focusId}
               variant="secondary"
-              tone="neutral"
               size="s"
               onClick={(event) => toggleFrom(event.currentTarget)}
             >

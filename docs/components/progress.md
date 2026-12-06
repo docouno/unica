@@ -51,7 +51,7 @@ The progressbar exposes the source measurement. For example, `value={42}` and `m
 | Prop | Type | Default | Behavior |
 | --- | --- | --- | --- |
 | `size` | `ProgressSize` | `m` | Track thickness is 4 px for `s`, 8 px for `m`, and 12 px for `l`. |
-| `status` | `ProgressStatus` | `accent` | Measured fill uses `accent`, `neutral`, `info`, `success`, `warning`, or `danger`. Waiting always uses the active theme's accent pattern. |
+| `status` | `ProgressStatus` | `neutral` | Measured and waiting fills use `neutral`, `accent`, `info`, `success`, `warning`, or `danger` (`accent` is an explicit opt-in). |
 | `label` | `string` | — | Visible operation name. It also names the track when no external name is supplied. |
 | `valueLabel` | `string` | — | Custom visible measurement. It also supplies accessible value text when explicit `aria-valuetext` is absent, including when `showValue` is false. |
 | `showValue` | `boolean` | `true` | Show the custom measurement or a whole percent. During indeterminate work the slot is reserved while its text is hidden. Keep the same `valueLabel` format when you need the custom slot to retain its dimensions. |

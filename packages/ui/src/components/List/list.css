@@ -230,13 +230,13 @@
     inset-inline-start: var(--space-4);
     inline-size: 2px;
     border-radius: var(--radius-full);
-    background: var(--accent-signal);
+    background: var(--fg-primary);
     content: '';
   }
 
   .unica-list-item-action[href][aria-current]:not([aria-current='false' i], [aria-current=''])
     .unica-list-item-caret {
-    color: var(--accent-soft-fg);
+    color: var(--fg-primary);
   }
 
   @media (hover: hover) {

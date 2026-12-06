@@ -128,9 +128,12 @@
     --_button-edge: var(--border-strong);
   }
 
-  /* These context colors resolve only inside a painted status surface. */
+  /* These context colors resolve only inside a painted status surface unless tone was set explicitly. */
   .unica-button:where(
-    [data-unica-button-tone='neutral']:not([data-unica-button-variant='primary'])
+    [data-unica-button-tone='neutral']:not(
+      [data-unica-button-variant='primary'],
+      [data-unica-button-explicit-tone]
+    )
   ) {
     --_button-context-ink: color-mix(
       in srgb,
@@ -228,6 +231,35 @@
     color: var(--_button-ink);
   }
 
+  .unica-button:where([data-unica-button-variant='secondary'][data-unica-button-tone='danger']) {
+    --_button-bg: color-mix(
+      in srgb,
+      var(--status-danger-soft-fg) var(--_btn-context-plate-tint),
+      transparent
+    );
+    --_button-rim: var(--status-danger-border);
+    --_button-hover-bg: color-mix(
+      in srgb,
+      var(--status-danger-soft-fg) var(--_btn-context-hover-tint),
+      transparent
+    );
+    --_button-hover-rim: color-mix(
+      in srgb,
+      var(--status-danger-soft-fg) 56%,
+      var(--status-danger-border)
+    );
+    --_button-active-bg: color-mix(
+      in srgb,
+      var(--status-danger-soft-fg) var(--_btn-context-active-tint),
+      transparent
+    );
+    --_button-active-rim: color-mix(
+      in srgb,
+      var(--status-danger-soft-fg) 68%,
+      var(--status-danger-border)
+    );
+  }
+
   .unica-button:where([data-unica-button-variant='ghost']) {
     --_button-bg: transparent;
     --_button-fill: none;
@@ -260,6 +292,26 @@
     --_button-hover-bg: var(
       --_button-context-active,
       color-mix(in oklab, var(--_btn-secondary-bg-hover) 95%, var(--_button-ink))
+    );
+  }
+
+  .unica-button:where(
+    [aria-expanded='true'][data-unica-button-variant='secondary'][data-unica-button-tone='danger']
+  ) {
+    --_button-bg: color-mix(
+      in srgb,
+      var(--status-danger-soft-fg) var(--_btn-context-hover-tint),
+      transparent
+    );
+    --_button-rim: color-mix(
+      in srgb,
+      var(--status-danger-soft-fg) 56%,
+      var(--status-danger-border)
+    );
+    --_button-hover-bg: color-mix(
+      in srgb,
+      var(--status-danger-soft-fg) var(--_btn-context-active-tint),
+      transparent
     );
   }
 

@@ -21,9 +21,9 @@ const props = {
   tone: {
     kind: 'enum',
     group: 'Role',
-    default: 'accent',
+    default: 'neutral',
     description: 'Emphasis within the surrounding content.',
-    choices: [{ value: 'accent' }, { value: 'neutral' }, { value: 'inherit' }],
+    choices: [{ value: 'neutral' }, { value: 'accent' }, { value: 'inherit' }],
   },
   size: {
     kind: 'enum',

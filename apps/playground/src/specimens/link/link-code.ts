@@ -18,7 +18,7 @@ export function guideLabel({
 export function linkCode(values: LinkValues): string {
   const { asChild, children, download, href, iconLeft, iconRight, ...options } = values;
   const attributes = previewProps(options, {
-    tone: 'accent',
+    tone: 'neutral',
     underline: 'always',
     external: false,
     disabled: false,

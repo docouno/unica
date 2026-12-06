@@ -7,7 +7,7 @@
       var(--action-context-ink) var(--_btn-context-ink-strength),
       var(--fg-primary)
     );
-    color: var(--accent-soft-fg);
+    color: var(--fg-secondary);
     font: inherit;
     font-size: var(--_link-size, inherit);
     line-height: var(--_link-line-height, inherit);
@@ -52,6 +52,10 @@
     --_link-line-height: var(--text-size-caption-s-lh);
   }
 
+  .unica-link[data-unica-link-tone='accent'] {
+    color: var(--accent-soft-fg);
+  }
+
   .unica-link[data-unica-link-tone='neutral'] {
     color: var(--fg-secondary);
   }
@@ -67,6 +71,10 @@
   @media (hover: hover) {
     .unica-link:where(:not([aria-disabled='true'])):hover {
       text-decoration-color: currentColor;
+    }
+
+    .unica-link[data-unica-link-tone='neutral']:where(:not([aria-disabled='true'])):hover {
+      color: var(--fg-primary);
     }
 
     .unica-link[data-unica-link-underline='hover']:where(:not([aria-disabled='true'])):hover {

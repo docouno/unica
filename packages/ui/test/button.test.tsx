@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import postcss from 'postcss';
 import { createRef, Fragment } from 'react';
 import type { ComponentPropsWithRef, ReactElement, RefCallback } from 'react';
 import { renderToString } from 'react-dom/server';
@@ -201,4 +204,57 @@ it('emits safe cold HTML while preserving submitter position, type and label', (
   expect(invoker?.disabled).toBe(true);
   expect(command?.disabled).toBe(false);
   expect(command?.getAttribute('aria-busy')).toBe('true');
+});
+
+it('distinguishes implicit contextual tone from explicit tone="neutral" and tints standalone secondary danger buttons', () => {
+  render(
+    <>
+      <Button variant="secondary">Contextual</Button>
+      <Button variant="secondary" tone="neutral">
+        Explicit neutral
+      </Button>
+      <Button variant="secondary" tone="danger">
+        Delete
+      </Button>
+    </>,
+  );
+
+  const contextual = screen.getByRole('button', { name: 'Contextual' });
+  const explicitNeutral = screen.getByRole('button', { name: 'Explicit neutral' });
+  const secondaryDanger = screen.getByRole('button', { name: 'Delete' });
+
+  expect(contextual.dataset.unicaButtonTone).toBe('neutral');
+  expect(contextual.hasAttribute('data-unica-button-explicit-tone')).toBe(false);
+  expect(explicitNeutral.dataset.unicaButtonTone).toBe('neutral');
+  expect(explicitNeutral.getAttribute('data-unica-button-explicit-tone')).toBe('');
+  expect(secondaryDanger.dataset.unicaButtonTone).toBe('danger');
+  expect(secondaryDanger.getAttribute('data-unica-button-explicit-tone')).toBe('');
+
+  const css = readFileSync(
+    resolve(import.meta.dirname, '../src/components/Button/button.css'),
+    'utf8',
+  );
+  const root = postcss.parse(css);
+  let skipsExplicitTone = false;
+  let tintsSecondaryDanger = false;
+  root.walkRules((rule) => {
+    if (
+      rule.selector.includes("[data-unica-button-tone='neutral']") &&
+      rule.selector.includes('[data-unica-button-explicit-tone]')
+    ) {
+      skipsExplicitTone = true;
+    }
+    if (
+      rule.selector.trim() ===
+      ".unica-button:where([data-unica-button-variant='secondary'][data-unica-button-tone='danger'])"
+    ) {
+      rule.walkDecls((decl) => {
+        if (decl.prop === '--_button-bg' && decl.value.includes('--status-danger-soft-fg')) {
+          tintsSecondaryDanger = true;
+        }
+      });
+    }
+  });
+  expect(skipsExplicitTone).toBe(true);
+  expect(tintsSecondaryDanger).toBe(true);
 });

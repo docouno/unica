@@ -70,16 +70,16 @@
   }
 
   .unica-date-picker-action[aria-expanded='true'] {
-    background-color: var(--accent-soft-bg);
-    color: var(--accent-soft-fg);
+    background-color: var(--neutral-soft-bg);
+    color: var(--fg-primary);
   }
 
   .unica-date-picker-action[aria-expanded='true']:enabled:hover {
-    background-color: color-mix(in oklab, var(--accent-soft-bg) 88%, var(--accent-solid));
+    background-color: color-mix(in oklab, var(--neutral-soft-bg) 88%, var(--fg-primary));
   }
 
   .unica-date-picker-action[aria-expanded='true']:enabled:active {
-    background-color: color-mix(in oklab, var(--accent-soft-bg) 78%, var(--accent-solid));
+    background-color: color-mix(in oklab, var(--neutral-soft-bg) 78%, var(--fg-primary));
   }
 
   .unica-date-picker[data-unica-date-picker-open]

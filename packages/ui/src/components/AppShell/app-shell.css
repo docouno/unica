@@ -500,7 +500,7 @@
     --_ssr-rail: flex;
     @container unica-app-shell (width >= 540px) {
       & > .unica-app-shell-body > .unica-app-shell-stage {
-        border-inline-start: 1px solid var(--border-default);
+        border-inline-start: 1px solid var(--border-subtle);
       }
     }
     &:where(
@@ -519,7 +519,7 @@
         )
     ) {
       & > .unica-app-shell-body > .unica-app-shell-stage {
-        border-block-start: 1px solid var(--border-default);
+        border-block-start: 1px solid var(--border-subtle);
       }
       @container unica-app-shell (width >= 540px) {
         & > .unica-app-shell-body > .unica-app-shell-stage {

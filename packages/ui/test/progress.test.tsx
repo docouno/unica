@@ -238,4 +238,21 @@ describe('progress indicators', () => {
       container.querySelector('.unica-activity-icon[data-unica-activity-spinner=""]'),
     ).not.toBeNull();
   });
+
+  it('defaults Progress to neutral status with explicit accent opt-in and keeps ProgressCircle calm', () => {
+    const { container } = render(
+      <>
+        <Progress value={40} label="Syncing" />
+        <Progress value={70} status="accent" label="Publishing" />
+        <ProgressCircle value={40} aria-label="Compact sync" />
+      </>,
+    );
+    const bars = [...container.querySelectorAll('.unica-progress')];
+    expect(bars.map((node) => node.getAttribute('data-unica-progress-status'))).toEqual([
+      'neutral',
+      'accent',
+    ]);
+    const circle = container.querySelector('.unica-activity-icon');
+    expect(circle?.getAttribute('data-unica-activity-tone')).toBe('inherit');
+  });
 });

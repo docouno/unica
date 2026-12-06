@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import postcss from 'postcss';
 import type { MouseEvent, ReactElement, RefCallback } from 'react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -258,4 +261,56 @@ it('preserves form values and native reset of real controls in a data row', asyn
     ['record', 'east'],
     ['owner', 'East'],
   ]);
+});
+
+it('adapts default cell controls quietly while preserving nested cards, overlays and neutral sort icons', () => {
+  const css = readFileSync(
+    resolve(import.meta.dirname, '../src/components/Table/table.css'),
+    'utf8',
+  );
+  const root = postcss.parse(css);
+
+  let sortColor = '';
+  let resetsNestedSurface = false;
+  let quietsInlineControls = false;
+
+  root.walkRules((rule) => {
+    if (rule.selector.trim() === 'th[aria-sort] > .unica-table-sort svg') {
+      rule.walkDecls('color', (decl) => {
+        sortColor = decl.value.trim();
+      });
+    }
+    if (rule.selector.trim() === ':where(.unica-card, .unica-overlay-surface)') {
+      rule.walkDecls('--_table-cell-control-bg', (decl) => {
+        if (decl.value.trim() === 'initial') {
+          resetsNestedSurface = true;
+        }
+      });
+    }
+    if (
+      rule.selector.includes(".unica-input[data-unica-input-variant='default']") &&
+      rule.selector.includes(".unica-select-trigger[data-unica-select-variant='default']")
+    ) {
+      let hasBg = false;
+      let hasBorder = false;
+      rule.walkDecls((decl) => {
+        if (decl.prop === '--control-bg' && decl.value.includes('--_table-cell-control-bg')) {
+          hasBg = true;
+        }
+        if (
+          decl.prop === '--control-border' &&
+          decl.value.includes('--_table-cell-control-border')
+        ) {
+          hasBorder = true;
+        }
+      });
+      if (hasBg && hasBorder) {
+        quietsInlineControls = true;
+      }
+    }
+  });
+
+  expect(sortColor).toBe('var(--fg-primary)');
+  expect(resetsNestedSurface).toBe(true);
+  expect(quietsInlineControls).toBe(true);
 });

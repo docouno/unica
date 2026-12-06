@@ -1,8 +1,11 @@
 import type { ComponentPropsWithRef, ReactNode } from 'react';
 import type { GlyphSource } from '../../core/glyph.js';
 import type { TreeViewMessages } from '../../core/messages.js';
+import type { TREE_VIEW_SELECTION_TONE } from './consts.js';
 
 export type { TreeViewMessages } from '../../core/messages.js';
+export type TreeViewSelectionTone =
+  (typeof TREE_VIEW_SELECTION_TONE)[keyof typeof TREE_VIEW_SELECTION_TONE];
 
 export interface TreeViewProps extends Omit<
   ComponentPropsWithRef<'div'>,
@@ -20,6 +23,7 @@ export interface TreeViewProps extends Omit<
   readonly defaultExpandedValues?: readonly string[] | undefined;
   readonly onExpandedValuesChange?: ((values: readonly string[]) => void) | undefined;
   readonly formatCount?: ((count: number) => string) | undefined;
+  readonly selectionTone?: TreeViewSelectionTone | undefined;
 }
 
 export interface TreeItemProps extends Omit<

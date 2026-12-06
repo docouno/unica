@@ -573,3 +573,20 @@ it('observes glyph layout only while the link has a measurable terminal word', (
     disconnect.mockRestore();
   }
 });
+
+it('defaults to neutral tone with underline enabled and supports explicit accent opt-in', () => {
+  render(
+    <>
+      <Link href="/guide">Guide</Link>
+      <Link href="/release" tone="accent">
+        Release
+      </Link>
+    </>,
+  );
+  const guide = screen.getByRole('link', { name: 'Guide' });
+  const release = screen.getByRole('link', { name: 'Release' });
+  expect(guide.getAttribute('data-unica-link-tone')).toBe('neutral');
+  expect(guide.getAttribute('data-unica-link-underline')).toBe('always');
+  expect(release.getAttribute('data-unica-link-tone')).toBe('accent');
+  expect(release.getAttribute('data-unica-link-underline')).toBe('always');
+});

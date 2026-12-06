@@ -127,7 +127,7 @@ it('keeps refs, root attributes, native events, and the same host through count 
   expect(hostRef.current).toBe(host);
 
   expect(root?.getAttribute('data-unica-indicator-position')).toBe('top-end');
-  expect(root?.getAttribute('data-unica-indicator-status')).toBe('accent');
+  expect(root?.getAttribute('data-unica-indicator-status')).toBe('neutral');
   expect(root?.getAttribute('data-unica-indicator-size')).toBe('m');
   expect(root?.getAttribute('data-unica-indicator-overlap')).toBe('rectangular');
   expect(root?.getAttribute('data-unica-indicator-width')).toBe('auto');
@@ -175,3 +175,21 @@ it.each([true, false])(
     }
   },
 );
+
+it('defaults to neutral status and supports explicit accent opt-in', () => {
+  const { container } = render(
+    <>
+      <Indicator count={2}>
+        <button type="button">Inbox</button>
+      </Indicator>
+      <Indicator count={5} status="accent">
+        <button type="button">Alerts</button>
+      </Indicator>
+    </>,
+  );
+  const roots = [...container.querySelectorAll('[data-unica-indicator-status]')];
+  expect(roots.map((node) => node.getAttribute('data-unica-indicator-status'))).toEqual([
+    'neutral',
+    'accent',
+  ]);
+});

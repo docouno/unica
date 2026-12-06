@@ -1,5 +1,9 @@
 import type { ComponentPropsWithRef, ReactNode } from 'react';
 import type { GlyphSource } from '../../core/glyph.js';
+import type { NAV_LIST_SELECTION_TONE } from './consts.js';
+
+export type NavListSelectionTone =
+  (typeof NAV_LIST_SELECTION_TONE)[keyof typeof NAV_LIST_SELECTION_TONE];
 
 type NavListName =
   | { readonly label: string }
@@ -17,6 +21,7 @@ export type NavListProps = Omit<
     readonly onValueChange?: ((value: string) => void) | undefined;
     readonly onActivate?: ((value: string) => void) | undefined;
     readonly formatCount?: ((count: number) => string) | undefined;
+    readonly selectionTone?: NavListSelectionTone | undefined;
   };
 
 interface NavItemBase extends Omit<
