@@ -486,10 +486,14 @@ export function AppShellStage({
   const renderMobileBar =
     (showNavTrigger || showInspectorTrigger) && (!hasUserHeader || range === null);
   const mobileRail = range === 'small' ? leftRail : null;
-  const dockControls = { navigation: navButton, inspector: inspectorHidden && inspectorControl };
+  const stageInspectorControl = range !== null && inspectorButton ? inspectorControl : null;
+  const dockControls = {
+    navigation: navButton,
+    inspector: range === null ? inspectorHidden && inspectorControl : null,
+  };
   const hasControlsHeader =
     (!headerPresent || range === null) &&
-    Boolean(dockControls.navigation || dockControls.inspector);
+    Boolean(dockControls.navigation || (inspectorHidden && inspectorButton));
   const activeHeaderEl = hasUserHeader
     ? userHeaderEl
     : hasControlsHeader && !renderMobileBar
@@ -525,9 +529,7 @@ export function AppShellStage({
                   {inspectorCompactButton}
                 </>
               ) : null
-            ) : inspectorDocked ? (
-              inspectorHidden && inspectorControl
-            ) : (
+            ) : inspectorDocked ? null : (
               inspectorCompactButton
             ),
           floating: activeFloatingHeader && hasUserHeader,
@@ -656,6 +658,9 @@ export function AppShellStage({
       ref={assignStage}
       className={cx('unica-app-shell-stage', className)}
       data-unica-app-shell-unmeasured={dataFlag(range === null)}
+      data-unica-app-shell-inspector-dock={
+        range !== null && inspectorButton ? (inspectorHidden ? 'collapsed' : 'open') : undefined
+      }
     >
       {(navigation || leftRail) && (
         <Panel
@@ -735,7 +740,7 @@ export function AppShellStage({
           inspect={inspectInspector}
           id={inspectorId}
           rail={null}
-          control={!inspectorHidden && inspectorControl}
+          control={range === null ? !inspectorHidden && inspectorControl : null}
           mode={presentation(inspectorDocked, inspectorHidden, sheet === 'inspector')}
           resize={inspResize}
           trigger={inspectorOpen}
@@ -747,6 +752,7 @@ export function AppShellStage({
           {inspector}
         </Panel>
       )}
+      {stageInspectorControl}
     </div>
   );
 }

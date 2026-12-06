@@ -330,6 +330,7 @@
       min-block-size: var(--_table-control-height);
       padding-inline: calc(var(--_table-cell-x) - var(--_table-control-inset-inline) - 1px);
       font-size: var(--_table-font);
+      --_input-outline-offset: -2px;
       outline-offset: -2px;
     }
 
@@ -359,7 +360,7 @@
         );
         --control-border: color-mix(
           in srgb,
-          var(--fg-muted) min(100%, 66% + 6% * var(--_table-edge-boost)),
+          var(--fg-muted) min(100%, 66% + 8% * var(--_table-edge-boost)),
           transparent
         );
       }

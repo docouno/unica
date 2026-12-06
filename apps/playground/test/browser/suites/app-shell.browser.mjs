@@ -308,9 +308,25 @@ export default {
         const open = await stageCorner(page, stage, direction);
         assert.equal(open.painted, square ? open.aside : open.shell);
         await page.getByRole('button', { name: 'Hide navigation' }).click();
+        await page.waitForFunction(() => {
+          const dock = document.querySelector(
+            '[data-unica-app-shell-side="navigation"] > .unica-app-shell-dock',
+          );
+          return dock && dock.getBoundingClientRect().width === 0;
+        });
         const closed = await stageCorner(page, stage, direction);
         assert.equal(closed.painted, square ? closed.canvas : closed.shell);
         await page.getByRole('button', { name: 'Show navigation' }).click();
+        await page.waitForFunction(() => {
+          const dock = document.querySelector(
+            '[data-unica-app-shell-side="navigation"] > .unica-app-shell-dock',
+          );
+          return (
+            dock &&
+            dock.getBoundingClientRect().width >= 240 &&
+            getComputedStyle(dock).opacity === '1'
+          );
+        });
         assert.deepEqual(await stageCorner(page, stage, direction), open);
       }
     },

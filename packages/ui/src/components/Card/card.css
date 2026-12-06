@@ -1,6 +1,7 @@
 @layer unica.components {
   .unica-card {
     --action-context-ink: initial;
+    --_action-context-from-alert: initial;
     --code-context-bg: color-mix(
       in srgb,
       var(--neutral-soft-fg) var(--_code-plate-tint),
@@ -89,6 +90,7 @@
     [data-unica-card-status='danger']
   ) {
     --action-context-ink: var(--_card-status-fg);
+    --_action-context-from-alert: initial;
     --code-context-bg: color-mix(
       in srgb,
       var(--_card-status-fg) var(--_code-plate-tint),

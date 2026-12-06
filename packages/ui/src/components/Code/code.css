@@ -12,8 +12,8 @@
     font-family: var(--font-family-mono);
     font-size: calc(var(--_code-size) * var(--_code-font-scale));
     font-weight: inherit;
-    /* Follow the surrounding line rhythm inline and remain legible when blockified in flex/grid. */
-    line-height: inherit;
+    /* Keep parent heading/caption line boxes exact inline while staying legible when blockified in flex/grid. */
+    line-height: 1;
     letter-spacing: normal;
     color: var(--_code-ink);
     unicode-bidi: isolate;

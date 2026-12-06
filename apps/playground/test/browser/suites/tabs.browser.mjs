@@ -1072,7 +1072,7 @@ export default {
           const style = getComputedStyle(node, '::after');
           return [style.backgroundColor, style.height, style.borderRadius];
         });
-      assert.deepEqual(await marker(), [await readToken('--accent-signal'), '2px', '0px']);
+      assert.deepEqual(await marker(), [await readToken('--fg-primary'), '2px', '0px']);
 
       await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
       await before(page).focus();

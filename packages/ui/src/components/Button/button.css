@@ -128,41 +128,60 @@
     --_button-edge: var(--border-strong);
   }
 
-  /* These context colors resolve only inside a painted status surface unless tone was set explicitly. */
+  /* These context colors resolve only inside a painted status surface; inside status Card, explicit tone="neutral" opts out. */
   .unica-button:where(
-    [data-unica-button-tone='neutral']:not(
-      [data-unica-button-variant='primary'],
-      [data-unica-button-explicit-tone]
-    )
+    [data-unica-button-tone='neutral']:not([data-unica-button-variant='primary'])
+  ) {
+    --_button-context-source: var(--action-context-ink);
+  }
+
+  .unica-button:where(
+    [data-unica-button-tone='neutral'][data-unica-button-explicit-tone]:not(
+        [data-unica-button-variant='primary']
+      )
+  ) {
+    --_button-context-source: var(--_action-context-from-alert);
+  }
+
+  .unica-button:where(
+    [data-unica-button-tone='neutral']:not([data-unica-button-variant='primary'])
   ) {
     --_button-context-ink: color-mix(
       in srgb,
-      var(--action-context-ink) var(--_btn-context-ink-strength),
+      var(--_button-context-source) var(--_btn-context-ink-strength),
       var(--fg-primary)
     );
     --_button-context-bg: color-mix(
       in srgb,
-      var(--action-context-ink) var(--_btn-context-plate-tint),
+      var(--_button-context-source) var(--_btn-context-plate-tint),
       transparent
     );
     --_button-context-hover: color-mix(
       in srgb,
-      var(--action-context-ink) var(--_btn-context-hover-tint),
+      var(--_button-context-source) var(--_btn-context-hover-tint),
       transparent
     );
     --_button-context-active: color-mix(
       in srgb,
-      var(--action-context-ink) var(--_btn-context-active-tint),
+      var(--_button-context-source) var(--_btn-context-active-tint),
       transparent
     );
     --_button-context-edge: color-mix(
       in srgb,
-      var(--action-context-ink) var(--_btn-context-border-tint),
+      var(--_button-context-source) var(--_btn-context-border-tint),
       transparent
     );
-    --_button-context-disabled-bg: color-mix(in srgb, var(--action-context-ink) 4%, transparent);
+    --_button-context-disabled-bg: color-mix(
+      in srgb,
+      var(--_button-context-source) 4%,
+      transparent
+    );
     --_button-context-disabled-ink: color-mix(in srgb, var(--_button-context-ink) 40%, transparent);
-    --_button-context-disabled-edge: color-mix(in srgb, var(--action-context-ink) 12%, transparent);
+    --_button-context-disabled-edge: color-mix(
+      in srgb,
+      var(--_button-context-source) 12%,
+      transparent
+    );
 
     --_button-ink: var(--_button-context-ink, var(--fg-primary));
     --_button-tint: var(--_button-context-bg, var(--bg-surface-raised));
@@ -446,7 +465,7 @@
   }
 
   .unica-button:where(:focus-visible:not(:disabled, [data-unica-button-disabled])) {
-    outline: 2px solid var(--action-context-ink, var(--focus-ring-color));
+    outline: 2px solid var(--_button-context-source, var(--focus-ring-color));
     outline-offset: 2px;
   }
 

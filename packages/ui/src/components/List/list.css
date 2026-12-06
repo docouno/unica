@@ -164,8 +164,8 @@
     }
   }
 
-  .unica-list-item-layout:has(
-    > :is(.unica-list-item-content, .unica-list-item-actions):not([hidden])
+  .unica-list-item-layout:where(
+    :has(> :is(.unica-list-item-content, .unica-list-item-actions):not([hidden]))
   ) {
     position: relative;
     box-sizing: border-box;

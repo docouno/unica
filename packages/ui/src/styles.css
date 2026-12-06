@@ -166,7 +166,7 @@
     --_btn-secondary-shadow: none;
     --_btn-material-depth: 0;
     --_btn-state-duration: 120ms;
-    --_btn-context-ink-strength: 88%;
+    --_btn-context-ink-strength: 80%;
     --_btn-context-plate-tint: 12%;
     --_btn-context-hover-tint: 18%;
     --_btn-context-active-tint: 24%;
@@ -209,7 +209,7 @@
        and local wash weights. At the surface threshold, 66% muted needs a lift. */
     --_table-empty-stripe: 1;
     --_table-empty-point: 3;
-    --_table-empty-selected: 3;
+    --_table-empty-selected: 4;
     --_table-empty-outer-stripe: 1;
     --_table-empty-canvas-from: 5;
     --_table-empty-card-from: 3;
@@ -396,7 +396,7 @@
     --_btn-secondary-shadow: none;
     --_btn-material-depth: 0;
     --_btn-state-duration: 120ms;
-    --_btn-context-ink-strength: 88%;
+    --_btn-context-ink-strength: 80%;
     --_btn-context-plate-tint: 12%;
     --_btn-context-hover-tint: 18%;
     --_btn-context-active-tint: 24%;
@@ -616,7 +616,7 @@
     --_btn-primary-neutral-selected-bg: #808196;
     --_btn-primary-neutral-selected-ink: var(--bg-canvas);
     --_btn-primary-neutral-toggle-fill-duration: 0ms;
-    --_btn-primary-danger-selected-bg: #a3313e;
+    --_btn-primary-danger-selected-bg: #c54350;
     --_btn-primary-shadow:
       0 2px 0 rgb(38 27 94 / 0.9), 0 0 20px 2px rgb(73 49 209 / 0.45),
       0 0 44px 4px rgb(73 49 209 / 0.22);
@@ -634,7 +634,7 @@
     --_btn-secondary-shadow: 0 1px 0 rgb(4 7 15 / 0.5), 0 2px 4px rgb(4 7 15 / 0.24);
     --_btn-material-depth: 1;
     --_btn-state-duration: 120ms;
-    --_btn-context-ink-strength: 88%;
+    --_btn-context-ink-strength: 80%;
     --_btn-context-plate-tint: 12%;
     --_btn-context-hover-tint: 18%;
     --_btn-context-active-tint: 24%;
@@ -683,7 +683,7 @@
     --_table-empty-overlay-from: 5;
     --_table-glass-card-from: var(--_table-empty-overlay-from);
     --_table-row-rule: var(--border-subtle);
-    --table-row-selected-bg: rgb(243 244 249 / 0.09);
+    --table-row-selected-bg: rgb(180 186 214 / 0.09);
     --motif-canvas-grid: none;
     --_motif-corner-ticks: none;
     --accent-border: rgb(62 62 142 / 0.749);
@@ -875,7 +875,7 @@
     --_btn-secondary-shadow: 0 1px 0 rgb(15 23 42 / 0.2), 0 2px 4px rgb(15 23 42 / 0.08);
     --_btn-material-depth: 1;
     --_btn-state-duration: 120ms;
-    --_btn-context-ink-strength: 88%;
+    --_btn-context-ink-strength: 80%;
     --_btn-context-plate-tint: 12%;
     --_btn-context-hover-tint: 18%;
     --_btn-context-active-tint: 24%;
@@ -1098,7 +1098,7 @@
     --_btn-secondary-shadow: none;
     --_btn-material-depth: 0;
     --_btn-state-duration: 0ms;
-    --_btn-context-ink-strength: 88%;
+    --_btn-context-ink-strength: 80%;
     --_btn-context-plate-tint: 12%;
     --_btn-context-hover-tint: 18%;
     --_btn-context-active-tint: 24%;
@@ -1139,11 +1139,11 @@
     --_table-overlay-header-bg: var(--bg-overlay);
     --_table-empty-stripe: 3;
     --_table-empty-point: 5;
-    --_table-empty-selected: 6;
+    --_table-empty-selected: 7;
     --_table-empty-outer-stripe: 2;
     --_table-empty-canvas-from: 12;
     --_table-empty-card-from: 9;
-    --_table-empty-subtle-from: 10;
+    --_table-empty-subtle-from: 9;
     --_table-empty-overlay-from: 7;
     --_table-glass-card-from: initial;
     --_table-row-rule: var(--border-default);
@@ -1361,7 +1361,7 @@
     --_btn-secondary-shadow: none;
     --_btn-material-depth: 0;
     --_btn-state-duration: 0ms;
-    --_btn-context-ink-strength: 88%;
+    --_btn-context-ink-strength: 80%;
     --_btn-context-plate-tint: 12%;
     --_btn-context-hover-tint: 18%;
     --_btn-context-active-tint: 24%;
@@ -1548,6 +1548,7 @@
     --_table-glass-limit: initial;
     --_table-sticky-header-bg: initial;
     --action-context-ink: initial;
+    --_action-context-from-alert: initial;
     --code-context-bg: initial;
     --code-context-fg: initial;
     --code-context-border: initial;
@@ -1579,6 +1580,7 @@
     --_table-glass-limit: var(--_table-glass-card-from);
     --_table-sticky-header-bg: var(--_table-overlay-header-bg);
     --action-context-ink: initial;
+    --_action-context-from-alert: initial;
     --code-context-bg: color-mix(
       in srgb,
       var(--neutral-soft-fg) var(--_code-plate-tint),

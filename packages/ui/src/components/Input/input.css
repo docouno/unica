@@ -7,6 +7,7 @@
     --_font: var(--text-size-body-s);
     --_edge: var(--control-border);
     --_focus: var(--focus-ring-color);
+    --_input-outline-offset: 2px;
     --_status: var(--fg-secondary);
     --_affix: var(--fg-secondary);
     --_clear-size: 24px;
@@ -124,7 +125,7 @@
       > .unica-input-native:focus:not([data-unica-input-focus='pointer'])
     ) {
     outline: 2px solid var(--_focus);
-    outline-offset: 2px;
+    outline-offset: var(--_input-outline-offset, 2px);
   }
 
   .unica-input-native {

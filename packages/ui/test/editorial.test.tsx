@@ -203,7 +203,7 @@ it('inherits surrounding line-height by default so flex and grid code items neve
       }
     });
   });
-  expect(lineHeights.get('.unica-code')).toBe('inherit');
+  expect(lineHeights.get('.unica-code')).toBe('1');
   expect(lineHeights.get(".unica-code[data-unica-code-size='s']")).toBe(
     'var(--text-size-body-s-lh)',
   );

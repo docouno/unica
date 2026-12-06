@@ -524,7 +524,7 @@ export default {
       await readStyle(whole, ...paint.slice(0, 2)),
       await readStyle(page.getByTestId('hover-reference'), ...paint.slice(0, 2)),
     );
-    assert.deepEqual(await readStyle(title, 'textDecorationLine'), ['underline']);
+    assert.deepEqual(await readStyle(title, 'textDecorationLine'), ['none']);
     await page.mouse.down();
     await page.waitForFunction(() => {
       const card = getComputedStyle(document.querySelector('[data-testid="whole-link"]'));

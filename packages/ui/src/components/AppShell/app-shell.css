@@ -153,6 +153,7 @@
     --_shell-header-height: 48px;
     --_shell-corner: 0px;
     --_shell-inspector-target: var(--size-s-height);
+    position: relative;
     flex: 1;
     min-block-size: 0;
     min-inline-size: 0;
@@ -253,11 +254,14 @@
     background: var(--_shell-aside-fill, var(--bg-aside));
   }
 
+  .unica-app-shell-side[data-unica-app-shell-side='navigation'] > .unica-app-shell-dock {
+    --_shell-aside-corner: var(--_shell-corner);
+    border-start-start-radius: var(--_shell-corner, 0px);
+  }
+
   .unica-app-shell-side[data-unica-app-shell-side='navigation']
     > .unica-app-shell-dock:not([data-unica-app-shell-dock-collapsed]) {
-    --_shell-aside-corner: var(--_shell-corner);
     border-inline-end: 1px solid var(--border-subtle);
-    border-start-start-radius: var(--_shell-corner, 0px);
   }
 
   .unica-app-shell-side[data-unica-app-shell-side='inspector']
@@ -586,6 +590,7 @@
 
   .unica-app-shell-inspector-control {
     position: absolute;
+    z-index: calc(var(--z-sticky) + 1);
     inset-block-start: 0;
     inset-inline-end: var(--space-12);
     display: flex;
@@ -595,13 +600,20 @@
   }
 
   .unica-app-shell-stage:not([data-unica-app-shell-unmeasured])
-    .unica-app-shell-header:has(> .unica-app-shell-inspector-control) {
+    .unica-app-shell-header:has(> .unica-app-shell-inspector-control),
+  .unica-app-shell-stage[data-unica-app-shell-inspector-dock='collapsed']
+    > .unica-app-shell-canvas
+    > .unica-app-shell-header-slot
+    > .unica-app-shell-header {
     padding-inline-end: calc(
       var(--space-12) + var(--_shell-inspector-target) + 2 * var(--space-8) + 1px
     );
   }
 
-  .unica-app-shell-aside-header:has(> .unica-app-shell-inspector-control) {
+  .unica-app-shell-aside-header:has(> .unica-app-shell-inspector-control),
+  .unica-app-shell-stage[data-unica-app-shell-inspector-dock='open']
+    > .unica-app-shell-side[data-unica-app-shell-side='inspector']
+    .unica-app-shell-aside-header {
     padding-inline-end: calc(var(--space-12) + var(--_shell-inspector-target) + var(--space-8));
   }
 
