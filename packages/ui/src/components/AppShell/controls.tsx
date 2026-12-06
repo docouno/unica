@@ -1,5 +1,4 @@
 import type { ReactElement, Ref } from 'react';
-import { Button } from '../Button/Button.js';
 import { IconButton } from '../Button/IconButton.js';
 import { Tooltip } from '../Tooltip/Tooltip.js';
 import { defineGlyph } from '../../core/glyph.js';
@@ -36,33 +35,21 @@ export function PanelButton({
   buttonRef,
   compact,
 }: PanelButtonProps): ReactElement {
-  const shared = {
-    ref: buttonRef,
-    onClick,
-    'aria-expanded': expanded,
-    'aria-controls': controls,
-    'data-unica-app-shell-control': side,
-    size: 's',
-    tone: 'neutral',
-    type: 'button',
-  } as const;
-  return compact ? (
-    <Button
-      {...shared}
-      className="unica-app-shell-compact-toggle"
-      aria-haspopup="dialog"
-      variant="secondary"
-      iconLeft={sidebar}
-    >
-      {label}
-    </Button>
-  ) : (
+  return (
     <Tooltip label={label}>
       <IconButton
-        {...shared}
-        className="unica-app-shell-dock-toggle"
+        ref={buttonRef}
+        onClick={onClick}
         aria-label={label}
+        aria-expanded={expanded}
+        aria-controls={controls}
+        aria-haspopup={compact ? 'dialog' : undefined}
+        data-unica-app-shell-control={side}
+        className={compact ? 'unica-app-shell-compact-toggle' : 'unica-app-shell-dock-toggle'}
+        size="s"
         variant="ghost"
+        tone="neutral"
+        type="button"
         icon={sidebar}
       />
     </Tooltip>

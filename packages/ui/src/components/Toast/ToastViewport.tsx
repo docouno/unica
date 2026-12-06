@@ -257,7 +257,7 @@ function ToastCarrier({
           card && card.offsetHeight + plateHeight + dockHeight > node.clientHeight + 1,
         );
         stack.toggleAttribute('data-unica-toast-oversized', oversized);
-        stack.classList.toggle('unica-scrollbar', !dock || oversized);
+        stack.classList.toggle('unica-scrollbar', oversized);
       }
       queue.refreshReading();
       refreshAnnouncements.current?.();

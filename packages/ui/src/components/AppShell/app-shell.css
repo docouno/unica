@@ -29,6 +29,7 @@
     --_shell-plane-overflow: auto;
     block-size: 100%;
     min-block-size: 0;
+    overflow: clip;
   }
 
   .unica-app-shell-skip {
@@ -107,6 +108,7 @@
     flex: 1;
     min-inline-size: 0;
     min-block-size: 0;
+    overflow-x: clip;
   }
 
   .unica-app-shell-rail-region {
@@ -157,6 +159,7 @@
     flex: 1;
     min-block-size: 0;
     min-inline-size: 0;
+    overflow-x: clip;
     background: var(--bg-canvas);
   }
 
@@ -282,6 +285,11 @@
     user-select: none;
   }
 
+  .unica-app-shell-resize-handle[data-unica-app-shell-resize-side='inspector'] {
+    margin-inline-start: -9px;
+    margin-inline-end: 0;
+  }
+
   .unica-app-shell-resize-handle::before {
     content: '';
     position: absolute;
@@ -292,6 +300,11 @@
     opacity: 0;
     pointer-events: none;
     transition: opacity var(--_tabs-feedback-duration);
+  }
+
+  .unica-app-shell-resize-handle[data-unica-app-shell-resize-side='inspector']::before {
+    inset-inline-start: auto;
+    inset-inline-end: 0;
   }
 
   .unica-app-shell-resize-handle:hover::before,
@@ -398,6 +411,12 @@
         var(--_shell-floating-header-shadow-color) calc(var(--_shell-scroll-lift, 0) * 100%),
         transparent
       );
+    -webkit-backdrop-filter: blur(
+        calc(var(--_shell-floating-header-blur) * var(--_shell-scroll-lift, 0))
+      )
+      saturate(
+        calc(100% + var(--_shell-floating-header-saturate-delta) * var(--_shell-scroll-lift, 0))
+      );
     backdrop-filter: blur(calc(var(--_shell-floating-header-blur) * var(--_shell-scroll-lift, 0)))
       saturate(
         calc(100% + var(--_shell-floating-header-saturate-delta) * var(--_shell-scroll-lift, 0))
@@ -442,6 +461,7 @@
       :has(> .unica-app-shell-subbar)
     )
     > .unica-app-shell-main {
+    --_scrollbar-inset-start: var(--_shell-floating-header-height);
     padding-block-start: var(--_shell-floating-header-height);
     scroll-padding-block-start: calc(var(--_shell-floating-header-height) + var(--space-12));
   }
@@ -508,6 +528,7 @@
     )
     .unica-app-shell-aside[data-unica-app-shell-floating-header]
     > .unica-app-shell-aside-body {
+    --_scrollbar-inset-start: var(--_shell-aside-header-height);
     padding-block-start: calc(var(--_shell-aside-header-height) + var(--space-12));
     scroll-padding-block-start: calc(var(--_shell-aside-header-height) + var(--space-8));
   }
@@ -832,13 +853,34 @@
     .unica-app-shell-header,
     .unica-app-shell-subbar {
       column-gap: var(--space-8);
-      padding-inline: var(--space-16);
+      padding-inline: var(--space-12);
+    }
+
+    .unica-app-shell-header {
+      flex-wrap: nowrap;
+    }
+
+    .unica-app-shell-header-content {
+      flex: 1 1 0%;
+      flex-wrap: nowrap;
+      overflow-x: clip;
+    }
+
+    .unica-app-shell-header-actions {
+      flex: none;
+      flex-wrap: nowrap;
     }
   }
 
   @container unica-app-shell (width < 540px) {
     .unica-app-shell-top-rail {
-      padding-inline-end: var(--space-8);
+      flex-wrap: nowrap;
+      gap: var(--space-4) var(--space-8);
+      padding-inline-end: var(--space-12);
+    }
+
+    .unica-app-shell-top-lead {
+      flex: 1 1 0%;
     }
 
     .unica-app-shell-top-brand {

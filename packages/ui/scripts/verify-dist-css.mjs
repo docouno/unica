@@ -12,6 +12,23 @@ assert.ok(code.length > 0, 'dist/style.css must not be empty');
 const root = postcss.parse(code.toString('utf8'), { from: distCssPath });
 verifyHoverPreviewCss(transform, [{ filename: distCssPath, code }], 'dist/style.css');
 
+const layerStatements = [];
+root.walkAtRules('layer', (atRule) => {
+  if (!atRule.nodes) {
+    layerStatements.push(atRule.params.replace(/\s+/g, ' ').trim());
+  }
+});
+assert.deepEqual(
+  layerStatements,
+  ['unica.base, unica.tokens, unica.components, unica.utilities'],
+  'dist/style.css must declare the full canonical @layer order once at the top without partial mid-file @layer statements',
+);
+assert.equal(
+  root.first?.type === 'atrule' && root.first.name === 'layer' && !root.first.nodes,
+  true,
+  'dist/style.css must begin with the canonical @layer order statement',
+);
+
 let hasWebkitUserSelect = false;
 let hasFlattenedDividerLine = false;
 let hasDirSupportsLtr = false;

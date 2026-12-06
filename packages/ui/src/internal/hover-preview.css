@@ -19,6 +19,7 @@
     border-radius: var(--surface-s-radius);
     background: var(--bg-overlay);
     color: var(--fg-primary);
+    -webkit-backdrop-filter: var(--_overlay-backdrop);
     backdrop-filter: var(--_overlay-backdrop);
     font-family: var(--font-family-base);
     font-size: var(--text-size-body-s);

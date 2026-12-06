@@ -140,6 +140,7 @@
     border: 1px solid var(--_overlay-border);
     border-radius: var(--_dialog-radius);
     background: var(--bg-overlay);
+    -webkit-backdrop-filter: var(--_overlay-backdrop);
     backdrop-filter: var(--_overlay-backdrop);
     box-shadow: var(--_dialog-shadow);
     overflow: clip;
