@@ -58,6 +58,11 @@ export interface CalendarMessages {
   readonly maxRangeDays: (count: number) => string;
 }
 
+export interface CommandPaletteMessages {
+  readonly clearSearch: string;
+  readonly resultsLabel: string;
+}
+
 export interface DocumentTabsMessages {
   readonly label: string;
   readonly add: string;
@@ -251,6 +256,7 @@ export interface TreeViewMessages {
 export interface UnicaMessageFamilies {
   readonly appShell: AppShellMessages;
   readonly calendar: CalendarMessages;
+  readonly commandPalette: CommandPaletteMessages;
   readonly documentTabs: DocumentTabsMessages;
   readonly editablePicker: EditablePickerMessages;
   readonly fileIntake: FileIntakeMessages;
@@ -283,6 +289,7 @@ const EMPTY_MESSAGES: UnicaMessages = /* @__PURE__ */ Object.freeze({});
 const MESSAGE_FAMILIES: readonly (keyof UnicaMessages)[] = [
   'appShell',
   'calendar',
+  'commandPalette',
   'documentTabs',
   'editablePicker',
   'fileIntake',

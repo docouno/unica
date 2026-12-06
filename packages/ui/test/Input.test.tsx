@@ -120,3 +120,30 @@ it('reports the real React change before Clear and returns focus to the input', 
   await Promise.resolve();
   expect(document.activeElement).toBe(input.current);
 });
+
+it('supports borderless plain variant with full native editing, clearable, and fallback safety', () => {
+  const onClear = vi.fn();
+  const { rerender } = render(
+    <Input
+      aria-label="Search commands"
+      variant="plain"
+      defaultValue="query"
+      clearable
+      onClear={onClear}
+    />,
+  );
+  const input = screen.getByRole<HTMLInputElement>('textbox', { name: 'Search commands' });
+  expect(input.parentElement?.getAttribute('data-unica-input-variant')).toBe('plain');
+  expect(input.value).toBe('query');
+
+  fireEvent.click(screen.getByRole('button', { name: 'Clear value' }));
+  expect(input.value).toBe('');
+  expect(onClear).toHaveBeenCalledTimes(1);
+
+  rerender(<Input aria-label="Search commands" variant="plain" readOnly defaultValue="locked" />);
+  expect(input.readOnly).toBe(true);
+  expect(input.parentElement?.getAttribute('data-unica-input-variant')).toBe('plain');
+
+  rerender(<Input aria-label="Search commands" variant={'unknown' as InputProps['variant']} />);
+  expect(input.parentElement?.getAttribute('data-unica-input-variant')).toBe('default');
+});

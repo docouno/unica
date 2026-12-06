@@ -74,7 +74,7 @@ export function RenameProject({
 | --- | --- |
 | `Modal` | Groups one Content and any number of Triggers without adding a DOM element. `defaultOpen` starts uncontrolled state and defaults to `false`. Use `open` with `onOpenChange(open)` for controlled state. The root ref points to the Content dialog. |
 | `ModalTrigger` | A native `button` with `type="button"`. `asChild` composes one interactive element that forwards props and its DOM ref. Disabled activation and clicks canceled with `preventDefault()` leave the dialog unchanged. The trigger reports the dialog's actual expanded state. |
-| `ModalContent` | The native `<dialog>`. Accepts `id`, `className`, `style`, and ARIA naming props. `role` is `dialog` (default) or `alertdialog`. `size` sets density and `width` sets the width ceiling. Both accept `s`, `m` (default), and `l`. `initialFocus` and `returnFocus` take element refs. `dismissOnBackdrop` defaults to `false`. |
+| `ModalContent` | The native `<dialog>`. Accepts `id`, `className`, `style`, and ARIA naming props. `role` is `dialog` (default) or `alertdialog`. `placement` positions the panel at `center` (default) or `top` near the upper viewport. `size` sets density and `width` sets the width ceiling. Both accept `s`, `m` (default), and `l`. `initialFocus` and `returnFocus` take element refs. `dismissOnBackdrop` defaults to `false`. |
 | `ModalHeader` | A `header` for the visible title, optional description, and Close. |
 | `ModalTitle` | An `h2` that supplies the default dialog name and initial focus target. |
 | `ModalDescription` | A `p` for a short optional explanation. |
@@ -82,7 +82,7 @@ export function RenameProject({
 | `ModalFooter` | A `footer` for optional actions. Actions align at inline end and wrap in source order. |
 | `ModalClose` | A native `button` with `type="button"`. By default it renders a small neutral ghost `IconButton` named “Close dialog.” Localize it with `aria-label`. Supply children for a visible label or use `asChild` with a `Button`. |
 
-All refs are ordinary React 19 props. The package root exports each part's `*Props` type, `ModalSize`, and `ModalWidth`.
+All refs are ordinary React 19 props. The package root exports each part's `*Props` type, `ModalPlacement`, `ModalSize`, and `ModalWidth`.
 
 Place Header, Body, and Footer directly in Content. Put Close in Header for an editor or inspection. In an alert dialog, put the safe action first in the footer and pass its ref to `initialFocus`. `aria-labelledby` or `aria-label` can supply an explicit name. Without either, the dialog uses its mounted Title. `aria-describedby` can supply an explicit description, otherwise the dialog uses its mounted Description. Put long instructions or other structured content in Body.
 
@@ -129,7 +129,7 @@ A direct `dialog.close()`, an accepted `<form method="dialog">` submission, or e
 | `m` | 36rem | 24px | 16px |
 | `l` | 52rem | 32px | 24px |
 
-Modal leaves 16px of viewport clearance, with 12px inline on narrow viewports. It respects safe areas. At 600px or less, medium and large insets and the large section gap use 16px. A nested alert dialog gets 8px of additional clearance on each inline side at 420px or less. Theme tokens supply the surface, radius, and scrim. Descendant fields and cards adapt to the overlay context automatically. [Themes and Roles](../concepts/themes-and-roles.md#overlay-surface-utility)
+Modal leaves 16px of viewport clearance, with 12px inline on narrow viewports. It respects safe areas. With `placement="top"`, the panel anchors near the upper viewport (up to 13% of the live viewport height, capped at 104px, and never less than the top clearance or safe-area inset) while shrinking its available height cleanly to stay within the viewport. At 600px or less, medium and large insets and the large section gap use 16px. A nested alert dialog gets 8px of additional clearance on each inline side at 420px or less. Theme tokens supply the surface, radius, and scrim. Descendant fields and cards adapt to the overlay context automatically. [Themes and Roles](../concepts/themes-and-roles.md#overlay-surface-utility)
 
 Body normally owns the [compact native scrollbar](scrollbar.md), inset 4px from the panel edges and the adjacent header and footer. A seam appears where more content is hidden. When the available reading area is below 96px and the content needs more room, the whole panel scrolls and the seams disappear. The scroll owner is keyboard reachable. The panel and backdrop fade in for 160ms and 150ms respectively. Reduced motion removes the fade. Forced colors uses system colors for the boundary and focus indicators.
 

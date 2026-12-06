@@ -375,6 +375,7 @@ export function DialogClose(props: DialogCloseProps): ReactElement {
 interface ContentOptions extends DialogContentProps {
   readonly role: 'dialog' | 'alertdialog';
   readonly side: 'center' | DialogSide | ResponsiveDialogSide;
+  readonly placement?: 'center' | 'top' | undefined;
   readonly swipeToClose?: boolean | undefined;
 }
 
@@ -390,6 +391,7 @@ function DialogCarrier({
   id,
   role,
   side,
+  placement = 'center',
   size = 'm',
   width = 'm',
   className,
@@ -475,6 +477,7 @@ function DialogCarrier({
       className={cx('unica-dialog', className)}
       data-surface="overlay"
       data-unica-dialog={root.kind}
+      data-unica-dialog-placement={root.kind === 'modal' ? placement : undefined}
       data-unica-dialog-side={edge}
       data-unica-dialog-size={size}
       data-unica-dialog-width={width}

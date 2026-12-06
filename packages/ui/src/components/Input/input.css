@@ -71,6 +71,19 @@
     pointer-events: none;
   }
 
+  .unica-input[data-unica-input-variant='plain'] {
+    --_clear-inset: 0px;
+    --_clear-bleed: 0px;
+    padding-inline: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .unica-input[data-unica-input-variant='plain'] > .unica-input-native {
+    block-size: var(--_height);
+  }
+
   .unica-input[data-unica-input-status='neutral']:where(
       :hover:not(:has(> .unica-input-native:disabled, > .unica-input-native[readonly]))
     ) {
@@ -107,7 +120,9 @@
     --_status: var(--status-danger-soft-fg);
   }
 
-  .unica-input:has(> .unica-input-native:focus:not([data-unica-input-focus='pointer'])) {
+  .unica-input:not([data-unica-input-variant='plain']):has(
+      > .unica-input-native:focus:not([data-unica-input-focus='pointer'])
+    ) {
     outline: 2px solid var(--_focus);
     outline-offset: 2px;
   }
@@ -260,7 +275,9 @@
     cursor: not-allowed;
   }
 
-  .unica-input[data-unica-input-variant='ghost']:has(> .unica-input-native:disabled) {
+  .unica-input:is([data-unica-input-variant='ghost'], [data-unica-input-variant='plain']):has(
+      > .unica-input-native:disabled
+    ) {
     background: transparent;
   }
 
@@ -298,11 +315,16 @@
       color: CanvasText;
     }
 
-    .unica-input[data-unica-input-variant='ghost'] {
+    .unica-input:is([data-unica-input-variant='ghost'], [data-unica-input-variant='plain']) {
       background: transparent;
     }
 
-    .unica-input:has(> .unica-input-native:focus) {
+    .unica-input:not([data-unica-input-variant='plain']):has(> .unica-input-native:focus) {
+      outline: 2px solid Highlight;
+      outline-offset: 2px;
+    }
+
+    .unica-input[data-unica-input-variant='plain']:has(> .unica-input-native:focus-visible) {
       outline: 2px solid Highlight;
       outline-offset: 2px;
     }

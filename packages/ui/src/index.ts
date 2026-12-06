@@ -200,6 +200,34 @@ export type {
 } from './components/Collapsible/index.js';
 export { Combobox } from './components/Combobox/index.js';
 export type { ComboboxProps } from './components/Combobox/index.js';
+export {
+  CommandPalette,
+  CommandPaletteEmpty,
+  CommandPaletteFooter,
+  CommandPaletteGroup,
+  CommandPaletteHint,
+  CommandPaletteInput,
+  CommandPaletteItem,
+  CommandPaletteList,
+  CommandTrigger,
+} from './components/CommandPalette/index.js';
+export type {
+  CommandPaletteEmptyProps,
+  CommandPaletteFooterProps,
+  CommandPaletteGroupProps,
+  CommandPaletteHintAlign,
+  CommandPaletteHintProps,
+  CommandPaletteInputProps,
+  CommandPaletteItemProps,
+  CommandPaletteListProps,
+  CommandPaletteMessages,
+  CommandPaletteProps,
+  CommandPaletteSelectDetail,
+  CommandPaletteWidth,
+  CommandTriggerProps,
+  CommandTriggerSize,
+  CommandTriggerWidth,
+} from './components/CommandPalette/index.js';
 export { DatePicker } from './components/DatePicker/index.js';
 export type { DatePickerProps } from './components/DatePicker/index.js';
 export { DateRangePicker } from './components/DateRangePicker/index.js';
@@ -303,6 +331,7 @@ export type {
   FieldStatus,
   FieldVariant,
   InputProps,
+  InputVariant,
 } from './components/Input/index.js';
 export { Kbd, KbdGroup } from './components/Kbd/index.js';
 export type { KbdGroupProps, KbdProps, KbdSize } from './components/Kbd/index.js';
@@ -424,6 +453,7 @@ export type {
   ModalDescriptionProps,
   ModalFooterProps,
   ModalHeaderProps,
+  ModalPlacement,
   ModalProps,
   ModalSize,
   ModalTitleProps,

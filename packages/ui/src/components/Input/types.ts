@@ -1,10 +1,11 @@
 import type { ComponentPropsWithRef } from 'react';
-import type { ControlSize, FieldStatus, FieldVariant } from '../../core/forms/fieldAxes.js';
+import type { ControlSize, FieldStatus } from '../../core/forms/fieldAxes.js';
 import type { GlyphSource } from '../../core/glyph.js';
 import type { DataAttributeValue } from '../../core/passiveRoot.js';
-import type { INPUT_TYPE } from './consts.js';
+import type { INPUT_TYPE, INPUT_VARIANT } from './consts.js';
 
 type InputType = keyof typeof INPUT_TYPE;
+export type InputVariant = (typeof INPUT_VARIANT)[keyof typeof INPUT_VARIANT];
 type InapplicableAttribute =
   | 'accept'
   | 'alt'
@@ -34,7 +35,7 @@ export interface InputProps
   readonly [key: `data-${string}`]: DataAttributeValue;
   readonly type?: InputType | undefined;
   readonly size?: ControlSize | undefined;
-  readonly variant?: FieldVariant | undefined;
+  readonly variant?: InputVariant | undefined;
   readonly status?: FieldStatus | undefined;
   readonly width?: 'auto' | 'full' | undefined;
   readonly value?: string | undefined;

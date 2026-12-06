@@ -383,6 +383,7 @@ it('localizes message-consuming families via UnicaProvider with nested merging a
       chooseDate: 'Datum wählen',
       previous: () => 'Vorheriger Monat',
     },
+    commandPalette: { clearSearch: 'Suche leeren', resultsLabel: 'Suchergebnisse' },
     documentTabs: { label: 'Geöffnete Dokumente', add: 'Neues Dokument' },
     editablePicker: { clear: 'Auswahl leeren' },
     fileIntake: { chooseFile: 'Datei wählen', browse: 'durchsuchen' },

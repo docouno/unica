@@ -79,6 +79,23 @@
     --_dialog-margin-end: max(var(--_dialog-margin-x), var(--_dialog-safe-end));
   }
 
+  .unica-dialog[data-unica-dialog='modal'][data-unica-dialog-placement='top'] {
+    --_dialog-top-clearance: max(
+      var(--_dialog-margin-top),
+      min(calc(var(--_dialog-viewport-height, 100dvh) * 0.13), 104px)
+    );
+    --_dialog-available-height: max(
+      0px,
+      calc(
+        var(--_dialog-viewport-height, 100dvh) - var(--_dialog-top-clearance) -
+          var(--_dialog-margin-bottom)
+      )
+    );
+    inset-block-start: var(--_dialog-viewport-top, 0px);
+    margin-block-start: var(--_dialog-top-clearance);
+    margin-block-end: auto;
+  }
+
   .unica-dialog:is([data-unica-dialog-side='start'], [data-unica-dialog-side='end']) {
     --_dialog-radius: 0px;
     --_dialog-margin-top: 0px;
@@ -125,6 +142,7 @@
     background: var(--bg-overlay);
     backdrop-filter: var(--_overlay-backdrop);
     box-shadow: var(--_dialog-shadow);
+    overflow: clip;
     outline: none;
     animation: var(--_dialog-enter, none);
   }

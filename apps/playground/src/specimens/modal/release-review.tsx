@@ -18,7 +18,10 @@ export function ReleaseReview({
   rootProps = {},
   subject,
 }: {
-  readonly contentProps?: Pick<ModalContentProps, 'size' | 'width' | 'dismissOnBackdrop'>;
+  readonly contentProps?: Pick<
+    ModalContentProps,
+    'size' | 'width' | 'placement' | 'dismissOnBackdrop'
+  >;
   readonly rootProps?: Omit<ModalProps, 'children'>;
   readonly subject?: { readonly 'data-wb-subject': '' };
 } = {}) {

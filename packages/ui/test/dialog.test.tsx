@@ -95,3 +95,42 @@ it('honors vetoes and inherited disabled state and leaves a refused controlled o
   expect(link.getAttribute('aria-expanded')).toBe('false');
   expect(document.getElementById('target')?.hasAttribute('open')).toBe(false);
 });
+
+it('exposes modal placement attribute with center default, top placement, and runtime fallback', () => {
+  const { rerender } = render(
+    <>
+      <Modal>
+        <ModalContent id="modal-default" aria-label="Default placement" />
+      </Modal>
+      <Modal>
+        <ModalContent id="modal-top" placement="top" aria-label="Top placement" />
+      </Modal>
+      <Drawer>
+        <DrawerContent id="drawer-edge" aria-label="Drawer" />
+      </Drawer>
+    </>,
+  );
+
+  expect(
+    document.getElementById('modal-default')?.getAttribute('data-unica-dialog-placement'),
+  ).toBe('center');
+  expect(document.getElementById('modal-top')?.getAttribute('data-unica-dialog-placement')).toBe(
+    'top',
+  );
+  expect(document.getElementById('drawer-edge')?.hasAttribute('data-unica-dialog-placement')).toBe(
+    false,
+  );
+
+  rerender(
+    <Modal>
+      <ModalContent
+        id="modal-default"
+        placement={'bottom' as 'center'}
+        aria-label="Fallback placement"
+      />
+    </Modal>,
+  );
+  expect(
+    document.getElementById('modal-default')?.getAttribute('data-unica-dialog-placement'),
+  ).toBe('center');
+});

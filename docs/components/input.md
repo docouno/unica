@@ -1,6 +1,6 @@
 # Input
 
-`Input` renders a single native HTML input for one line of text. Import `Input` and the types `InputProps`, `ControlSize`, `FieldVariant`, and `FieldStatus` from `@docouno/unica`. Load `@docouno/unica/styles.css` with your application styles.
+`Input` renders a single native HTML input for one line of text. Import `Input` and the types `InputProps`, `InputVariant`, `ControlSize`, `FieldVariant`, and `FieldStatus` from `@docouno/unica`. Load `@docouno/unica/styles.css` with your application styles.
 
 Use [FormField](form-field.md) for labeled form layouts. It provides the control ID and shared description, and acts as the default for size, status, disabled, read-only, and required.
 
@@ -33,7 +33,7 @@ export function ContactField() {
 | --- | --- |
 | `type` | `text` (default), `search`, `email`, `url`, `tel`, or `password`. |
 | `size` | `s`, `m` (default), or `l` for 30, 40, or 48 CSS pixels. |
-| `variant` | `default` for a framed field or `ghost` for inline editing above a straight baseline. Both adapt to the surrounding material. |
+| `variant` | `default` for a framed field, `ghost` for inline editing above a straight baseline, or `plain` for a borderless, transparent input without a baseline hairline or outer focus ring inside a host surface that owns framing (such as a command palette or custom search bar). |
 | `status` | `neutral` (default), `info`, `success`, `warning`, or `danger`. An enabled danger field sets `aria-invalid="true"`. An explicit status does not set native validity. |
 | `width` | `full` (default) fills the container. `auto` caps the width at 20rem. |
 | `iconLeft`, `iconRight` | Decorative `GlyphSource` values at logical start and end. Validation and loading take priority over the trailing icon. |
@@ -46,7 +46,7 @@ export function ContactField() {
 
 Native text input attributes and events go to the input. These include `id`, `name`, `form`, `required`, `readOnly`, `disabled`, `autoComplete`, `inputMode`, `pattern`, `minLength`, `maxLength`, `multiple` for email, accessible naming and description attributes, and author-defined `data-*` attributes. Input owns `aria-invalid` and `aria-busy`. Provide a native label or accessible name for each control and connect instructions with `aria-describedby`.
 
-Give editable Ghost fields a visible, descriptive `placeholder` whenever they can be empty. The hint identifies what belongs in the inline editing area before entry and after Clear. Keep an accessible name for the field throughout editing.
+Give editable Ghost and Plain fields a visible, descriptive `placeholder` whenever they can be empty. The hint identifies what belongs in the editing area before entry and after Clear. Keep an accessible name for the field throughout editing, and provide outer focus framing around a Plain input when it lives inside a composite search bar.
 
 ## Editing and forms
 
