@@ -1,7 +1,16 @@
 import { use, useInsertionEffect, useMemo, useRef, useState } from 'react';
-import type { ReactElement, ReactNode, RefCallback, RefObject } from 'react';
+import type {
+  CSSProperties,
+  KeyboardEvent,
+  PointerEvent,
+  ReactElement,
+  ReactNode,
+  RefCallback,
+  RefObject,
+} from 'react';
 import { IconButton } from '../Button/IconButton.js';
-import { getDeepActiveElement } from '../../core/dom.js';
+import { dataFlag } from '../../core/cx.js';
+import { getDeepActiveElement, isRTL } from '../../core/dom.js';
 import { mergeRefs } from '../../core/mergeRefs.js';
 import { defineGlyph } from '../../core/glyph.js';
 import { PortalContext } from '../../core/portal-context.js';
@@ -19,6 +28,22 @@ import { useSheetGeometry } from './useSheetGeometry.js';
 
 const closeGlyph = /* @__PURE__ */ defineGlyph(CloseGlyph, 'native');
 
+const KEYBOARD_RESIZE_STEP = 16;
+const KEYBOARD_RESIZE_LARGE_STEP = 48;
+
+export interface PanelResizeConfig {
+  readonly enabled: boolean;
+  readonly width: number;
+  readonly customWidth: boolean;
+  readonly defaultWidth: number;
+  readonly minWidth: number;
+  readonly maxWidth: number;
+  readonly effectiveMax: () => number;
+  readonly clamp: (value: number) => number;
+  readonly readWidth: () => number;
+  readonly onResize: (width: number) => void;
+}
+
 interface PanelProps {
   readonly frame: ShellFrame;
   readonly side: AppShellPanel;
@@ -29,6 +54,7 @@ interface PanelProps {
   readonly inspect: RefCallback<HTMLElement>;
   readonly control: ReactNode;
   readonly mode: AppShellPresentation;
+  readonly resize: PanelResizeConfig;
   readonly trigger: RefObject<HTMLButtonElement | null>;
   readonly canvas: RefObject<HTMLElement | null>;
   readonly transfer: RefObject<DockFocusTransfer | null>;
@@ -83,6 +109,131 @@ function MobileRail({
   );
 }
 
+interface DragState {
+  readonly pointerId: number;
+  readonly startX: number;
+  readonly startWidth: number;
+  readonly rtl: boolean;
+}
+
+function ResizeHandle({
+  side,
+  id,
+  label,
+  resize,
+  resizing,
+  onResizingChange,
+}: {
+  readonly side: AppShellPanel;
+  readonly id: string;
+  readonly label: string;
+  readonly resize: PanelResizeConfig;
+  readonly resizing: boolean;
+  readonly onResizingChange: (active: boolean) => void;
+}): ReactElement {
+  const dragRef = useRef<DragState | null>(null);
+
+  function stopDrag(element?: HTMLElement, pointerId?: number): void {
+    const active = dragRef.current;
+    if (!active) {
+      return;
+    }
+    if (pointerId !== undefined && active.pointerId !== pointerId) {
+      return;
+    }
+    dragRef.current = null;
+    onResizingChange(false);
+    if (element && pointerId !== undefined) {
+      try {
+        if (element.hasPointerCapture?.(pointerId)) {
+          element.releasePointerCapture(pointerId);
+        }
+      } catch {
+        // Ignore capture release errors on detached pointers.
+      }
+    }
+  }
+
+  function handlePointerDown(event: PointerEvent<HTMLDivElement>): void {
+    if (event.button !== 0) {
+      return;
+    }
+    event.preventDefault();
+    try {
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+    } catch {
+      // Ignore synthetic pointer events without an active browser pointer.
+    }
+    dragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startWidth: resize.readWidth(),
+      rtl: isRTL(event.currentTarget),
+    };
+    onResizingChange(true);
+  }
+
+  function handlePointerMove(event: PointerEvent<HTMLDivElement>): void {
+    const drag = dragRef.current;
+    if (!drag || event.pointerId !== drag.pointerId) {
+      return;
+    }
+    const sign = (side === 'navigation' ? 1 : -1) * (drag.rtl ? -1 : 1);
+    const next = resize.clamp(drag.startWidth + (event.clientX - drag.startX) * sign);
+    resize.onResize(next);
+  }
+
+  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
+    if (event.altKey || event.ctrlKey || event.metaKey) {
+      return;
+    }
+    const { key } = event;
+    if (key !== 'ArrowLeft' && key !== 'ArrowRight' && key !== 'Home' && key !== 'End') {
+      return;
+    }
+    event.preventDefault();
+    if (key === 'Home') {
+      resize.onResize(resize.clamp(resize.minWidth));
+      return;
+    }
+    if (key === 'End') {
+      resize.onResize(resize.clamp(resize.effectiveMax()));
+      return;
+    }
+    const rtl = isRTL(event.currentTarget);
+    const sign = (side === 'navigation' ? 1 : -1) * (rtl ? -1 : 1);
+    const step = event.shiftKey ? KEYBOARD_RESIZE_LARGE_STEP : KEYBOARD_RESIZE_STEP;
+    const delta = (key === 'ArrowRight' ? step : -step) * sign;
+    resize.onResize(resize.clamp(resize.readWidth() + delta));
+  }
+
+  return (
+    <div
+      role="separator"
+      aria-orientation="vertical"
+      aria-label={label}
+      aria-controls={id}
+      aria-valuemin={resize.minWidth}
+      aria-valuemax={resize.maxWidth}
+      aria-valuenow={Math.round(resize.width)}
+      tabIndex={0}
+      className="unica-app-shell-resize-handle"
+      data-unica-app-shell-resize-side={side}
+      data-unica-app-shell-resizing={dataFlag(resizing)}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={(event) => stopDrag(event.currentTarget, event.pointerId)}
+      onPointerCancel={(event) => stopDrag(event.currentTarget, event.pointerId)}
+      onLostPointerCapture={() => stopDrag()}
+      onKeyDown={handleKeyDown}
+      onDoubleClick={(event) => {
+        event.preventDefault();
+        resize.onResize(resize.clamp(resize.defaultWidth));
+      }}
+    />
+  );
+}
+
 export function Panel({
   frame,
   side,
@@ -93,6 +244,7 @@ export function Panel({
   inspect,
   control,
   mode,
+  resize,
   trigger,
   canvas,
   transfer,
@@ -103,6 +255,10 @@ export function Panel({
   const navigation = side === 'navigation';
   const name = messages[side];
   const open = mode === 'drawer-open';
+  const docked = mode === 'dock-open' || mode === 'dock-collapsed';
+  const dockCollapsed = present && mode === 'dock-collapsed';
+  const dockHidden = !present || !docked;
+  const showResizeHandle = resize.enabled && present && mode === 'dock-open';
   const inheritedPortal = use(PortalContext);
   const dock = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
@@ -111,6 +267,29 @@ export function Panel({
   const [dialog, setDialog] = useState<HTMLDialogElement | null>(null);
   const [surface, setSurface] = useState<HTMLDivElement | null>(null);
   const [presentation, setPresentation] = useState<AppShellPresentation | null>(null);
+  const [resizing, setResizing] = useState(false);
+  const [transitionState, setTransitionState] = useState<{
+    readonly present: boolean;
+    readonly mode: AppShellPresentation;
+    readonly width: number;
+    readonly animated: boolean;
+  }>({ present, mode, width: resize.width, animated: false });
+
+  if (
+    transitionState.present !== present ||
+    transitionState.mode !== mode ||
+    transitionState.width !== resize.width
+  ) {
+    const dockToggle =
+      transitionState.present &&
+      present &&
+      transitionState.width === resize.width &&
+      ((transitionState.mode === 'dock-open' && mode === 'dock-collapsed') ||
+        (transitionState.mode === 'dock-collapsed' && mode === 'dock-open'));
+    setTransitionState({ present, mode, width: resize.width, animated: dockToggle });
+  }
+  const animateCollapse = transitionState.animated && !resizing;
+
   const current = useRef({ dismiss, returnToCanvas });
   useInsertionEffect(() => {
     current.current = { dismiss, returnToCanvas };
@@ -180,6 +359,21 @@ export function Panel({
   }, [range, mode, open]);
   useSheetGeometry(root, dialog, surface, open);
 
+  const dockStyle = resize.customWidth
+    ? ({ '--_panel-width': `${resize.width}px` } as CSSProperties)
+    : undefined;
+
+  const handle = showResizeHandle && (
+    <ResizeHandle
+      side={side}
+      id={id}
+      label={navigation ? messages.resizeNavigation : messages.resizeInspector}
+      resize={resize}
+      resizing={resizing}
+      onResizingChange={setResizing}
+    />
+  );
+
   return (
     <div
       className="unica-app-shell-side"
@@ -193,11 +387,18 @@ export function Panel({
         }
       }}
     >
+      {!navigation && handle}
       <div
         ref={dock}
         className="unica-app-shell-dock"
         id={id}
-        hidden={mode !== 'dock-open' || !present}
+        style={dockStyle}
+        hidden={dockHidden}
+        inert={dockCollapsed || undefined}
+        aria-hidden={dockCollapsed || undefined}
+        data-unica-app-shell-dock-collapsed={dataFlag(dockCollapsed)}
+        data-unica-app-shell-dock-animated={dataFlag(animateCollapse)}
+        data-unica-app-shell-resizing={dataFlag(resizing)}
       >
         <div ref={assignHost} className="unica-app-shell-host">
           <PortalContext value={open && dialog ? dialog : inheritedPortal}>
@@ -207,6 +408,7 @@ export function Panel({
           </PortalContext>
         </div>
       </div>
+      {navigation && handle}
       <dialog
         {...backdrop}
         ref={setDialog}

@@ -53,17 +53,20 @@ export function useSheetGeometry(
       );
     };
     const job = createFrameJob(root.ownerDocument, { measure });
-    const observer = new view.ResizeObserver(job.schedule);
+    const observer =
+      typeof view.ResizeObserver === 'function' ? new view.ResizeObserver(job.schedule) : undefined;
     const observe = (): void => {
-      observer.disconnect();
-      for (const node of [
-        root,
-        surface,
-        ...surface.querySelectorAll(
-          '.unica-app-shell-sheet-header, .unica-app-shell-sheet-rail, .unica-app-shell-aside-header, .unica-app-shell-aside-footer',
-        ),
-      ]) {
-        observer.observe(node);
+      if (observer) {
+        observer.disconnect();
+        for (const node of [
+          root,
+          surface,
+          ...surface.querySelectorAll(
+            '.unica-app-shell-sheet-header, .unica-app-shell-sheet-rail, .unica-app-shell-aside-header, .unica-app-shell-aside-footer',
+          ),
+        ]) {
+          observer.observe(node);
+        }
       }
       job.schedule();
     };
@@ -76,7 +79,7 @@ export function useSheetGeometry(
     viewport?.addEventListener('scroll', job.schedule);
     viewport?.addEventListener('resize', job.schedule);
     return () => {
-      observer.disconnect();
+      observer?.disconnect();
       changes.disconnect();
       job.dispose();
       view.removeEventListener('scroll', job.schedule, true);

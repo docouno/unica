@@ -2,7 +2,9 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { createRef } from 'react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, expect, it, vi } from 'vitest';
-import { NavItem, NavList, TreeItem, TreeView } from '../src/index.js';
+import { defineGlyph, IconButton, NavItem, NavList, TreeItem, TreeView } from '../src/index.js';
+
+const plusGlyph = defineGlyph((props) => <svg {...props} viewBox="0 0 16 16" />);
 
 afterEach(cleanup);
 
@@ -164,4 +166,45 @@ it('defaults selectionTone to neutral on NavList and TreeView and supports expli
       .getByRole('tree', { name: 'Accent tree' })
       .getAttribute('data-unica-navigation-selection-tone'),
   ).toBe('accent');
+});
+
+it('supports single-line truncation, ReactNode heading labels, and wrapped heading actions on TreeView', () => {
+  const { container } = render(
+    <>
+      <TreeView label="Default wrap">
+        <TreeItem value="a" label="A very long document title that wraps across two lines" />
+      </TreeView>
+      <TreeView
+        truncate
+        aria-label="Workspace scope documents"
+        label={<button type="button">Personal space</button>}
+        actions={<IconButton aria-label="New document" icon={plusGlyph} size="s" variant="ghost" />}
+      >
+        <TreeItem value="b" label="A very long document title truncated to one line" count={4} />
+      </TreeView>
+    </>,
+  );
+
+  const trees = [...container.querySelectorAll('.unica-tree-view')];
+  expect(trees).toHaveLength(2);
+  expect(trees[0]?.hasAttribute('data-unica-tree-truncate')).toBe(false);
+  expect(trees[1]?.hasAttribute('data-unica-tree-truncate')).toBe(true);
+
+  // Plain string label preserves aria-labelledby naming.
+  const wrappedTree = screen.getByRole('tree', { name: 'Default wrap' });
+  expect(wrappedTree.getAttribute('aria-labelledby')).toBeTruthy();
+  expect(wrappedTree.getAttribute('aria-label')).toBeNull();
+
+  // ReactNode label renders interactively while explicit aria-label names the tree cleanly.
+  const customTree = screen.getByRole('tree', { name: 'Workspace scope documents' });
+  expect(customTree.getAttribute('aria-label')).toBe('Workspace scope documents');
+  expect(customTree.getAttribute('aria-labelledby')).toBeNull();
+  expect(screen.getByRole('button', { name: 'Personal space' })).toBeTruthy();
+
+  // Actions live inside .unica-navigation-actions for optical end-edge alignment.
+  const actionsWrap = trees[1]?.querySelector('.unica-navigation-actions');
+  expect(actionsWrap).not.toBeNull();
+  expect(
+    within(actionsWrap as HTMLElement).getByRole('button', { name: 'New document' }),
+  ).toBeTruthy();
 });

@@ -47,10 +47,14 @@ const tree: TreeViewProps = {
   messages,
   value: null,
   selectionTone: treeSelectionTone,
+  truncate: true,
   expandedValues: [],
   ref: createRef<HTMLDivElement>(),
 };
 <TreeView {...tree} formatCount={(count: number) => String(count)}>
+  <TreeItem {...branch} />
+</TreeView>;
+<TreeView label={<button type="button">Scope</button>} aria-label="Scope files" truncate={false}>
   <TreeItem {...branch} />
 </TreeView>;
 

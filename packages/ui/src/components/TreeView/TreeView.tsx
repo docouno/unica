@@ -3,7 +3,7 @@ import type { KeyboardEvent, ReactElement } from 'react';
 import { recoverRovingKey } from '../../core/collections/navigation.js';
 import type { CollectionItem } from '../../core/collections/navigation.js';
 import { useRovingFocus } from '../../core/collections/useRovingFocus.js';
-import { cx } from '../../core/cx.js';
+import { cx, dataFlag } from '../../core/cx.js';
 import { getComputedStyleSafe } from '../../core/dom.js';
 import { markKeyboardNavigation } from '../../core/focus-origin.js';
 import { observeFocusTransfer } from '../../core/focus-transfer.js';
@@ -60,6 +60,7 @@ export function TreeView({
   onExpandedValuesChange,
   formatCount = countLabel,
   selectionTone = 'neutral',
+  truncate = false,
   'aria-label': ariaLabel,
   'aria-labelledby': labelledBy,
   className,
@@ -187,6 +188,9 @@ export function TreeView({
   const emptyBranchText = messages?.emptyBranch ?? providerMessages?.emptyBranch ?? 'Empty folder';
   const emptyTreeText = messages?.emptyTree ?? providerMessages?.emptyTree ?? 'No documents yet';
 
+  const hasLabel = label !== undefined && label !== null && label !== false;
+  const hasActions = actions !== undefined && actions !== null && actions !== false;
+
   function rows(items: readonly Node[]): ReactElement[] {
     return items.map((item) => (
       <TreeRow
@@ -197,6 +201,7 @@ export function TreeView({
         formatCount={formatCount}
         selected={item.key === current}
         expanded={expanded.has(item.key)}
+        truncate={truncate}
         emptyBranch={emptyBranchText}
         onKeyDown={(event) => keyDown(event, item)}
         onToggle={() => toggle(item.key)}
@@ -208,11 +213,23 @@ export function TreeView({
   }
 
   return (
-    <div className="unica-tree-view" hidden={hidden} dir={dir} lang={lang}>
-      <div className="unica-navigation-heading">
-        <span id={id}>{label}</span>
-        {actions}
-      </div>
+    <div
+      className="unica-tree-view"
+      data-unica-tree-truncate={dataFlag(truncate)}
+      hidden={hidden}
+      dir={dir}
+      lang={lang}
+    >
+      {(hasLabel || hasActions) && (
+        <div className="unica-navigation-heading">
+          {hasLabel && (
+            <span className="unica-navigation-heading-label" id={id}>
+              {label}
+            </span>
+          )}
+          {hasActions && <div className="unica-navigation-actions">{actions}</div>}
+        </div>
+      )}
       <div
         {...attrs}
         ref={rootRef}
@@ -220,7 +237,7 @@ export function TreeView({
         data-unica-navigation-selection-tone={selectionTone}
         role={nodes.length ? 'tree' : 'group'}
         aria-label={ariaLabel}
-        aria-labelledby={labelledBy ?? (ariaLabel ? undefined : id)}
+        aria-labelledby={labelledBy ?? (ariaLabel || !hasLabel ? undefined : id)}
         tabIndex={-1}
         onFocus={(event) => {
           onFocus?.(event);

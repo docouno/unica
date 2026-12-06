@@ -11,7 +11,7 @@ export interface TreeViewProps extends Omit<
   ComponentPropsWithRef<'div'>,
   'role' | 'defaultValue' | 'tabIndex' | 'dangerouslySetInnerHTML'
 > {
-  readonly label: string;
+  readonly label: ReactNode;
   readonly actions?: ReactNode | undefined;
   readonly emptyContent?: ReactNode | undefined;
   readonly messages?: Partial<TreeViewMessages> | undefined;
@@ -24,6 +24,7 @@ export interface TreeViewProps extends Omit<
   readonly onExpandedValuesChange?: ((values: readonly string[]) => void) | undefined;
   readonly formatCount?: ((count: number) => string) | undefined;
   readonly selectionTone?: TreeViewSelectionTone | undefined;
+  readonly truncate?: boolean | undefined;
 }
 
 export interface TreeItemProps extends Omit<

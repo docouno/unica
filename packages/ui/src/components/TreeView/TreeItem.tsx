@@ -25,6 +25,7 @@ interface TreeRowProps {
   readonly roving: RovingItemProps<HTMLDivElement>;
   readonly selected: boolean;
   readonly expanded: boolean;
+  readonly truncate: boolean;
   readonly formatCount: (count: number) => string;
   readonly emptyBranch: string;
   readonly children: ReactNode;
@@ -39,6 +40,7 @@ export function TreeRow({
   roving,
   selected,
   expanded,
+  truncate,
   formatCount,
   emptyBranch,
   children,
@@ -82,7 +84,10 @@ export function TreeRow({
       return;
     }
     const measure = (): void => {
-      setClipped(node.clientHeight > 0 && node.scrollHeight > node.clientHeight);
+      setClipped(
+        (node.clientHeight > 0 && node.scrollHeight > node.clientHeight) ||
+          (node.clientWidth > 0 && node.scrollWidth > node.clientWidth),
+      );
     };
     const Observer = node.ownerDocument.defaultView?.ResizeObserver;
     const observer = Observer && new Observer(measure);
@@ -94,7 +99,7 @@ export function TreeRow({
       observer?.disconnect();
       fonts?.removeEventListener('loadingdone', measure);
     };
-  }, [label]);
+  }, [label, truncate]);
 
   return (
     <div className="unica-tree-node" role="none">

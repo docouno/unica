@@ -1,6 +1,7 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useInsertionEffect, useRef, useState } from 'react';
 import type { ReactNode, RefCallback } from 'react';
 import { isElementNode, matchesSafe } from '../../core/dom.js';
+import { useIsoLayoutEffect } from '../../core/useIsoLayoutEffect.js';
 
 // Keep the native root exclusions in sync with the unmeasured slot selectors in app-shell.css.
 const nonContentRoots =
@@ -39,8 +40,20 @@ export function useSlotPresence(
   slot: ReactNode,
   ignore?: string,
 ): readonly [boolean, RefCallback<HTMLElement>, () => boolean] {
+  const supplied = slot !== null && slot !== undefined && typeof slot !== 'boolean' && slot !== '';
   const host = useRef<HTMLElement | null>(null);
-  const [present, setPresent] = useState<boolean | null>(null);
+  const suppliedRef = useRef(supplied);
+  const inspectRef = useRef<(() => void) | null>(null);
+  const [observed, setObserved] = useState<boolean | null>(null);
+
+  if (!supplied && observed !== null) {
+    setObserved(null);
+  }
+
+  useInsertionEffect(() => {
+    suppliedRef.current = supplied;
+  }, [supplied]);
+
   const attach: RefCallback<HTMLElement> = useCallback(
     (element) => {
       const view = element?.ownerDocument.defaultView;
@@ -51,7 +64,11 @@ export function useSlotPresence(
       const inspect = (): void => {
         observer.disconnect();
         observer.observe(element, { childList: true });
-        setPresent(renderedPresence(element, ignore, observer));
+        if (!suppliedRef.current) {
+          return;
+        }
+        const next = renderedPresence(element, ignore, observer);
+        setObserved((previous) => (previous === next ? previous : next));
       };
       const observer = new view.MutationObserver(inspect);
       const toggled = (event: Event): void => {
@@ -59,20 +76,28 @@ export function useSlotPresence(
           inspect();
         }
       };
+      inspectRef.current = inspect;
       element.addEventListener('toggle', toggled, true);
       inspect();
       return () => {
         element.removeEventListener('toggle', toggled, true);
         observer.disconnect();
+        inspectRef.current = null;
         host.current = null;
       };
     },
     [ignore],
   );
-  const supplied = slot !== null && slot !== undefined && typeof slot !== 'boolean' && slot !== '';
+
+  useIsoLayoutEffect(() => {
+    if (supplied && host.current) {
+      inspectRef.current?.();
+    }
+  }, [slot, supplied, ignore]);
+
   const readPresence = useCallback(
     () => supplied && (!host.current || renderedPresence(host.current, ignore)),
     [supplied, ignore],
   );
-  return [supplied && present !== false, attach, readPresence];
+  return [supplied && observed !== false, attach, readPresence];
 }

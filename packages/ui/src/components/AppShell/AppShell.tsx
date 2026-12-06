@@ -207,20 +207,22 @@ export function AppShellLeftRail({
 }: AppShellLeftRailProps): ReactElement {
   const mode = use(RailContext);
   return (
-    <nav
-      {...props}
-      className={cx('unica-app-shell-left-rail', className)}
-      data-unica-app-shell-rail-mode={mode}
-    >
-      <div className="unica-app-shell-rail-group">
-        {brand && mode === 'rail' && <div className="unica-app-shell-rail-brand">{brand}</div>}
-        {typeof children === 'function' ? children(mode) : children}
-      </div>
-      {footer && (
+    <RailContext value={mode}>
+      <nav
+        {...props}
+        className={cx('unica-app-shell-left-rail', className)}
+        data-unica-app-shell-rail-mode={mode}
+      >
         <div className="unica-app-shell-rail-group">
-          {typeof footer === 'function' ? footer(mode) : footer}
+          {brand && mode === 'rail' && <div className="unica-app-shell-rail-brand">{brand}</div>}
+          {typeof children === 'function' ? children(mode) : children}
         </div>
-      )}
-    </nav>
+        {footer && (
+          <div className="unica-app-shell-rail-group">
+            {typeof footer === 'function' ? footer(mode) : footer}
+          </div>
+        )}
+      </nav>
+    </RailContext>
   );
 }

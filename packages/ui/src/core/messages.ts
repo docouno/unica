@@ -14,6 +14,8 @@ export interface AppShellMessages {
   readonly hideInspector: string;
   readonly closeNavigation: string;
   readonly closeInspector: string;
+  readonly resizeNavigation: string;
+  readonly resizeInspector: string;
 }
 
 export type CalendarNavigationUnit = 'month' | 'year' | 'year-page';

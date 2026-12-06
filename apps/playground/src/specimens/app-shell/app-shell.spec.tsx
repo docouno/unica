@@ -3,18 +3,16 @@ import {
   AppShellAside,
   AppShellHeader,
   AppShellLeftRail,
+  AppShellRailItem,
   AppShellStage,
   AppShellSubbar,
   AppShellTopRail,
   Box,
-  Button,
-  IconButton,
   Input,
   NavItem,
   NavList,
   PropertyRow,
   Text,
-  Tooltip,
 } from '@docouno/unica';
 import { BookOpenIcon, MagnifyingGlassIcon } from '@phosphor-icons/react/ssr';
 import { useState } from 'react';
@@ -78,9 +76,7 @@ function dockAuthority(side: string) {
 const topCode =
   '<AppShellTopRail><Input aria-label="Search workspace" type="search" dir="auto" size="s" iconLeft={MagnifyingGlassIcon} /></AppShellTopRail>';
 const railCode = `<AppShellLeftRail aria-label="Workspace sections">
-        {(mode) => mode === 'rail'
-          ? <Tooltip label="Library" side="end"><IconButton aria-label="Library" icon={BookOpenIcon} tone="neutral" variant="ghost" onClick={activate} /></Tooltip>
-          : <Button tone="neutral" variant="ghost" onClick={activate}>Library</Button>}
+        <AppShellRailItem icon={BookOpenIcon} label="Library" active onClick={activate} />
       </AppShellLeftRail>`;
 const navCode =
   '<AppShellAside title="Documents"><NavList label="Collections" onActivate={activate}><NavItem value="research" label="Research notes" /></NavList></AppShellAside>';
@@ -193,6 +189,18 @@ const props = {
   },
   defaultNavigationCollapsed: toggle('Stage · docks', 'Start with the navigation dock collapsed.'),
   defaultInspectorCollapsed: toggle('Stage · docks', 'Start with the inspector dock collapsed.'),
+  floatingHeader: toggle(
+    'Stage · content',
+    'Float the header over its scrolling region with scroll-progressive chrome.',
+  ),
+  navigationResizable: toggle(
+    'Stage · docks',
+    'Allow resizing the desktop navigation dock along its inner seam.',
+  ),
+  inspectorResizable: toggle(
+    'Stage · docks',
+    'Allow resizing the desktop inspector dock along its inner seam.',
+  ),
   onNavigationCollapsedChange: eventProp(
     'Receives each proposed desktop navigation change.',
     '(next) => console.log(next)',
@@ -240,23 +248,7 @@ function Preview({ ctx, values }: PreviewProps & { readonly values: FrameValues 
       leftRail={
         values.leftRail === 'rail' && (
           <AppShellLeftRail aria-label="Workspace sections">
-            {(mode) =>
-              mode === 'rail' ? (
-                <Tooltip label="Library" side="end">
-                  <IconButton
-                    aria-label="Library"
-                    icon={BookOpenIcon}
-                    tone="neutral"
-                    variant="ghost"
-                    onClick={activate}
-                  />
-                </Tooltip>
-              ) : (
-                <Button tone="neutral" variant="ghost" onClick={activate}>
-                  Library
-                </Button>
-              )
-            }
+            <AppShellRailItem icon={BookOpenIcon} label="Library" active onClick={activate} />
           </AppShellLeftRail>
         )
       }
@@ -265,6 +257,9 @@ function Preview({ ctx, values }: PreviewProps & { readonly values: FrameValues 
         key={`${values.defaultNavigationCollapsed}-${values.defaultInspectorCollapsed}`}
         canvasAs={values.canvasAs}
         canvasLabel={values.canvasLabel}
+        floatingHeader={values.floatingHeader}
+        navigationResizable={values.navigationResizable}
+        inspectorResizable={values.inspectorResizable}
         compactPanel={
           values.compactPanel === 'local'
             ? undefined
@@ -336,7 +331,7 @@ function snippet(v: FrameValues): string {
     root.push(`topRail={${topCode}}`);
   }
   if (v.leftRail === 'rail') {
-    ui.push('AppShellLeftRail', 'Button', 'IconButton', 'Tooltip');
+    ui.push('AppShellLeftRail', 'AppShellRailItem');
     icons.push('BookOpenIcon');
     root.push(`leftRail={${railCode}}`);
   }
@@ -374,6 +369,15 @@ function snippet(v: FrameValues): string {
   }
   if (v.defaultInspectorCollapsed) {
     stage.push('defaultInspectorCollapsed');
+  }
+  if (v.floatingHeader) {
+    stage.push('floatingHeader');
+  }
+  if (v.navigationResizable) {
+    stage.push('navigationResizable');
+  }
+  if (v.inspectorResizable) {
+    stage.push('inspectorResizable');
   }
   const imports = [
     "import '@docouno/unica/styles.css';",
@@ -424,13 +428,13 @@ export default defineComponent({
     {
       kind: 'ignored',
       when: { navigation: 'none' },
-      affects: ['navigationCollapsed', 'defaultNavigationCollapsed'],
+      affects: ['navigationCollapsed', 'defaultNavigationCollapsed', 'navigationResizable'],
       reason: 'A navigation dock requires a navigation aside.',
     },
     {
       kind: 'ignored',
       when: { inspector: 'none' },
-      affects: ['inspectorCollapsed', 'defaultInspectorCollapsed'],
+      affects: ['inspectorCollapsed', 'defaultInspectorCollapsed', 'inspectorResizable'],
       reason: 'An inspector dock requires an inspector aside.',
     },
     {

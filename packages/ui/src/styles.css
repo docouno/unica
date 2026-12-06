@@ -78,6 +78,15 @@
   :root,
   [data-theme='soft-dark'] {
     --_disclosure-duration: 180ms;
+    --_shell-dock-duration: 180ms;
+    --_shell-floating-header-bg: var(--bg-surface-subtle);
+    --_shell-floating-aside-header-bg: var(--bg-canvas);
+    --_shell-floating-header-border: var(--border-subtle);
+    --_shell-floating-header-blur: 0px;
+    --_shell-floating-header-saturate-delta: 0%;
+    --_shell-floating-header-shadow-y: 4px;
+    --_shell-floating-header-shadow-blur: 12px;
+    --_shell-floating-header-shadow-color: rgb(10 10 9 / 0.22);
     --_disclosure-divider-color: var(--border-subtle);
     --_tabs-feedback-duration: 110ms;
     --_tabs-overflow-fade: 12px;
@@ -294,6 +303,15 @@
 
   [data-theme='soft-light'] {
     --_disclosure-duration: 180ms;
+    --_shell-dock-duration: 180ms;
+    --_shell-floating-header-bg: var(--bg-surface);
+    --_shell-floating-aside-header-bg: var(--bg-canvas);
+    --_shell-floating-header-border: var(--border-subtle);
+    --_shell-floating-header-blur: 0px;
+    --_shell-floating-header-saturate-delta: 0%;
+    --_shell-floating-header-shadow-y: 3px;
+    --_shell-floating-header-shadow-blur: 10px;
+    --_shell-floating-header-shadow-color: rgb(36 31 26 / 0.06);
     --_disclosure-divider-color: var(--border-subtle);
     --_tabs-feedback-duration: 110ms;
     --_tabs-overflow-fade: 12px;
@@ -513,6 +531,15 @@
 
   [data-theme='frost-dark'] {
     --_disclosure-duration: 140ms;
+    --_shell-dock-duration: 180ms;
+    --_shell-floating-header-bg: rgb(15 16 21 / 0.72);
+    --_shell-floating-aside-header-bg: rgb(12 13 18 / 0.76);
+    --_shell-floating-header-border: rgb(255 255 255 / 0.09);
+    --_shell-floating-header-blur: 14px;
+    --_shell-floating-header-saturate-delta: 35%;
+    --_shell-floating-header-shadow-y: 6px;
+    --_shell-floating-header-shadow-blur: 16px;
+    --_shell-floating-header-shadow-color: rgb(2 6 20 / 0.3);
     --_disclosure-divider-color: color-mix(in srgb, var(--fg-primary) 12%, transparent);
     --_tabs-feedback-duration: 130ms;
     --_tabs-overflow-fade: 12px;
@@ -742,6 +769,15 @@
 
   [data-theme='frost-light'] {
     --_disclosure-duration: 140ms;
+    --_shell-dock-duration: 180ms;
+    --_shell-floating-header-bg: rgb(246 248 252 / 0.76);
+    --_shell-floating-aside-header-bg: rgb(239 242 249 / 0.8);
+    --_shell-floating-header-border: rgb(15 23 42 / 0.08);
+    --_shell-floating-header-blur: 14px;
+    --_shell-floating-header-saturate-delta: 35%;
+    --_shell-floating-header-shadow-y: 4px;
+    --_shell-floating-header-shadow-blur: 14px;
+    --_shell-floating-header-shadow-color: rgb(12 19 38 / 0.08);
     --_disclosure-divider-color: color-mix(in srgb, var(--fg-primary) 12%, transparent);
     --_tabs-feedback-duration: 130ms;
     --_tabs-overflow-fade: 12px;
@@ -974,6 +1010,15 @@
 
   [data-theme='pixel-dark'] {
     --_disclosure-duration: 0ms;
+    --_shell-dock-duration: 0ms;
+    --_shell-floating-header-bg: var(--bg-canvas);
+    --_shell-floating-aside-header-bg: var(--bg-aside);
+    --_shell-floating-header-border: var(--border-default);
+    --_shell-floating-header-blur: 0px;
+    --_shell-floating-header-saturate-delta: 0%;
+    --_shell-floating-header-shadow-y: 0px;
+    --_shell-floating-header-shadow-blur: 0px;
+    --_shell-floating-header-shadow-color: transparent;
     --_disclosure-divider-color: var(--border-default);
     --_tabs-feedback-duration: 0ms;
     --_tabs-overflow-fade: 0px;
@@ -1228,6 +1273,15 @@
 
   [data-theme='pixel-light'] {
     --_disclosure-duration: 0ms;
+    --_shell-dock-duration: 0ms;
+    --_shell-floating-header-bg: var(--bg-canvas);
+    --_shell-floating-aside-header-bg: var(--bg-aside);
+    --_shell-floating-header-border: var(--border-default);
+    --_shell-floating-header-blur: 0px;
+    --_shell-floating-header-saturate-delta: 0%;
+    --_shell-floating-header-shadow-y: 0px;
+    --_shell-floating-header-shadow-blur: 0px;
+    --_shell-floating-header-shadow-color: transparent;
     --_disclosure-divider-color: var(--border-default);
     --_tabs-feedback-duration: 0ms;
     --_tabs-overflow-fade: 0px;

@@ -4,30 +4,81 @@ import {
   AppShellAside,
   AppShellHeader,
   AppShellLeftRail,
+  AppShellRailItem,
   AppShellStage,
   AppShellSubbar,
   AppShellTopRail,
+  defineGlyph,
 } from '../src/index.js';
-import type { AppShellStageProps } from '../src/server.js';
+import type {
+  AppShellAsideProps,
+  AppShellMessages,
+  AppShellRailItemProps,
+  AppShellStageProps,
+} from '../src/server.js';
 
+const glyph = defineGlyph(() => null);
 const canvas = createRef<HTMLElement>();
 const stage = createRef<HTMLDivElement>();
 const related = createRef<HTMLElement>();
+const railButton = createRef<HTMLButtonElement>();
+const railLink = createRef<HTMLAnchorElement>();
+
+const messages: Partial<AppShellMessages> = {
+  resizeNavigation: 'Resize sidebar',
+  resizeInspector: 'Resize inspector',
+};
+
+const asideProps: AppShellAsideProps = {
+  title: 'Explorer',
+  floatingHeader: true,
+  ref: related,
+};
+
+const railItemButton: AppShellRailItemProps = {
+  icon: glyph,
+  label: 'Home',
+  shortcut: '⌘1',
+  active: true,
+  badge: 3,
+  mode: undefined,
+  tooltipSide: 'end',
+  ref: railButton,
+};
+
+const railItemLink: AppShellRailItemProps = {
+  icon: glyph,
+  label: 'Settings',
+  asChild: true,
+  active: false,
+  ref: railLink,
+  children: <a href="/settings" />,
+};
+
 const config: AppShellStageProps = {
   ref: stage,
   canvasRef: canvas,
   canvasLabel: 'Notebook',
   canvasAs: 'section',
+  floatingHeader: true,
   compactPanel: null,
   navigationKey: 3,
   navigationCollapsed: false,
   onNavigationCollapsedChange: (collapsed) => collapsed satisfies boolean,
+  navigationResizable: true,
+  navigationWidth: 260,
+  defaultNavigationWidth: 243,
+  navigationMinWidth: 200,
+  navigationMaxWidth: 420,
+  onNavigationWidthChange: (width) => width satisfies number,
+  inspectorResizable: true,
+  inspectorWidth: undefined,
+  defaultInspectorWidth: 296,
+  inspectorMinWidth: 240,
+  inspectorMaxWidth: 480,
+  onInspectorWidthChange: (width) => width satisfies number,
   onCompactPanelChange: (side) => side satisfies 'navigation' | 'inspector' | null,
-  navigation: (
-    <AppShellAside title="Explorer" ref={related}>
-      Pages
-    </AppShellAside>
-  ),
+  navigation: <AppShellAside {...asideProps}>Pages</AppShellAside>,
   header: <AppShellHeader actions={<button>Publish</button>}>Current page</AppShellHeader>,
   subbar: <AppShellSubbar>Review</AppShellSubbar>,
   children: 'Document',
@@ -35,6 +86,7 @@ const config: AppShellStageProps = {
 
 <AppShell
   scrollMode="contained"
+  messages={messages}
   ref={createRef<HTMLDivElement>()}
   topRail={
     <AppShellTopRail ref={related} brand="Workspace">
@@ -43,7 +95,8 @@ const config: AppShellStageProps = {
   }
   leftRail={
     <AppShellLeftRail aria-label="Destinations">
-      {(mode) => <a href="/">{mode === 'rail' ? '⌂' : 'Home'}</a>}
+      <AppShellRailItem {...railItemButton} />
+      <AppShellRailItem {...railItemLink} />
     </AppShellLeftRail>
   }
 >
@@ -66,3 +119,9 @@ const config: AppShellStageProps = {
 <AppShellLeftRail>
   <a href="/home">Home</a>
 </AppShellLeftRail>;
+// @ts-expect-error AppShellRailItem requires a React element when asChild is true.
+<AppShellRailItem icon={glyph} label="Bad" asChild>
+  Plain text
+</AppShellRailItem>;
+// @ts-expect-error AppShellRailItem native branch requires a button ref.
+<AppShellRailItem icon={glyph} label="Bad ref" ref={createRef<HTMLAnchorElement>()} />;

@@ -6,6 +6,7 @@
   .unica-tree-item {
     min-block-size: 30px;
     padding-inline-start: var(--space-2);
+    padding-inline-end: var(--space-8);
   }
 
   .unica-tree-item .unica-navigation-label {
@@ -14,13 +15,23 @@
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
   }
+
+  .unica-tree-view[data-unica-tree-truncate] .unica-tree-item .unica-navigation-label {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow-wrap: normal;
+    -webkit-line-clamp: unset;
+  }
+
   .unica-tree-disclosure,
   .unica-tree-spacer {
     display: grid;
     flex: none;
     place-items: center;
-    inline-size: 26px;
-    min-block-size: 26px;
+    inline-size: 24px;
+    min-block-size: 24px;
     border-radius: var(--size-s-radius);
   }
   .unica-tree-item:not([aria-disabled='true']) .unica-tree-disclosure:hover {

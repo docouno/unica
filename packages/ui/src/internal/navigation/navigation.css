@@ -14,6 +14,23 @@
     overflow-wrap: anywhere;
   }
 
+  .unica-navigation-heading-label {
+    flex: 1;
+    min-inline-size: 0;
+  }
+
+  .unica-navigation-actions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-4);
+    margin-inline-start: auto;
+  }
+
+  .unica-navigation-actions > .unica-button[data-unica-button-square]:last-child {
+    margin-inline-end: calc(-1 * var(--space-8));
+  }
+
   .unica-navigation-list:where(:not([hidden], [popover]:not(:popover-open))),
   .unica-navigation-branch:where(:not([hidden], [popover]:not(:popover-open))) {
     display: grid;
@@ -30,7 +47,7 @@
   .unica-navigation-branch {
     position: relative;
     margin-block-start: var(--space-2);
-    margin-inline-start: var(--space-12);
+    margin-inline-start: calc(var(--space-12) + var(--space-2));
     padding-inline-start: calc(var(--space-4) + 1px);
   }
 

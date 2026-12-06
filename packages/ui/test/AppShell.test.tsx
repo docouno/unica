@@ -1,15 +1,22 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import { createRef } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
+import { getDefaultView } from '../src/core/dom.js';
 import {
   AppShell,
   AppShellAside,
   AppShellHeader,
   AppShellLeftRail,
+  AppShellRailItem,
   AppShellStage,
   AppShellSubbar,
   AppShellTopRail,
+  defineGlyph,
 } from '../src/index.js';
+
+const testGlyph = defineGlyph((props) => <svg {...props} viewBox="0 0 16 16" />);
 
 afterEach(() => {
   cleanup();
@@ -129,4 +136,463 @@ it('proposes dock changes once and reports a new presentation only after the own
   rerender(example(true));
   expect(shown).toHaveBeenCalledTimes(2);
   expect(request).toHaveBeenCalledTimes(1);
+});
+
+it('syncs navigation slot presence without a 1-frame jump on route transitions', async () => {
+  vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(1200);
+  const frame = (hasNav: boolean) => (
+    <AppShell
+      leftRail={
+        <AppShellLeftRail aria-label="Workspaces">
+          <AppShellRailItem icon={testGlyph} label="Home" active />
+        </AppShellLeftRail>
+      }
+    >
+      <AppShellStage
+        header={<AppShellHeader>Overview</AppShellHeader>}
+        navigation={hasNav ? <AppShellAside title="Explorer">Files</AppShellAside> : undefined}
+      >
+        Canvas
+      </AppShellStage>
+    </AppShell>
+  );
+
+  const { container, rerender } = render(frame(true));
+  const dock = (): HTMLDivElement =>
+    container.querySelector<HTMLDivElement>(
+      '[data-unica-app-shell-side="navigation"] > .unica-app-shell-dock',
+    )!;
+
+  expect(dock().hidden).toBe(false);
+  expect(dock().hasAttribute('data-unica-app-shell-dock-animated')).toBe(false);
+
+  // Route away from aside (Panel stays mounted because leftRail is present).
+  rerender(frame(false));
+  expect(dock().hidden).toBe(true);
+  expect(dock().hasAttribute('data-unica-app-shell-dock-animated')).toBe(false);
+
+  // Allow any queued MutationObserver callbacks on the emptied host to run.
+  await act(async () => {
+    await Promise.resolve();
+  });
+
+  // Route back to a page with navigation: dock must appear synchronously on render 1 without animating.
+  rerender(frame(true));
+  expect(dock().hidden).toBe(false);
+  expect(dock().hasAttribute('data-unica-app-shell-dock-animated')).toBe(false);
+});
+
+it('uses inert and transition attributes only on manual desktop collapse toggles', () => {
+  vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(1200);
+  const { container } = render(
+    <AppShell>
+      <AppShellStage
+        defaultNavigationCollapsed
+        header={<AppShellHeader>Document</AppShellHeader>}
+        navigation={
+          <AppShellAside title="Explorer">
+            <button type="button">Outline item</button>
+          </AppShellAside>
+        }
+      >
+        Body
+      </AppShellStage>
+    </AppShell>,
+  );
+
+  const dock = container.querySelector<HTMLDivElement>(
+    '[data-unica-app-shell-side="navigation"] > .unica-app-shell-dock',
+  )!;
+
+  // Initial collapsed mount: not display:none hidden, inert, aria-hidden, and zero transition.
+  expect(dock.hidden).toBe(false);
+  expect(dock.hasAttribute('inert')).toBe(true);
+  expect(dock.getAttribute('aria-hidden')).toBe('true');
+  expect(dock.hasAttribute('data-unica-app-shell-dock-collapsed')).toBe(true);
+  expect(dock.hasAttribute('data-unica-app-shell-dock-animated')).toBe(false);
+
+  // Manual expand enables smooth transition and restores interactivity.
+  fireEvent.click(screen.getByRole('button', { name: 'Show navigation' }));
+  expect(dock.hidden).toBe(false);
+  expect(dock.hasAttribute('inert')).toBe(false);
+  expect(dock.getAttribute('aria-hidden')).toBeNull();
+  expect(dock.hasAttribute('data-unica-app-shell-dock-collapsed')).toBe(false);
+  expect(dock.hasAttribute('data-unica-app-shell-dock-animated')).toBe(true);
+
+  // Manual collapse re-enables inert + aria-hidden while keeping transition active.
+  fireEvent.click(screen.getByRole('button', { name: 'Hide navigation' }));
+  expect(dock.hidden).toBe(false);
+  expect(dock.hasAttribute('inert')).toBe(true);
+  expect(dock.getAttribute('aria-hidden')).toBe('true');
+  expect(dock.hasAttribute('data-unica-app-shell-dock-collapsed')).toBe(true);
+  expect(dock.hasAttribute('data-unica-app-shell-dock-animated')).toBe(true);
+});
+
+it('tracks scroll progress into --_shell-scroll-lift for floating stage and aside headers', () => {
+  vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(1200);
+  const view = getDefaultView(document)!;
+  const rafCallbacks: FrameRequestCallback[] = [];
+  vi.spyOn(view, 'requestAnimationFrame').mockImplementation((cb) => {
+    rafCallbacks.push(cb);
+    return rafCallbacks.length;
+  });
+  vi.spyOn(view, 'cancelAnimationFrame').mockImplementation(() => {});
+
+  const flushRaf = (): void => {
+    while (rafCallbacks.length > 0) {
+      rafCallbacks.shift()!(16);
+    }
+  };
+
+  const { container, rerender } = render(
+    <AppShell scrollMode="contained">
+      <AppShellStage
+        floatingHeader
+        header={<AppShellHeader>Document</AppShellHeader>}
+        navigation={
+          <AppShellAside floatingHeader title="Explorer">
+            Tree
+          </AppShellAside>
+        }
+      >
+        Article
+      </AppShellStage>
+    </AppShell>,
+  );
+
+  const stageHeader = container.querySelector<HTMLDivElement>('.unica-app-shell-header')!;
+  const asideHeader = container.querySelector<HTMLDivElement>('.unica-app-shell-aside-header')!;
+  const canvas = container.querySelector<HTMLElement>('.unica-app-shell-main')!;
+  const asideBody = container.querySelector<HTMLDivElement>('.unica-app-shell-aside-body')!;
+
+  expect(stageHeader.hasAttribute('data-unica-app-shell-floating-header')).toBe(true);
+  expect(asideHeader.hasAttribute('data-unica-app-shell-floating-header')).toBe(true);
+  expect(stageHeader.style.getPropertyValue('--_shell-scroll-lift')).toBe('0');
+  expect(asideHeader.style.getPropertyValue('--_shell-scroll-lift')).toBe('0');
+
+  Object.defineProperty(canvas, 'scrollTop', { configurable: true, writable: true, value: 14 });
+  fireEvent.scroll(canvas);
+  flushRaf();
+  expect(stageHeader.style.getPropertyValue('--_shell-scroll-lift')).toBe('0.500');
+
+  canvas.scrollTop = 60;
+  fireEvent.scroll(canvas);
+  flushRaf();
+  expect(stageHeader.style.getPropertyValue('--_shell-scroll-lift')).toBe('1');
+
+  canvas.scrollTop = 0;
+  fireEvent.scroll(canvas);
+  flushRaf();
+  expect(stageHeader.style.getPropertyValue('--_shell-scroll-lift')).toBe('0');
+
+  Object.defineProperty(asideBody, 'scrollTop', { configurable: true, writable: true, value: 7 });
+  fireEvent.scroll(asideBody);
+  flushRaf();
+  expect(asideHeader.style.getPropertyValue('--_shell-scroll-lift')).toBe('0.250');
+
+  asideBody.scrollTop = 28;
+  fireEvent.scroll(asideBody);
+  flushRaf();
+  expect(asideHeader.style.getPropertyValue('--_shell-scroll-lift')).toBe('1');
+
+  // Document scroll mode listens to window scrollY.
+  rerender(
+    <AppShell scrollMode="document">
+      <AppShellStage floatingHeader header={<AppShellHeader>Document</AppShellHeader>}>
+        Article
+      </AppShellStage>
+    </AppShell>,
+  );
+  Object.defineProperty(view, 'scrollY', { configurable: true, writable: true, value: 14 });
+  fireEvent.scroll(view);
+  flushRaf();
+  expect(stageHeader.style.getPropertyValue('--_shell-scroll-lift')).toBe('0.500');
+  Object.defineProperty(view, 'scrollY', { configurable: true, writable: true, value: 0 });
+});
+
+it('supports pointer drag, RTL-aware keyboard stepping, clamping, and double-click reset on resizable asides', () => {
+  vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(1200);
+  const onNavWidth = vi.fn();
+  const onInspWidth = vi.fn();
+
+  const { container, rerender } = render(
+    <AppShell>
+      <AppShellStage
+        header={<AppShellHeader>Workspace</AppShellHeader>}
+        navigation={<AppShellAside title="Explorer">Files</AppShellAside>}
+        navigationResizable
+        defaultNavigationWidth={260}
+        navigationMinWidth={200}
+        navigationMaxWidth={360}
+        onNavigationWidthChange={onNavWidth}
+        inspector={<AppShellAside title="Inspector">Details</AppShellAside>}
+        inspectorResizable
+        inspectorWidth={300}
+        inspectorMinWidth={240}
+        inspectorMaxWidth={400}
+        onInspectorWidthChange={onInspWidth}
+      >
+        Canvas
+      </AppShellStage>
+    </AppShell>,
+  );
+
+  const navHandle = screen.getByRole('separator', { name: 'Resize navigation' });
+  const inspHandle = screen.getByRole('separator', { name: 'Resize inspector' });
+  const navDock = container.querySelector<HTMLDivElement>(
+    '[data-unica-app-shell-side="navigation"] > .unica-app-shell-dock',
+  )!;
+
+  expect(navHandle.getAttribute('aria-orientation')).toBe('vertical');
+  expect(navHandle.getAttribute('aria-valuemin')).toBe('200');
+  expect(navHandle.getAttribute('aria-valuemax')).toBe('360');
+  expect(navHandle.getAttribute('aria-valuenow')).toBe('260');
+  expect(navHandle.tabIndex).toBe(0);
+  expect(navDock.style.getPropertyValue('--_panel-width')).toBe('260px');
+
+  // Pointer drag updates uncontrolled navigation width in real time and clamps at max.
+  fireEvent.pointerDown(navHandle, { button: 0, clientX: 260, pointerId: 1 });
+  expect(navHandle.hasAttribute('data-unica-app-shell-resizing')).toBe(true);
+  fireEvent.pointerMove(navHandle, { clientX: 310, pointerId: 1 });
+  expect(navDock.style.getPropertyValue('--_panel-width')).toBe('310px');
+  expect(navHandle.getAttribute('aria-valuenow')).toBe('310');
+  fireEvent.pointerMove(navHandle, { clientX: 600, pointerId: 1 });
+  expect(navDock.style.getPropertyValue('--_panel-width')).toBe('360px');
+  fireEvent.pointerUp(navHandle, { pointerId: 1 });
+  expect(navHandle.hasAttribute('data-unica-app-shell-resizing')).toBe(false);
+
+  // Keyboard stepping (16px, Shift 48px, Home/End) and double-click reset.
+  fireEvent.keyDown(navHandle, { key: 'ArrowLeft' });
+  expect(navDock.style.getPropertyValue('--_panel-width')).toBe('344px');
+  fireEvent.keyDown(navHandle, { key: 'ArrowLeft', shiftKey: true });
+  expect(navDock.style.getPropertyValue('--_panel-width')).toBe('296px');
+  fireEvent.keyDown(navHandle, { key: 'Home' });
+  expect(navDock.style.getPropertyValue('--_panel-width')).toBe('200px');
+  fireEvent.keyDown(navHandle, { key: 'End' });
+  expect(navDock.style.getPropertyValue('--_panel-width')).toBe('360px');
+  fireEvent.doubleClick(navHandle);
+  expect(navDock.style.getPropertyValue('--_panel-width')).toBe('260px');
+  expect(onNavWidth).toHaveBeenCalledWith(260);
+
+  // Controlled inspector reports proposals (ArrowLeft grows inspector in LTR) without mutating width directly.
+  fireEvent.keyDown(inspHandle, { key: 'ArrowLeft' });
+  expect(onInspWidth).toHaveBeenLastCalledWith(316);
+  expect(inspHandle.getAttribute('aria-valuenow')).toBe('300');
+  fireEvent.keyDown(inspHandle, { key: 'ArrowRight' });
+  expect(onInspWidth).toHaveBeenLastCalledWith(284);
+  fireEvent.doubleClick(inspHandle);
+  expect(onInspWidth).toHaveBeenLastCalledWith(296);
+
+  // RTL reverses ArrowLeft/ArrowRight growth direction for both panels.
+  const rtlSpy = vi.spyOn(getDefaultView(document)!, 'getComputedStyle').mockReturnValue({
+    direction: 'rtl',
+  } as CSSStyleDeclaration);
+
+  fireEvent.keyDown(navHandle, { key: 'ArrowLeft' });
+  expect(navDock.style.getPropertyValue('--_panel-width')).toBe('276px');
+  fireEvent.keyDown(inspHandle, { key: 'ArrowRight' });
+  expect(onInspWidth).toHaveBeenLastCalledWith(316);
+  rtlSpy.mockRestore();
+
+  // Collapsing the dock hides its resize handle.
+  rerender(
+    <AppShell>
+      <AppShellStage
+        header={<AppShellHeader>Workspace</AppShellHeader>}
+        navigation={<AppShellAside title="Explorer">Files</AppShellAside>}
+        navigationCollapsed
+        navigationResizable
+      >
+        Canvas
+      </AppShellStage>
+    </AppShell>,
+  );
+  expect(screen.queryByRole('separator', { name: 'Resize navigation' })).toBeNull();
+});
+
+it('adapts AppShellRailItem across rail and navigation modes for native buttons and asChild links', () => {
+  const buttonRef = createRef<HTMLButtonElement>();
+  const linkRef = createRef<HTMLAnchorElement>();
+  const onButtonClick = vi.fn();
+  const onDisabledClick = vi.fn();
+
+  const { container } = render(
+    <div>
+      <AppShellLeftRail aria-label="Rail destinations">
+        <AppShellRailItem
+          ref={buttonRef}
+          icon={testGlyph}
+          label="Library"
+          shortcut="⌘1"
+          active
+          badge={3}
+          onClick={onButtonClick}
+        />
+        <AppShellRailItem
+          ref={linkRef}
+          icon={testGlyph}
+          label="Settings"
+          shortcut="⌘,"
+          asChild
+          active
+        >
+          <a href="/settings" />
+        </AppShellRailItem>
+        <AppShellRailItem
+          icon={testGlyph}
+          label="Archived"
+          asChild
+          disabled
+          onClick={onDisabledClick}
+        >
+          <a href="/archived" />
+        </AppShellRailItem>
+      </AppShellLeftRail>
+
+      <nav aria-label="Sheet destinations">
+        <AppShellRailItem
+          mode="navigation"
+          icon={testGlyph}
+          label="Library"
+          shortcut="⌘1"
+          active
+          badge={3}
+        />
+        <AppShellRailItem mode="navigation" icon={testGlyph} label="Settings" shortcut="⌘," asChild>
+          <a href="/settings" />
+        </AppShellRailItem>
+      </nav>
+    </div>,
+  );
+
+  const railNav = screen.getByRole('navigation', { name: 'Rail destinations' });
+  const railButton = within(railNav).getByRole('button', { name: 'Library' });
+  expect(buttonRef.current).toBe(railButton);
+  expect(railButton.getAttribute('aria-current')).toBe('page');
+  expect(railButton.getAttribute('data-unica-app-shell-rail-item-mode')).toBe('rail');
+  expect(railButton.hasAttribute('data-unica-app-shell-rail-item-active')).toBe(true);
+  fireEvent.click(railButton);
+  expect(onButtonClick).toHaveBeenCalledTimes(1);
+
+  const railLink = within(railNav).getByRole('link', { name: 'Settings' });
+  expect(linkRef.current).toBe(railLink);
+  expect(railLink.getAttribute('href')).toBe('/settings');
+  expect(railLink.getAttribute('aria-current')).toBe('page');
+  expect(railLink.getAttribute('data-unica-app-shell-rail-item-mode')).toBe('rail');
+
+  // Tooltips are attached in rail mode with label + Kbd shortcut.
+  const tooltips = [...container.querySelectorAll('[role="tooltip"]')];
+  expect(tooltips.some((el) => el.textContent?.includes('Library'))).toBe(true);
+  expect(tooltips.some((el) => el.textContent?.includes('Settings'))).toBe(true);
+
+  // Disabled asChild link strips href and blocks clicks.
+  const disabledLink = within(railNav).getByRole('link', { name: 'Archived' });
+  expect(disabledLink.hasAttribute('href')).toBe(false);
+  expect(disabledLink.getAttribute('aria-disabled')).toBe('true');
+  expect(disabledLink.tabIndex).toBe(-1);
+  fireEvent.click(disabledLink);
+  expect(onDisabledClick).not.toHaveBeenCalled();
+
+  // Navigation mode renders full-width rows with visible label, shortcut keycap, and badge.
+  const sheetNav = screen.getByRole('navigation', { name: 'Sheet destinations' });
+  const sheetButton = within(sheetNav).getByRole('button', { name: /Library/ });
+  expect(sheetButton.getAttribute('data-unica-app-shell-rail-item-mode')).toBe('navigation');
+  expect(sheetButton.getAttribute('aria-current')).toBe('page');
+  expect(sheetButton.querySelector('kbd')).not.toBeNull();
+  expect(sheetButton.textContent).toContain('3');
+
+  const sheetLink = within(sheetNav).getByRole('link', { name: 'Settings' });
+  expect(sheetLink.getAttribute('href')).toBe('/settings');
+  expect(sheetLink.getAttribute('data-unica-app-shell-rail-item-mode')).toBe('navigation');
+  expect(sheetLink.getAttribute('aria-current')).toBeNull();
+  expect(sheetLink.querySelector('kbd')).not.toBeNull();
+});
+
+it('embeds compact drawer triggers inside AppShellHeader and falls back to mobile bar when header is omitted', () => {
+  vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(640);
+  const onCompact = vi.fn();
+
+  const { container, rerender } = render(
+    <AppShell>
+      <AppShellStage
+        header={<AppShellHeader>Document</AppShellHeader>}
+        navigation={<AppShellAside title="Explorer">Files</AppShellAside>}
+        inspector={<AppShellAside title="Inspector">Details</AppShellAside>}
+        onCompactPanelChange={onCompact}
+      >
+        Body
+      </AppShellStage>
+    </AppShell>,
+  );
+
+  // With header provided: no separate mobile bar; triggers sit inside AppShellHeader.
+  expect(container.querySelector('.unica-app-shell-mobile-bar')).toBeNull();
+  const header = container.querySelector<HTMLDivElement>('.unica-app-shell-header')!;
+  const navTrigger = within(header).getByRole('button', { name: 'Navigation' });
+  const inspTrigger = within(header).getByRole('button', { name: 'Inspector' });
+  expect(navTrigger.getAttribute('aria-haspopup')).toBe('dialog');
+  expect(inspTrigger.getAttribute('aria-haspopup')).toBe('dialog');
+  fireEvent.click(navTrigger);
+  expect(onCompact).toHaveBeenCalledWith('navigation');
+
+  // Without header: fallback .unica-app-shell-mobile-bar preserves compact drawer triggers.
+  rerender(
+    <AppShell>
+      <AppShellStage
+        navigation={<AppShellAside title="Explorer">Files</AppShellAside>}
+        inspector={<AppShellAside title="Inspector">Details</AppShellAside>}
+        onCompactPanelChange={onCompact}
+      >
+        Body
+      </AppShellStage>
+    </AppShell>,
+  );
+
+  const mobileBar = container.querySelector<HTMLDivElement>('.unica-app-shell-mobile-bar');
+  expect(mobileBar).not.toBeNull();
+  expect(within(mobileBar!).getByRole('button', { name: 'Navigation' })).toBeTruthy();
+  expect(within(mobileBar!).getByRole('button', { name: 'Inspector' })).toBeTruthy();
+
+  // Intermediate width (900px) with header: nav docked toggle + inspector compact toggle in header, no mobile bar.
+  vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(900);
+  rerender(
+    <AppShell key="intermediate">
+      <AppShellStage
+        header={<AppShellHeader>Document</AppShellHeader>}
+        navigation={<AppShellAside title="Explorer">Files</AppShellAside>}
+        inspector={<AppShellAside title="Inspector">Details</AppShellAside>}
+      >
+        Body
+      </AppShellStage>
+    </AppShell>,
+  );
+  expect(container.querySelector('.unica-app-shell-mobile-bar')).toBeNull();
+  const intermediateHeader = container.querySelector<HTMLDivElement>('.unica-app-shell-header')!;
+  expect(within(intermediateHeader).getByRole('button', { name: 'Hide navigation' })).toBeTruthy();
+  expect(within(intermediateHeader).getByRole('button', { name: 'Inspector' })).toBeTruthy();
+});
+
+it('aligns AppShellAside and navigation stylesheets on a unified optical rail and respects Pixel instant dock motion', async () => {
+  const [appShellCss, navigationCss, treeViewCss, stylesCss] = await Promise.all([
+    readFile(resolve(import.meta.dirname, '../src/components/AppShell/app-shell.css'), 'utf8'),
+    readFile(resolve(import.meta.dirname, '../src/internal/navigation/navigation.css'), 'utf8'),
+    readFile(resolve(import.meta.dirname, '../src/components/TreeView/tree-view.css'), 'utf8'),
+    readFile(resolve(import.meta.dirname, '../src/styles.css'), 'utf8'),
+  ]);
+
+  // Unified optical rail & trailing square IconButton compensation
+  expect(appShellCss).toContain(
+    '.unica-app-shell-aside-body > :is(.unica-nav-list, .unica-tree-view)',
+  );
+  expect(appShellCss).toContain('.unica-app-shell-aside-actions:last-child');
+  expect(navigationCss).toContain(
+    '.unica-navigation-actions > .unica-button[data-unica-button-square]:last-child',
+  );
+  expect(treeViewCss).toContain('.unica-tree-view[data-unica-tree-truncate]');
+  expect(treeViewCss).toContain('text-overflow: ellipsis;');
+
+  // Reduced motion & Pixel instant dock transitions
+  expect(appShellCss).toContain('@media (prefers-reduced-motion: reduce)');
+  expect(stylesCss).toContain('--_shell-dock-duration: 0ms;');
+  expect(stylesCss).toContain('--_shell-floating-header-blur: 14px;');
 });

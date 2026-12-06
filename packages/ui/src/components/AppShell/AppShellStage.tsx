@@ -1,10 +1,10 @@
 import { use, useId, useMemo, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import { cx, dataFlag } from '../../core/cx.js';
-import { getDeepActiveElement } from '../../core/dom.js';
+import { getDeepActiveElement, isInertElement } from '../../core/dom.js';
 import { mergeRefs } from '../../core/mergeRefs.js';
 import { resolveOverlayRuntime } from '../../core/overlay-protocol.js';
-import { useControllableState } from '../../core/useControllableState.js';
+import { useControllableState, useStateAuthority } from '../../core/useControllableState.js';
 import { useIsoLayoutEffect } from '../../core/useIsoLayoutEffect.js';
 import { Divider } from '../Divider/Divider.js';
 import { StickyCanvasContext } from '../StickyActionBar/canvas.js';
@@ -12,10 +12,20 @@ import { PanelButton } from './controls.js';
 import { FrameContext, HeaderContext } from './context.js';
 import type { DockFocusTransfer } from './context.js';
 import { Panel } from './Panel.js';
+import type { PanelResizeConfig } from './Panel.js';
 import { AppShellHeader } from './parts.js';
 import type { AppShellPanel, AppShellPresentation, AppShellStageProps } from './types.js';
+import { useFloatingHeaderHeight, useScrollLift } from './useScrollLift.js';
 import { useSlotPresence } from './useSlotPresence.js';
 import './app-shell.css';
+
+const DEFAULT_NAVIGATION_WIDTH = 243;
+const DEFAULT_NAVIGATION_MIN_WIDTH = 200;
+const DEFAULT_NAVIGATION_MAX_WIDTH = 420;
+const DEFAULT_INSPECTOR_WIDTH = 296;
+const DEFAULT_INSPECTOR_MIN_WIDTH = 240;
+const DEFAULT_INSPECTOR_MAX_WIDTH = 480;
+const MIN_CANVAS_WIDTH = 240;
 
 function presentation(docked: boolean, collapsed: boolean, open: boolean): AppShellPresentation {
   if (docked) {
@@ -24,12 +34,17 @@ function presentation(docked: boolean, collapsed: boolean, open: boolean): AppSh
   return open ? 'drawer-open' : 'drawer-closed';
 }
 
+function clampBetween(value: number, min: number, max: number): number {
+  return Math.round(Math.min(max, Math.max(min, value)));
+}
+
 /** Owns the stage seam, persistent panel editors and the focusable content destination. */
 export function AppShellStage({
   navigation,
   inspector,
   header,
   subbar,
+  floatingHeader = false,
   children,
   canvasAs: Canvas = 'main',
   canvasLabel,
@@ -38,12 +53,25 @@ export function AppShellStage({
   navigationCollapsed,
   defaultNavigationCollapsed = false,
   onNavigationCollapsedChange,
+  navigationResizable = false,
+  navigationWidth,
+  defaultNavigationWidth,
+  navigationMinWidth = DEFAULT_NAVIGATION_MIN_WIDTH,
+  navigationMaxWidth = DEFAULT_NAVIGATION_MAX_WIDTH,
+  onNavigationWidthChange,
   inspectorCollapsed,
   defaultInspectorCollapsed = false,
   onInspectorCollapsedChange,
+  inspectorResizable = false,
+  inspectorWidth,
+  defaultInspectorWidth,
+  inspectorMinWidth = DEFAULT_INSPECTOR_MIN_WIDTH,
+  inspectorMaxWidth = DEFAULT_INSPECTOR_MAX_WIDTH,
+  onInspectorWidthChange,
   compactPanel,
   onCompactPanelChange,
   className,
+  ref,
   ...props
 }: AppShellStageProps): ReactElement {
   const frame = use(FrameContext);
@@ -59,8 +87,16 @@ export function AppShellStage({
   );
   const navId = useId();
   const inspectorId = useId();
+  const stageRef = useRef<HTMLDivElement>(null);
+  const assignStage = useMemo(() => mergeRefs(stageRef, ref), [ref]);
+  const [canvasShellEl, setCanvasShellEl] = useState<HTMLDivElement | null>(null);
   const canvas = useRef<HTMLElement>(null);
-  const assignCanvas = useMemo(() => mergeRefs(canvas, canvasRef), [canvasRef]);
+  const [canvasEl, setCanvasEl] = useState<HTMLElement | null>(null);
+  const [headerEl, setHeaderEl] = useState<HTMLDivElement | null>(null);
+  const assignCanvas = useMemo(
+    () => mergeRefs<HTMLElement>(canvas, setCanvasEl, canvasRef),
+    [canvasRef],
+  );
   const scrollContext = useMemo(() => ({ ref: canvas, contained }), [contained]);
   const transfer = useRef<DockFocusTransfer | null>(null);
   const navOpen = useRef<HTMLButtonElement>(null);
@@ -76,6 +112,30 @@ export function AppShellStage({
     value: inspectorCollapsed,
     defaultValue: defaultInspectorCollapsed,
     onChange: onInspectorCollapsedChange,
+  });
+  const navMin = Math.max(0, Math.round(navigationMinWidth));
+  const navMax = Math.max(navMin, Math.round(navigationMaxWidth));
+  const navDefault = clampBetween(
+    defaultNavigationWidth ?? DEFAULT_NAVIGATION_WIDTH,
+    navMin,
+    navMax,
+  );
+  const [navWidthRaw, navWidthAuthority] = useStateAuthority<number>({
+    value: navigationWidth,
+    defaultValue: navDefault,
+    onChange: onNavigationWidthChange,
+  });
+  const inspMin = Math.max(0, Math.round(inspectorMinWidth));
+  const inspMax = Math.max(inspMin, Math.round(inspectorMaxWidth));
+  const inspDefault = clampBetween(
+    defaultInspectorWidth ?? DEFAULT_INSPECTOR_WIDTH,
+    inspMin,
+    inspMax,
+  );
+  const [inspWidthRaw, inspWidthAuthority] = useStateAuthority<number>({
+    value: inspectorWidth,
+    defaultValue: inspDefault,
+    onChange: onInspectorWidthChange,
   });
   const [request, propose] = useControllableState<AppShellPanel | null>({
     value: compactPanel,
@@ -223,7 +283,13 @@ export function AppShellStage({
     ) {
       return;
     }
-    if (active && active !== doc.body && active.getClientRects().length && active.isConnected) {
+    if (
+      active &&
+      active !== doc.body &&
+      active.getClientRects().length &&
+      active.isConnected &&
+      !isInertElement(active, 'local')
+    ) {
       return;
     }
     let next: HTMLElement | null = null;
@@ -291,11 +357,150 @@ export function AppShellStage({
   );
   const showNavTrigger = navCompact || (range === null && (navPresent || frame.railPresent));
   const showInspectorTrigger = inspectorCompact || (range === null && inspectorPresent);
+  const navCompactButton = showNavTrigger && (
+    <PanelButton
+      compact
+      side="navigation"
+      label={messages.navigation}
+      controls={`${navId}-sheet`}
+      expanded={sheet === 'navigation'}
+      buttonRef={range ? navOpen : null}
+      onClick={() => propose('navigation')}
+    />
+  );
+  const inspectorCompactButton = showInspectorTrigger && (
+    <PanelButton
+      compact
+      side="inspector"
+      label={messages.inspector}
+      controls={`${inspectorId}-sheet`}
+      expanded={sheet === 'inspector'}
+      buttonRef={range ? inspectorOpen : null}
+      onClick={() => propose('inspector')}
+    />
+  );
+
+  const renderMobileBar =
+    (showNavTrigger || showInspectorTrigger) && (!headerPresent || range === null);
   const mobileRail = range === 'small' ? leftRail : null;
-  const controls = { navigation: navButton, inspector: inspectorHidden && inspectorControl };
+  const dockControls = { navigation: navButton, inspector: inspectorHidden && inspectorControl };
+  const hasControlsHeader =
+    (!headerPresent || range === null) &&
+    Boolean(dockControls.navigation || dockControls.inspector);
+  const hasHeaderSurface = headerPresent || (!renderMobileBar && hasControlsHeader);
+  const activeFloatingHeader = floatingHeader && hasHeaderSurface;
+
+  const userHeaderControls = headerPresent
+    ? {
+        navigation:
+          range === null ? (
+            navButton || navCompactButton ? (
+              <>
+                {navButton}
+                {navCompactButton}
+              </>
+            ) : null
+          ) : navDocked ? (
+            navButton
+          ) : (
+            navCompactButton
+          ),
+        inspector:
+          range === null ? (
+            (inspectorHidden && inspectorControl) || inspectorCompactButton ? (
+              <>
+                {inspectorHidden && inspectorControl}
+                {inspectorCompactButton}
+              </>
+            ) : null
+          ) : inspectorDocked ? (
+            inspectorHidden && inspectorControl
+          ) : (
+            inspectorCompactButton
+          ),
+        floating: activeFloatingHeader,
+        headerRef: setHeaderEl,
+      }
+    : null;
+
+  const fallbackHeaderControls = {
+    ...dockControls,
+    floating: activeFloatingHeader && !headerPresent,
+    headerRef: headerPresent ? undefined : setHeaderEl,
+  };
+
+  useScrollLift({
+    enabled: activeFloatingHeader,
+    source: canvasEl,
+    target: headerEl,
+    windowScroll: !contained,
+  });
+  useFloatingHeaderHeight({
+    enabled: activeFloatingHeader && contained,
+    header: headerEl,
+    target: canvasShellEl,
+    property: '--_shell-floating-header-height',
+  });
+
+  const navWidth = clampBetween(navWidthRaw, navMin, navMax);
+  const inspWidth = clampBetween(inspWidthRaw, inspMin, inspMax);
+  const navCustomWidth =
+    navigationResizable || navigationWidth !== undefined || defaultNavigationWidth !== undefined;
+  const inspCustomWidth =
+    inspectorResizable || inspectorWidth !== undefined || defaultInspectorWidth !== undefined;
+
+  const navEffectiveMax = (): number => {
+    const stageWidth = stageRef.current?.clientWidth ?? 0;
+    if (stageWidth <= 0) {
+      return navMax;
+    }
+    const otherWidth =
+      inspectorPresent && inspectorDocked && !inspectorHidden
+        ? clampBetween(inspWidthAuthority.read(), inspMin, inspMax)
+        : 0;
+    return Math.max(navMin, Math.min(navMax, stageWidth - otherWidth - MIN_CANVAS_WIDTH));
+  };
+  const inspEffectiveMax = (): number => {
+    const stageWidth = stageRef.current?.clientWidth ?? 0;
+    if (stageWidth <= 0) {
+      return inspMax;
+    }
+    const otherWidth =
+      navPresent && navDocked && !navHidden
+        ? clampBetween(navWidthAuthority.read(), navMin, navMax)
+        : 0;
+    return Math.max(inspMin, Math.min(inspMax, stageWidth - otherWidth - MIN_CANVAS_WIDTH));
+  };
+
+  const navResize: PanelResizeConfig = {
+    enabled: navigationResizable,
+    width: navWidth,
+    customWidth: navCustomWidth,
+    defaultWidth: navDefault,
+    minWidth: navMin,
+    maxWidth: navMax,
+    effectiveMax: navEffectiveMax,
+    clamp: (value) => clampBetween(value, navMin, navEffectiveMax()),
+    readWidth: () => clampBetween(navWidthAuthority.read(), navMin, navMax),
+    onResize: (next) => navWidthAuthority.propose(next),
+  };
+  const inspResize: PanelResizeConfig = {
+    enabled: inspectorResizable,
+    width: inspWidth,
+    customWidth: inspCustomWidth,
+    defaultWidth: inspDefault,
+    minWidth: inspMin,
+    maxWidth: inspMax,
+    effectiveMax: inspEffectiveMax,
+    clamp: (value) => clampBetween(value, inspMin, inspEffectiveMax()),
+    readWidth: () => clampBetween(inspWidthAuthority.read(), inspMin, inspMax),
+    onResize: (next) => inspWidthAuthority.propose(next),
+  };
+
   return (
     <div
       {...props}
+      ref={assignStage}
       className={cx('unica-app-shell-stage', className)}
       data-unica-app-shell-unmeasured={dataFlag(range === null)}
     >
@@ -309,6 +514,7 @@ export function AppShellStage({
           rail={mobileRail}
           control={null}
           mode={presentation(navDocked, navHidden, sheet === 'navigation')}
+          resize={navResize}
           trigger={navOpen}
           canvas={canvas}
           transfer={transfer}
@@ -318,8 +524,12 @@ export function AppShellStage({
           {navigation}
         </Panel>
       )}
-      <div className="unica-app-shell-canvas">
-        {(showNavTrigger || showInspectorTrigger) && (
+      <div
+        ref={setCanvasShellEl}
+        className="unica-app-shell-canvas"
+        data-unica-app-shell-floating-header={dataFlag(activeFloatingHeader)}
+      >
+        {renderMobileBar && (
           <div className="unica-app-shell-mobile-bar">
             {showNavTrigger && (
               <PanelButton
@@ -328,7 +538,7 @@ export function AppShellStage({
                 label={messages.navigation}
                 controls={`${navId}-sheet`}
                 expanded={sheet === 'navigation'}
-                buttonRef={navOpen}
+                buttonRef={range && !headerPresent ? navOpen : null}
                 onClick={() => propose('navigation')}
               />
             )}
@@ -339,16 +549,16 @@ export function AppShellStage({
                 label={messages.inspector}
                 controls={`${inspectorId}-sheet`}
                 expanded={sheet === 'inspector'}
-                buttonRef={inspectorOpen}
+                buttonRef={range && !headerPresent ? inspectorOpen : null}
                 onClick={() => propose('inspector')}
               />
             )}
           </div>
         )}
         <div className="unica-app-shell-header-slot" ref={inspectHeader}>
-          <HeaderContext value={headerPresent ? controls : null}>{header}</HeaderContext>
-          {(!headerPresent || range === null) && (controls.navigation || controls.inspector) && (
-            <HeaderContext value={controls}>
+          <HeaderContext value={userHeaderControls}>{header}</HeaderContext>
+          {hasControlsHeader && (
+            <HeaderContext value={fallbackHeaderControls}>
               <AppShellHeader className="unica-app-shell-controls-header" />
             </HeaderContext>
           )}
@@ -374,6 +584,7 @@ export function AppShellStage({
           rail={null}
           control={!inspectorHidden && inspectorControl}
           mode={presentation(inspectorDocked, inspectorHidden, sheet === 'inspector')}
+          resize={inspResize}
           trigger={inspectorOpen}
           canvas={canvas}
           transfer={transfer}
