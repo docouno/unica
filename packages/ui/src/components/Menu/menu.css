@@ -1,12 +1,12 @@
 @layer unica.components {
   .unica-menu {
-    --_menu-width: 15rem;
-    --_menu-row-height: var(--size-m-height);
-    --_menu-icon-size: var(--size-m-icon);
+    --_menu-width: 14rem;
+    --_menu-row-height: 32px;
+    --_menu-icon-size: var(--size-s-icon);
     --_menu-row-gap: var(--space-8);
-    --_menu-row-pad: 12px;
-    --_menu-row-pad-y: 6px;
-    --_menu-row-radius: max(0px, calc(var(--surface-s-radius) - 6px - 1px));
+    --_menu-row-pad: 10px;
+    --_menu-row-pad-y: 5px;
+    --_menu-row-radius: max(0px, calc(var(--surface-s-radius) - var(--space-4) - 1px));
     --_menu-label-size: var(--text-size-body-s);
     --_menu-label-lh: var(--text-size-body-s-lh);
     --_menu-highlight: color-mix(in srgb, var(--fg-primary) 10%, transparent);
@@ -30,23 +30,23 @@
   }
 
   .unica-menu[data-unica-menu-size='s'] {
-    --_menu-width: 13.5rem;
-    --_menu-row-height: var(--size-s-height);
+    --_menu-width: 13rem;
+    --_menu-row-height: 28px;
     --_menu-icon-size: var(--size-s-icon);
     --_menu-row-gap: var(--size-s-gap);
-    --_menu-row-pad: 10px;
-    --_menu-row-pad-y: 5px;
+    --_menu-row-pad: 8px;
+    --_menu-row-pad-y: 4px;
     --_menu-label-size: var(--text-size-body-xs);
     --_menu-label-lh: var(--text-size-body-xs-lh);
   }
 
   .unica-menu[data-unica-menu-size='l'] {
-    --_menu-width: 17rem;
-    --_menu-row-height: var(--size-l-height);
-    --_menu-icon-size: var(--size-l-icon);
+    --_menu-width: 16.5rem;
+    --_menu-row-height: 38px;
+    --_menu-icon-size: var(--size-m-icon);
     --_menu-row-gap: var(--size-l-gap);
     --_menu-row-pad: var(--space-12);
-    --_menu-row-pad-y: 7px;
+    --_menu-row-pad-y: 6px;
     --_menu-label-size: var(--text-size-body-m);
     --_menu-label-lh: var(--text-size-body-m-lh);
   }
@@ -54,9 +54,9 @@
   .unica-menu-scroll {
     min-inline-size: 0;
     min-block-size: 0;
-    margin: 6px;
+    margin: var(--space-4);
     /* The last row's spacing supplies part of the bottom inset. */
-    margin-block-end: 4px;
+    margin-block-end: var(--space-2);
     overflow: hidden auto;
     overscroll-behavior: contain;
     border-radius: var(--_menu-row-radius);
@@ -103,20 +103,26 @@
     overflow-wrap: anywhere;
   }
 
-  .unica-menu-description,
-  .unica-menu-group-label {
+  .unica-menu-description {
     color: var(--fg-secondary);
     font-size: var(--text-size-caption-l);
     line-height: var(--text-size-caption-l-lh);
-  }
-
-  .unica-menu-description {
     font-weight: 400;
   }
 
   .unica-menu-group-label {
-    padding: var(--space-4) var(--_menu-row-pad);
+    padding: 6px var(--_menu-row-pad) 4px;
+    color: var(--fg-subtle);
+    font-size: var(--text-size-caption-m);
+    line-height: var(--text-size-caption-m-lh);
     font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    user-select: none;
+  }
+
+  .unica-menu-group-label:not(:first-child) {
+    padding-block-start: var(--space-8);
   }
 
   .unica-menu-mark,

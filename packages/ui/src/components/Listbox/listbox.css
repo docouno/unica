@@ -136,12 +136,15 @@
   }
 
   .unica-listbox-heading {
-    padding: var(--space-8) var(--space-16);
-    color: var(--fg-muted);
+    padding: var(--space-8) var(--space-12) var(--space-4);
+    color: var(--fg-subtle);
     font-family: var(--font-family-base);
-    font-size: var(--text-size-caption-l);
-    font-weight: 500;
-    line-height: 1.5;
+    font-size: var(--text-size-caption-m);
+    font-weight: 600;
+    line-height: var(--text-size-caption-m-lh);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    user-select: none;
     overflow-wrap: anywhere;
   }
   .unica-listbox-group:has(> [data-unica-listbox-size='s']) > .unica-listbox-heading {
