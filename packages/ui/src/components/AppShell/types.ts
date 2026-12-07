@@ -110,6 +110,7 @@ export interface AppShellAsideProps extends Omit<
   readonly actions?: ReactNode | undefined;
   readonly footer?: ReactNode | undefined;
   readonly floatingHeader?: boolean | undefined;
+  readonly bodyLayout?: 'scroll' | 'panes' | undefined;
   readonly onPresentationChange?: ((mode: AppShellPresentation) => void) | undefined;
 }
 

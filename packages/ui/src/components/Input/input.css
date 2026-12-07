@@ -61,15 +61,20 @@
   .unica-input[data-unica-input-variant='ghost'] {
     border-color: transparent;
     background: transparent;
+    transition:
+      background-color 120ms ease,
+      border-color 120ms ease;
   }
 
-  .unica-input[data-unica-input-variant='ghost']::after {
-    position: absolute;
-    inset-inline: -1px;
-    inset-block-end: -1px;
-    border-block-end: 1px solid var(--_edge);
-    content: '';
-    pointer-events: none;
+  .unica-input[data-unica-input-variant='ghost']:hover:not(
+      :has(> .unica-input-native:disabled, > .unica-input-native[readonly])
+    ) {
+    background: var(--neutral-soft-bg);
+  }
+
+  .unica-input[data-unica-input-variant='ghost']:has(> .unica-input-native:focus:not([readonly])) {
+    background: var(--control-bg);
+    border-color: var(--_edge);
   }
 
   .unica-input[data-unica-input-variant='plain'] {

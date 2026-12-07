@@ -386,6 +386,12 @@
     overscroll-behavior: contain;
   }
 
+  .unica-app-shell-aside[data-unica-app-shell-aside-layout='panes'] > .unica-app-shell-aside-body {
+    gap: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+
   .unica-app-shell-aside-body > :is(.unica-nav-list, .unica-tree-view) {
     margin-inline: calc(-1 * var(--space-8));
   }

@@ -33,7 +33,7 @@ export function ContactField() {
 | --- | --- |
 | `type` | `text` (default), `search`, `email`, `url`, `tel`, or `password`. |
 | `size` | `s`, `m` (default), or `l` for 30, 40, or 48 CSS pixels. |
-| `variant` | `default` for a framed field, `ghost` for inline editing above a straight baseline, or `plain` for a borderless, transparent input without a baseline hairline or outer focus ring inside a host surface that owns framing (such as a command palette or custom search bar). |
+| `variant` | `default` for a framed field, `ghost` for quiet inline editing (transparent at rest, soft plate on hover, framed on focus), or `plain` for a borderless, transparent input without hover plate or outer focus ring inside a host surface that owns framing (such as a command palette or custom search bar). |
 | `status` | `neutral` (default), `info`, `success`, `warning`, or `danger`. An enabled danger field sets `aria-invalid="true"`. An explicit status does not set native validity. |
 | `width` | `full` (default) fills the container. `auto` caps the width at 20rem. |
 | `iconLeft`, `iconRight` | Decorative `GlyphSource` values at logical start and end. Validation and loading take priority over the trailing icon. |

@@ -20,6 +20,7 @@ export function AppShellAside({
   actions,
   footer,
   floatingHeader = false,
+  bodyLayout = 'scroll',
   children,
   className,
   onPresentationChange,
@@ -67,6 +68,7 @@ export function AppShellAside({
       ref={assignAside}
       className={cx('unica-app-shell-aside', className)}
       data-unica-app-shell-floating-header={dataFlag(activeFloatingHeader)}
+      data-unica-app-shell-aside-layout={bodyLayout === 'panes' ? 'panes' : undefined}
     >
       {hasHeader && (
         <div
@@ -84,7 +86,10 @@ export function AppShellAside({
       )}
       <div
         ref={setAsideBodyEl}
-        className="unica-app-shell-aside-body unica-scrollbar unica-scrollbar--compact"
+        className={cx(
+          'unica-app-shell-aside-body',
+          bodyLayout !== 'panes' && 'unica-scrollbar unica-scrollbar--compact',
+        )}
       >
         {children}
       </div>

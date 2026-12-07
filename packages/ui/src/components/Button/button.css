@@ -364,27 +364,54 @@
     color: var(--_button-selected-ink);
   }
 
-  .unica-button:where([aria-pressed='true']:not([data-unica-button-variant='primary'])) {
-    --_button-selected-rim: color-mix(in srgb, var(--_button-edge) 30%, var(--_button-ink));
-    --_button-bg: var(--_button-tint);
-    --_button-rim: var(--_button-selected-rim);
-    --_button-shadow:
-      inset 0 0 0 1px var(--_button-selected-rim),
-      inset 0 calc(2px * var(--_btn-material-depth)) calc(2px * var(--_btn-material-depth))
-        var(--border-subtle);
-    --_button-hover-bg: var(
+  .unica-button:where([aria-pressed='true'][data-unica-button-variant='secondary']) {
+    --_button-bg: var(
       --_button-context-hover,
-      color-mix(in oklab, var(--_button-tint) 95%, var(--_button-ink))
+      color-mix(in oklab, var(--_btn-secondary-bg-hover) 94%, var(--_button-ink))
     );
-    --_button-hover-rim: var(--_button-selected-rim);
-    --_button-hover-shadow: var(--_button-shadow);
+    --_button-rim: var(--_button-edge);
+    --_button-shadow: none;
+    --_button-hover-bg: var(
+      --_button-context-active,
+      color-mix(in oklab, var(--_btn-secondary-bg-hover) 88%, var(--_button-ink))
+    );
+    --_button-hover-rim: var(--_button-edge);
+    --_button-hover-shadow: none;
     --_button-active-bg: var(
       --_button-context-active,
-      color-mix(in oklab, var(--_button-tint) 94%, var(--_button-ink))
+      color-mix(in oklab, var(--_btn-secondary-bg-hover) 84%, var(--_button-ink))
     );
-    --_button-active-rim: var(--_button-selected-rim);
-    --_button-active-shadow: var(--_button-shadow);
+    --_button-active-rim: var(--_button-edge);
+    --_button-active-shadow: none;
     --_button-press: none;
+  }
+
+  .unica-button:where([aria-pressed='true'][data-unica-button-variant='ghost']) {
+    --_button-bg: var(--_button-tint);
+    --_button-rim: transparent;
+    --_button-shadow: none;
+    --_button-hover-bg: var(
+      --_button-context-hover,
+      color-mix(in oklab, var(--_button-tint) 92%, var(--_button-ink))
+    );
+    --_button-hover-rim: transparent;
+    --_button-hover-shadow: none;
+    --_button-active-bg: var(
+      --_button-context-active,
+      color-mix(in oklab, var(--_button-tint) 86%, var(--_button-ink))
+    );
+    --_button-active-rim: transparent;
+    --_button-active-shadow: none;
+    --_button-press: none;
+  }
+
+  .unica-button:where(
+    [aria-pressed='true'][data-unica-button-variant='ghost'][data-unica-button-tone='neutral']
+  ) {
+    --_button-tint: var(
+      --_button-context-bg,
+      color-mix(in srgb, var(--fg-primary) 11%, transparent)
+    );
   }
 
   /* Only the plate and its painted content travel. The root owns the stable focus and hit boxes. */

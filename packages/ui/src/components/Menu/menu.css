@@ -4,12 +4,19 @@
     --_menu-row-height: var(--size-m-height);
     --_menu-icon-size: var(--size-m-icon);
     --_menu-row-gap: var(--space-8);
-    --_menu-row-pad: 10px;
-    --_menu-row-radius: max(0px, calc(var(--surface-s-radius) - var(--space-4) - 1px));
+    --_menu-row-pad: 12px;
+    --_menu-row-pad-y: 6px;
+    --_menu-row-radius: max(0px, calc(var(--surface-s-radius) - 6px - 1px));
     --_menu-label-size: var(--text-size-body-s);
     --_menu-label-lh: var(--text-size-body-s-lh);
     --_menu-highlight: color-mix(in srgb, var(--fg-primary) 10%, transparent);
     --_menu-pressed: color-mix(in srgb, var(--fg-primary) 17%, transparent);
+    --_menu-danger-highlight: var(--status-danger-soft-bg);
+    --_menu-danger-pressed: color-mix(
+      in oklab,
+      var(--status-danger-soft-bg) 82%,
+      var(--status-danger-solid)
+    );
     --_menu-disabled-ink: color-mix(in srgb, var(--fg-disabled) 72%, var(--fg-primary));
 
     min-inline-size: 0;
@@ -27,7 +34,8 @@
     --_menu-row-height: var(--size-s-height);
     --_menu-icon-size: var(--size-s-icon);
     --_menu-row-gap: var(--size-s-gap);
-    --_menu-row-pad: var(--space-8);
+    --_menu-row-pad: 10px;
+    --_menu-row-pad-y: 5px;
     --_menu-label-size: var(--text-size-body-xs);
     --_menu-label-lh: var(--text-size-body-xs-lh);
   }
@@ -38,6 +46,7 @@
     --_menu-icon-size: var(--size-l-icon);
     --_menu-row-gap: var(--size-l-gap);
     --_menu-row-pad: var(--space-12);
+    --_menu-row-pad-y: 7px;
     --_menu-label-size: var(--text-size-body-m);
     --_menu-label-lh: var(--text-size-body-m-lh);
   }
@@ -45,9 +54,9 @@
   .unica-menu-scroll {
     min-inline-size: 0;
     min-block-size: 0;
-    margin: var(--space-4);
+    margin: 6px;
     /* The last row's spacing supplies part of the bottom inset. */
-    margin-block-end: calc(var(--space-4) - var(--space-2));
+    margin-block-end: 4px;
     overflow: hidden auto;
     overscroll-behavior: contain;
     border-radius: var(--_menu-row-radius);
@@ -63,7 +72,7 @@
     min-block-size: var(--_menu-row-height);
     box-sizing: border-box;
     margin-block-end: var(--space-2);
-    padding: var(--space-4) var(--_menu-row-pad);
+    padding: var(--_menu-row-pad-y) var(--_menu-row-pad);
     border: 0;
     border-radius: var(--_menu-row-radius);
     background: transparent;
@@ -252,10 +261,18 @@
     .unica-menu-row:is(button, a):hover:not([aria-disabled='true']) {
       background: var(--_menu-highlight);
     }
+
+    .unica-menu-row[data-unica-menu-tone='danger']:is(button, a):hover:not([aria-disabled='true']) {
+      background: var(--_menu-danger-highlight);
+    }
   }
 
   .unica-menu-row:active:not([aria-disabled='true']) {
     background: var(--_menu-pressed);
+  }
+
+  .unica-menu-row[data-unica-menu-tone='danger']:active:not([aria-disabled='true']) {
+    background: var(--_menu-danger-pressed);
   }
 
   .unica-menu-row:focus-visible {
