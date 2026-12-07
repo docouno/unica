@@ -1814,14 +1814,16 @@
   :where(.unica-scrollbar) {
     --_scrollbar-size: 14px;
     --_scrollbar-width: auto;
+    --_scrollbar-visibility: 1;
     --_scrollbar-thumb: color-mix(
       in srgb,
-      var(--fg-primary) var(--_scrollbar-thumb-opacity),
+      var(--fg-primary) calc(var(--_scrollbar-thumb-opacity) * var(--_scrollbar-visibility, 1)),
       transparent
     );
     --_scrollbar-thumb-hover: color-mix(
       in srgb,
-      var(--fg-primary) var(--_scrollbar-thumb-hover-opacity),
+      var(--fg-primary)
+        calc(var(--_scrollbar-thumb-hover-opacity) * var(--_scrollbar-visibility, 1)),
       transparent
     );
     --_scrollbar-thumb-active: color-mix(
@@ -1829,6 +1831,16 @@
       var(--fg-primary) var(--_scrollbar-thumb-active-opacity),
       transparent
     );
+  }
+
+  [data-unica-scrollbars='auto-hide'] :where(.unica-scrollbar:not([data-unica-scrollbar='always'])),
+  :where(.unica-scrollbar[data-unica-scrollbar='auto-hide']) {
+    --_scrollbar-visibility: 0;
+  }
+
+  [data-unica-scrollbars='auto-hide'] :where(.unica-scrollbar:focus-visible),
+  :where(.unica-scrollbar[data-unica-scrollbar='auto-hide']:focus-visible) {
+    --_scrollbar-visibility: 1;
   }
 
   :where(.unica-scrollbar.unica-scrollbar--compact) {
@@ -1920,6 +1932,14 @@
       :where(.unica-scrollbar)::-webkit-scrollbar-thumb:active {
         background-color: var(--_scrollbar-thumb-active);
       }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce), (prefers-contrast: more) {
+    [data-unica-scrollbars='auto-hide']
+      :where(.unica-scrollbar:not([data-unica-scrollbar='always'])),
+    :where(.unica-scrollbar[data-unica-scrollbar='auto-hide']) {
+      --_scrollbar-visibility: 1;
     }
   }
 

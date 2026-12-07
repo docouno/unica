@@ -697,3 +697,45 @@ it('prevents message fan-out across unrelated families and stabilizes inline roo
   expect(commits.appShell).toBe(baseline.appShell);
   expect(screen.getByText('No files')).toBeTruthy();
 });
+
+it('synchronizes auto-hide scrollbars via UnicaProvider and getUnicaRootProps with ref-counted cleanup', () => {
+  expect(getUnicaRootProps({ theme: 'frost-dark' })).toEqual({ 'data-theme': 'frost-dark' });
+  expect(getUnicaRootProps({ theme: 'frost-dark', scrollbars: 'auto-hide' })).toEqual({
+    'data-theme': 'frost-dark',
+    'data-unica-scrollbars': 'auto-hide',
+  });
+  expect(getUnicaRootProps({ theme: { preset: 'frost-dark', scrollbars: 'auto-hide' } })).toEqual({
+    'data-theme': 'frost-dark',
+    'data-unica-scrollbars': 'auto-hide',
+  });
+  expect(
+    getUnicaRootProps({
+      theme: { preset: 'frost-dark', scrollbars: 'auto-hide' },
+      scrollbars: 'always',
+    }),
+  ).toEqual({ 'data-theme': 'frost-dark' });
+
+  const { unmount } = render(
+    <UnicaProvider scrollbars="auto-hide">
+      <div className="unica-scrollbar" data-testid="managed-scroller" />
+      <div
+        className="unica-scrollbar"
+        data-unica-scrollbar="always"
+        data-testid="pinned-scroller"
+      />
+    </UnicaProvider>,
+  );
+
+  expect(document.documentElement.getAttribute('data-unica-scrollbars')).toBe('auto-hide');
+
+  const managed = screen.getByTestId('managed-scroller');
+  const pinned = screen.getByTestId('pinned-scroller');
+  fireEvent.scroll(managed);
+  fireEvent.scroll(pinned);
+  expect(managed.style.getPropertyValue('--_scrollbar-visibility')).toBe('1');
+  expect(pinned.style.getPropertyValue('--_scrollbar-visibility')).toBe('');
+
+  unmount();
+  expect(document.documentElement.hasAttribute('data-unica-scrollbars')).toBe(false);
+  expect(managed.style.getPropertyValue('--_scrollbar-visibility')).toBe('');
+});

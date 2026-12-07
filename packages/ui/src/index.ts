@@ -2,6 +2,7 @@ import './styles.css';
 
 export { THEME_PRESETS, getUnicaRootProps } from './core/themes.js';
 export type {
+  ScrollbarBehavior,
   ThemeConfig,
   ThemePreset,
   ThemePresetMeta,

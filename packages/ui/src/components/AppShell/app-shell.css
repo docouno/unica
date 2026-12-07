@@ -274,37 +274,27 @@
 
   .unica-app-shell-resize-handle {
     position: relative;
-    z-index: 2;
-    flex: 0 0 9px;
+    z-index: 5;
+    flex: 0 0 7px;
     align-self: stretch;
-    inline-size: 9px;
-    margin-inline-start: -4px;
-    margin-inline-end: -5px;
+    inline-size: 7px;
+    margin-inline-start: -1px;
+    margin-inline-end: -6px;
     cursor: col-resize;
     touch-action: none;
     user-select: none;
-  }
-
-  .unica-app-shell-resize-handle[data-unica-app-shell-resize-side='inspector'] {
-    margin-inline-start: -9px;
-    margin-inline-end: 0;
   }
 
   .unica-app-shell-resize-handle::before {
     content: '';
     position: absolute;
     inset-block: 0;
-    inset-inline-start: 4px;
+    inset-inline-start: 0;
     inline-size: 2px;
     background: color-mix(in srgb, var(--fg-primary) 26%, transparent);
     opacity: 0;
     pointer-events: none;
     transition: opacity var(--_tabs-feedback-duration);
-  }
-
-  .unica-app-shell-resize-handle[data-unica-app-shell-resize-side='inspector']::before {
-    inset-inline-start: auto;
-    inset-inline-end: 0;
   }
 
   .unica-app-shell-resize-handle:hover::before,

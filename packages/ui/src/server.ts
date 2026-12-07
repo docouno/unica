@@ -264,6 +264,7 @@ export type {
   RangeSliderProps,
   RangeSliderValue,
   Responsive,
+  ScrollbarBehavior,
   SegmentedControlOption,
   SegmentedControlOrientation,
   SegmentedControlProps,

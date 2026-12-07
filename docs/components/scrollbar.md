@@ -36,4 +36,12 @@ Give a standalone scroll region an accessible name and `tabIndex={0}` so users c
 
 Direct keyboard focus strengthens the indicator. On desktop native parts, thumb hover and drag strengthen it independently of pointer movement over the content. Increased contrast uses a stronger thumb. Forced colors restore system width and color. State changes are immediate. The browser handles wheel, touch, keyboard, scrollbar dragging, and page find.
 
+## Auto-hide visibility
+
+By default, styled scrollbars remain visible (`scrollbars="always"`). Pass `scrollbars="auto-hide"` on `UnicaProvider` (or `theme={{ preset, scrollbars: 'auto-hide' }}`, plus `getUnicaRootProps({ theme, scrollbars: 'auto-hide' })` during SSR) to enable macOS-style idle fade across `.unica-scrollbar` surfaces:
+
+- Scrollbar thumbs rest transparent and snap to full visibility on scroll, keyboard focus, or pointer entry into the edge gutter band, then fade out after 1.4 s of idle (staying pinned while dragging).
+- Add `data-unica-scrollbar="always"` to any individual scroll container to opt it out of auto-hide.
+- `prefers-reduced-motion: reduce`, `prefers-contrast: more`, and `forced-colors: active` pin thumbs visible automatically.
+
 Open `/?item=scrollbar` in the playground to compare densities and axes. Cases include a scrolling overlay body and a named region that can toggle between fitting and overflowing. See the [scrollbar specimen](../../apps/playground/src/specimens/scrollbar/scrollbar.spec.tsx) and [native scrollbar concepts](../concepts/scrollbars.md).

@@ -3,28 +3,40 @@ import type { UnicaComponentDefaults } from './defaults.js';
 export type ThemePreset =
   'soft-dark' | 'soft-light' | 'frost-dark' | 'frost-light' | 'pixel-dark' | 'pixel-light';
 
+export type ScrollbarBehavior = 'always' | 'auto-hide';
+
 export interface ThemeConfig {
   readonly preset: ThemePreset;
   readonly defaults?: UnicaComponentDefaults | undefined;
+  readonly scrollbars?: ScrollbarBehavior | undefined;
 }
 
 export interface UnicaRootAttributes {
   readonly 'data-theme'?: ThemePreset | undefined;
+  readonly 'data-unica-scrollbars'?: 'auto-hide' | undefined;
 }
 
 /**
- * Returns DOM root attributes for synchronizing a CSS theme preset with `UnicaProvider`.
- * Omitting `theme` returns an empty object with no own `data-theme` key.
+ * Returns DOM root attributes for synchronizing a CSS theme preset and scrollbar
+ * visibility mode with `UnicaProvider`. Omitting options returns an empty object.
  */
 export function getUnicaRootProps(options?: {
   readonly theme?: ThemePreset | ThemeConfig | undefined;
+  readonly scrollbars?: ScrollbarBehavior | undefined;
 }): UnicaRootAttributes {
   const theme = options?.theme;
-  if (theme === undefined) {
-    return {};
+  const themeScrollbars =
+    theme !== undefined && typeof theme !== 'string' ? theme.scrollbars : undefined;
+  const resolvedScrollbars = options?.scrollbars ?? themeScrollbars;
+  const attrs: { 'data-theme'?: ThemePreset; 'data-unica-scrollbars'?: 'auto-hide' } = {};
+
+  if (theme !== undefined) {
+    attrs['data-theme'] = typeof theme === 'string' ? theme : theme.preset;
   }
-  const preset = typeof theme === 'string' ? theme : theme.preset;
-  return { 'data-theme': preset };
+  if (resolvedScrollbars === 'auto-hide') {
+    attrs['data-unica-scrollbars'] = 'auto-hide';
+  }
+  return attrs;
 }
 
 export interface ThemePresetMeta {

@@ -11,11 +11,12 @@ import { IconAdapterContext } from './icon-adapter.js';
 import { LocaleContext, UnicaMessagesProvider } from './messages.js';
 import type { UnicaMessages } from './messages.js';
 import { PortalContext } from './portal-context.js';
-import type { ThemeConfig, ThemePreset } from './themes.js';
+import type { ScrollbarBehavior, ThemeConfig, ThemePreset } from './themes.js';
+import { useAutoHideScrollbars } from './useAutoHideScrollbars.js';
 
 export type { ComponentDefaultAxes, UnicaComponentDefaults } from './defaults.js';
 export type { MessageOverrides, UnicaMessages } from './messages.js';
-export type { ThemeConfig } from './themes.js';
+export type { ScrollbarBehavior, ThemeConfig } from './themes.js';
 
 export interface UnicaProviderProps {
   readonly children: ReactNode;
@@ -25,22 +26,27 @@ export interface UnicaProviderProps {
   readonly iconAdapter?: BuiltinIconAdapterName | IconAdapter | undefined;
   readonly locale?: string | undefined;
   readonly messages?: UnicaMessages | undefined;
+  readonly scrollbars?: ScrollbarBehavior | undefined;
 }
 
 interface UnicaInternalScope {
   readonly preset: ThemePreset;
   readonly themeIconSize: IconSize | undefined;
   readonly themeLinkSize: LinkSize | undefined;
+  readonly themeScrollbars: ScrollbarBehavior | undefined;
   readonly overrideIconSize: IconSize | undefined;
   readonly overrideLinkSize: LinkSize | undefined;
+  readonly scrollbars: ScrollbarBehavior | undefined;
 }
 
 const DEFAULT_SCOPE: UnicaInternalScope = /* @__PURE__ */ Object.freeze({
   preset: 'soft-dark',
   themeIconSize: undefined,
   themeLinkSize: undefined,
+  themeScrollbars: undefined,
   overrideIconSize: undefined,
   overrideLinkSize: undefined,
+  scrollbars: undefined,
 });
 
 // Read only by nested UnicaProvider instances so leaf components never subscribe to unrelated scopes.
@@ -61,6 +67,7 @@ export function UnicaProvider({
   iconAdapter,
   locale,
   messages,
+  scrollbars,
 }: UnicaProviderProps): JSX.Element {
   const parentScope = use(UnicaInternalScopeContext);
   const parentPortal = use(PortalContext);
@@ -81,19 +88,28 @@ export function UnicaProvider({
       : typeof theme === 'string'
         ? undefined
         : theme.defaults?.Link?.size;
+  const themeScrollbars: ScrollbarBehavior | undefined =
+    theme === undefined
+      ? parentScope.themeScrollbars
+      : typeof theme === 'string'
+        ? undefined
+        : theme.scrollbars;
 
   const overrideIconSize: IconSize | undefined =
     overrides?.Icon?.size ?? parentScope.overrideIconSize;
   const overrideLinkSize: LinkSize | undefined =
     overrides?.Link?.size ?? parentScope.overrideLinkSize;
+  const ownScrollbars: ScrollbarBehavior | undefined = scrollbars ?? parentScope.scrollbars;
 
   const scope = useMemo<UnicaInternalScope>(() => {
     if (
       preset === parentScope.preset &&
       themeIconSize === parentScope.themeIconSize &&
       themeLinkSize === parentScope.themeLinkSize &&
+      themeScrollbars === parentScope.themeScrollbars &&
       overrideIconSize === parentScope.overrideIconSize &&
-      overrideLinkSize === parentScope.overrideLinkSize
+      overrideLinkSize === parentScope.overrideLinkSize &&
+      ownScrollbars === parentScope.scrollbars
     ) {
       return parentScope;
     }
@@ -101,16 +117,30 @@ export function UnicaProvider({
       preset,
       themeIconSize,
       themeLinkSize,
+      themeScrollbars,
       overrideIconSize,
       overrideLinkSize,
+      scrollbars: ownScrollbars,
     };
-  }, [parentScope, preset, themeIconSize, themeLinkSize, overrideIconSize, overrideLinkSize]);
+  }, [
+    parentScope,
+    preset,
+    themeIconSize,
+    themeLinkSize,
+    themeScrollbars,
+    overrideIconSize,
+    overrideLinkSize,
+    ownScrollbars,
+  ]);
 
   const resolvedIconSize = overrideIconSize ?? themeIconSize;
   const resolvedLinkSize = overrideLinkSize ?? themeLinkSize;
+  const resolvedScrollbars: ScrollbarBehavior = ownScrollbars ?? themeScrollbars ?? 'always';
   const resolvedPortal = portalContainer === undefined ? parentPortal : portalContainer;
   const resolvedAdapter = iconAdapter === undefined ? parentIconAdapter : iconAdapter;
   const resolvedLocale = locale === undefined ? parentLocale : locale;
+
+  useAutoHideScrollbars(resolvedScrollbars === 'auto-hide');
 
   // Always render split contexts in a fixed order so toggling optional props never remounts children.
   return (
