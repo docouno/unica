@@ -348,6 +348,16 @@
     padding-block: var(--space-4);
   }
 
+  .unica-app-shell-aside-header:has(.unica-app-shell-aside-title [data-unica-tabs-flush]) {
+    padding-block: 0;
+    align-items: stretch;
+  }
+
+  .unica-app-shell-aside-header:has(.unica-app-shell-aside-title [data-unica-tabs-flush])
+    > .unica-app-shell-aside-title {
+    align-items: stretch;
+  }
+
   .unica-app-shell-aside-title > :is([role='tablist'], :has([role='tablist'])) {
     flex: 1;
     min-inline-size: 0;

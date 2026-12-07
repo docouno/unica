@@ -14,7 +14,7 @@
     --_badge-font-size: var(--text-size-body-s);
     --_badge-dot-size: 6px;
     flex: none;
-    align-items: baseline;
+    align-items: center;
     justify-content: center;
     gap: 5px;
     box-sizing: border-box;
@@ -56,6 +56,7 @@
   }
   .unica-badge[data-unica-badge-numeric] {
     padding-inline: 5px;
+    line-height: 1;
   }
   .unica-badge-dot {
     flex: none;
@@ -72,7 +73,7 @@
   }
   .unica-badge-label {
     display: inline-flex;
-    align-items: baseline;
+    align-items: center;
     min-inline-size: 0;
   }
   .unica-badge-text {

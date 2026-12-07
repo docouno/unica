@@ -23,7 +23,7 @@ import '../../internal/dialog/dialog.css';
 import '../Drawer/drawer.css';
 import { AsideContext, RailContext } from './context.js';
 import type { DockFocusTransfer, ShellFrame } from './context.js';
-import type { AppShellPanel, AppShellPresentation } from './types.js';
+import type { AppShellPanel, AppShellPresentation, AppShellResizeSource } from './types.js';
 import { useSheetGeometry } from './useSheetGeometry.js';
 
 const closeGlyph = /* @__PURE__ */ defineGlyph(CloseGlyph, 'native');
@@ -42,7 +42,8 @@ export interface PanelResizeConfig {
   readonly effectiveMax: () => number;
   readonly clamp: (value: number) => number;
   readonly readWidth: () => number;
-  readonly onResize: (width: number) => void;
+  readonly onResize: (width: number, source: AppShellResizeSource) => void;
+  readonly onResizeEnd?: ((width: number, source: AppShellResizeSource) => void) | undefined;
 }
 
 interface PanelProps {
@@ -115,6 +116,7 @@ interface DragState {
   readonly startX: number;
   readonly startWidth: number;
   readonly rtl: boolean;
+  moved: boolean;
 }
 
 function ResizeHandle({
@@ -157,6 +159,9 @@ function ResizeHandle({
     }
     dragRef.current = null;
     onResizingChange(false);
+    if (active.moved) {
+      resize.onResizeEnd?.(resize.readWidth(), 'pointer');
+    }
     if (element && pointerId !== undefined) {
       try {
         if (element.hasPointerCapture?.(pointerId)) {
@@ -183,6 +188,7 @@ function ResizeHandle({
       startX: event.clientX,
       startWidth: resize.readWidth(),
       rtl: isRTL(event.currentTarget),
+      moved: false,
     };
     onResizingChange(true);
   }
@@ -194,7 +200,8 @@ function ResizeHandle({
     }
     const sign = (side === 'navigation' ? 1 : -1) * (drag.rtl ? -1 : 1);
     const next = resize.clamp(drag.startWidth + (event.clientX - drag.startX) * sign);
-    resize.onResize(next);
+    drag.moved = true;
+    resize.onResize(next, 'pointer');
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
@@ -207,18 +214,24 @@ function ResizeHandle({
     }
     event.preventDefault();
     if (key === 'Home') {
-      resize.onResize(resize.clamp(resize.minWidth));
+      const next = resize.clamp(resize.minWidth);
+      resize.onResize(next, 'keyboard');
+      resize.onResizeEnd?.(next, 'keyboard');
       return;
     }
     if (key === 'End') {
-      resize.onResize(resize.clamp(resize.effectiveMax()));
+      const next = resize.clamp(resize.effectiveMax());
+      resize.onResize(next, 'keyboard');
+      resize.onResizeEnd?.(next, 'keyboard');
       return;
     }
     const rtl = isRTL(event.currentTarget);
     const sign = (side === 'navigation' ? 1 : -1) * (rtl ? -1 : 1);
     const step = event.shiftKey ? KEYBOARD_RESIZE_LARGE_STEP : KEYBOARD_RESIZE_STEP;
     const delta = (key === 'ArrowRight' ? step : -step) * sign;
-    resize.onResize(resize.clamp(resize.readWidth() + delta));
+    const next = resize.clamp(resize.readWidth() + delta);
+    resize.onResize(next, 'keyboard');
+    resize.onResizeEnd?.(next, 'keyboard');
   }
 
   return (
@@ -242,7 +255,9 @@ function ResizeHandle({
       onKeyDown={handleKeyDown}
       onDoubleClick={(event) => {
         event.preventDefault();
-        resize.onResize(resize.clamp(resize.defaultWidth));
+        const next = resize.clamp(resize.defaultWidth);
+        resize.onResize(next, 'reset');
+        resize.onResizeEnd?.(next, 'reset');
       }}
     />
   );

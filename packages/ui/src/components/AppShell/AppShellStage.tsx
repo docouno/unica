@@ -155,6 +155,8 @@ export function AppShellStage({
   navigationMinWidth = DEFAULT_NAVIGATION_MIN_WIDTH,
   navigationMaxWidth = DEFAULT_NAVIGATION_MAX_WIDTH,
   onNavigationWidthChange,
+  onNavigationResize,
+  onNavigationResizeEnd,
   inspectorCollapsed,
   defaultInspectorCollapsed = false,
   onInspectorCollapsedChange,
@@ -164,6 +166,8 @@ export function AppShellStage({
   inspectorMinWidth = DEFAULT_INSPECTOR_MIN_WIDTH,
   inspectorMaxWidth = DEFAULT_INSPECTOR_MAX_WIDTH,
   onInspectorWidthChange,
+  onInspectorResize,
+  onInspectorResizeEnd,
   compactPanel,
   onCompactPanelChange,
   className,
@@ -636,7 +640,11 @@ export function AppShellStage({
     effectiveMax: navEffectiveMax,
     clamp: (value) => clampBetween(value, navMin, navEffectiveMax()),
     readWidth: () => readLiveGeometry().navWidth,
-    onResize: (next) => navWidthAuthority.propose(next),
+    onResize: (next, source) => {
+      onNavigationResize?.(next, source);
+      navWidthAuthority.propose(next);
+    },
+    onResizeEnd: onNavigationResizeEnd,
   };
   const inspResize: PanelResizeConfig = {
     enabled: inspectorResizable,
@@ -649,7 +657,11 @@ export function AppShellStage({
     effectiveMax: inspEffectiveMax,
     clamp: (value) => clampBetween(value, inspMin, inspEffectiveMax()),
     readWidth: () => readLiveGeometry().inspWidth,
-    onResize: (next) => inspWidthAuthority.propose(next),
+    onResize: (next, source) => {
+      onInspectorResize?.(next, source);
+      inspWidthAuthority.propose(next);
+    },
+    onResizeEnd: onInspectorResizeEnd,
   };
 
   return (

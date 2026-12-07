@@ -43,6 +43,7 @@ export type TabsListProps = DivHost<
 > &
   Name & {
     readonly distribution?: Responsive<TabsDistribution> | undefined;
+    readonly flush?: boolean | undefined;
     readonly messages?: MessageOverrides<TabsListMessages> | undefined;
   };
 

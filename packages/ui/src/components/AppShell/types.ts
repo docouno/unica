@@ -7,6 +7,7 @@ export type { AppShellMessages } from '../../core/messages.js';
 export type AppShellPanel = 'navigation' | 'inspector';
 export type AppShellPresentation = 'dock-open' | 'dock-collapsed' | 'drawer-open' | 'drawer-closed';
 export type AppShellRailPresentation = 'rail' | 'navigation';
+export type AppShellResizeSource = 'pointer' | 'keyboard' | 'reset';
 
 export interface AppShellProps extends Omit<
   ComponentPropsWithRef<'div'>,
@@ -88,6 +89,9 @@ export interface AppShellStageProps extends Omit<
   readonly navigationMinWidth?: number | undefined;
   readonly navigationMaxWidth?: number | undefined;
   readonly onNavigationWidthChange?: ((width: number) => void) | undefined;
+  readonly onNavigationResize?: ((width: number, source: AppShellResizeSource) => void) | undefined;
+  readonly onNavigationResizeEnd?:
+    ((width: number, source: AppShellResizeSource) => void) | undefined;
   readonly inspectorCollapsed?: boolean | undefined;
   readonly defaultInspectorCollapsed?: boolean | undefined;
   readonly onInspectorCollapsedChange?: ((collapsed: boolean) => void) | undefined;
@@ -97,6 +101,9 @@ export interface AppShellStageProps extends Omit<
   readonly inspectorMinWidth?: number | undefined;
   readonly inspectorMaxWidth?: number | undefined;
   readonly onInspectorWidthChange?: ((width: number) => void) | undefined;
+  readonly onInspectorResize?: ((width: number, source: AppShellResizeSource) => void) | undefined;
+  readonly onInspectorResizeEnd?:
+    ((width: number, source: AppShellResizeSource) => void) | undefined;
   readonly compactPanel?: AppShellPanel | null | undefined;
   readonly onCompactPanelChange?: ((panel: AppShellPanel | null) => void) | undefined;
 }

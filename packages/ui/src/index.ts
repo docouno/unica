@@ -17,6 +17,25 @@ export type {
 } from './core/UnicaProvider.js';
 export { Portal, usePortalContainer } from './core/Portal.js';
 export type { PortalProps } from './core/Portal.js';
+export {
+  estimateSnapPoint,
+  recordAdaptiveSample,
+  viewportBucketKey,
+} from './core/adaptivePanelSize.js';
+export type {
+  AdaptivePanelAxis,
+  AdaptivePanelBucketState,
+  AdaptivePanelPersistedState,
+  AdaptivePanelResizeSource,
+  AdaptivePanelStorage,
+  AdaptiveSampleOptions,
+  AdaptiveSnapEstimatorOptions,
+} from './core/adaptivePanelSize.js';
+export { useAdaptivePanelSize } from './core/useAdaptivePanelSize.js';
+export type {
+  AdaptivePanelSizeOptions,
+  AdaptivePanelSizeResult,
+} from './core/useAdaptivePanelSize.js';
 export { defineGlyph } from './core/glyph.js';
 export type {
   BuiltinIconAdapterName,
@@ -76,6 +95,7 @@ export type {
   AppShellProps,
   AppShellRailItemProps,
   AppShellRailPresentation,
+  AppShellResizeSource,
   AppShellStageProps,
   AppShellSubbarProps,
   AppShellTopRailProps,

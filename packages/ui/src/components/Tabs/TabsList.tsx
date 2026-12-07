@@ -39,6 +39,7 @@ const layoutAttributes = ['dir', 'class', 'style'] as const;
 /** Names the tablist and provides roving focus and local horizontal scrolling. */
 export function TabsList({
   distribution,
+  flush = false,
   messages,
   children,
   className,
@@ -183,6 +184,7 @@ export function TabsList({
       aria-hidden={ariaHidden}
       data-unica-tabs-size={size}
       data-unica-tabs-orientation={orientation}
+      data-unica-tabs-flush={dataFlag(horizontal && flush)}
       data-unica-tabs-scroll-start={dataFlag(horizontal && start)}
       data-unica-tabs-scroll-end={dataFlag(horizontal && end)}
       data-unica-tabs-scroll-rtl={dataFlag(rtl)}
