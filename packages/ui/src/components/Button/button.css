@@ -368,7 +368,7 @@
       calc(3px * var(--_btn-material-depth)) var(--border-strong);
     --_button-active-bg: color-mix(
       in oklab,
-      var(--_button-selected-bg) 96%,
+      var(--_button-selected-bg) 97%,
       var(--_button-solid-active)
     );
     --_button-active-fill: var(--_button-selected-fill);
@@ -379,22 +379,25 @@
     color: var(--_button-selected-ink);
   }
 
+  .unica-button:where([aria-pressed='true']:not([data-unica-button-variant='primary'])) {
+    --_button-rim: color-mix(in srgb, currentColor 65%, transparent);
+    --_button-hover-rim: var(--_button-rim);
+    --_button-active-rim: var(--_button-rim);
+  }
+
   .unica-button:where([aria-pressed='true'][data-unica-button-variant='secondary']) {
     --_button-bg: var(--_button-context-hover, var(--_btn-secondary-bg-hover));
     --_button-border-width: 1px;
-    --_button-rim: var(--_button-context-edge, var(--border-strong));
     --_button-shadow: none;
     --_button-hover-bg: var(
       --_button-context-active,
       color-mix(in oklab, var(--_btn-secondary-bg-hover) 94%, var(--_button-ink))
     );
-    --_button-hover-rim: var(--_button-context-edge, var(--border-strong));
     --_button-hover-shadow: none;
     --_button-active-bg: var(
       --_button-context-active,
       color-mix(in oklab, var(--_btn-secondary-bg-hover) 90%, var(--_button-ink))
     );
-    --_button-active-rim: var(--_button-context-edge, var(--border-strong));
     --_button-active-shadow: none;
     --_button-press: none;
   }
@@ -443,19 +446,16 @@
 
   .unica-button:where([aria-pressed='true'][data-unica-button-variant='ghost']) {
     --_button-bg: var(--_button-tint);
-    --_button-rim: transparent;
     --_button-shadow: none;
     --_button-hover-bg: var(
       --_button-context-hover,
       color-mix(in oklab, var(--_button-tint) 92%, var(--_button-ink))
     );
-    --_button-hover-rim: transparent;
     --_button-hover-shadow: none;
     --_button-active-bg: var(
       --_button-context-active,
       color-mix(in oklab, var(--_button-tint) 86%, var(--_button-ink))
     );
-    --_button-active-rim: transparent;
     --_button-active-shadow: none;
     --_button-press: none;
   }

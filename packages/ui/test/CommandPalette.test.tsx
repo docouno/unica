@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { createRef, StrictMode, useState } from 'react';
-import type { ReactElement } from 'react';
+import type { ReactElement, Ref } from 'react';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import {
   CommandPalette,
@@ -559,6 +559,65 @@ it('leaves CommandPalette open on backdrop click when dismissOnBackdrop is false
   });
   fireEvent.click(dialog, { button: 0, detail: 1, clientX: 10, clientY: 10 });
   expect(onOpenChange).not.toHaveBeenCalled();
+});
+
+it('preserves the mounted list across consumer ref changes and releases it on replacement', () => {
+  const release = vi.fn();
+  const callbackRef = vi.fn(() => release);
+  const objectRef = createRef<HTMLDivElement>();
+  const nullRef = vi.fn<(node: HTMLDivElement | null) => void>();
+  const onSelect = vi.fn();
+  const onOpenChange = vi.fn();
+
+  function palette(ref: Ref<HTMLDivElement>, key: string | null): ReactElement {
+    return (
+      <StrictMode>
+        <CommandPalette open onOpenChange={onOpenChange}>
+          <CommandPaletteInput />
+          {key !== null && (
+            <CommandPaletteList ref={ref} key={key}>
+              <CommandPaletteItem id="alpha" value="Alpha" title="Alpha" onSelect={onSelect} />
+              <CommandPaletteItem id="beta" value="Beta" title="Beta" onSelect={onSelect} />
+            </CommandPaletteList>
+          )}
+        </CommandPalette>
+      </StrictMode>
+    );
+  }
+
+  const { rerender } = render(palette(callbackRef, 'original'));
+  const input = screen.getByRole('combobox');
+  const list = screen.getByRole('listbox');
+  expect(callbackRef).toHaveBeenLastCalledWith(list);
+  release.mockClear();
+  fireEvent.keyDown(input, { key: 'ArrowDown' });
+  const scan = vi.spyOn(list, 'querySelectorAll');
+
+  rerender(palette(objectRef, 'original'));
+  expect(release).toHaveBeenCalledOnce();
+  expect(callbackRef).not.toHaveBeenCalledWith(null);
+  expect(objectRef.current).toBe(list);
+  rerender(palette(nullRef, 'original'));
+  expect(objectRef.current).toBeNull();
+  expect(nullRef).toHaveBeenLastCalledWith(list);
+  expect(scan).not.toHaveBeenCalled();
+  expect(input.getAttribute('aria-activedescendant')).toBe('beta');
+  fireEvent.keyDown(input, { key: 'Enter' });
+  expect(onSelect).toHaveBeenLastCalledWith(expect.objectContaining({ value: 'Beta' }));
+
+  rerender(palette(objectRef, 'replacement'));
+  expect(nullRef).toHaveBeenLastCalledWith(null);
+  expect(objectRef.current).toBe(screen.getByRole('listbox'));
+  expect(objectRef.current).not.toBe(list);
+  expect(list.isConnected).toBe(false);
+  expect(input.getAttribute('aria-activedescendant')).toBe('alpha');
+  fireEvent.keyDown(input, { key: 'Enter' });
+  expect(onSelect).toHaveBeenLastCalledWith(expect.objectContaining({ value: 'Alpha' }));
+
+  rerender(palette(objectRef, null));
+  expect(objectRef.current).toBeNull();
+  expect(input.getAttribute('aria-expanded')).toBe('false');
+  expect(input.hasAttribute('aria-activedescendant')).toBe(false);
 });
 
 it('follows each result ranking until navigation chooses an option, and rearms on a new query', () => {

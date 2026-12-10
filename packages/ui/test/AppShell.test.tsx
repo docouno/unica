@@ -381,16 +381,16 @@ it('supports pointer drag, RTL-aware keyboard stepping, clamping, and double-cli
   expect(navDock.style.getPropertyValue('--_panel-width')).toBe('360px');
   fireEvent.doubleClick(navHandle);
   expect(navDock.style.getPropertyValue('--_panel-width')).toBe('260px');
-  expect(onNavWidth).toHaveBeenCalledWith(260, { source: 'reset' });
+  expect(onNavWidth).toHaveBeenCalledWith(260, { source: 'reset', min: 200, max: 360 });
 
   // Controlled inspector reports proposals (ArrowLeft grows inspector in LTR) without mutating width directly.
   fireEvent.keyDown(inspHandle, { key: 'ArrowLeft' });
-  expect(onInspWidth).toHaveBeenLastCalledWith(316, { source: 'keyboard' });
+  expect(onInspWidth).toHaveBeenLastCalledWith(316, { source: 'keyboard', min: 240, max: 400 });
   expect(inspHandle.getAttribute('aria-valuenow')).toBe('300');
   fireEvent.keyDown(inspHandle, { key: 'ArrowRight' });
-  expect(onInspWidth).toHaveBeenLastCalledWith(284, { source: 'keyboard' });
+  expect(onInspWidth).toHaveBeenLastCalledWith(284, { source: 'keyboard', min: 240, max: 400 });
   fireEvent.doubleClick(inspHandle);
-  expect(onInspWidth).toHaveBeenLastCalledWith(296, { source: 'reset' });
+  expect(onInspWidth).toHaveBeenLastCalledWith(296, { source: 'reset', min: 240, max: 400 });
 
   // RTL reverses ArrowLeft/ArrowRight growth direction for both panels.
   const rtlSpy = vi.spyOn(getDefaultView(document)!, 'getComputedStyle').mockReturnValue({
@@ -400,7 +400,7 @@ it('supports pointer drag, RTL-aware keyboard stepping, clamping, and double-cli
   fireEvent.keyDown(navHandle, { key: 'ArrowLeft' });
   expect(navDock.style.getPropertyValue('--_panel-width')).toBe('276px');
   fireEvent.keyDown(inspHandle, { key: 'ArrowRight' });
-  expect(onInspWidth).toHaveBeenLastCalledWith(316, { source: 'keyboard' });
+  expect(onInspWidth).toHaveBeenLastCalledWith(316, { source: 'keyboard', min: 240, max: 400 });
   rtlSpy.mockRestore();
 
   unmount();
@@ -913,5 +913,5 @@ it('keeps headerless inspector aside header mounted, keeps contained pane header
   fireEvent.pointerMove(navHandle, { clientX: 500, pointerId: 1 });
   fireEvent.pointerUp(navHandle, { pointerId: 1 });
   expect(onNavWidth).toHaveBeenCalledTimes(1);
-  expect(onNavWidth).toHaveBeenCalledWith(280, { source: 'pointer' });
+  expect(onNavWidth).toHaveBeenCalledWith(280, { source: 'pointer', min: 200, max: 280 });
 });

@@ -1,4 +1,11 @@
-import { useCallback, useId, useMemo, useRef, useSyncExternalStore } from 'react';
+import {
+  useCallback,
+  useId,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useSyncExternalStore,
+} from 'react';
 import type { ChangeEvent, KeyboardEvent, MouseEvent, PointerEvent, ReactElement } from 'react';
 import { cx, dataFlag } from '../../core/cx.js';
 import { isElementNode } from '../../core/dom.js';
@@ -200,16 +207,12 @@ export function CommandPaletteList({
   const { defaultListId, navigation, messages } = useCommandPaletteContext('CommandPaletteList');
   const resolvedId = id ?? defaultListId;
 
-  const mergedRef = useMemo(
-    () =>
-      mergeRefs<HTMLDivElement>((node) => {
-        if (!node) {
-          return;
-        }
-        return navigation.attach(node);
-      }, ref),
-    [navigation, ref],
+  const listRef = useRef<HTMLDivElement>(null);
+  const attachList = useMemo(
+    () => mergeRefs(listRef, (node) => (node ? navigation.attach(node) : undefined)),
+    [navigation],
   );
+  useImperativeHandle(ref, () => listRef.current!, []);
   useIsoLayoutEffect(navigation.flush);
 
   return (
@@ -219,7 +222,7 @@ export function CommandPaletteList({
       aria-labelledby={ariaLabelledBy}
       className={cx('unica-command-list unica-scrollbar', className)}
       id={resolvedId}
-      ref={mergedRef}
+      ref={attachList}
       role="listbox"
     >
       {children}

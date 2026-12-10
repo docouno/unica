@@ -131,7 +131,10 @@ describe('useAdaptivePanelSize hook', () => {
     };
   }
 
-  function renderNavigationDock(options: AdaptivePanelSizeOptions & { defaultSize: number }): {
+  function renderNavigationDock(
+    options: AdaptivePanelSizeOptions & { defaultSize: number },
+    displayedWidth: (size: number) => number = (size) => size,
+  ): {
     handle: HTMLElement;
     commits: number[];
   } {
@@ -144,7 +147,7 @@ describe('useAdaptivePanelSize hook', () => {
             navigationResizable
             navigation={<AppShellAside title="Nav">Items</AppShellAside>}
             defaultNavigationWidth={options.defaultSize}
-            navigationWidth={nav.size}
+            navigationWidth={displayedWidth(nav.size)}
             navigationMinWidth={options.min}
             navigationMaxWidth={options.max}
             onNavigationWidthChange={nav.onResize}
@@ -523,6 +526,93 @@ describe('useAdaptivePanelSize hook', () => {
     move(edge + inward);
     expect(width()).toBe(learned);
     fireEvent.pointerUp(handle, { pointerId: 1 });
+  });
+
+  it.each([
+    ['accept', (size: number) => size, 363],
+    ['round', (size: number) => Math.floor(size / 10) * 10, 360],
+    ['keep', () => 320, 320],
+  ] as const)(
+    'stores the dock width accepted by a controlled owner (%s)',
+    (_, display, expected) => {
+      const storage = createMemoryStorage();
+      const { handle, commits } = renderNavigationDock(
+        { id: 'accepted', defaultSize: 320, storage },
+        display,
+      );
+      fireEvent.pointerDown(handle, { button: 0, clientX: 320, pointerId: 1 });
+      fireEvent.pointerMove(handle, { clientX: 363, pointerId: 1 });
+      fireEvent.pointerUp(handle, { pointerId: 1 });
+      expect(commits).toEqual([expected]);
+      expect(
+        readAdaptivePanelState(storage, 'unica:panel:accepted')?.buckets[
+          viewportBucketKey(window.innerWidth)
+        ]?.size,
+      ).toBe(expected);
+    },
+  );
+
+  it.each([
+    ['accept', (size: number) => size, 363],
+    ['round', (size: number) => Math.floor(size / 10) * 10, 360],
+    ['keep', () => 320, 320],
+  ] as const)('commits accepted width before the next paint (%s)', (_, display, expected) => {
+    const storage = createMemoryStorage();
+    const { handle, commits } = renderNavigationDock(
+      { id: 'immediate', defaultSize: 320, storage },
+      display,
+    );
+    fireEvent.pointerDown(handle, { button: 0, clientX: 320, pointerId: 1 });
+    act(() => {
+      fireEvent.pointerMove(handle, { clientX: 363, pointerId: 1 });
+      fireEvent.pointerUp(handle, { pointerId: 1 });
+    });
+    expect(Number(handle.getAttribute('aria-valuenow'))).toBe(expected);
+    expect(
+      readAdaptivePanelState(storage, 'unica:panel:immediate')?.buckets[
+        viewportBucketKey(window.innerWidth)
+      ]?.size,
+    ).toBe(expected);
+    expect(commits).toEqual([expected]);
+  });
+
+  it('delivers each completed pointer drag once across a new gesture, cancellation and unmount', () => {
+    const { handle, commits } = renderNavigationDock({
+      id: 'sequence',
+      defaultSize: 320,
+      storage: null,
+    });
+    const down = (clientX: number, pointerId: number) =>
+      fireEvent.pointerDown(handle, { button: 0, clientX, pointerId });
+    const move = (clientX: number, pointerId: number) =>
+      fireEvent.pointerMove(handle, { clientX, pointerId });
+    down(320, 1);
+    move(340, 1);
+    act(() => {
+      fireEvent.pointerUp(handle, { pointerId: 1 });
+      down(340, 2);
+    });
+    move(350, 2);
+    act(() => {
+      fireEvent.pointerCancel(handle, { pointerId: 2 });
+      fireEvent.lostPointerCapture(handle, { pointerId: 2 });
+      cleanup();
+    });
+    expect(commits).toEqual([340, 350]);
+  });
+
+  it('accepts custom splitter limits and defaults to the last applied size on commit', () => {
+    const panel = mountHook({ id: 'custom', defaultSize: 320, min: 280, max: 480, storage: null });
+    act(() => {
+      expect(panel.current().onResize(510, { max: 440 })).toBe(440);
+      panel.current().onResizeEnd();
+    });
+    expect(panel.current().size).toBe(440);
+    act(() => {
+      expect(panel.current().onResize(220, { min: 200 })).toBe(280);
+      panel.current().onResizeEnd(450, { max: 390 });
+    });
+    expect(panel.current().size).toBe(390);
   });
 
   it('plugs directly into AppShellStage onNavigationWidthChange and onNavigationResizeEnd', () => {

@@ -139,6 +139,33 @@ export default {
       await waitForThumb(page, logs, false);
     },
 
+  'Stopping at the gutter reveals the native thumb on the last pointer move': async ({
+    page,
+    mount,
+  }) => {
+    await mount('scrollbar-visibility');
+    const logs = page.getByRole('region', { name: 'Logs', exact: true });
+    const { x, y, width } = await logs.boundingBox();
+    await waitForThumb(page, logs, false);
+    const start = new Date('2026-01-01T00:00:00Z');
+    await page.clock.install({ time: start });
+    await page.clock.pauseAt(new Date(start.getTime() + 1000));
+    // Both trusted pointer moves arrive in the same sampling interval.
+    await page.mouse.move(x + width - 25, y + 24);
+    await page.mouse.move(x + width - 13, y + 24);
+    await page.clock.runFor(60);
+    await waitForThumb(page, logs, true);
+
+    // Reversing the motion before the next sample leaves a resting thumb transparent.
+    await page.clock.runFor(1750);
+    await waitForThumb(page, logs, false);
+    await page.mouse.move(x + width - 25, y + 24);
+    await page.mouse.move(x + width - 13, y + 24);
+    await page.mouse.move(x + width - 30, y + 24);
+    await page.clock.runFor(60);
+    await waitForThumb(page, logs, false);
+  },
+
   'The document scroll owner reveals and fades its native thumb on page scroll': async ({
     page,
     mount,

@@ -1,4 +1,4 @@
-import { use, useInsertionEffect, useMemo, useRef, useState } from 'react';
+import { use, useCallback, useInsertionEffect, useMemo, useRef, useState } from 'react';
 import type {
   CSSProperties,
   KeyboardEvent,
@@ -131,26 +131,48 @@ function ResizeHandle({
   readonly id: string;
   readonly label: string;
   readonly resize: PanelResizeConfig;
-  readonly resizing: boolean;
+  readonly resizing: { readonly active: boolean };
   readonly onResizingChange: (active: boolean) => void;
 }): ReactElement {
   const dragRef = useRef<DragState | null>(null);
-  const onResizingChangeRef = useRef(onResizingChange);
+  const releasePending = useRef(false);
+  const latest = useRef({ resize, onResizingChange });
   useInsertionEffect(() => {
-    onResizingChangeRef.current = onResizingChange;
+    latest.current = { resize, onResizingChange };
   });
+  const finishRelease = useCallback((): void => {
+    if (releasePending.current) {
+      releasePending.current = false;
+      const panel = latest.current.resize;
+      panel.onResizeEnd?.(panel.readWidth(), {
+        source: 'pointer',
+        min: panel.minWidth,
+        max: panel.maxWidth,
+      });
+    }
+  }, []);
+  useIsoLayoutEffect(() => {
+    if (!resizing.active) {
+      finishRelease();
+    }
+  }, [finishRelease, resizing]);
 
   useIsoLayoutEffect(() => {
     return () => {
+      finishRelease();
       if (dragRef.current) {
         dragRef.current = null;
-        onResizingChangeRef.current(false);
+        latest.current.onResizingChange(false);
       }
     };
-  }, []);
+  }, [finishRelease]);
 
   function clampWidth(value: number): number {
     return Math.round(Math.min(resize.maxWidth, Math.max(resize.minWidth, value)));
+  }
+
+  function resizeDetail(source: PanelResizeDetail['source']): PanelResizeDetail {
+    return { source, min: resize.minWidth, max: resize.maxWidth };
   }
 
   function stopDrag(element?: HTMLElement, pointerId?: number): void {
@@ -162,10 +184,9 @@ function ResizeHandle({
       return;
     }
     dragRef.current = null;
+    // Finish after any pending continuous move publishes the owner's accepted width.
+    releasePending.current = active.moved;
     onResizingChange(false);
-    if (active.moved) {
-      resize.onResizeEnd?.(resize.readWidth(), { source: 'pointer' });
-    }
     if (element && pointerId !== undefined) {
       try {
         if (element.hasPointerCapture?.(pointerId)) {
@@ -181,6 +202,7 @@ function ResizeHandle({
     if (event.button !== 0 || dragRef.current) {
       return;
     }
+    finishRelease();
     event.preventDefault();
     try {
       event.currentTarget.setPointerCapture?.(event.pointerId);
@@ -211,7 +233,7 @@ function ResizeHandle({
     }
     drag.lastProposed = next;
     drag.moved = true;
-    resize.onResize(next, { source: 'pointer' });
+    resize.onResize(next, resizeDetail('pointer'));
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
@@ -239,8 +261,9 @@ function ResizeHandle({
     if (next === current) {
       return;
     }
-    resize.onResize(next, { source: 'keyboard' });
-    resize.onResizeEnd?.(next, { source: 'keyboard' });
+    const detail = resizeDetail('keyboard');
+    resize.onResize(next, detail);
+    resize.onResizeEnd?.(next, detail);
   }
 
   return (
@@ -255,7 +278,7 @@ function ResizeHandle({
       tabIndex={0}
       className="unica-app-shell-resize-handle"
       data-unica-app-shell-resize-side={side}
-      data-unica-app-shell-resizing={dataFlag(resizing)}
+      data-unica-app-shell-resizing={dataFlag(resizing.active)}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={(event) => stopDrag(event.currentTarget, event.pointerId)}
@@ -265,8 +288,9 @@ function ResizeHandle({
       onDoubleClick={(event) => {
         event.preventDefault();
         const next = clampWidth(resize.defaultWidth);
-        resize.onResize(next, { source: 'reset' });
-        resize.onResizeEnd?.(next, { source: 'reset' });
+        const detail = resizeDetail('reset');
+        resize.onResize(next, detail);
+        resize.onResizeEnd?.(next, detail);
       }}
     />
   );
@@ -306,7 +330,8 @@ export function Panel({
   const [dialog, setDialog] = useState<HTMLDialogElement | null>(null);
   const [surface, setSurface] = useState<HTMLDivElement | null>(null);
   const [presentation, setPresentation] = useState<AppShellPresentation | null>(null);
-  const [resizing, setResizing] = useState(false);
+  // A batched pointerdown and pointerup must still publish a distinct completion.
+  const [resizing, setResizing] = useState({ active: false });
   const [transitionState, setTransitionState] = useState<{
     readonly present: boolean;
     readonly mode: AppShellPresentation;
@@ -321,7 +346,7 @@ export function Panel({
         (transitionState.mode === 'dock-collapsed' && mode === 'dock-open'));
     setTransitionState({ present, mode, animated: dockToggle });
   }
-  const activeResizing = resizing && showResizeHandle;
+  const activeResizing = resizing.active && showResizeHandle;
   const animateCollapse = transitionState.animated && !activeResizing;
 
   const current = useRef({ dismiss, returnToCanvas });
@@ -412,9 +437,9 @@ export function Panel({
       id={id}
       label={navigation ? messages.resizeNavigation : messages.resizeInspector}
       resize={resize}
-      resizing={activeResizing}
+      resizing={resizing}
       onResizingChange={(active) => {
-        setResizing(active);
+        setResizing({ active });
         if (active && transitionState.animated) {
           setTransitionState((prev) => (prev.animated ? { ...prev, animated: false } : prev));
         }

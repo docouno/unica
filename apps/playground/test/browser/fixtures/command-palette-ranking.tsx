@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import {
   CommandPalette,
@@ -12,6 +12,7 @@ const local = ['Beta', 'Gamma', 'Alpha'];
 const ranked = ['Gamma', 'Beta', 'Alpha'];
 
 export default function RankedCommands(): ReactElement {
+  const listRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(true);
   const [query, setQuery] = useState('');
   const [rankedQuery, setRankedQuery] = useState('');
@@ -30,7 +31,12 @@ export default function RankedCommands(): ReactElement {
         value={query}
         onChange={(event) => setQuery(event.currentTarget.value)}
       />
-      <CommandPaletteList>
+      {/* Each ranking update also replaces the consumer's callback ref. */}
+      <CommandPaletteList
+        ref={(node) => {
+          listRef.current = node;
+        }}
+      >
         {results.map((value) => (
           <CommandPaletteItem
             key={value}

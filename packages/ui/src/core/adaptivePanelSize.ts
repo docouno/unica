@@ -4,6 +4,10 @@ export type PanelResizeSource = 'pointer' | 'keyboard' | 'reset';
 
 export interface PanelResizeDetail {
   readonly source: PanelResizeSource;
+  /** Smallest size the splitter can currently apply, in pixels. */
+  readonly min: number;
+  /** Largest size the splitter can currently apply, in pixels. */
+  readonly max: number;
 }
 
 export interface AdaptivePanelStorage {

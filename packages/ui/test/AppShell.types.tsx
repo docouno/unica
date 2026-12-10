@@ -75,6 +75,8 @@ const config: AppShellStageProps = {
   onNavigationWidthChange: (width, detail) => {
     width satisfies number;
     detail satisfies PanelResizeDetail;
+    detail.min satisfies number;
+    detail.max satisfies number;
     detail.source satisfies PanelResizeSource;
   },
   onNavigationResizeEnd: (width, detail) => {

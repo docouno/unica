@@ -227,7 +227,7 @@ export default {
     async function checkFinalSelection(expected) {
       await page.clock.runFor(350);
       assert.deepEqual(await options.allTextContents(), ['Gamma', 'Beta', 'Alpha']);
-      assert.equal(await active.textContent(), expected);
+      const activeLabel = await active.textContent();
       assert.equal(
         await input.getAttribute('aria-activedescendant'),
         await active.getAttribute('id'),
@@ -235,6 +235,7 @@ export default {
       await assertFocused(input);
       await input.press('Enter');
       assert.equal(await selected.textContent(), expected);
+      assert.equal(activeLabel, expected);
     }
 
     await startQuery('first');

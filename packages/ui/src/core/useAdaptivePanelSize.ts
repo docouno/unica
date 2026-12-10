@@ -43,9 +43,9 @@ export interface AdaptivePanelSizeResult {
   /** Whether the active pointer drag is magnetically snapped to `snapPoint`. */
   readonly snapped: boolean;
   /** Live resize handler (plugs directly into `AppShellStage` `on*WidthChange`). Returns the effective (possibly snapped) size. */
-  readonly onResize: (rawSize: number, detail?: PanelResizeDetail) => number;
+  readonly onResize: (rawSize: number, detail?: Partial<PanelResizeDetail>) => number;
   /** Resize commit handler (plugs directly into `AppShellStage` `on*ResizeEnd`). Records history and persists. */
-  readonly onResizeEnd: (committedSize?: number, detail?: PanelResizeDetail) => void;
+  readonly onResizeEnd: (committedSize?: number, detail?: Partial<PanelResizeDetail>) => void;
   /** Directly updates the panel size without recording a learned snap observation. */
   readonly setSize: (nextSize: number) => void;
   /** Resets the current viewport context's size to `defaultSize` without erasing learned snap history. */
@@ -105,7 +105,6 @@ function resolveDefaultSizeValue(
 }
 
 interface DragSnapSession {
-  activePointer: boolean;
   dwellTimer: ReturnType<typeof setTimeout> | null;
   snapReleased: boolean;
   unlockOffset: number;
@@ -149,14 +148,17 @@ export function useAdaptivePanelSize({
   const [snapped, setSnapped] = useState(false);
   const size = clampSize(preferredSize, min, max);
   const snapPoint =
-    snap && learnedSnapPoint !== null ? clampSize(learnedSnapPoint, min, max) : null;
+    snap && learnedSnapPoint !== null
+      ? snapped
+        ? size
+        : clampSize(learnedSnapPoint, min, max)
+      : null;
 
   const persistedRef = useRef<AdaptivePanelPersistedState>({ version: 1, buckets: {} });
   const unsavedBuckets = useRef(new Set<string>());
   const bucketKeyRef = useRef<string>(initialBucketKey);
   const snapPointRef = useRef<number | null>(null);
   const dragRef = useRef<DragSnapSession>({
-    activePointer: false,
     dwellTimer: null,
     snapReleased: false,
     unlockOffset: 0,
@@ -190,7 +192,6 @@ export function useAdaptivePanelSize({
       snapPointRef.current = nextSnap;
       dragRef.current.lastCommitted = nextSize;
       dragRef.current.lastRaw = nextSize;
-      dragRef.current.activePointer = false;
       clearSnapLock();
 
       setPreferredSize(nextSize);
@@ -252,7 +253,6 @@ export function useAdaptivePanelSize({
   const setSize = useCallback(
     (nextSize: number): void => {
       const clamped = clampSize(nextSize, min, max);
-      dragRef.current.activePointer = false;
       clearSnapLock();
       setSnapped(false);
       dragRef.current.lastCommitted = clamped;
@@ -262,13 +262,15 @@ export function useAdaptivePanelSize({
   );
 
   const onResize = useCallback(
-    (rawSize: number, detail?: PanelResizeDetail): number => {
+    (rawSize: number, detail?: Partial<PanelResizeDetail>): number => {
       const source = detail?.source ?? 'pointer';
-      const clampedRaw = clampSize(rawSize, min, max);
+      // Project the configured preference range into the splitter's live range.
+      const lower = clampSize(min ?? -Infinity, detail?.min, detail?.max);
+      const upper = clampSize(max ?? Infinity, detail?.min, detail?.max);
+      const clampedRaw = clampSize(rawSize, lower, upper);
       const drag = dragRef.current;
 
       if (source !== 'pointer') {
-        drag.activePointer = false;
         clearSnapLock();
         setSnapped(false);
         drag.lastCommitted = clampedRaw;
@@ -276,7 +278,6 @@ export function useAdaptivePanelSize({
         return clampedRaw;
       }
 
-      drag.activePointer = true;
       const activeSnap = snap ? snapPointRef.current : null;
       drag.lastRaw = clampedRaw;
 
@@ -288,14 +289,11 @@ export function useAdaptivePanelSize({
         return clampedRaw;
       }
 
-      const clampedSnap = clampSize(activeSnap, min, max);
+      const clampedSnap = clampSize(activeSnap, lower, upper);
 
       // Reaching a physical stop releases the magnet. The splitter may coalesce
       // all further pointer moves beyond that stop into this one proposal.
-      if (
-        clampedRaw === Math.round(min ?? -Infinity) ||
-        clampedRaw === Math.round(max ?? Infinity)
-      ) {
+      if (clampedRaw === lower || clampedRaw === upper) {
         drag.unlockOffset = 0;
         drag.snapReleased = true;
       }
@@ -305,16 +303,16 @@ export function useAdaptivePanelSize({
       let proposed = clampedRaw;
       if (drag.unlockOffset !== 0) {
         const grip = clampedSnap - drag.unlockOffset;
-        const edge = clampedRaw < grip ? min : max;
+        const edge = clampedRaw < grip ? lower : upper;
         const scale =
-          edge === undefined || clampedRaw === grip
+          clampedRaw === grip
             ? 1
             : Math.min(
                 1,
                 Math.abs(edge - clampedRaw) /
                   Math.min(DEFAULT_ADAPTIVE_SNAP_RADIUS, Math.abs(edge - grip)),
               );
-        proposed = clampSize(clampedRaw + drag.unlockOffset * scale, min, max);
+        proposed = clampSize(clampedRaw + drag.unlockOffset * scale, lower, upper);
       }
       const inSnapZone = Math.abs(proposed - clampedSnap) <= DEFAULT_ADAPTIVE_SNAP_RADIUS;
       if (!inSnapZone) {
@@ -350,23 +348,14 @@ export function useAdaptivePanelSize({
   );
 
   const onResizeEnd = useCallback(
-    (committedSize?: number, detail?: PanelResizeDetail): void => {
+    (committedSize?: number, detail?: Partial<PanelResizeDetail>): void => {
       const source = detail?.source ?? 'pointer';
-      const wasActivePointer = dragRef.current.activePointer;
       const lastCommitted = dragRef.current.lastCommitted;
-      dragRef.current.activePointer = false;
       clearSnapLock();
       setSnapped(false);
 
-      // During a pointer drag, `onResize` already applied magnetic snap / dwell offset
-      // into `lastCommitted`, which stays accurate even if the parent hasn't flushed yet.
-      const effectiveRaw =
-        source === 'pointer' && wasActivePointer
-          ? lastCommitted
-          : committedSize !== undefined
-            ? committedSize
-            : lastCommitted;
-      const finalSize = clampSize(effectiveRaw, min, max);
+      const accepted = committedSize ?? lastCommitted;
+      const finalSize = clampSize(clampSize(accepted, min, max), detail?.min, detail?.max);
       dragRef.current.lastCommitted = finalSize;
       setPreferredSize(finalSize);
 

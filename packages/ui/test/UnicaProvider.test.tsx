@@ -760,6 +760,79 @@ it('synchronizes auto-hide scrollbars via UnicaProvider and getUnicaRootProps wi
   vi.useRealTimers();
 });
 
+it('samples a burst of pointer moves once per interval and cancels pending work', () => {
+  vi.useFakeTimers();
+  const { unmount } = render(
+    <UnicaProvider scrollbars="auto-hide">
+      <div className="unica-scrollbar" data-testid="owner" />
+    </UnicaProvider>,
+  );
+  try {
+    const owner = screen.getByTestId('owner');
+    Object.defineProperties(owner, { scrollHeight: { value: 200 }, clientHeight: { value: 80 } });
+    const bounds = vi
+      .spyOn(owner, 'getBoundingClientRect')
+      .mockReturnValue(new DOMRect(0, 0, 100, 80));
+    const raf = vi.spyOn(window, 'requestAnimationFrame');
+    const move = (target: HTMLElement, x: number, pointerType = 'mouse') =>
+      fireEvent.pointerMove(target, { pointerType, clientX: x, clientY: 20 });
+
+    move(owner, 50);
+    for (let x = 51; x <= 95; x += 1) {
+      move(owner, x);
+    }
+    expect(bounds).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(60);
+    expect(bounds).toHaveBeenCalledTimes(2);
+    expect(owner.style.getPropertyValue('--_scrollbar-activity')).toBe('1');
+    expect(raf).not.toHaveBeenCalled();
+
+    // Discard the pending target if it moved to another document or was detached.
+    for (const adopted of [false, true]) {
+      const child = owner.appendChild(document.createElement('span'));
+      move(child, 50);
+      move(child, 95);
+      if (adopted) {
+        const other = document.implementation.createHTMLDocument();
+        other.body.appendChild(child);
+      } else {
+        child.remove();
+      }
+      bounds.mockClear();
+      vi.advanceTimersByTime(60);
+      expect(bounds).not.toHaveBeenCalled();
+    }
+
+    fireEvent.pointerDown(owner, { pointerType: 'mouse', clientX: 95, clientY: 20 });
+    bounds.mockClear();
+    move(owner, 95);
+    vi.advanceTimersByTime(60);
+    expect(bounds).not.toHaveBeenCalled();
+    fireEvent.pointerUp(owner);
+    move(owner, 95, 'touch');
+    expect(bounds).not.toHaveBeenCalled();
+
+    move(owner, 50);
+    move(owner, 95);
+    owner.setAttribute('data-unica-scrollbar', 'always');
+    bounds.mockClear();
+    vi.advanceTimersByTime(60);
+    expect(bounds).not.toHaveBeenCalled();
+
+    owner.removeAttribute('data-unica-scrollbar');
+    move(owner, 50);
+    move(owner, 95);
+    unmount();
+    bounds.mockClear();
+    vi.advanceTimersByTime(2000);
+    expect(bounds).not.toHaveBeenCalled();
+    expect(raf).not.toHaveBeenCalled();
+  } finally {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  }
+});
+
 it('restores the document mode after the last root and isolates nested opt-ins', () => {
   const root = document.documentElement;
   root.setAttribute('data-unica-scrollbars', 'always');

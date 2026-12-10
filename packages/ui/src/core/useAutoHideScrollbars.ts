@@ -97,6 +97,9 @@ function createDocumentController(doc: Document): () => void {
   const fading = new Set<HTMLElement>();
   let pinned: HTMLElement | null = null;
   let raf = 0;
+  let nextMoveAt = 0;
+  let pendingMove: PointerEvent | null = null;
+  let moveTimer = 0;
 
   const visiblePreference = view.matchMedia?.(
     '(prefers-reduced-motion: reduce), (prefers-contrast: more), (forced-colors: active)',
@@ -113,7 +116,16 @@ function createDocumentController(doc: Document): () => void {
     el.style.removeProperty('--_scrollbar-activity');
   };
 
+  const cancelMove = (): void => {
+    if (moveTimer) {
+      view.clearTimeout(moveTimer);
+      moveTimer = 0;
+    }
+    pendingMove = null;
+  };
+
   const clearAll = (): void => {
+    cancelMove();
     if (raf) {
       view.cancelAnimationFrame(raf);
       raf = 0;
@@ -231,22 +243,42 @@ function createDocumentController(doc: Document): () => void {
     return matched;
   };
 
-  let lastMove = 0;
-  const onPointerMove = (event: PointerEvent): void => {
-    if (event.pointerType === 'touch' || visiblePreference?.matches) {
+  const checkMove = (): void => {
+    moveTimer = 0;
+    const event = pendingMove;
+    pendingMove = null;
+    if (
+      visiblePreference?.matches ||
+      !(event?.target instanceof view.Element) ||
+      event.target.ownerDocument !== doc ||
+      !event.target.isConnected
+    ) {
       return;
     }
-    const now = view.performance.now();
-    if (now - lastMove < MOVE_GATE_MS) {
-      return;
-    }
-    lastMove = now;
+    nextMoveAt = view.performance.now() + MOVE_GATE_MS;
     for (const scroller of findEdgeScrollers(event.target, event.clientX, event.clientY)) {
       poke(scroller);
     }
   };
 
+  const onPointerMove = (event: PointerEvent): void => {
+    if (event.pointerType === 'touch' || pinned || visiblePreference?.matches) {
+      return;
+    }
+    pendingMove = event;
+    if (moveTimer) {
+      return;
+    }
+    const delay = nextMoveAt - view.performance.now();
+    if (delay > 0) {
+      moveTimer = view.setTimeout(checkMove, delay);
+    } else {
+      checkMove();
+    }
+  };
+
   const onPointerDown = (event: PointerEvent): void => {
+    cancelMove();
     if (event.pointerType === 'touch' || visiblePreference?.matches) {
       return;
     }
@@ -259,6 +291,7 @@ function createDocumentController(doc: Document): () => void {
   };
 
   const releasePinned = (): void => {
+    cancelMove();
     if (pinned) {
       const target = pinned;
       pinned = null;

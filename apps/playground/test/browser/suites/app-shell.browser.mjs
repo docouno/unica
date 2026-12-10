@@ -256,6 +256,105 @@ export default {
       assert.equal(await navHandle.getAttribute('aria-valuenow'), clamped);
     },
 
+  'Adaptive docks honor the physical limits of the separator and persist the accepted width':
+    async ({ page, mount }) => {
+      await page.setViewportSize({ width: 1440, height: 800 });
+      await page.addInitScript(() => {
+        for (const [side, learned] of [
+          ['navigation', 432],
+          ['inspector', 468],
+        ]) {
+          const bucket = {
+            size: 320,
+            samples: Array(4).fill(learned),
+            snapPoint: learned,
+            lastSampleAt: Date.now(),
+            updatedAt: Date.now(),
+          };
+          localStorage.setItem(
+            'unica:panel:' + side,
+            JSON.stringify({ version: 1, buckets: { 'vp-1440': bucket } }),
+          );
+        }
+      });
+      for (const [side, direction, edge, snap] of [
+        ['navigation', 'ltr', 440, 432],
+        ['inspector', 'rtl', 460, 460],
+      ]) {
+        await mount('app-shell-adaptive-dock', { direction, reducedMotion: 'reduce' });
+        if (side === 'inspector') {
+          await page.getByRole('button', { name: 'Use Inspector only' }).click();
+        }
+        const handle = page.getByRole('separator', { name: 'Resize ' + side });
+        const dock = page.locator(`[data-unica-app-shell-side="${side}"] > .unica-app-shell-dock`);
+        await page.waitForFunction(
+          ([selector, size]) =>
+            document.querySelector(selector)?.getAttribute('aria-valuemax') === String(size),
+          [`[data-unica-app-shell-resize-side="${side}"]`, edge],
+        );
+        const box = await getBox(handle);
+        const x = box.x + box.width / 2;
+        const y = box.y + box.height / 2;
+        const start = Number(await handle.getAttribute('aria-valuenow'));
+        // Navigation in LTR and Inspector in RTL both grow towards the right.
+        async function move(width, expected) {
+          await page.mouse.move(x + width - start, y);
+          await page.waitForFunction(
+            ([selector, size]) =>
+              document.querySelector(selector)?.getAttribute('aria-valuenow') === String(size),
+            [`[data-unica-app-shell-resize-side="${side}"]`, expected],
+          );
+          assert.equal((await getBox(dock)).width, expected);
+        }
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await move(edge - 1, snap);
+        await move(edge, edge);
+        await move(edge - 1, edge - 1);
+        await move(edge - 24, edge - 24);
+        await move(edge - 1, snap);
+        await move(edge + 20, edge);
+        await page.mouse.up();
+        assert.equal(await page.getByTestId('commit').textContent(), `${edge}/240/${edge}`);
+        const saved = await page.evaluate(
+          (side) => JSON.parse(localStorage.getItem('unica:panel:' + side)).buckets['vp-1440'].size,
+          side,
+        );
+        assert.equal(saved, edge);
+      }
+    },
+
+  'Adaptive dock commits the published width when pointermove and pointerup share a task': async ({
+    page,
+    mount,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 800 });
+    await mount('app-shell-adaptive-dock');
+    await page.getByRole('button', { name: 'Round width' }).click();
+    const handle = page.getByRole('separator', { name: 'Resize navigation' });
+    await handle.evaluate((el) => {
+      for (const type of ['pointerdown', 'pointermove', 'pointerup']) {
+        el.dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            button: 0,
+            pointerId: 5,
+            clientX: type === 'pointerdown' ? 320 : 363,
+          }),
+        );
+      }
+    });
+    await page.waitForFunction(
+      () => !!document.querySelector('[data-testid="commit"]')?.textContent,
+    );
+    assert.equal(await handle.getAttribute('aria-valuenow'), '360');
+    assert.equal(await page.getByTestId('commit').textContent(), '360/240/440');
+    const saved = await page.evaluate(
+      () => JSON.parse(localStorage.getItem('unica:panel:navigation')).buckets['vp-1440'].size,
+    );
+    assert.equal(saved, 360);
+  },
+
   'AppShell resizes from the fitted dock widths on both sides and honors controlled decisions':
     async ({ page, mount }) => {
       await page.setViewportSize({ width: 1550, height: 720 });
