@@ -306,7 +306,7 @@ export function UsageView({
 
   const [formattedSource, setFormattedSource] = useState<string>();
   const onFormatted = useCallback((_: string, source: string) => setFormattedSource(source), []);
-  const layoutReady = !loadingMarkdown && formattedSource === quickStartCode;
+  const contentReady = !loadingMarkdown && formattedSource === quickStartCode;
   const usage = useRef<HTMLDivElement>(null);
   const pending = useRef<{ listeners: AbortController; needsFocus: boolean } | null>(null);
   const hash = window.location.hash;
@@ -335,20 +335,26 @@ export function UsageView({
     if (!request || request.listeners.signal.aborted) {
       return;
     }
-    const target = fragmentTarget(hash);
-    if (target && usage.current?.contains(target)) {
-      if (request.needsFocus) {
-        scrollToFragment(hash);
-        request.needsFocus = false;
-      } else if (layoutReady && target === document.activeElement) {
-        // Formatting the snippet above the fragment can move the focused heading.
-        target.scrollIntoView?.({ block: 'start' });
+    const fonts = document.fonts;
+    const align = (): void => {
+      const target = fragmentTarget(hash);
+      if (target && usage.current?.contains(target)) {
+        if (request.needsFocus) {
+          scrollToFragment(hash);
+          request.needsFocus = false;
+        } else if (target === document.activeElement) {
+          target.scrollIntoView?.({ block: 'start', behavior: 'instant' });
+        }
       }
-    }
-    if (layoutReady) {
-      request.listeners.abort();
-    }
-  }, [component, hash, layoutReady, loadingMarkdown, markdownSource]);
+      if (contentReady && fonts?.status !== 'loading') {
+        request.listeners.abort();
+      }
+    };
+    // Either text formatting or a font swap can change the height above the fragment.
+    fonts?.addEventListener('loadingdone', align, { signal: request.listeners.signal });
+    align();
+    return () => fonts?.removeEventListener('loadingdone', align);
+  }, [component, hash, contentReady, loadingMarkdown, markdownSource]);
 
   const propEntries = Object.entries(component.props);
   const publicProps = propEntries.filter(([, prop]) => !prop.demo);

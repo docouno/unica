@@ -294,6 +294,35 @@ export default {
       }
     },
 
+  'Late workbench fonts keep the addressed Usage heading in the viewport': async ({
+    page,
+    origin,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 950 });
+    const loadFonts = Promise.withResolvers();
+    await page.route(/\.woff2(?:\?|$)/, async (route) => {
+      await loadFonts.promise;
+      await route.continue();
+    });
+    const source = new URL('/?item=listbox&tab=usage&scale=120&dir=rtl', origin);
+    await page.goto(source.href, { waitUntil: 'commit' });
+    const link = page.getByRole('link', { name: 'native scrollbar treatment', exact: true });
+    await link.waitFor({ timeout: 30_000 });
+    await link.press('Enter');
+    const heading = page.getByRole('heading', { name: 'Native geometry', exact: true });
+    await heading.waitFor({ timeout: 30_000 });
+    await page.locator('#wb-usage-quick-start pre:not([data-wb-pending])').waitFor();
+    await assertFocused(heading);
+    assert.equal(await page.evaluate(() => document.fonts.status), 'loading');
+    loadFonts.resolve();
+    await page.locator('html[data-wb-ready="1"]').waitFor();
+    const box = await heading.boundingBox();
+    assert.ok(box && box.y >= 0 && box.y + box.height <= 950, JSON.stringify(box));
+    await assertFocused(heading);
+    await page.keyboard.press('Tab');
+    await assertFocused(page.getByRole('region', { name: /^Class on the scroll owner/ }));
+  },
+
   'Usage follows a Listbox Markdown link to the Scrollbar heading and restores the source on Back':
     async ({ page, origin }) => {
       await page.setViewportSize({ width: 1280, height: 600 });
