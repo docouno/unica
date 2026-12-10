@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { MouseEvent, ReactElement } from 'react';
 import { InspectorCode } from './InspectorCode.js';
 import { MarkdownView } from './MarkdownView.js';
@@ -284,11 +284,32 @@ export function UsageView({
   const markdown =
     syncMarkdown ?? (loaded && loaded.loader === markdownSource ? loaded.markdown : undefined);
 
+  const reference = useRef<HTMLElement>(null);
+  const pendingAddress = useRef('');
+  const address = window.location.href;
   useLayoutEffect(() => {
-    if (loaded?.loader === markdownSource && loaded?.markdown) {
-      scrollToFragment(window.location.hash);
+    const requested = pendingAddress.current === address;
+    pendingAddress.current = '';
+    if (!window.location.hash || document.activeElement !== document.body) {
+      return;
     }
-  }, [loaded, markdownSource]);
+    if (loadingMarkdown) {
+      pendingAddress.current = address;
+      const listeners = new AbortController();
+      const cancel = (): void => {
+        pendingAddress.current = '';
+        listeners.abort();
+      };
+      const options = { capture: true, signal: listeners.signal };
+      document.addEventListener('focusin', cancel, options);
+      document.addEventListener('keydown', cancel, options);
+      document.addEventListener('pointerdown', cancel, options);
+      return () => listeners.abort();
+    }
+    if (requested && reference.current) {
+      scrollToFragment(window.location.hash, 'auto', reference.current);
+    }
+  }, [address, loadingMarkdown]);
 
   const defaults = useMemo(() => defaultValues(component.props), [component.props]);
   const quickStartJsx = useMemo(
@@ -497,6 +518,7 @@ export function UsageView({
 
       {markdown && markdown.trim().length > 0 && (
         <section
+          ref={reference}
           id="wb-usage-reference"
           tabIndex={-1}
           className="wb-usage-section wb-usage-docs"
