@@ -111,6 +111,50 @@ export default {
     }
   },
 
+  'Fitted fields scroll long edits inside the editor without widening the page': async ({
+    page,
+    mount,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 720 });
+    for (const fallback of [false, true]) {
+      await mountAutoInput(page, mount, fallback, { textScale: 120 });
+      for (const [direction, containerWidth] of [
+        ['ltr', 'auto'],
+        ['rtl', '96px'],
+      ]) {
+        await page.locator('main').evaluate(
+          (main, { direction, containerWidth }) => {
+            document.documentElement.dir = direction;
+            main.style.inlineSize = containerWidth;
+          },
+          { direction, containerWidth },
+        );
+        for (const name of ['Local email', 'Auto password']) {
+          const field = input(page, name);
+          await field.fill('W'.repeat(190) + '@site.test');
+          await field.press('End');
+          await fittedWidth(field);
+          const sizes = await field.evaluate((editor) => {
+            const frame = editor.parentElement;
+            const page = document.scrollingElement;
+            return {
+              editorOverflows: editor.scrollWidth > editor.clientWidth,
+              frameOverflow: frame.scrollWidth - frame.clientWidth,
+              pageOverflow: page.scrollWidth - page.clientWidth,
+              frameWidth: frame.getBoundingClientRect().width,
+              available: frame.parentElement.clientWidth,
+            };
+          });
+          assert.ok(sizes.editorOverflows);
+          assert.ok(sizes.frameWidth <= sizes.available + 1);
+          assert.ok(sizes.frameOverflow <= 1, JSON.stringify({ name, direction, fallback, sizes }));
+          assert.ok(sizes.pageOverflow <= 1, JSON.stringify({ name, direction, fallback, sizes }));
+          await field.fill('');
+        }
+      }
+    }
+  },
+
   'Fitted passwords follow the native mask without copying live secrets or segmenting edits':
     async ({ page, mount }) => {
       const nativeWidths = new Map();

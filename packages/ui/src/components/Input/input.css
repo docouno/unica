@@ -108,6 +108,7 @@
 
   .unica-input-sizer {
     min-inline-size: 4ch;
+    max-inline-size: 100%;
     overflow: hidden;
     visibility: hidden;
     white-space: pre;
