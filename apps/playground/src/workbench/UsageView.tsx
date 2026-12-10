@@ -336,8 +336,8 @@ export function UsageView({
       return;
     }
     const fonts = document.fonts;
+    const target = fragmentTarget(hash);
     const align = (): void => {
-      const target = fragmentTarget(hash);
       if (target && usage.current?.contains(target)) {
         if (request.needsFocus) {
           scrollToFragment(hash);
@@ -350,10 +350,35 @@ export function UsageView({
         request.listeners.abort();
       }
     };
-    // Either text formatting or a font swap can change the height above the fragment.
-    fonts?.addEventListener('loadingdone', align, { signal: request.listeners.signal });
     align();
-    return () => fonts?.removeEventListener('loadingdone', align);
+    if (request.listeners.signal.aborted) {
+      return;
+    }
+    // A heading can leave the viewport between independent resource completions.
+    const visibility =
+      target && typeof IntersectionObserver === 'function'
+        ? new IntersectionObserver(
+            ([entry]) => {
+              if (entry && entry.intersectionRatio < 1 && !request.listeners.signal.aborted) {
+                align();
+              }
+            },
+            { threshold: 1 },
+          )
+        : undefined;
+    if (target) {
+      visibility?.observe(target);
+    }
+    const stop = (): void => {
+      visibility?.disconnect();
+      fonts?.removeEventListener('loadingdone', align);
+    };
+    fonts?.addEventListener('loadingdone', align);
+    request.listeners.signal.addEventListener('abort', stop, { once: true });
+    return () => {
+      stop();
+      request.listeners.signal.removeEventListener('abort', stop);
+    };
   }, [component, hash, contentReady, loadingMarkdown, markdownSource]);
 
   const propEntries = Object.entries(component.props);

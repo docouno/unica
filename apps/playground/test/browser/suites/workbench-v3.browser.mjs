@@ -299,9 +299,10 @@ export default {
     origin,
   }) => {
     await page.setViewportSize({ width: 1440, height: 950 });
-    const loadFonts = Promise.withResolvers();
+    const inter = Promise.withResolvers();
+    const mono = Promise.withResolvers();
     await page.route(/\.woff2(?:\?|$)/, async (route) => {
-      await loadFonts.promise;
+      await (route.request().url().includes('inter-latin') ? inter : mono).promise;
       await route.continue();
     });
     const source = new URL('/?item=listbox&tab=usage&scale=120&dir=rtl', origin);
@@ -314,7 +315,18 @@ export default {
     await page.locator('#wb-usage-quick-start pre:not([data-wb-pending])').waitFor();
     await assertFocused(heading);
     assert.equal(await page.evaluate(() => document.fonts.status), 'loading');
-    loadFonts.resolve();
+    inter.resolve();
+    await page.evaluate(async () => {
+      await document.fonts.load('14px "Inter Variable"');
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    });
+    assert.equal(await page.evaluate(() => document.fonts.status), 'loading');
+    const interim = await heading.boundingBox();
+    assert.ok(
+      interim && interim.y >= 0 && interim.y + interim.height <= 950,
+      JSON.stringify(interim),
+    );
+    mono.resolve();
     await page.locator('html[data-wb-ready="1"]').waitFor();
     const box = await heading.boundingBox();
     assert.ok(box && box.y >= 0 && box.y + box.height <= 950, JSON.stringify(box));
