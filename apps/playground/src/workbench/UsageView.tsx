@@ -1,10 +1,10 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { MouseEvent, ReactElement } from 'react';
 import { InspectorCode } from './InspectorCode.js';
 import { MarkdownView } from './MarkdownView.js';
 import type { ResolvedMarkdownLink } from './MarkdownView.js';
 import { extractMarkdownHeadings, markdownHeadingId } from './markdownParser.js';
-import { scrollToFragment } from './route.js';
+import { fragmentTarget, scrollToFragment } from './route.js';
 import { ViewSettings } from './ViewSettings.js';
 import { componentCode, defaultValues } from './schema.js';
 import type {
@@ -284,33 +284,6 @@ export function UsageView({
   const markdown =
     syncMarkdown ?? (loaded && loaded.loader === markdownSource ? loaded.markdown : undefined);
 
-  const reference = useRef<HTMLElement>(null);
-  const pendingHeading = useRef<{ loader: () => Promise<string>; hash: string } | null>(null);
-  const hash = window.location.hash;
-  useLayoutEffect(() => {
-    const requested = pendingHeading.current;
-    pendingHeading.current = null;
-    if (!hash) {
-      return;
-    }
-    if (loadingMarkdown) {
-      pendingHeading.current = { loader: markdownSource, hash };
-      const listeners = new AbortController();
-      const cancel = (): void => {
-        pendingHeading.current = null;
-        listeners.abort();
-      };
-      const options = { capture: true, passive: true, signal: listeners.signal };
-      for (const event of ['focusin', 'keydown', 'input', 'pointerdown', 'wheel']) {
-        document.addEventListener(event, cancel, options);
-      }
-      return () => listeners.abort();
-    }
-    if (requested?.hash === hash && requested.loader === markdownSource && reference.current) {
-      scrollToFragment(hash, 'auto', reference.current);
-    }
-  }, [hash, loadingMarkdown, markdownSource]);
-
   const defaults = useMemo(() => defaultValues(component.props), [component.props]);
   const quickStartJsx = useMemo(
     () => source?.quickStartCode ?? componentCode(component, defaults),
@@ -330,6 +303,52 @@ export function UsageView({
     importFrom && importNames.length > 0
       ? `import { ${importNames.join(', ')} } from '${importFrom}';\n\n${quickStartJsx}`
       : quickStartJsx;
+
+  const [formattedSource, setFormattedSource] = useState<string>();
+  const onFormatted = useCallback((_: string, source: string) => setFormattedSource(source), []);
+  const layoutReady = !loadingMarkdown && formattedSource === quickStartCode;
+  const usage = useRef<HTMLDivElement>(null);
+  const pending = useRef<{ listeners: AbortController; needsFocus: boolean } | null>(null);
+  const hash = window.location.hash;
+
+  useLayoutEffect(() => {
+    if (!hash) {
+      return;
+    }
+    const listeners = new AbortController();
+    // The shell delivers fragments that already exist in the first layout.
+    pending.current = { listeners, needsFocus: !fragmentTarget(hash) };
+    const cancel = (event: Event): void => {
+      if (event.type !== 'focusin' || event.target !== fragmentTarget(hash)) {
+        listeners.abort();
+      }
+    };
+    const options = { capture: true, passive: true, signal: listeners.signal };
+    for (const event of ['focusin', 'keydown', 'input', 'pointerdown', 'wheel']) {
+      document.addEventListener(event, cancel, options);
+    }
+    return () => listeners.abort();
+  }, [component, hash, markdownSource]);
+
+  useLayoutEffect(() => {
+    const request = pending.current;
+    if (!request || request.listeners.signal.aborted) {
+      return;
+    }
+    const target = fragmentTarget(hash);
+    if (target && usage.current?.contains(target)) {
+      if (request.needsFocus) {
+        scrollToFragment(hash);
+        request.needsFocus = false;
+      } else if (layoutReady && target === document.activeElement) {
+        // Formatting the snippet above the fragment can move the focused heading.
+        target.scrollIntoView?.({ block: 'start' });
+      }
+    }
+    if (layoutReady) {
+      request.listeners.abort();
+    }
+  }, [component, hash, layoutReady, loadingMarkdown, markdownSource]);
 
   const propEntries = Object.entries(component.props);
   const publicProps = propEntries.filter(([, prop]) => !prop.demo);
@@ -392,7 +411,7 @@ export function UsageView({
   };
 
   return (
-    <div className="wb-inspector wb-usage-view">
+    <div ref={usage} className="wb-inspector wb-usage-view">
       {!raw && (
         <ViewSettings>
           <nav className="wb-toc" aria-label="On this page">
@@ -468,6 +487,7 @@ export function UsageView({
         )}
         <InspectorCode
           code={quickStartCode}
+          onFormatted={onFormatted}
           language="tsx"
           format
           copyable={!raw}
@@ -528,7 +548,6 @@ export function UsageView({
 
       {markdown && markdown.trim().length > 0 && (
         <section
-          ref={reference}
           id="wb-usage-reference"
           tabIndex={-1}
           className="wb-usage-section wb-usage-docs"

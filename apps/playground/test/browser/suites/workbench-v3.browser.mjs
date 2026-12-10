@@ -252,8 +252,51 @@ export default {
     }
   },
 
+  'Late Quick start formatting keeps the addressed section visible until the reader navigates':
+    async ({ page, origin }) => {
+      await page.setViewportSize({ width: 1280, height: 600 });
+      const address = new URL('/?item=scrollbar&tab=usage#wb-doc-native-geometry', origin);
+      const heading = page.getByRole('heading', { name: 'Native geometry', exact: true });
+      const preview = (url) => url.pathname.endsWith('/jsxPreview.tsx');
+      for (const move of [false, true]) {
+        const format = Promise.withResolvers();
+        await page.route(preview, async (route) => {
+          await format.promise;
+          await route.continue();
+        });
+        await page.goto(address.href, { waitUntil: 'commit' });
+        await heading.waitFor({ timeout: 30_000 });
+        await assertFocused(heading);
+        if (move) {
+          const search = page.getByRole('searchbox', { name: 'Search components and scenes' });
+          await page.keyboard.press('Control+k');
+          await page.keyboard.type('in');
+          await assertFocused(search);
+        }
+        format.resolve();
+        await page.locator('#wb-usage-quick-start pre:not([data-wb-pending])').waitFor();
+        if (move) {
+          const search = page.getByRole('searchbox', { name: 'Search components and scenes' });
+          await assertFocused(search);
+          await page.keyboard.type('put');
+          assert.equal(await search.inputValue(), 'input');
+        } else {
+          const box = await heading.boundingBox();
+          assert.ok(
+            box && box.y + box.height > 0 && box.y + box.height <= 600,
+            JSON.stringify(box),
+          );
+          await assertFocused(heading);
+          await page.keyboard.press('Tab');
+          await assertFocused(page.getByRole('region', { name: /^Class on the scroll owner/ }));
+        }
+        await page.unroute(preview);
+      }
+    },
+
   'Usage follows a Listbox Markdown link to the Scrollbar heading and restores the source on Back':
     async ({ page, origin }) => {
+      await page.setViewportSize({ width: 1280, height: 600 });
       const source = new URL(
         '/?item=listbox&tab=usage&scheme=light#wb-doc-keyboard-and-availability',
         origin,
@@ -267,6 +310,9 @@ export default {
       const heading = page.getByRole('heading', { name: 'Native geometry', exact: true });
       await heading.waitFor();
       assert.equal(page.url(), new URL(href, origin).href);
+      await page.locator('#wb-usage-quick-start pre:not([data-wb-pending])').waitFor();
+      const box = await heading.boundingBox();
+      assert.ok(box && box.y + box.height > 0 && box.y + box.height <= 600, JSON.stringify(box));
       await assertFocused(heading);
       await page.keyboard.press('Tab');
       await assertFocused(page.getByRole('region', { name: /^Class on the scroll owner/ }));

@@ -243,14 +243,9 @@ export function routeHref(
   return `${location.pathname}${search}${sameContent ? location.hash : ''}`;
 }
 
-/** pushState updates the URL before React mounts the addressed view. */
-export function scrollToFragment(
-  hash: string,
-  behavior: ScrollBehavior = 'auto',
-  within?: HTMLElement,
-): void {
+export function fragmentTarget(hash: string): HTMLElement | null {
   if (!hash) {
-    return;
+    return null;
   }
   let id = hash.slice(1);
   try {
@@ -258,8 +253,13 @@ export function scrollToFragment(
   } catch {
     // A literal percent is valid in an element ID.
   }
-  const target = document.getElementById(id);
-  if (target && (!within || within.contains(target))) {
+  return document.getElementById(id);
+}
+
+/** pushState updates the URL before React mounts the addressed view. */
+export function scrollToFragment(hash: string, behavior: ScrollBehavior = 'auto'): void {
+  const target = fragmentTarget(hash);
+  if (target) {
     const reduced =
       behavior === 'smooth' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     target.focus({ preventScroll: true });
