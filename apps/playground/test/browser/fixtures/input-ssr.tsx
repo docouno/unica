@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 export default function ServerInputs() {
   const form = useRef<HTMLFormElement>(null);
   const [events, setEvents] = useState(0);
-  const [owned, setOwned] = useState('owned');
+  const [owned, setOwned] = useState('  user@site.test, \tnext@site.test  ');
   useEffect(() => {
     form.current?.setAttribute('data-input-hydrated', '');
   }, []);
@@ -14,7 +14,8 @@ export default function ServerInputs() {
       <Input
         id="ssr-local"
         name="local"
-        defaultValue="initial"
+        width="auto"
+        defaultValue={'ini\ntial'}
         clearable
         onChange={() => setEvents(events + 1)}
       />
@@ -22,12 +23,21 @@ export default function ServerInputs() {
       <Input
         id="ssr-owner"
         name="owner"
+        type="email"
+        multiple
+        width="auto"
         value={owned}
         clearable
         onChange={(event) => {
           setOwned(event.currentTarget.value);
           setEvents(events + 1);
         }}
+      />
+      <Input
+        aria-label="Server password"
+        type="password"
+        width="auto"
+        defaultValue={'sample\nsecret'}
       />
       <button type="reset">Reset SSR input</button>
       <output data-testid="ssr-events">{events}</output>

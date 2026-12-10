@@ -97,6 +97,76 @@ export default {
     }
   },
 
+  'Fitted Input follows native sanitization and the current IME draft until the owner settles':
+    async ({ page, mount }) => {
+      const cdp = await page.context().newCDPSession(page);
+      const sizes = [];
+      for (const fallback of [false, true]) {
+        await mount('input-auto');
+        if (fallback) {
+          await page.evaluate(disableFieldSizing);
+        }
+        await page.evaluate(() => document.fonts.ready);
+        const editor = input(page, 'Fitted owner');
+        const owner = input(page, 'Owner text');
+        const sizer = frame(editor).locator('.unica-input-sizer');
+        const samples = [];
+        async function sample(expected) {
+          assert.equal(await editor.inputValue(), expected);
+          assert.equal(
+            await sizer.textContent(),
+            expected || (await editor.getAttribute('placeholder')),
+          );
+          const { width, height } = await getBox(frame(editor));
+          samples.push({ width, height });
+        }
+
+        await sample('');
+        assert.equal(await clear(page, 'sized-owner').isVisible(), false);
+        await owner.fill('  a@site.test  ,  b@site.test  ');
+        await sample('a@site.test  ,  b@site.test');
+        await button(page, 'Toggle multiple').click();
+        await sample('a@site.test,b@site.test');
+        await button(page, 'Switch email and text').click();
+        await sample('  a@site.test  ,  b@site.test  ');
+        await owner.fill('Budget plans for this\nschool year');
+        await sample('Budget plans for thisschool year');
+        await owner.fill('QA');
+        const draft = '図書館で英語の本を貸してください';
+        for (const commit of [false, true]) {
+          await editor.focus();
+          await editor.evaluate((node) => node.setSelectionRange(2, 2));
+          await cdp.send('Input.imeSetComposition', {
+            text: draft,
+            selectionStart: draft.length,
+            selectionEnd: draft.length,
+          });
+          await sample('QA' + draft);
+          if (commit) {
+            await cdp.send('Input.insertText', { text: draft });
+          } else {
+            await cdp.send('Input.imeSetComposition', {
+              text: '',
+              selectionStart: 0,
+              selectionEnd: 0,
+            });
+          }
+          await expectValue(page, editor, 'QA');
+          await sample('QA');
+        }
+        sizes.push(samples);
+      }
+      await cdp.detach();
+      for (const [index, native] of sizes[0].entries()) {
+        const fallback = sizes[1][index];
+        assert.equal(fallback.height, native.height);
+        assert.ok(
+          Math.abs(fallback.width - native.width) <= 2,
+          JSON.stringify({ native, fallback }),
+        );
+      }
+    },
+
   'Input keeps native edits and Clear in one event path under local and controlled authority':
     async ({ page, mount }) => {
       await mount('input');
@@ -401,23 +471,38 @@ export default {
       const form = page.getByTestId('ssr-form');
       assert.deepEqual(await entries(form), [
         ['local', 'initial'],
-        ['owner', 'owned'],
+        ['owner', 'user@site.test,next@site.test'],
       ]);
+      const password = input(page, 'Server password');
+      assert.equal(
+        await frame(password).locator('.unica-input-sizer').textContent(),
+        '•'.repeat((await password.inputValue()).length),
+      );
+      const localSizer = frame(local).locator('.unica-input-sizer');
+      const ownerSizer = frame(owned).locator('.unica-input-sizer');
+      assert.equal(await localSizer.textContent(), 'initial');
+      assert.equal(await ownerSizer.textContent(), 'user@site.test,next@site.test');
       await local.fill('draft before hydration');
       await owned.fill('uncommitted');
       await button(page, 'Hydrate inputs').click();
       await page.locator('[data-input-hydrated]').waitFor();
       assert.deepEqual(await entries(form), [
         ['local', 'draft before hydration'],
-        ['owner', 'owned'],
+        ['owner', 'user@site.test,next@site.test'],
       ]);
+      assert.equal(await localSizer.textContent(), 'draft before hydration');
+      assert.equal(await ownerSizer.textContent(), 'user@site.test,next@site.test');
       assert.equal(await page.getByTestId('ssr-events').textContent(), '0');
       await button(page, 'Reset SSR input').click();
       assert.deepEqual(await entries(form), [
         ['local', 'initial'],
-        ['owner', 'owned'],
+        ['owner', 'user@site.test,next@site.test'],
       ]);
       assert.equal(await page.getByTestId('ssr-events').textContent(), '0');
+      await page.waitForFunction(
+        () => document.querySelector('#ssr-local + .unica-input-sizer')?.textContent === 'initial',
+      );
+      assert.equal(await ownerSizer.textContent(), 'user@site.test,next@site.test');
       await local.fill('draft before hydration');
       assert.equal(await page.getByTestId('ssr-events').textContent(), '1');
     },

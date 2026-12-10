@@ -4,6 +4,7 @@ import { InspectorCode } from './InspectorCode.js';
 import {
   isExternalHref,
   isSafeHref,
+  markdownHeadingId,
   parseMarkdownBlocks,
   stripInlineSyntax,
 } from './markdownParser.js';
@@ -228,8 +229,7 @@ function renderInline(
               </a>,
             );
           } else if (safe && href.startsWith('#') && href.length > 1) {
-            const rawSlug = href.slice(1).toLowerCase();
-            const targetId = rawSlug.startsWith('wb-doc-') ? rawSlug : `wb-doc-${rawSlug}`;
+            const targetId = markdownHeadingId(href.slice(1));
             output.push(
               <a key={linkKey} href={`#${targetId}`}>
                 {children}

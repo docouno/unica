@@ -223,6 +223,88 @@ export default {
     assert.equal(await page.evaluate(() => window.scrollY), before);
   },
 
+  'Usage preview settings retain focus while the addressed Markdown is loading': async ({
+    page,
+    origin,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const textScale = page.getByRole('button', { name: '120% Text', exact: true });
+    const light = page
+      .getByRole('group', { name: 'Scheme', exact: true })
+      .getByRole('link', { name: 'Light', exact: true });
+    for (const [setting, key, value] of [
+      [textScale, 'scale', '120'],
+      [light, 'scheme', 'light'],
+    ]) {
+      const loadInput = await holdMarkdown(page, 'input');
+      await page.goto(new URL('/?item=input&tab=usage#wb-doc-editing-and-forms', origin).href, {
+        waitUntil: 'commit',
+      });
+      await page.getByText('Loading documentation…').waitFor({ timeout: 30_000 });
+      await setting.press('Enter');
+      assert.equal(new URL(page.url()).searchParams.get(key), value);
+      await assertFocused(setting);
+      const before = await page.evaluate(() => window.scrollY);
+      await loadInput();
+      await page.locator('#wb-doc-editing-and-forms').waitFor();
+      await assertFocused(setting);
+      assert.equal(await page.evaluate(() => window.scrollY), before);
+    }
+  },
+
+  'Usage follows a Listbox Markdown link to the Scrollbar heading and restores the source on Back':
+    async ({ page, origin }) => {
+      const source = new URL(
+        '/?item=listbox&tab=usage&scheme=light#wb-doc-keyboard-and-availability',
+        origin,
+      );
+      await page.goto(source.href, { waitUntil: 'commit' });
+      const link = page.getByRole('link', { name: 'native scrollbar treatment', exact: true });
+      await link.waitFor({ timeout: 30_000 });
+      const href = '/?item=scrollbar&tab=usage&scheme=light#wb-doc-native-geometry';
+      assert.equal(await link.getAttribute('href'), href);
+      await link.press('Enter');
+      const heading = page.getByRole('heading', { name: 'Native geometry', exact: true });
+      await heading.waitFor();
+      assert.equal(page.url(), new URL(href, origin).href);
+      await assertFocused(heading);
+      await page.keyboard.press('Tab');
+      await assertFocused(page.getByRole('region', { name: /^Class on the scroll owner/ }));
+      await page.goBack();
+      await link.waitFor();
+      assert.equal(page.url(), source.href);
+      await assertFocused(page.getByRole('heading', { name: 'Keyboard and availability' }));
+    },
+
+  'Combobox Markdown links open the selected Autocomplete section in a new tab': async ({
+    page,
+    origin,
+    watchPage,
+  }) => {
+    const source = new URL('/?item=combobox&tab=usage', origin);
+    await page.goto(source.href, { waitUntil: 'commit' });
+    const reference = page.locator('#wb-usage-reference');
+    const link = reference.getByRole('link', { name: 'Search and remote results' });
+    await link.waitFor({ timeout: 30_000 });
+    const href = '/?item=autocomplete&tab=usage#wb-doc-search-and-remote-results';
+    assert.equal(await link.getAttribute('href'), href);
+    assert.equal(
+      await reference.getByRole('link', { name: 'Autocomplete', exact: true }).getAttribute('href'),
+      '/?item=autocomplete&tab=usage',
+    );
+    const [opened] = await Promise.all([
+      page.context().waitForEvent('page'),
+      link.click({ modifiers: ['Control'] }),
+    ]);
+    const tab = watchPage(opened);
+    const heading = tab.getByRole('heading', { name: 'Search and remote results' });
+    await heading.waitFor({ timeout: 30_000 });
+    assert.equal(page.url(), source.href);
+    assert.equal(tab.url(), new URL(href, origin).href);
+    await assertFocused(heading);
+    await tab.close();
+  },
+
   'Usage Markdown fragment navigation continues at the addressed heading': async ({
     page,
     origin,

@@ -3,7 +3,7 @@ import type { MouseEvent, ReactElement } from 'react';
 import { InspectorCode } from './InspectorCode.js';
 import { MarkdownView } from './MarkdownView.js';
 import type { ResolvedMarkdownLink } from './MarkdownView.js';
-import { extractMarkdownHeadings } from './markdownParser.js';
+import { extractMarkdownHeadings, markdownHeadingId } from './markdownParser.js';
 import { scrollToFragment } from './route.js';
 import { ViewSettings } from './ViewSettings.js';
 import { componentCode, defaultValues } from './schema.js';
@@ -285,19 +285,19 @@ export function UsageView({
     syncMarkdown ?? (loaded && loaded.loader === markdownSource ? loaded.markdown : undefined);
 
   const reference = useRef<HTMLElement>(null);
-  const pendingAddress = useRef('');
-  const address = window.location.href;
+  const pendingHeading = useRef<{ loader: () => Promise<string>; hash: string } | null>(null);
+  const hash = window.location.hash;
   useLayoutEffect(() => {
-    const requested = pendingAddress.current === address;
-    pendingAddress.current = '';
-    if (!window.location.hash) {
+    const requested = pendingHeading.current;
+    pendingHeading.current = null;
+    if (!hash) {
       return;
     }
     if (loadingMarkdown) {
-      pendingAddress.current = address;
+      pendingHeading.current = { loader: markdownSource, hash };
       const listeners = new AbortController();
       const cancel = (): void => {
-        pendingAddress.current = '';
+        pendingHeading.current = null;
         listeners.abort();
       };
       const options = { capture: true, passive: true, signal: listeners.signal };
@@ -306,10 +306,10 @@ export function UsageView({
       }
       return () => listeners.abort();
     }
-    if (requested && reference.current) {
-      scrollToFragment(window.location.hash, 'auto', reference.current);
+    if (requested?.hash === hash && requested.loader === markdownSource && reference.current) {
+      scrollToFragment(hash, 'auto', reference.current);
     }
-  }, [address, loadingMarkdown]);
+  }, [hash, loadingMarkdown, markdownSource]);
 
   const defaults = useMemo(() => defaultValues(component.props), [component.props]);
   const quickStartJsx = useMemo(
@@ -356,8 +356,18 @@ export function UsageView({
         }
         const resolved = docsConfig?.resolveDocLink?.(href, component);
         if (resolved) {
+          const route = itemHref(resolved);
+          const section = /^[^:?#]+\.md#(.+)$/i.exec(href)?.[1];
+          if (section) {
+            const address = new URL(route, window.location.href);
+            address.hash = markdownHeadingId(section);
+            return {
+              href: address.pathname + address.search + address.hash,
+              onNavigate: () => navigateItem({ ...resolved, address }),
+            };
+          }
           return {
-            href: itemHref(resolved),
+            href: route,
             onNavigate: () => navigateItem(resolved),
           };
         }

@@ -243,6 +243,8 @@ Live URLs and `make visual` share the following controls.
 
 Open `/?item=table&tab=states&block=editors` for editable rows, `/?item=text&tab=compositions&block=reader` for the text reading composition, or `/?item=button&tab=usage` for the auto-generated API reference and documentation.
 
+A relative link such as `scrollbar.md#native-geometry` in a component document opens that heading on the destination component’s Usage tab.
+
 An example can use its own query parameters and fragment to address content inside an artboard. **Copy Link** and preview settings preserve them while the item, tab, block, slice and mode stay the same. Navigating to a different item or section clears the previous example’s parameters and fragment. Workbench writes its own settings in canonical form and omits defaults. A Usage Markdown link such as `/?item=pagination&tab=states&block=links&archive-frost-light=2#archive-frost-light-2` opens the address it specifies, including the example’s query parameters and fragment. Omitted preview settings follow normal Workbench navigation, including the current `family` and `scheme`. An explicit setting in the link overrides the inherited value.
 
 ```sh

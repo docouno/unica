@@ -5,8 +5,34 @@ import { useState } from 'react';
 
 export default function AutoInputFixture() {
   const [password, setPassword] = useState('');
+  const [email, setEmail] = useState(true);
+  const [multiple, setMultiple] = useState(false);
+  const [owner, setOwner] = useState('   ');
   return (
     <>
+      <textarea
+        aria-label="Owner text"
+        value={owner}
+        onChange={(event) => setOwner(event.currentTarget.value)}
+      />
+      <button type="button" onClick={() => setEmail(!email)}>
+        Switch email and text
+      </button>
+      <button type="button" onClick={() => setMultiple(!multiple)}>
+        Toggle multiple
+      </button>
+      <div>
+        <Input
+          id="sized-owner"
+          aria-label="Fitted owner"
+          width="auto"
+          type={email ? 'email' : 'text'}
+          multiple={multiple}
+          placeholder="Work email address for this workspace"
+          value={owner}
+          clearable
+        />
+      </div>
       <form data-testid="auto-form">
         <Input
           id="auto-width"

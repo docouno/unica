@@ -50,6 +50,11 @@ export function slugifyHeading(text: string): string {
   return slug || 'section';
 }
 
+export function markdownHeadingId(rawSlug: string): string {
+  const slug = rawSlug.toLowerCase();
+  return slug.startsWith('wb-doc-') ? slug : `wb-doc-${slug}`;
+}
+
 function createSlugger(): (text: string) => string {
   const used = new Set<string>();
   return (text: string): string => {

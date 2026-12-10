@@ -1,10 +1,11 @@
 import { useCallback, useId, useMemo, useRef, useState } from 'react';
-import type { ReactElement } from 'react';
+import type { ReactElement, RefObject } from 'react';
 import { getDefaultView, getOwnerDocument } from '../../core/dom.js';
 import { FormInput } from '../../core/forms/carriers.js';
 import { fieldControlId, fieldDescription, useFormField } from '../../core/forms/field-context.js';
 import { observeFieldInput } from '../../core/forms/observeFieldInput.js';
 import { mergeRefs } from '../../core/mergeRefs.js';
+import { useIsoLayoutEffect } from '../../core/useIsoLayoutEffect.js';
 import { CloseGlyph } from '../../internal/glyphs/index.js';
 import { Spinner } from '../Progress/index.js';
 import { INPUT_TYPE, INPUT_VARIANT } from './consts.js';
@@ -12,6 +13,48 @@ import type { InputProps } from './types.js';
 import { useInputValue } from './use-input-value.js';
 import { canFocusInput, InputFrame } from './InputFrame.js';
 import './input.css';
+
+function sizeText(value: string, type: string, placeholder: string): string {
+  if (!value) {
+    return placeholder.replace(/[\r\n]/g, '');
+  }
+  return type === 'password' ? '•'.repeat(value.length) : value;
+}
+
+// Before hydration there is no editor to read. Apply the single-line input sanitization rules.
+function initialSizeText(
+  value: string,
+  type: string,
+  multiple: boolean | undefined,
+  placeholder: string,
+): string {
+  let text = value.replace(/[\r\n]/g, '');
+  if (type === 'email' || type === 'url') {
+    const list = type === 'email' && multiple;
+    text = text.replace(/[\t\f ]+/g, (spaces: string, start: number) => {
+      const end = start + spaces.length;
+      const atComma = list && (text[start - 1] === ',' || text[end] === ',');
+      return start === 0 || end === text.length || atComma ? '' : spaces;
+    });
+  }
+  return sizeText(text, type, placeholder);
+}
+
+function InputSizer({
+  ref,
+  initialText,
+}: {
+  readonly ref: RefObject<HTMLSpanElement | null>;
+  readonly initialText: () => string;
+}): ReactElement {
+  // React supplies the initial markup. The live editor supplies every subsequent snapshot.
+  const [initial] = useState(initialText);
+  return (
+    <span ref={ref} aria-hidden="true" className="unica-input-sizer">
+      {initial}
+    </span>
+  );
+}
 
 /** A single-line native field with decorative adornments and optional local clearing. */
 export function Input({
@@ -59,6 +102,16 @@ export function Input({
   const generatedId = useId();
   const inputId = fieldControlId(field, id) || (clearable ? generatedId : id);
   const input = useRef<HTMLInputElement>(null);
+  const sizer = useRef<HTMLSpanElement>(null);
+  function syncSizer(node: HTMLInputElement): void {
+    if (sizer.current) {
+      const text = sizeText(node.value, node.type, node.placeholder);
+      if (sizer.current.textContent !== text) {
+        sizer.current.textContent = text;
+      }
+    }
+  }
+
   const [nativeDisabled, setNativeDisabled] = useState(false);
   const observe = useCallback((node: HTMLInputElement | null) => {
     if (node) {
@@ -72,7 +125,6 @@ export function Input({
   const resolvedType = Object.hasOwn(INPUT_TYPE, type) ? type : 'text';
   const resolvedVariant = Object.hasOwn(INPUT_VARIANT, variant) ? variant : 'default';
   const {
-    value: currentValue,
     controlled,
     isComposing,
     handleChange,
@@ -81,6 +133,7 @@ export function Input({
     handleBlur,
   } = useInputValue({
     input,
+    syncSizer,
     value,
     defaultValue,
     type: resolvedType,
@@ -91,6 +144,11 @@ export function Input({
     onCompositionEnd,
     onBlur,
   });
+  useIsoLayoutEffect(() => {
+    if (sizer.current && input.current) {
+      syncSizer(input.current);
+    }
+  }, [width, placeholder, resolvedType, multiple]);
   const unavailable = disabled || nativeDisabled;
   const busy = Boolean(loading && !unavailable);
   const effectiveStatus = unavailable ? 'neutral' : status;
@@ -206,11 +264,12 @@ export function Input({
         onBlur={handleBlur}
       />
       {width === 'auto' && (
-        <span aria-hidden="true" className="unica-input-sizer">
-          {resolvedType === 'password' && currentValue
-            ? '•'.repeat(currentValue.length)
-            : currentValue || nativePlaceholder}
-        </span>
+        <InputSizer
+          ref={sizer}
+          initialText={() =>
+            initialSizeText(value ?? defaultValue, resolvedType, multiple, nativePlaceholder)
+          }
+        />
       )}
     </InputFrame>
   );
