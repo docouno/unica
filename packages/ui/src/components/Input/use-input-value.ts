@@ -19,6 +19,7 @@ interface InputValueOptions {
 }
 
 interface InputValueEvents {
+  readonly value: string;
   readonly controlled: boolean;
   readonly isComposing: () => boolean;
   readonly handleChange: (event: ChangeEvent<HTMLInputElement>) => void;
@@ -73,6 +74,7 @@ export function useInputValue({
   }, [adopt, controlled, input, isActive, multiple, type]);
 
   return {
+    value: form.value,
     controlled,
     isComposing: isActive,
     handleChange(event) {

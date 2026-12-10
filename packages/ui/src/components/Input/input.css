@@ -75,18 +75,59 @@
 
   .unica-input[data-unica-input-width='auto'] {
     inline-size: fit-content;
-    min-inline-size: min(100%, var(--input-min-width, 0px));
-    max-inline-size: min(100%, var(--input-max-width, 100%));
+    min-inline-size: min(100%, var(--input-min-width, 8ch));
+    max-inline-size: min(100%, var(--input-max-width, 20rem));
+  }
+
+  /* On engines without field-sizing the text measure and editor share one grid track. */
+  .unica-input:where([data-unica-input-width='auto']) {
+    --_input-affix-limit: 100%;
+    display: inline-grid;
+    grid-auto-flow: column;
+    grid-auto-columns: fit-content(35%);
+    grid-template-columns: var(--_input-leading-tracks,) [editor] minmax(0, max-content);
+    grid-template-rows: auto;
+  }
+
+  .unica-input[data-unica-input-width='auto']:has(> .unica-input-native:nth-child(2)) {
+    --_input-leading-tracks: fit-content(35%);
+  }
+
+  .unica-input[data-unica-input-width='auto']:has(> .unica-input-native:nth-child(3)) {
+    --_input-leading-tracks: repeat(2, fit-content(35%));
+  }
+
+  .unica-input[data-unica-input-width='auto'] > :is(.unica-input-native, .unica-input-sizer) {
+    grid-area: 1 / editor;
   }
 
   .unica-input[data-unica-input-width='auto'] > .unica-input-native {
-    flex: 1 1 auto;
-    inline-size: auto;
+    inline-size: 0;
+    min-inline-size: 100%;
+  }
+
+  .unica-input-sizer {
     min-inline-size: 4ch;
+    overflow: hidden;
+    visibility: hidden;
+    white-space: pre;
+    pointer-events: none;
   }
 
   @supports (field-sizing: content) {
+    .unica-input:where([data-unica-input-width='auto']) {
+      --_input-affix-limit: 35%;
+      display: inline-flex;
+    }
+
+    .unica-input-sizer {
+      display: none;
+    }
+
     .unica-input[data-unica-input-width='auto'] > .unica-input-native {
+      flex: 1 1 auto;
+      inline-size: auto;
+      min-inline-size: 4ch;
       field-sizing: content;
     }
   }
@@ -222,7 +263,7 @@
   .unica-input-affix {
     flex: 0 1 auto;
     min-inline-size: 0;
-    max-inline-size: 35%;
+    max-inline-size: var(--_input-affix-limit, 35%);
     overflow: hidden;
     color: var(--_affix);
     text-overflow: ellipsis;

@@ -35,7 +35,6 @@ interface UnicaInternalScope {
   readonly themeLinkSize: LinkSize | undefined;
   readonly overrideIconSize: IconSize | undefined;
   readonly overrideLinkSize: LinkSize | undefined;
-  readonly scrollbars: ScrollbarBehavior | undefined;
 }
 
 const DEFAULT_SCOPE: UnicaInternalScope = /* @__PURE__ */ Object.freeze({
@@ -44,11 +43,10 @@ const DEFAULT_SCOPE: UnicaInternalScope = /* @__PURE__ */ Object.freeze({
   themeLinkSize: undefined,
   overrideIconSize: undefined,
   overrideLinkSize: undefined,
-  scrollbars: undefined,
 });
 
 // Read only by nested UnicaProvider instances so leaf components never subscribe to unrelated scopes.
-const UnicaInternalScopeContext = /* @__PURE__ */ createContext<UnicaInternalScope>(DEFAULT_SCOPE);
+const UnicaInternalScopeContext = /* @__PURE__ */ createContext<UnicaInternalScope | null>(null);
 const ThemePresetContext = /* @__PURE__ */ createContext<ThemePreset>('soft-dark');
 const IconDefaultsContext = /* @__PURE__ */ createContext<IconSize | undefined>(undefined);
 const LinkDefaultsContext = /* @__PURE__ */ createContext<LinkSize | undefined>(undefined);
@@ -67,7 +65,8 @@ export function UnicaProvider({
   messages,
   scrollbars,
 }: UnicaProviderProps): JSX.Element {
-  const parentScope = use(UnicaInternalScopeContext);
+  const inheritedScope = use(UnicaInternalScopeContext);
+  const parentScope = inheritedScope ?? DEFAULT_SCOPE;
   const parentPortal = use(PortalContext);
   const parentIconAdapter = use(IconAdapterContext);
   const parentLocale = use(LocaleContext);
@@ -90,7 +89,6 @@ export function UnicaProvider({
     overrides?.Icon?.size ?? parentScope.overrideIconSize;
   const overrideLinkSize: LinkSize | undefined =
     overrides?.Link?.size ?? parentScope.overrideLinkSize;
-  const ownScrollbars: ScrollbarBehavior | undefined = scrollbars ?? parentScope.scrollbars;
 
   const scope = useMemo<UnicaInternalScope>(() => {
     if (
@@ -98,8 +96,7 @@ export function UnicaProvider({
       themeIconSize === parentScope.themeIconSize &&
       themeLinkSize === parentScope.themeLinkSize &&
       overrideIconSize === parentScope.overrideIconSize &&
-      overrideLinkSize === parentScope.overrideLinkSize &&
-      ownScrollbars === parentScope.scrollbars
+      overrideLinkSize === parentScope.overrideLinkSize
     ) {
       return parentScope;
     }
@@ -109,26 +106,16 @@ export function UnicaProvider({
       themeLinkSize,
       overrideIconSize,
       overrideLinkSize,
-      scrollbars: ownScrollbars,
     };
-  }, [
-    parentScope,
-    preset,
-    themeIconSize,
-    themeLinkSize,
-    overrideIconSize,
-    overrideLinkSize,
-    ownScrollbars,
-  ]);
+  }, [parentScope, preset, themeIconSize, themeLinkSize, overrideIconSize, overrideLinkSize]);
 
   const resolvedIconSize = overrideIconSize ?? themeIconSize;
   const resolvedLinkSize = overrideLinkSize ?? themeLinkSize;
-  const resolvedScrollbars: ScrollbarBehavior = ownScrollbars ?? 'always';
   const resolvedPortal = portalContainer === undefined ? parentPortal : portalContainer;
   const resolvedAdapter = iconAdapter === undefined ? parentIconAdapter : iconAdapter;
   const resolvedLocale = locale === undefined ? parentLocale : locale;
 
-  useAutoHideScrollbars(resolvedScrollbars === 'auto-hide');
+  useAutoHideScrollbars(scrollbars, inheritedScope === null);
 
   // Always render split contexts in a fixed order so toggling optional props never remounts children.
   return (

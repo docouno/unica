@@ -1,18 +1,16 @@
-import { useCallback, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useId, useMemo, useRef, useSyncExternalStore } from 'react';
 import type { ChangeEvent, KeyboardEvent, MouseEvent, PointerEvent, ReactElement } from 'react';
 import { cx, dataFlag } from '../../core/cx.js';
-import { getDefaultView, getOwnerDocument, isElementNode } from '../../core/dom.js';
+import { isElementNode } from '../../core/dom.js';
 import { defineGlyph } from '../../core/glyph.js';
 import { mergeRefs } from '../../core/mergeRefs.js';
 import { useIsoLayoutEffect } from '../../core/useIsoLayoutEffect.js';
-import { CloseGlyph, SearchGlyph } from '../../internal/glyphs/index.js';
-import { IconButton } from '../Button/index.js';
+import { SearchGlyph } from '../../internal/glyphs/index.js';
 import { Icon } from '../Icon/index.js';
 import { canFocusInput } from '../Input/InputFrame.js';
 import { Input } from '../Input/index.js';
 import { COMMAND_PALETTE_HINT_ALIGN } from './consts.js';
 import { useCommandPaletteContext } from './context.js';
-import type { CommandItemRecord } from './context.js';
 import type {
   CommandPaletteEmptyProps,
   CommandPaletteFooterProps,
@@ -25,7 +23,6 @@ import type {
 import './command-palette.css';
 
 const defaultSearchGlyph = /* @__PURE__ */ defineGlyph(SearchGlyph, 'native');
-const clearGlyph = /* @__PURE__ */ defineGlyph(CloseGlyph, 'native');
 
 const nullSnapshot = (): null => null;
 const falseSnapshot = (): false => false;
@@ -53,40 +50,25 @@ export function CommandPaletteInput({
   ref,
   ...inputProps
 }: CommandPaletteInputProps): ReactElement {
-  const {
-    inputRef,
-    messages,
-    subscribeActive,
-    getActiveId,
-    hasList,
-    listId,
-    resetActive,
-    moveActive,
-    selectActive,
-  } = useCommandPaletteContext('CommandPaletteInput');
-  const activeId = useSyncExternalStore(subscribeActive, getActiveId, nullSnapshot);
+  const { inputRef, messages, navigation, listId } =
+    useCommandPaletteContext('CommandPaletteInput');
+  const subscribe = useCallback(
+    (listener: () => void) => navigation.subscribe(null, listener),
+    [navigation],
+  );
+  const activeId = useSyncExternalStore(subscribe, navigation.getActiveId, nullSnapshot);
   const localRef = useRef<HTMLInputElement | null>(null);
   const composingRef = useRef(false);
   const mergedRef = useMemo(
     () => mergeRefs<HTMLInputElement>(localRef, inputRef, ref),
     [inputRef, ref],
   );
-  const [uncontrolledHasValue, setUncontrolledHasValue] = useState<boolean>(() =>
-    Boolean(defaultValue && defaultValue.length > 0),
-  );
-  const controlled = value !== undefined;
-  const hasValue = controlled ? value.length > 0 : uncontrolledHasValue;
-  const showClear = hasValue && !disabled && !readOnly;
-
   const handleChange = useCallback(
     (event: ChangeEvent<HTMLInputElement>): void => {
-      if (!controlled) {
-        setUncontrolledHasValue(event.currentTarget.value.length > 0);
-      }
-      resetActive();
+      navigation.reset();
       onChange?.(event);
     },
-    [controlled, onChange, resetActive],
+    [navigation, onChange],
   );
 
   const handleKeyDown = useCallback(
@@ -103,19 +85,19 @@ export function CommandPaletteInput({
       const noModifiers = !event.shiftKey && !event.altKey && !event.ctrlKey && !event.metaKey;
       if (event.key === 'ArrowDown' && noModifiers) {
         event.preventDefault();
-        moveActive('next');
+        navigation.move('next');
       } else if (event.key === 'ArrowUp' && noModifiers) {
         event.preventDefault();
-        moveActive('prev');
+        navigation.move('prev');
       } else if (event.key === 'Home' && noModifiers && event.currentTarget.value.length === 0) {
         event.preventDefault();
-        moveActive('first');
+        navigation.move('first');
       } else if (event.key === 'End' && noModifiers && event.currentTarget.value.length === 0) {
         event.preventDefault();
-        moveActive('last');
+        navigation.move('last');
       } else if (event.key === 'Enter' && !event.repeat) {
         event.preventDefault();
-        selectActive(
+        navigation.select(
           {
             meta: event.metaKey,
             ctrl: event.ctrlKey,
@@ -126,37 +108,8 @@ export function CommandPaletteInput({
         );
       }
     },
-    [moveActive, onKeyDown, selectActive],
+    [navigation, onKeyDown],
   );
-
-  const handleClear = useCallback((): void => {
-    const node = localRef.current;
-    if (!node || disabled || readOnly || composingRef.current) {
-      return;
-    }
-    const view = getDefaultView(getOwnerDocument(node));
-    const descriptor = view
-      ? Object.getOwnPropertyDescriptor(view.HTMLInputElement.prototype, 'value')
-      : undefined;
-    let dispatched = false;
-    if (view && descriptor?.set) {
-      descriptor.set.call(node, '');
-      node.dispatchEvent(new view.Event('input', { bubbles: true, composed: true }));
-      dispatched = true;
-    }
-    if (!controlled) {
-      setUncontrolledHasValue(false);
-    }
-    if (!dispatched) {
-      resetActive();
-    }
-    onClear?.();
-    queueMicrotask(() => {
-      if (localRef.current === node && canFocusInput(node)) {
-        node.focus();
-      }
-    });
-  }, [controlled, disabled, onClear, readOnly, resetActive]);
 
   const resolvedClearLabel = clearLabel?.trim() || messages.clearSearch;
   const resolvedAriaLabel =
@@ -186,18 +139,21 @@ export function CommandPaletteInput({
       </span>
       <Input
         {...inputProps}
-        aria-activedescendant={hasList ? (activeId ?? undefined) : undefined}
+        aria-activedescendant={listId ? (activeId ?? undefined) : undefined}
         aria-autocomplete="list"
-        aria-controls={hasList ? listId : undefined}
-        aria-expanded={hasList}
+        aria-controls={listId ?? undefined}
+        aria-expanded={listId !== null}
         aria-label={resolvedAriaLabel}
         aria-labelledby={ariaLabelledBy}
         autoComplete={autoComplete}
         className="unica-command-input"
+        clearable
+        clearLabel={resolvedClearLabel}
         defaultValue={defaultValue}
         dir={dir}
         disabled={disabled}
         onChange={handleChange}
+        onClear={onClear}
         onCompositionEnd={(event) => {
           composingRef.current = false;
           inputProps.onCompositionEnd?.(event);
@@ -217,27 +173,6 @@ export function CommandPaletteInput({
         value={value}
         variant="plain"
       />
-      {showClear && (
-        <IconButton
-          aria-label={resolvedClearLabel}
-          className="unica-command-input-clear"
-          icon={clearGlyph}
-          onClick={handleClear}
-          onMouseDown={(event) => {
-            if (event.button === 0) {
-              event.preventDefault();
-            }
-          }}
-          onPointerDown={(event) => {
-            if (event.button === 0) {
-              event.preventDefault();
-            }
-          }}
-          size="s"
-          tone="neutral"
-          variant="ghost"
-        />
-      )}
       {trailing !== undefined && trailing !== null && trailing !== false && (
         <span className="unica-command-input-trailing">{trailing}</span>
       )}
@@ -255,19 +190,26 @@ export function CommandPaletteList({
   ref,
   ...props
 }: CommandPaletteListProps): ReactElement {
-  const { defaultListId, registerList, setListElement, notifyItemsChanged, messages } =
+  const { defaultListId, setListId, navigation, messages } =
     useCommandPaletteContext('CommandPaletteList');
   const resolvedId = id ?? defaultListId;
 
-  useIsoLayoutEffect(() => registerList(resolvedId), [registerList, resolvedId]);
-  useIsoLayoutEffect(() => {
-    notifyItemsChanged();
-  }, [children, notifyItemsChanged]);
-
   const mergedRef = useMemo(
-    () => mergeRefs<HTMLDivElement>(setListElement, ref),
-    [setListElement, ref],
+    () =>
+      mergeRefs<HTMLDivElement>((node) => {
+        if (!node) {
+          return;
+        }
+        const detach = navigation.attach(node);
+        setListId(resolvedId);
+        return () => {
+          detach();
+          setListId(null);
+        };
+      }, ref),
+    [navigation, ref, resolvedId, setListId],
   );
+  useIsoLayoutEffect(navigation.flush);
 
   return (
     <div
@@ -333,71 +275,20 @@ export function CommandPaletteItem({
   ref,
   ...props
 }: CommandPaletteItemProps): ReactElement {
-  const {
-    registerItem,
-    notifyItemsChanged,
-    subscribeActive,
-    getActiveId,
-    setActiveFromPointer,
-    activateItem,
-  } = useCommandPaletteContext('CommandPaletteItem');
+  const { navigation } = useCommandPaletteContext('CommandPaletteItem');
   const fallbackId = useId();
   const resolvedId = id ?? fallbackId;
-  const elementRef = useRef<HTMLDivElement | null>(null);
-  const recordRef = useRef<CommandItemRecord | null>(null);
-  const prevStateRef = useRef<{ readonly value: string; readonly disabled: boolean }>({
-    value,
-    disabled,
-  });
-
-  const mergedRef = useMemo(
-    () =>
-      mergeRefs<HTMLDivElement>((node) => {
-        elementRef.current = node;
-        if (recordRef.current) {
-          recordRef.current.element = node;
-        }
-      }, ref),
-    [ref],
+  useIsoLayoutEffect(
+    () => navigation.register(resolvedId, { value, onSelect }),
+    [navigation, resolvedId, value, onSelect],
   );
-
-  useIsoLayoutEffect(() => {
-    const record: CommandItemRecord = {
-      id: resolvedId,
-      value,
-      disabled,
-      element: elementRef.current,
-      onSelect,
-    };
-    recordRef.current = record;
-    prevStateRef.current = { value, disabled };
-    const unregister = registerItem(record);
-    return () => {
-      if (recordRef.current === record) {
-        recordRef.current = null;
-      }
-      unregister();
-    };
-  }, [registerItem, resolvedId]);
-
-  useIsoLayoutEffect(() => {
-    const record = recordRef.current;
-    if (!record) {
-      return;
-    }
-    record.value = value;
-    record.disabled = disabled;
-    record.element = elementRef.current;
-    record.onSelect = onSelect;
-    if (prevStateRef.current.disabled !== disabled || prevStateRef.current.value !== value) {
-      prevStateRef.current = { value, disabled };
-      notifyItemsChanged();
-    }
-  }, [notifyItemsChanged, value, disabled, onSelect]);
-
+  const subscribe = useCallback(
+    (listener: () => void) => navigation.subscribe(resolvedId, listener),
+    [navigation, resolvedId],
+  );
   const isActive = useSyncExternalStore(
-    subscribeActive,
-    () => !disabled && getActiveId() === resolvedId,
+    subscribe,
+    () => navigation.getActiveId() === resolvedId,
     falseSnapshot,
   );
   const hasMeta = meta !== undefined && meta !== null && meta !== false;
@@ -413,23 +304,22 @@ export function CommandPaletteItem({
   const handleMouseEnter = (event: MouseEvent<HTMLDivElement>): void => {
     onMouseEnter?.(event);
     if (!disabled) {
-      setActiveFromPointer(resolvedId, event.clientX, event.clientY, event.nativeEvent.isTrusted);
+      navigation.point(resolvedId, event.clientX, event.clientY, event.nativeEvent.isTrusted);
     }
   };
 
   const handlePointerMove = (event: PointerEvent<HTMLDivElement>): void => {
     onPointerMove?.(event);
     if (!disabled && event.pointerType !== 'touch') {
-      setActiveFromPointer(resolvedId, event.clientX, event.clientY, event.nativeEvent.isTrusted);
+      navigation.point(resolvedId, event.clientX, event.clientY, event.nativeEvent.isTrusted);
     }
   };
 
   const handleClick = (event: MouseEvent<HTMLDivElement>): void => {
     onClick?.(event);
-    if (event.defaultPrevented || disabled) {
+    if (event.defaultPrevented || disabled || !navigation.activate(resolvedId)) {
       return;
     }
-    activateItem(resolvedId);
     onSelect?.({
       value,
       modifiers: {
@@ -456,7 +346,7 @@ export function CommandPaletteItem({
       onMouseDown={handleMouseDown}
       onMouseEnter={handleMouseEnter}
       onPointerMove={handlePointerMove}
-      ref={mergedRef}
+      ref={ref}
       role="option"
     >
       {icon && (

@@ -1,8 +1,9 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import type { JSX } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   estimateSnapPoint,
+  readAdaptivePanelState,
   recordAdaptiveSample,
   resolveBucketEntry,
   viewportBucketKey,
@@ -189,6 +190,67 @@ describe('useAdaptivePanelSize hook', () => {
     second.unmount();
   });
 
+  it.each(['memory', 'unavailable'] as const)(
+    'preserves preferences when the constraints or snap mode change with %s storage',
+    (mode) => {
+      vi.useFakeTimers();
+      const unavailable = (): never => {
+        throw new Error('Storage unavailable');
+      };
+      const options: AdaptivePanelSizeOptions = {
+        id: 'nav',
+        defaultSize: 248,
+        storage: mode === 'memory' ? null : { getItem: unavailable, setItem: unavailable },
+      };
+      const { result, rerender } = renderHook(useAdaptivePanelSize, { initialProps: options });
+
+      for (let i = 0; i < 3; i += 1) {
+        vi.advanceTimersByTime(5000);
+        act(() => result.current.onResizeEnd(320, { source: 'keyboard' }));
+      }
+      expect(result.current.snapPoint).toBe(320);
+      rerender({ ...options, snap: false });
+      expect(result.current.size).toBe(320);
+      expect(result.current.snapPoint).toBeNull();
+      rerender({ ...options, max: 300 });
+      expect(result.current.size).toBe(300);
+      expect(result.current.snapPoint).toBe(300);
+      rerender({ ...options, min: 350 });
+      expect(result.current.size).toBe(350);
+      expect(result.current.snapPoint).toBe(350);
+      rerender({ ...options, defaultSize: () => 270 });
+      expect(result.current.size).toBe(320);
+      expect(result.current.snapPoint).toBe(320);
+      act(() => result.current.reset());
+      expect(result.current.size).toBe(270);
+      expect(result.current.snapPoint).toBe(320);
+    },
+  );
+
+  it('selects buckets by axis and loads a new record when the key or storage changes', () => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1280 });
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 800 });
+    const options: AdaptivePanelSizeOptions = {
+      id: 'panel',
+      storage: createMemoryStorage(),
+      defaultSize: 248,
+    };
+    const { result, rerender } = renderHook(useAdaptivePanelSize, { initialProps: options });
+    act(() => result.current.onResizeEnd(330));
+    rerender({ ...options, axis: 'vertical' });
+    expect(result.current.size).toBe(330);
+    act(() => result.current.onResizeEnd(280));
+    rerender(options);
+    expect(result.current.size).toBe(330);
+    rerender({ ...options, id: 'other' });
+    expect(result.current.size).toBe(248);
+    act(() => result.current.onResizeEnd(350));
+    rerender({ ...options, storage: createMemoryStorage() });
+    expect(result.current.size).toBe(248);
+    rerender(options);
+    expect(result.current.size).toBe(330);
+  });
+
   it('snaps magnetically within ±10px, unlocks smoothly after 300ms dwell without jump, and keeps keyboard free', () => {
     vi.useFakeTimers();
     const storage = createMemoryStorage();
@@ -284,6 +346,14 @@ describe('useAdaptivePanelSize hook', () => {
     const handle = screen.getByRole('separator', { name: 'Resize navigation' });
     fireEvent.keyDown(handle, { key: 'ArrowRight' });
     expect(readout.textContent).toBe('264');
+
+    fireEvent.pointerDown(handle, { button: 0, clientX: 264, pointerId: 1 });
+    fireEvent.pointerMove(handle, { clientX: 304, pointerId: 1 });
+    expect(handle.getAttribute('aria-valuenow')).toBe('304');
+    fireEvent.pointerUp(handle, { pointerId: 1 });
+    expect(readout.textContent).toBe('304');
+    const saved = readAdaptivePanelState(storage, 'unica:panel:shell-nav');
+    expect(saved.buckets['vp-1440']?.size).toBe(304);
 
     fireEvent.doubleClick(handle);
     expect(readout.textContent).toBe('248');

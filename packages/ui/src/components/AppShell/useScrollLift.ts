@@ -34,13 +34,7 @@ export function useScrollLift({
     }
     const doc = target.ownerDocument;
     const view = getLiveView(doc);
-    const wholeScrollSheet = !windowScroll
-      ? (source?.closest<HTMLElement>(
-          '.unica-app-shell-sheet-surface[data-unica-dialog-whole-scroll]',
-        ) ?? null)
-      : null;
-    const scrollerEl = wholeScrollSheet ?? source;
-    const scroller: EventTarget | null = windowScroll ? view : scrollerEl;
+    const scroller: EventTarget | null = windowScroll ? view : source;
     if (!view || !scroller) {
       target.style.setProperty('--_shell-scroll-lift', '0');
       target.removeAttribute('data-unica-app-shell-lifted');
@@ -60,7 +54,7 @@ export function useScrollLift({
         const offset = stage?.offsetTop ?? 0;
         return Math.max(0, raw - offset);
       }
-      return scrollerEl?.scrollTop ?? 0;
+      return source?.scrollTop ?? 0;
     };
 
     const sync = (): void => {

@@ -39,8 +39,12 @@ export function AppShellAside({
   const hasHeader = Boolean(
     (title !== undefined && title !== null) || leading || actions || hasDockControl,
   );
-  const activeFloatingHeader = floatingHeader && hasHeader && bodyLayout !== 'panes';
+  const sheetScroller = panel?.sheetScroller;
   const asideUsesWindowScroll = Boolean(frame && !frame.contained && mode !== 'drawer-open');
+  const activeFloatingHeader =
+    floatingHeader &&
+    hasHeader &&
+    (bodyLayout === 'scroll' || asideUsesWindowScroll || Boolean(sheetScroller));
 
   useIsoLayoutEffect(() => {
     if (mode && mode !== previous.current) {
@@ -51,12 +55,12 @@ export function AppShellAside({
 
   useScrollLift({
     enabled: activeFloatingHeader,
-    source: asideBodyEl,
+    source: sheetScroller ?? asideBodyEl,
     target: asideHeaderEl,
     windowScroll: asideUsesWindowScroll,
   });
   useFloatingHeaderHeight({
-    enabled: activeFloatingHeader && !asideUsesWindowScroll,
+    enabled: activeFloatingHeader && !asideUsesWindowScroll && !sheetScroller,
     header: asideHeaderEl,
     target: asideEl,
     property: '--_shell-aside-header-height',

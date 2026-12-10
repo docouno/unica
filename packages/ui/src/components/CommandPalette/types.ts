@@ -74,8 +74,8 @@ export interface CommandPaletteProps extends Omit<
   | 'onBeforeToggle'
   | 'dangerouslySetInnerHTML'
 > {
-  readonly open?: boolean | undefined;
-  readonly onOpenChange?: ((open: boolean) => void) | undefined;
+  readonly open: boolean;
+  readonly onOpenChange: (open: boolean) => void;
   readonly width?: CommandPaletteWidth | undefined;
   readonly dismissOnBackdrop?: boolean | undefined;
   readonly returnFocus?: RefObject<HTMLElement | null> | undefined;

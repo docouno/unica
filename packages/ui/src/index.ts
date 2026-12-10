@@ -20,9 +20,9 @@ export type { PortalProps } from './core/Portal.js';
 export { useAdaptivePanelSize } from './core/useAdaptivePanelSize.js';
 export type {
   AdaptivePanelAxis,
-  AdaptivePanelResizeDetail,
-  AdaptivePanelResizeSource,
   AdaptivePanelStorage,
+  PanelResizeDetail,
+  PanelResizeSource,
 } from './core/adaptivePanelSize.js';
 export type {
   AdaptivePanelSizeOptions,
@@ -88,8 +88,6 @@ export type {
   AppShellProps,
   AppShellRailItemProps,
   AppShellRailPresentation,
-  AppShellResizeDetail,
-  AppShellResizeSource,
   AppShellStageProps,
   AppShellSubbarProps,
   AppShellTopRailProps,

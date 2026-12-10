@@ -72,6 +72,7 @@ export function Input({
   const resolvedType = Object.hasOwn(INPUT_TYPE, type) ? type : 'text';
   const resolvedVariant = Object.hasOwn(INPUT_VARIANT, variant) ? variant : 'default';
   const {
+    value: currentValue,
     controlled,
     isComposing,
     handleChange,
@@ -204,6 +205,13 @@ export function Input({
         onCompositionEnd={handleCompositionEnd}
         onBlur={handleBlur}
       />
+      {width === 'auto' && (
+        <span aria-hidden="true" className="unica-input-sizer">
+          {resolvedType === 'password' && currentValue
+            ? '•'.repeat(currentValue.length)
+            : currentValue || nativePlaceholder}
+        </span>
+      )}
     </InputFrame>
   );
 }

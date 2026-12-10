@@ -78,7 +78,84 @@ async function assertToastGeometry(page, gutter, overflow, forcedColors = false)
   assert.equal(dimensions.outer, dimensions.toastWidth + 12 + endPadding + gutter);
 }
 
+// Read the alpha that Chromium paints for its native thumb, including the CSS cascade.
+async function waitForThumb(page, owner, visible) {
+  await page.waitForFunction(
+    ({ node, expected }) => {
+      const color = getComputedStyle(node, '::-webkit-scrollbar-thumb').backgroundColor;
+      const ctx = document.createElement('canvas').getContext('2d');
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, 1, 1);
+      return ctx.getImageData(0, 0, 1, 1).data[3] > 0 === expected;
+    },
+    { node: await owner.elementHandle(), expected: visible },
+  );
+}
+
 export default {
+  'Auto-hide honors nearest DOM scope, owner overrides, keyboard focus and live preferences':
+    async ({ page, mount }) => {
+      await mount('scrollbar-visibility');
+      const logs = page.getByRole('region', { name: 'Logs', exact: true });
+      const sibling = page.getByRole('region', { name: 'Sibling' });
+      await waitForThumb(page, sibling, true);
+      await waitForThumb(page, logs, false);
+      for (const name of ['Visible owner', 'Visible subtree', 'Hidden owner', 'Nested logs']) {
+        await waitForThumb(page, page.getByRole('region', { name }), name.startsWith('Visible'));
+      }
+
+      await logs.evaluate((node) => node.scrollBy(0, 20));
+      await waitForThumb(page, logs, true);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.waitForFunction(
+        (node) => !node.style.getPropertyValue('--_scrollbar-activity'),
+        await logs.elementHandle(),
+      );
+      await waitForThumb(page, logs, true);
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await waitForThumb(page, logs, false);
+      await logs.evaluate((node) => node.scrollBy(0, 20));
+      await waitForThumb(page, logs, true);
+
+      await sibling.focus();
+      await page.keyboard.press('Tab');
+      await assertFocused(logs);
+      // A focused region keeps the same material throughout the idle hold and fade.
+      const focusedColor = await logs.evaluate(
+        (node) => getComputedStyle(node, '::-webkit-scrollbar-thumb').backgroundColor,
+      );
+      await page.waitForFunction(
+        (node) => !node.style.getPropertyValue('--_scrollbar-activity'),
+        await logs.elementHandle(),
+      );
+      assert.equal(
+        await logs.evaluate(
+          (node) => getComputedStyle(node, '::-webkit-scrollbar-thumb').backgroundColor,
+        ),
+        focusedColor,
+      );
+      await waitForThumb(page, logs, true);
+      await page.keyboard.press('Tab');
+      await waitForThumb(page, logs, false);
+    },
+
+  'The document scroll owner reveals and fades its native thumb on page scroll': async ({
+    page,
+    mount,
+  }) => {
+    await mount('scrollbar-visibility');
+    const owner = page.locator('html');
+    await owner.evaluate((node) => {
+      node.classList.add('unica-scrollbar');
+      node.dataset.unicaScrollbars = 'auto-hide';
+      document.body.style.minHeight = '200vh';
+    });
+    await waitForThumb(page, owner, false);
+    await page.evaluate(() => window.scrollBy(0, 100));
+    await waitForThumb(page, owner, true);
+    await waitForThumb(page, owner, false);
+  },
+
   'Migrated scroll owners retain independent density, axes and native interaction': async ({
     page,
     mount,

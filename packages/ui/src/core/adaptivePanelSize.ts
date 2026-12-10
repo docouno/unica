@@ -1,9 +1,9 @@
 export type AdaptivePanelAxis = 'horizontal' | 'vertical';
 
-export type AdaptivePanelResizeSource = 'pointer' | 'keyboard' | 'reset';
+export type PanelResizeSource = 'pointer' | 'keyboard' | 'reset';
 
-export interface AdaptivePanelResizeDetail {
-  readonly source: AdaptivePanelResizeSource;
+export interface PanelResizeDetail {
+  readonly source: PanelResizeSource;
 }
 
 export interface AdaptivePanelStorage {

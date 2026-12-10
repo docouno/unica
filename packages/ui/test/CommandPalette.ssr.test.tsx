@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { renderToString } from 'react-dom/server';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import {
   CommandPalette,
   CommandPaletteFooter,
@@ -24,7 +24,7 @@ it('renders CommandTrigger and closed CommandPalette deterministically under SSR
           placeholder="Search workspace…"
           shortcut={['⌘', 'K']}
         />
-        <CommandPalette open aria-label="Workspace commands">
+        <CommandPalette open onOpenChange={vi.fn()} aria-label="Workspace commands">
           <CommandPaletteInput placeholder="Type a command…" />
           <CommandPaletteList>
             <CommandPaletteGroup label="Actions">

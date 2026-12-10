@@ -13,8 +13,6 @@ export type {
   AppShellProps,
   AppShellRailItemProps,
   AppShellRailPresentation,
-  AppShellResizeDetail,
-  AppShellResizeSource,
   AppShellStageProps,
   AppShellSubbarProps,
   AppShellTopRailProps,

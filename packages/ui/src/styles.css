@@ -1749,7 +1749,8 @@
   :where(.unica-scrollbar) {
     --_scrollbar-size: 10px;
     --_scrollbar-width: thin;
-    --_scrollbar-visibility: 1;
+    --_scrollbar-activity: 0;
+    --_scrollbar-visibility: max(var(--_scrollbar-scope-rest, 1), var(--_scrollbar-activity));
     --_scrollbar-thumb: color-mix(
       in srgb,
       var(--fg-primary) calc(var(--_scrollbar-thumb-opacity) * var(--_scrollbar-visibility, 1)),
@@ -1768,18 +1769,19 @@
     );
   }
 
-  [data-unica-scrollbars='auto-hide'] :where(.unica-scrollbar),
+  :where([data-unica-scrollbars='auto-hide']) {
+    --_scrollbar-scope-rest: 0;
+  }
+
+  :where([data-unica-scrollbars='always']) {
+    --_scrollbar-scope-rest: 1;
+  }
+
   :where(.unica-scrollbar[data-unica-scrollbar='auto-hide']) {
-    --_scrollbar-visibility: 0;
+    --_scrollbar-visibility: var(--_scrollbar-activity);
   }
 
-  [data-unica-scrollbars='always'] :where(.unica-scrollbar),
-  :where(.unica-scrollbar[data-unica-scrollbar='always']) {
-    --_scrollbar-visibility: 1;
-  }
-
-  [data-unica-scrollbars='auto-hide'] :where(.unica-scrollbar:focus-visible),
-  :where(.unica-scrollbar[data-unica-scrollbar='auto-hide']:focus-visible) {
+  :where(.unica-scrollbar[data-unica-scrollbar='always'], .unica-scrollbar:focus-visible) {
     --_scrollbar-visibility: 1;
   }
 
@@ -1870,10 +1872,8 @@
     }
   }
 
-  @media (prefers-reduced-motion: reduce), (prefers-contrast: more) {
-    [data-unica-scrollbars='auto-hide']
-      :where(.unica-scrollbar:not([data-unica-scrollbar='always'])),
-    :where(.unica-scrollbar[data-unica-scrollbar='auto-hide']) {
+  @media (prefers-reduced-motion: reduce), (prefers-contrast: more), (forced-colors: active) {
+    :where(.unica-scrollbar) {
       --_scrollbar-visibility: 1;
     }
   }

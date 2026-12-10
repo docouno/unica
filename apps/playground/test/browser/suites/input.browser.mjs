@@ -1,5 +1,12 @@
 import assert from 'node:assert/strict';
-import { assertFocused, getBox, pressKeys, resetForm, submitForm } from '../helpers.mjs';
+import {
+  assertFocused,
+  disableFieldSizing,
+  getBox,
+  pressKeys,
+  resetForm,
+  submitForm,
+} from '../helpers.mjs';
 
 const button = (page, name) => page.getByRole('button', { name, exact: true });
 const input = (page, name) => page.getByLabel(name, { exact: true });
@@ -34,6 +41,62 @@ function colors(node) {
 }
 
 export default {
+  'Input auto width follows proportional text, placeholder, password, and native reset': async ({
+    page,
+    mount,
+  }) => {
+    for (const fallback of [false, true]) {
+      await mount('input-auto', { direction: fallback ? 'rtl' : 'ltr' });
+      await page.evaluate(() => document.fonts.ready);
+      if (fallback) {
+        await page.evaluate(disableFieldSizing);
+      }
+      const local = input(page, 'Auto width');
+      const password = input(page, 'Auto password');
+      const wrapper = frame(local);
+      const width = async (field) => (await getBox(frame(field))).width;
+      const defaultWidth = await width(local);
+      const prefix = wrapper.locator('.unica-input-affix');
+      assert.ok(await prefix.evaluate((slot) => slot.scrollWidth <= slot.clientWidth + 1));
+      assert.ok(await local.evaluate((node) => node.clientWidth > 10));
+      await local.fill('i'.repeat(24));
+      const narrowText = await width(local);
+      await local.fill('W'.repeat(24));
+      const wideText = await width(local);
+      assert.ok(
+        wideText > narrowText + 25,
+        `fallback=${fallback}: narrow=${narrowText}, wide=${wideText}`,
+      );
+
+      await clear(page, 'auto-width').click();
+      assert.ok((await width(local)) > defaultWidth, 'the empty editor fits its placeholder');
+      await local.fill('W'.repeat(100));
+      const cap = await page.evaluate(
+        () => parseFloat(getComputedStyle(document.documentElement).fontSize) * 20,
+      );
+      assert.ok(Math.abs((await width(local)) - cap) <= 1, 'default 20rem cap');
+      await wrapper.evaluate((node) => node.style.setProperty('--input-max-width', '230px'));
+      assert.equal(await width(local), 230);
+      await resetForm(page.getByTestId('auto-form'));
+      assert.equal(await local.inputValue(), 'abc');
+      assert.equal(await width(local), defaultWidth);
+      await wrapper.evaluate((node) => node.style.setProperty('--input-min-width', '180px'));
+      assert.equal(await width(local), 180);
+      await page.getByTestId('auto-form').evaluate((node) => {
+        node.style.inlineSize = '158px';
+      });
+      assert.equal(await width(local), 158);
+
+      const empty = await width(password);
+      await password.fill('confidential-entry-42');
+      assert.ok((await width(password)) > empty);
+      assert.ok(!(await frame(password).textContent()).includes('confidential-entry-42'));
+      await button(page, 'Clear password value').click();
+      assert.equal(await password.inputValue(), '');
+      assert.equal(await width(password), empty);
+    }
+  },
+
   'Input keeps native edits and Clear in one event path under local and controlled authority':
     async ({ page, mount }) => {
       await mount('input');

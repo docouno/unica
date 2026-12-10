@@ -37,7 +37,19 @@ Direct keyboard focus strengthens the indicator. On desktop native parts, thumb 
 
 ## Auto-hide visibility
 
-By default, styled scrollbars remain visible (`scrollbars="always"`). Pass `scrollbars="auto-hide"` on `UnicaProvider` (plus `getUnicaRootProps({ theme, scrollbars: 'auto-hide' })` during SSR) to enable macOS-style idle fade across `.unica-scrollbar` surfaces:
+Styled scrollbars are visible by default. An outermost `UnicaProvider scrollbars="auto-hide"` enables auto-hide for the document. For server rendering, spread `getUnicaRootProps({ theme, scrollbars: 'auto-hide' })` on `<html>` for the same initial appearance. Multiple React roots share that document default until the last auto-hide root unmounts.
+
+A nested `UnicaProvider` renders its children directly. Give the subtree a DOM boundary using `getUnicaRootProps({ scrollbars })` on its existing container. The nearest boundary sets the default for its descendants, including the boundary itself when it is a scroll owner. A nested auto-hide provider enables interaction for its marked subtree while siblings keep their own mode. Apply the same boundary to a portal container when it sits elsewhere in the DOM.
+
+```tsx
+<UnicaProvider scrollbars="auto-hide">
+  <section {...getUnicaRootProps({ scrollbars: 'auto-hide' })}>
+    <ActivityLog entries={entries} />
+  </section>
+</UnicaProvider>
+```
+
+Auto-hide follows these interaction rules:
 
 - Scrollbar thumbs rest transparent and snap to full visibility on scroll, keyboard focus, or fine-pointer entry into the edge gutter band, then fade out smoothly after 1.4 s of idle (staying pinned while dragging).
 - Add `data-unica-scrollbar="always"` to any scroll container — or `data-unica-scrollbars="always"` to a subtree wrapper — to opt out of auto-hide.

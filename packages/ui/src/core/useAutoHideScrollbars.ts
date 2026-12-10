@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import type { ScrollbarBehavior } from './themes.js';
 
 const IDLE_MS = 1400;
 const FADE_MS = 220;
@@ -13,7 +14,6 @@ interface ScrollbarFadeState {
 
 interface DocumentController {
   count: number;
-  readonly preExistingAttr: string | null;
   readonly dispose: () => void;
 }
 
@@ -62,7 +62,10 @@ function isNearScrollEdge(el: HTMLElement, clientX: number, clientY: number): bo
     return false;
   }
 
-  const rect = el.getBoundingClientRect();
+  const rect =
+    el === el.ownerDocument.scrollingElement
+      ? { left: 0, top: 0, right: el.clientWidth, bottom: el.clientHeight }
+      : el.getBoundingClientRect();
   if (clientX < rect.left || clientX > rect.right || clientY < rect.top || clientY > rect.bottom) {
     return false;
   }
@@ -90,21 +93,14 @@ function createDocumentController(doc: Document): () => void {
     return () => {};
   }
 
-  const state = new WeakMap<HTMLElement, ScrollbarFadeState>();
-  const tracked = new Set<HTMLElement>();
+  const state = new Map<HTMLElement, ScrollbarFadeState>();
   const fading = new Set<HTMLElement>();
   let pinned: HTMLElement | null = null;
   let raf = 0;
 
-  const reducedMotionQuery =
-    typeof view.matchMedia === 'function'
-      ? view.matchMedia('(prefers-reduced-motion: reduce)')
-      : null;
-  const highContrastQuery =
-    typeof view.matchMedia === 'function' ? view.matchMedia('(prefers-contrast: more)') : null;
-
-  const isPinnedByPreference = (): boolean =>
-    Boolean(reducedMotionQuery?.matches || highContrastQuery?.matches);
+  const visiblePreference = view.matchMedia?.(
+    '(prefers-reduced-motion: reduce), (prefers-contrast: more), (forced-colors: active)',
+  );
 
   const clearElement = (el: HTMLElement): void => {
     const entry = state.get(el);
@@ -113,8 +109,8 @@ function createDocumentController(doc: Document): () => void {
       entry.idleTimer = null;
     }
     fading.delete(el);
-    tracked.delete(el);
-    el.style.removeProperty('--_scrollbar-visibility');
+    state.delete(el);
+    el.style.removeProperty('--_scrollbar-activity');
   };
 
   const clearAll = (): void => {
@@ -122,17 +118,16 @@ function createDocumentController(doc: Document): () => void {
       view.cancelAnimationFrame(raf);
       raf = 0;
     }
-    for (const el of Array.from(tracked)) {
+    for (const el of state.keys()) {
       clearElement(el);
     }
     fading.clear();
-    tracked.clear();
     pinned = null;
   };
 
   const tick = (now: number): void => {
     raf = 0;
-    if (isPinnedByPreference()) {
+    if (visiblePreference?.matches) {
       clearAll();
       return;
     }
@@ -158,7 +153,7 @@ function createDocumentController(doc: Document): () => void {
       if (nextOp === 0) {
         clearElement(el);
       } else {
-        el.style.setProperty('--_scrollbar-visibility', nextOp.toFixed(3));
+        el.style.setProperty('--_scrollbar-activity', nextOp.toFixed(3));
       }
     }
 
@@ -177,7 +172,12 @@ function createDocumentController(doc: Document): () => void {
     }
     entry.idleTimer = setTimeout(() => {
       entry.idleTimer = null;
-      if (!el.isConnected || el === pinned || isPinnedByPreference() || !isManagedScroller(el)) {
+      if (
+        !el.isConnected ||
+        el === pinned ||
+        visiblePreference?.matches ||
+        !isManagedScroller(el)
+      ) {
         if (!el.isConnected || !isManagedScroller(el)) {
           clearElement(el);
         }
@@ -192,7 +192,7 @@ function createDocumentController(doc: Document): () => void {
   };
 
   const poke = (el: HTMLElement): void => {
-    if (isPinnedByPreference()) {
+    if (visiblePreference?.matches) {
       return;
     }
     let entry = state.get(el);
@@ -201,16 +201,15 @@ function createDocumentController(doc: Document): () => void {
       state.set(el, entry);
     }
     fading.delete(el);
-    tracked.add(el);
     if (entry.op !== 1) {
       entry.op = 1;
-      el.style.setProperty('--_scrollbar-visibility', '1');
+      el.style.setProperty('--_scrollbar-activity', '1');
     }
     scheduleFade(el, entry);
   };
 
   const onScroll = (event: Event): void => {
-    const target = event.target;
+    const target = event.target === doc ? doc.scrollingElement : event.target;
     if (target instanceof view.HTMLElement && isManagedScroller(target)) {
       poke(target);
     }
@@ -218,9 +217,13 @@ function createDocumentController(doc: Document): () => void {
 
   const findEdgeScrollers = (target: EventTarget | null, x: number, y: number): HTMLElement[] => {
     const matched: HTMLElement[] = [];
-    let node: HTMLElement | null = target instanceof view.HTMLElement ? target : null;
+    let node: Element | null = target instanceof view.Element ? target : null;
     while (node) {
-      if (isManagedScroller(node) && isNearScrollEdge(node, x, y)) {
+      if (
+        node instanceof view.HTMLElement &&
+        isManagedScroller(node) &&
+        isNearScrollEdge(node, x, y)
+      ) {
         matched.push(node);
       }
       node = node.parentElement;
@@ -230,7 +233,7 @@ function createDocumentController(doc: Document): () => void {
 
   let lastMove = 0;
   const onPointerMove = (event: PointerEvent): void => {
-    if (event.pointerType === 'touch' || isPinnedByPreference()) {
+    if (event.pointerType === 'touch' || visiblePreference?.matches) {
       return;
     }
     const now = view.performance.now();
@@ -244,7 +247,7 @@ function createDocumentController(doc: Document): () => void {
   };
 
   const onPointerDown = (event: PointerEvent): void => {
-    if (event.pointerType === 'touch' || isPinnedByPreference()) {
+    if (event.pointerType === 'touch' || visiblePreference?.matches) {
       return;
     }
     const matched = findEdgeScrollers(event.target, event.clientX, event.clientY);
@@ -268,7 +271,7 @@ function createDocumentController(doc: Document): () => void {
   };
 
   const onPreferenceChange = (): void => {
-    if (isPinnedByPreference()) {
+    if (visiblePreference?.matches) {
       clearAll();
     }
   };
@@ -279,8 +282,7 @@ function createDocumentController(doc: Document): () => void {
   view.addEventListener('pointerup', releasePinned, { passive: true });
   view.addEventListener('pointercancel', releasePinned, { passive: true });
   view.addEventListener('blur', releasePinned, { passive: true });
-  reducedMotionQuery?.addEventListener?.('change', onPreferenceChange);
-  highContrastQuery?.addEventListener?.('change', onPreferenceChange);
+  visiblePreference?.addEventListener('change', onPreferenceChange);
 
   return () => {
     doc.removeEventListener('scroll', onScroll, { capture: true });
@@ -289,53 +291,73 @@ function createDocumentController(doc: Document): () => void {
     view.removeEventListener('pointerup', releasePinned);
     view.removeEventListener('pointercancel', releasePinned);
     view.removeEventListener('blur', releasePinned);
-    reducedMotionQuery?.removeEventListener?.('change', onPreferenceChange);
-    highContrastQuery?.removeEventListener?.('change', onPreferenceChange);
+    visiblePreference?.removeEventListener('change', onPreferenceChange);
     clearAll();
   };
 }
 
-/**
- * Coordinates macOS-style auto-hide scrollbars for `.unica-scrollbar` surfaces
- * when `<UnicaProvider scrollbars="auto-hide">` is active.
- */
-export function useAutoHideScrollbars(enabled: boolean): void {
+interface DocumentScope {
+  readonly previous: string | null;
+  'auto-hide': number;
+  always: number;
+}
+
+const documentScopes = new WeakMap<Document, DocumentScope>();
+
+/** Multiple React roots can share a page. An opt-in stays active until its last root leaves. */
+function registerRootMode(doc: Document, behavior: ScrollbarBehavior): () => void {
+  const root = doc.documentElement;
+  const attribute = 'data-unica-scrollbars';
+  const scope = documentScopes.get(doc) ?? {
+    previous: root.getAttribute(attribute),
+    'auto-hide': 0,
+    always: 0,
+  };
+  documentScopes.set(doc, scope);
+  scope[behavior] += 1;
+  root.setAttribute(attribute, scope['auto-hide'] ? 'auto-hide' : 'always');
+
+  return () => {
+    scope[behavior] -= 1;
+    if (scope['auto-hide'] || scope.always) {
+      root.setAttribute(attribute, scope['auto-hide'] ? 'auto-hide' : 'always');
+    } else {
+      documentScopes.delete(doc);
+      if (scope.previous === null) {
+        root.removeAttribute(attribute);
+      } else {
+        root.setAttribute(attribute, scope.previous);
+      }
+    }
+  };
+}
+
+/** A nested provider enables the shared controller while its DOM boundary owns the mode. */
+export function useAutoHideScrollbars(
+  behavior: ScrollbarBehavior | undefined,
+  documentRoot: boolean,
+): void {
   useEffect(() => {
-    if (!enabled || typeof document === 'undefined') {
+    if (documentRoot && behavior !== undefined && typeof document !== 'undefined') {
+      return registerRootMode(document, behavior);
+    }
+  }, [behavior, documentRoot]);
+
+  useEffect(() => {
+    if (behavior !== 'auto-hide' || typeof document === 'undefined') {
       return;
     }
-
     const doc = document;
-    let entry = controllers.get(doc);
-    if (!entry) {
-      const preExistingAttr = doc.documentElement.getAttribute('data-unica-scrollbars');
-      if (preExistingAttr !== 'auto-hide') {
-        doc.documentElement.setAttribute('data-unica-scrollbars', 'auto-hide');
-      }
-      entry = {
-        count: 0,
-        preExistingAttr,
-        dispose: createDocumentController(doc),
-      };
-      controllers.set(doc, entry);
-    }
-    entry.count += 1;
+    const controller = controllers.get(doc) ?? { count: 0, dispose: createDocumentController(doc) };
+    controllers.set(doc, controller);
+    controller.count += 1;
 
     return () => {
-      const current = controllers.get(doc);
-      if (!current) {
-        return;
-      }
-      current.count -= 1;
-      if (current.count <= 0) {
-        current.dispose();
+      controller.count -= 1;
+      if (controller.count === 0) {
+        controller.dispose();
         controllers.delete(doc);
-        if (current.preExistingAttr === null) {
-          doc.documentElement.removeAttribute('data-unica-scrollbars');
-        } else {
-          doc.documentElement.setAttribute('data-unica-scrollbars', current.preExistingAttr);
-        }
       }
     };
-  }, [enabled]);
+  }, [behavior]);
 }

@@ -709,6 +709,7 @@ it('synchronizes auto-hide scrollbars via UnicaProvider and getUnicaRootProps wi
   });
   expect(getUnicaRootProps({ theme: 'frost-dark', scrollbars: 'always' })).toEqual({
     'data-theme': 'frost-dark',
+    'data-unica-scrollbars': 'always',
   });
 
   const { unmount } = render(
@@ -734,19 +735,19 @@ it('synchronizes auto-hide scrollbars via UnicaProvider and getUnicaRootProps wi
   fireEvent.scroll(managed);
   fireEvent.scroll(pinned);
   fireEvent.scroll(subtreePinned);
-  expect(managed.style.getPropertyValue('--_scrollbar-visibility')).toBe('1');
-  expect(pinned.style.getPropertyValue('--_scrollbar-visibility')).toBe('');
-  expect(subtreePinned.style.getPropertyValue('--_scrollbar-visibility')).toBe('');
+  expect(managed.style.getPropertyValue('--_scrollbar-activity')).toBe('1');
+  expect(pinned.style.getPropertyValue('--_scrollbar-activity')).toBe('');
+  expect(subtreePinned.style.getPropertyValue('--_scrollbar-activity')).toBe('');
 
   // During the 1.4s idle hold, zero rAF frames should be scheduled.
   vi.advanceTimersByTime(1000);
   expect(rafSpy).not.toHaveBeenCalled();
 
-  // After the idle hold (1.4s) + fade duration (360ms) complete, fade settles cleanly.
+  // After the idle hold (1.4s) + fade duration (220ms) complete, fade settles cleanly.
   vi.advanceTimersByTime(1000);
   const settledCalls = rafSpy.mock.calls.length;
   expect(settledCalls).toBeGreaterThan(0);
-  expect(managed.style.getPropertyValue('--_scrollbar-visibility')).toBe('');
+  expect(managed.style.getPropertyValue('--_scrollbar-activity')).toBe('');
 
   // Zero further rAF frames once idle and hidden.
   vi.advanceTimersByTime(2000);
@@ -754,7 +755,31 @@ it('synchronizes auto-hide scrollbars via UnicaProvider and getUnicaRootProps wi
 
   unmount();
   expect(document.documentElement.hasAttribute('data-unica-scrollbars')).toBe(false);
-  expect(managed.style.getPropertyValue('--_scrollbar-visibility')).toBe('');
+  expect(managed.style.getPropertyValue('--_scrollbar-activity')).toBe('');
   rafSpy.mockRestore();
   vi.useRealTimers();
+});
+
+it('restores the document mode after the last root and isolates nested opt-ins', () => {
+  const root = document.documentElement;
+  root.setAttribute('data-unica-scrollbars', 'always');
+  const nested = render(
+    <UnicaProvider>
+      <UnicaProvider scrollbars="auto-hide">
+        <main {...getUnicaRootProps({ scrollbars: 'auto-hide' })}>Local logs</main>
+      </UnicaProvider>
+    </UnicaProvider>,
+  );
+  expect(root.getAttribute('data-unica-scrollbars')).toBe('always');
+  const first = render(<UnicaProvider scrollbars="auto-hide">Page logs</UnicaProvider>);
+  const second = render(<UnicaProvider scrollbars="auto-hide">Another root</UnicaProvider>);
+  expect(root.getAttribute('data-unica-scrollbars')).toBe('auto-hide');
+  first.unmount();
+  expect(root.getAttribute('data-unica-scrollbars')).toBe('auto-hide');
+  second.rerender(<UnicaProvider scrollbars="always">Another root</UnicaProvider>);
+  expect(root.getAttribute('data-unica-scrollbars')).toBe('always');
+  second.unmount();
+  nested.unmount();
+  expect(root.getAttribute('data-unica-scrollbars')).toBe('always');
+  root.removeAttribute('data-unica-scrollbars');
 });

@@ -1,4 +1,5 @@
 import type { ComponentPropsWithRef, ReactElement, ReactNode, Ref } from 'react';
+import type { PanelResizeDetail } from '../../core/adaptivePanelSize.js';
 import type { GlyphSource } from '../../core/glyph.js';
 import type { AppShellMessages, MessageOverrides } from '../../core/messages.js';
 
@@ -7,12 +8,7 @@ export type { AppShellMessages } from '../../core/messages.js';
 export type AppShellPanel = 'navigation' | 'inspector';
 export type AppShellPresentation = 'dock-open' | 'dock-collapsed' | 'drawer-open' | 'drawer-closed';
 export type AppShellRailPresentation = 'rail' | 'navigation';
-export type AppShellResizeSource = 'pointer' | 'keyboard' | 'reset';
 export type AppShellAsideBodyLayout = 'scroll' | 'panes';
-
-export interface AppShellResizeDetail {
-  readonly source: AppShellResizeSource;
-}
 
 export interface AppShellProps extends Omit<
   ComponentPropsWithRef<'div'>,
@@ -94,9 +90,8 @@ export interface AppShellStageProps extends Omit<
   readonly navigationMinWidth?: number | undefined;
   readonly navigationMaxWidth?: number | undefined;
   readonly onNavigationWidthChange?:
-    ((width: number, detail: AppShellResizeDetail) => void) | undefined;
-  readonly onNavigationResizeEnd?:
-    ((width: number, detail: AppShellResizeDetail) => void) | undefined;
+    ((width: number, detail: PanelResizeDetail) => void) | undefined;
+  readonly onNavigationResizeEnd?: ((width: number, detail: PanelResizeDetail) => void) | undefined;
   readonly inspectorCollapsed?: boolean | undefined;
   readonly defaultInspectorCollapsed?: boolean | undefined;
   readonly onInspectorCollapsedChange?: ((collapsed: boolean) => void) | undefined;
@@ -106,9 +101,8 @@ export interface AppShellStageProps extends Omit<
   readonly inspectorMinWidth?: number | undefined;
   readonly inspectorMaxWidth?: number | undefined;
   readonly onInspectorWidthChange?:
-    ((width: number, detail: AppShellResizeDetail) => void) | undefined;
-  readonly onInspectorResizeEnd?:
-    ((width: number, detail: AppShellResizeDetail) => void) | undefined;
+    ((width: number, detail: PanelResizeDetail) => void) | undefined;
+  readonly onInspectorResizeEnd?: ((width: number, detail: PanelResizeDetail) => void) | undefined;
   readonly compactPanel?: AppShellPanel | null | undefined;
   readonly onCompactPanelChange?: ((panel: AppShellPanel | null) => void) | undefined;
 }

@@ -12,7 +12,7 @@ export interface ThemeConfig {
 
 export interface UnicaRootAttributes {
   readonly 'data-theme'?: ThemePreset | undefined;
-  readonly 'data-unica-scrollbars'?: 'auto-hide' | undefined;
+  readonly 'data-unica-scrollbars'?: ScrollbarBehavior | undefined;
 }
 
 /**
@@ -24,13 +24,13 @@ export function getUnicaRootProps(options?: {
   readonly scrollbars?: ScrollbarBehavior | undefined;
 }): UnicaRootAttributes {
   const theme = options?.theme;
-  const attrs: { 'data-theme'?: ThemePreset; 'data-unica-scrollbars'?: 'auto-hide' } = {};
+  const attrs: { 'data-theme'?: ThemePreset; 'data-unica-scrollbars'?: ScrollbarBehavior } = {};
 
   if (theme !== undefined) {
     attrs['data-theme'] = typeof theme === 'string' ? theme : theme.preset;
   }
-  if (options?.scrollbars === 'auto-hide') {
-    attrs['data-unica-scrollbars'] = 'auto-hide';
+  if (options?.scrollbars !== undefined) {
+    attrs['data-unica-scrollbars'] = options.scrollbars;
   }
   return attrs;
 }

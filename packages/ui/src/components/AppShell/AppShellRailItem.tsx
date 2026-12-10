@@ -1,6 +1,7 @@
 import { use } from 'react';
 import type { ComponentPropsWithRef, ReactElement } from 'react';
 import { Slot, requireSlotChild, resolveSlotProps } from '../../core/Slot.js';
+import { fallbackAnchorAttributes, fallbackAnchorChild } from '../../core/anchor.js';
 import { cx, dataFlag } from '../../core/cx.js';
 import { guardActivation } from '../../core/guardActivation.js';
 import { Icon } from '../Icon/Icon.js';
@@ -92,7 +93,7 @@ export function AppShellRailItem({
       : undefined;
     trigger = (
       <Slot<HTMLAnchorElement>
-        {...slotProps}
+        {...(disabled ? fallbackAnchorAttributes(slotProps) : slotProps)}
         ref={ref}
         className={classes}
         aria-label={resolvedAriaLabel}
@@ -102,13 +103,6 @@ export function AppShellRailItem({
           ...dataAttrs,
           'aria-current': current,
           ...(merged && {
-            href: undefined,
-            target: undefined,
-            download: undefined,
-            rel: undefined,
-            ping: undefined,
-            hrefLang: undefined,
-            referrerPolicy: undefined,
             role: 'link',
             tabIndex: -1,
             'aria-disabled': true,
@@ -116,7 +110,7 @@ export function AppShellRailItem({
           }),
         }}
       >
-        {child}
+        {disabled ? fallbackAnchorChild(child) : child}
       </Slot>
     );
   } else {

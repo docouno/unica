@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { getLiveView } from '../../core/dom.js';
 import { createFrameJob } from '../../core/frame-scheduler.js';
 import { useIsoLayoutEffect } from '../../core/useIsoLayoutEffect.js';
@@ -8,7 +9,8 @@ export function useSheetGeometry(
   dialog: HTMLDialogElement | null,
   surface: HTMLDivElement | null,
   open: boolean,
-): void {
+): boolean {
+  const [wholeScroll, setWholeScroll] = useState(false);
   useIsoLayoutEffect(() => {
     if (!open || !root || !dialog || !surface) {
       return;
@@ -47,10 +49,7 @@ export function useSheetGeometry(
         [...chrome].reduce((sum, node) => sum + node.offsetHeight, 0) +
         (parseFloat(style.paddingBlockStart) || 0) +
         (parseFloat(style.paddingBlockEnd) || 0);
-      surface.toggleAttribute(
-        'data-unica-dialog-whole-scroll',
-        surface.clientHeight - chromeHeight < 96,
-      );
+      setWholeScroll(surface.clientHeight - chromeHeight < 96);
     };
     const job = createFrameJob(root.ownerDocument, { measure });
     const observer =
@@ -88,4 +87,5 @@ export function useSheetGeometry(
       viewport?.removeEventListener('resize', job.schedule);
     };
   }, [root, dialog, surface, open]);
+  return open && wholeScroll;
 }

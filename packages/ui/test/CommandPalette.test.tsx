@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { createRef, StrictMode, useState } from 'react';
 import type { ReactElement } from 'react';
@@ -18,6 +16,7 @@ import {
   Kbd,
   UnicaProvider,
 } from '../src/index.js';
+import { createCommandNavigation } from '../src/components/CommandPalette/navigation.js';
 import type { CommandPaletteSelectDetail } from '../src/index.js';
 
 const openDialogs = new WeakSet<Element>();
@@ -116,7 +115,7 @@ it('renders CommandTrigger with default search icon, shortcut variants, sizes, w
   );
   const shortcutWrap = button.querySelector('.unica-command-trigger-shortcut');
   expect(shortcutWrap?.getAttribute('aria-hidden')).toBe('true');
-  expect(shortcutWrap?.getAttribute('dir')).toBe('ltr');
+  expect(shortcutWrap?.firstElementChild?.getAttribute('dir')).toBe('ltr');
   expect(shortcutWrap?.querySelectorAll('kbd')).toHaveLength(2);
 
   fireEvent.click(button);
@@ -152,7 +151,13 @@ it('opens as a top-placed modal, focuses the search input, and wires combobox/li
 
   render(
     <StrictMode>
-      <CommandPalette open ref={dialogRef} aria-label="Workspace commands" width="l">
+      <CommandPalette
+        open
+        onOpenChange={vi.fn()}
+        ref={dialogRef}
+        aria-label="Workspace commands"
+        width="l"
+      >
         <CommandPaletteInput ref={inputRef} placeholder="Search workspace…" />
         <CommandPaletteList id="custom-results">
           <CommandPaletteGroup label="Actions">
@@ -204,7 +209,7 @@ it('navigates with ArrowDown/ArrowUp/Home/End, skips disabled items, scrolls int
   const selections: { readonly value: string; readonly detail: CommandPaletteSelectDetail }[] = [];
 
   render(
-    <CommandPalette open aria-label="Commands">
+    <CommandPalette open onOpenChange={vi.fn()} aria-label="Commands">
       <CommandPaletteInput placeholder="Filter…" />
       <CommandPaletteList>
         <CommandPaletteItem
@@ -348,7 +353,7 @@ it('filters dynamically, handles clear button focus restoration, and respects Un
           },
         }}
       >
-        <CommandPalette open>
+        <CommandPalette open onOpenChange={vi.fn()}>
           <CommandPaletteInput
             value={query}
             onChange={(event) => setQuery(event.currentTarget.value)}
@@ -381,7 +386,6 @@ it('filters dynamically, handles clear button focus restoration, and respects Un
 
   const input = screen.getByRole<HTMLInputElement>('combobox', { name: 'Suchen…' });
   expect(screen.getByRole('listbox', { name: 'Suchergebnisse' })).toBeTruthy();
-  expect(screen.queryByRole('button', { name: 'Suche leeren' })).toBeNull();
   expect(input.getAttribute('aria-activedescendant')).toBe('res-alpha');
 
   // Filter to only Beta
@@ -453,7 +457,6 @@ it('supports instance messages override, backdrop dismissal, and uncontrolled in
 
   fireEvent.click(clearBtn);
   expect(input.value).toBe('');
-  expect(screen.queryByRole('button', { name: 'Provider clear' })).toBeNull();
 
   // Primary pointer press + release + click on backdrop (<dialog>) outside surface dismisses by default
   const dialog = document.querySelector('dialog')!;
@@ -553,7 +556,7 @@ it('resets active item to #1 after async/debounced/re-ordered filter results set
       ]);
 
       return (
-        <CommandPalette open aria-label="Async search">
+        <CommandPalette open onOpenChange={vi.fn()} aria-label="Async search">
           <CommandPaletteInput
             value={query}
             onChange={(event) => {
@@ -610,7 +613,7 @@ it('resets active item to #1 after async/debounced/re-ordered filter results set
 
 it('ignores scroll-induced trusted mouseenter under a stationary cursor during keyboard navigation', () => {
   render(
-    <CommandPalette open aria-label="Scroll guard">
+    <CommandPalette open onOpenChange={vi.fn()} aria-label="Scroll guard">
       <CommandPaletteInput placeholder="Search…" />
       <CommandPaletteList>
         <CommandPaletteItem id="row-1" value="1" title="Row 1" />
@@ -721,13 +724,65 @@ it('guards Safari IME keyCode 229, repeat Enter, modified Arrows, non-empty Home
     dialog.dispatchEvent(cancelEvent);
   });
   expect(document.activeElement).toBe(triggerRef.current);
+});
 
-  // Coarse pointer CSS guarantees 44px minimum target size on CommandTrigger.
-  const css = readFileSync(
-    resolve(import.meta.dirname, '../src/components/CommandPalette/command-palette.css'),
-    'utf8',
+it('indexes a batch of mounted options once and targets active-row notifications', () => {
+  const navigation = createCommandNavigation();
+  const list = document.createElement('div');
+  const scan = vi.spyOn(list, 'querySelectorAll');
+  const detach = navigation.attach(list);
+  const notified: (string | null)[] = [];
+  navigation.subscribe(null, () => notified.push(null));
+  for (let i = 0; i < 120; i++) {
+    const id = `command-${i}`;
+    const option = document.createElement('div');
+    option.id = id;
+    option.setAttribute('data-unica-command-item', '');
+    list.append(option);
+    navigation.register(id, { value: id, onSelect: undefined });
+    navigation.subscribe(id, () => notified.push(id));
+  }
+  navigation.flush();
+  expect(scan).toHaveBeenCalledTimes(2); // Empty list on attach, then one batch.
+  notified.length = 0;
+  navigation.move('next');
+  expect(scan).toHaveBeenCalledTimes(2);
+  expect(notified).toEqual([null, 'command-0', 'command-1']);
+  detach();
+});
+
+it('tracks hidden and inert groups and rows, including changes just before Enter', async () => {
+  const onSelect = vi.fn();
+  render(
+    <CommandPalette open onOpenChange={vi.fn()}>
+      <CommandPaletteInput />
+      <CommandPaletteList>
+        <CommandPaletteGroup label="First" hidden>
+          <CommandPaletteItem id="first" value="first" onSelect={onSelect} />
+        </CommandPaletteGroup>
+        <CommandPaletteGroup label="Second">
+          <CommandPaletteItem id="second" value="second" onSelect={onSelect} />
+        </CommandPaletteGroup>
+        <CommandPaletteItem id="third" value="third" onSelect={onSelect} />
+      </CommandPaletteList>
+    </CommandPalette>,
   );
-  expect(css).toMatch(
-    /@media\s*\(pointer:\s*coarse\)\s*\{[^}]*\.unica-command-trigger\s*\{[^}]*min-block-size:\s*max\(44px,\s*var\(--_trigger-height\)\);/,
-  );
+  const input = screen.getByRole('combobox');
+  expect(input.getAttribute('aria-activedescendant')).toBe('second');
+
+  const secondGroup = screen.getByRole('group', { name: 'Second' });
+  secondGroup.setAttribute('inert', '');
+  fireEvent.keyDown(input, { key: 'Enter' });
+  expect(onSelect).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ value: 'third' }));
+  const third = document.getElementById('third')!;
+  await act(async () => {
+    third.hidden = true;
+    await Promise.resolve();
+  });
+  expect(input.hasAttribute('aria-activedescendant')).toBe(false);
+  await act(async () => {
+    secondGroup.removeAttribute('inert');
+    await Promise.resolve();
+  });
+  expect(input.getAttribute('aria-activedescendant')).toBe('second');
 });

@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { createRef } from 'react';
+import type { ComponentPropsWithRef } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { getDefaultView } from '../src/core/dom.js';
 import {
@@ -772,6 +773,35 @@ it('adapts AppShellRailItem across rail and navigation modes for native buttons 
   expect(sheetLink.querySelector('kbd')).not.toBeNull();
 });
 
+it.each(['rail', 'navigation'] as const)(
+  'removes router destinations when disabled in %s mode',
+  (mode) => {
+    function RouterLink({ to, ...props }: ComponentPropsWithRef<'a'> & { to: string }) {
+      return <a {...props} href={to} />;
+    }
+    const ref = createRef<HTMLAnchorElement>();
+    const routerClick = vi.fn();
+    const item = (disabled: boolean) => (
+      <AppShellRailItem mode={mode} asChild disabled={disabled} icon={testGlyph} label="Archive">
+        <RouterLink ref={ref} to="/archive" data-route="archive" onClick={routerClick} />
+      </AppShellRailItem>
+    );
+    const { rerender } = render(item(false));
+    expect(ref.current?.getAttribute('href')).toBe('/archive');
+    rerender(item(true));
+    const link = screen.getByRole('link', { name: 'Archive' });
+    expect(ref.current).toBe(link);
+    expect(link.hasAttribute('href')).toBe(false);
+    expect(link.hasAttribute('to')).toBe(false);
+    expect(link.getAttribute('data-route')).toBe('archive');
+    expect(link.getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(link);
+    expect(routerClick).not.toHaveBeenCalled();
+    rerender(item(false));
+    expect(ref.current?.getAttribute('href')).toBe('/archive');
+  },
+);
+
 it('embeds compact drawer triggers inside AppShellHeader and falls back to mobile bar when header is omitted', () => {
   vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(640);
   const onCompact = vi.fn();
@@ -836,11 +866,11 @@ it('embeds compact drawer triggers inside AppShellHeader and falls back to mobil
   expect(within(intermediateHeader).getByRole('button', { name: 'Inspector' })).toBeTruthy();
 });
 
-it('keeps headerless inspector aside header mounted, disables floatingHeader on bodyLayout="panes", and deduplicates clamped pointer drags', () => {
+it('keeps headerless inspector aside header mounted, keeps contained pane headers in flow, and deduplicates clamped pointer drags', () => {
   vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(1280);
   const onNavWidth = vi.fn();
   const { container } = render(
-    <AppShell>
+    <AppShell scrollMode="contained">
       <AppShellStage
         header={<AppShellHeader>Workspace</AppShellHeader>}
         navigation={
@@ -868,7 +898,7 @@ it('keeps headerless inspector aside header mounted, disables floatingHeader on 
   expect(inspectorHeader).not.toBeNull();
   expect(inspectorHeader?.hasAttribute('data-unica-app-shell-has-dock-control')).toBe(true);
 
-  // bodyLayout="panes" suppresses floatingHeader cleanly.
+  // Contained panes scroll independently beneath a stationary header.
   const panesAside = container.querySelector<HTMLElement>(
     '[data-unica-app-shell-side="navigation"] .unica-app-shell-aside',
   )!;

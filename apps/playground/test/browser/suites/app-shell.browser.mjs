@@ -790,6 +790,78 @@ export default {
       }
     },
 
+  'Floating aside headers follow the active scroll owner when compact sheets change height':
+    async ({ page, mount }) => {
+      await page.setViewportSize({ width: 768, height: 640 });
+      await mount('app-shell-scroll-lift');
+      for (const name of ['Inspector', 'Navigation']) {
+        await page.getByRole('button', { name, exact: true }).click();
+        const sheet = page.getByRole('dialog', { name });
+        const surface = sheet.locator('.unica-app-shell-sheet-surface');
+        const body = sheet.locator('.unica-app-shell-aside-body');
+        const header = sheet.locator('.unica-app-shell-aside-header');
+        const liftedHeader = sheet.locator(
+          '.unica-app-shell-aside-header[data-unica-app-shell-lifted]',
+        );
+        const regular = name === 'Inspector';
+        const scroll = async (owner, top) => {
+          assert.equal(
+            await owner.evaluate((node, value) => {
+              node.scrollTop = value;
+              return node.scrollTop;
+            }, top),
+            top,
+          );
+        };
+        if (regular) {
+          await scroll(body, 36);
+          await liftedHeader.waitFor();
+          await scroll(body, 0);
+          await liftedHeader.waitFor({ state: 'detached' });
+        } else {
+          await scroll(sheet.getByTestId('pane'), 36);
+          assert.equal(
+            await header.evaluate((node) => getComputedStyle(node).position),
+            'relative',
+          );
+        }
+
+        await page.setViewportSize({ width: 768, height: 150 });
+        await sheet.locator('[data-unica-dialog-whole-scroll]').waitFor();
+        await scroll(surface, 36);
+        await liftedHeader.waitFor();
+        assert.equal(await header.evaluate((node) => getComputedStyle(node).position), 'sticky');
+
+        await page.setViewportSize({ width: 768, height: 640 });
+        await sheet.locator('[data-unica-dialog-whole-scroll]').waitFor({ state: 'detached' });
+        await liftedHeader.waitFor({ state: 'detached' });
+        if (regular) {
+          await scroll(body, 36);
+          await liftedHeader.waitFor();
+        } else {
+          assert.equal(
+            await header.evaluate((node) => getComputedStyle(node).position),
+            'relative',
+          );
+        }
+        await page.keyboard.press('Escape');
+        await sheet.waitFor({ state: 'hidden' });
+      }
+
+      await page.setViewportSize({ width: 1440, height: 640 });
+      await page.getByRole('button', { name: 'Use document scrolling' }).click();
+      const paneHeader = page.locator(
+        '.unica-app-shell-aside[data-unica-app-shell-aside-layout="panes"] > .unica-app-shell-aside-header',
+      );
+      await page.evaluate(() => window.scrollTo(0, 180));
+      await page
+        .locator(
+          '.unica-app-shell-aside[data-unica-app-shell-aside-layout="panes"] > [data-unica-app-shell-lifted]',
+        )
+        .waitFor();
+      assert.equal(await paneHeader.evaluate((node) => getComputedStyle(node).position), 'sticky');
+    },
+
   'Compact sheets keep their close target accessible on touch and scroll as one surface at low heights':
     async ({ page, mount }) => {
       await page.setViewportSize({ width: 768, height: 640 });

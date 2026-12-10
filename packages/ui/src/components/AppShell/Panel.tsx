@@ -9,6 +9,7 @@ import type {
   RefObject,
 } from 'react';
 import { IconButton } from '../Button/IconButton.js';
+import type { PanelResizeDetail } from '../../core/adaptivePanelSize.js';
 import { dataFlag } from '../../core/cx.js';
 import { getDeepActiveElement, isRTL } from '../../core/dom.js';
 import { mergeRefs } from '../../core/mergeRefs.js';
@@ -23,7 +24,7 @@ import '../../internal/dialog/dialog.css';
 import '../Drawer/drawer.css';
 import { AsideContext, RailContext } from './context.js';
 import type { DockFocusTransfer, ShellFrame } from './context.js';
-import type { AppShellPanel, AppShellPresentation, AppShellResizeDetail } from './types.js';
+import type { AppShellPanel, AppShellPresentation } from './types.js';
 import { useSheetGeometry } from './useSheetGeometry.js';
 
 const closeGlyph = /* @__PURE__ */ defineGlyph(CloseGlyph, 'native');
@@ -42,8 +43,8 @@ export interface PanelResizeConfig {
   readonly effectiveMax: () => number;
   readonly clamp: (value: number) => number;
   readonly readWidth: () => number;
-  readonly onResize: (width: number, detail: AppShellResizeDetail) => void;
-  readonly onResizeEnd?: ((width: number, detail: AppShellResizeDetail) => void) | undefined;
+  readonly onResize: (width: number, detail: PanelResizeDetail) => void;
+  readonly onResizeEnd?: ((width: number, detail: PanelResizeDetail) => void) | undefined;
 }
 
 interface PanelProps {
@@ -334,10 +335,6 @@ export function Panel({
   }
   const activeResizing = resizing && showResizeHandle;
   const animateCollapse = transitionState.animated && !activeResizing;
-  const asideContext = useMemo(
-    () => ({ presentation: present ? presentation : null, name, control, hasDockControl }),
-    [present, presentation, name, control, hasDockControl],
-  );
 
   const current = useRef({ dismiss, returnToCanvas });
   useInsertionEffect(() => {
@@ -406,7 +403,18 @@ export function Panel({
       setPresentation(mode);
     }
   }, [range, mode, open]);
-  useSheetGeometry(root, dialog, surface, open);
+  const wholeScroll = useSheetGeometry(root, dialog, surface, open);
+  const sheetScroller = wholeScroll ? surface : null;
+  const asideContext = useMemo(
+    () => ({
+      presentation: present ? presentation : null,
+      name,
+      control,
+      hasDockControl,
+      sheetScroller,
+    }),
+    [present, presentation, name, control, hasDockControl, sheetScroller],
+  );
 
   const dockStyle = resize.customWidth
     ? ({ '--_panel-width': `${resize.width}px` } as CSSProperties)
@@ -485,6 +493,7 @@ export function Panel({
         <div
           ref={setSurface}
           className="unica-dialog-surface unica-app-shell-sheet-surface unica-scrollbar"
+          data-unica-dialog-whole-scroll={dataFlag(wholeScroll)}
           tabIndex={-1}
         >
           <div className="unica-app-shell-sheet-header">

@@ -140,3 +140,19 @@ export async function textContrast(locator) {
     { png: png.toString('base64'), ...foreground },
   );
 }
+
+export function disableFieldSizing() {
+  for (const sheet of document.styleSheets) {
+    const remove = (owner) => {
+      for (let i = owner.cssRules.length - 1; i >= 0; i--) {
+        const rule = owner.cssRules[i];
+        if (rule instanceof CSSSupportsRule && rule.conditionText === '(field-sizing: content)') {
+          owner.deleteRule(i);
+        } else if (rule.cssRules && !(rule instanceof CSSStyleRule)) {
+          remove(rule);
+        }
+      }
+    };
+    remove(sheet);
+  }
+}

@@ -15,6 +15,8 @@ import type {
   AppShellMessages,
   AppShellRailItemProps,
   AppShellStageProps,
+  PanelResizeDetail,
+  PanelResizeSource,
 } from '../src/server.js';
 
 const glyph = defineGlyph(() => null);
@@ -72,7 +74,8 @@ const config: AppShellStageProps = {
   navigationMaxWidth: 420,
   onNavigationWidthChange: (width, detail) => {
     width satisfies number;
-    detail.source satisfies 'pointer' | 'keyboard' | 'reset';
+    detail satisfies PanelResizeDetail;
+    detail.source satisfies PanelResizeSource;
   },
   onNavigationResizeEnd: (width, detail) => {
     width satisfies number;

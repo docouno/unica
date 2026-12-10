@@ -10,42 +10,71 @@ const THEMES = [
   'pixel-light',
 ];
 
+async function checkTriggerInsets(page, coarse = false) {
+  for (const testId of ['trigger-s', 'trigger-m', 'trigger-l']) {
+    const trigger = page.getByTestId(testId);
+    const metrics = await trigger.evaluate((button) => {
+      const shortcut = button.querySelector('.unica-command-trigger-shortcut');
+      const keycap = shortcut.firstElementChild.getBoundingClientRect();
+      const bounds = button.getBoundingClientRect();
+      const style = getComputedStyle(button);
+      const end =
+        style.direction === 'rtl' ? keycap.left - bounds.left : bounds.right - keycap.right;
+      return {
+        top: keycap.top - bounds.top - parseFloat(style.borderBlockStartWidth),
+        bottom: bounds.bottom - keycap.bottom - parseFloat(style.borderBlockEndWidth),
+        end: end - parseFloat(style.borderInlineEndWidth),
+        hidden: shortcut.getAttribute('aria-hidden'),
+        height: bounds.height,
+        width: bounds.width,
+      };
+    });
+    assert.equal(metrics.hidden, 'true');
+    if (coarse) {
+      assert.ok(metrics.height >= 44 && metrics.width >= 44, JSON.stringify(metrics));
+    }
+    assert.ok(Math.abs(metrics.top - metrics.bottom) <= 1.5, JSON.stringify(metrics));
+    assert.ok(Math.abs(metrics.end - metrics.top) <= 2, JSON.stringify(metrics));
+  }
+}
+
 export default {
-  'CommandTrigger aligns shortcut concentrically and hides decorative glyph from accessible name':
-    async ({ page, mount }) => {
-      for (const theme of THEMES) {
-        await mount('command-palette', { theme });
-        for (const testId of ['trigger-s', 'trigger-m', 'trigger-l']) {
-          const trigger = page.getByTestId(testId);
-          const kbd = trigger.locator('.unica-command-trigger-shortcut');
-          const metrics = await trigger.evaluate((button) => {
-            const shortcut = button.querySelector('.unica-command-trigger-shortcut');
-            const rect = button.getBoundingClientRect();
-            const sRect = shortcut.getBoundingClientRect();
-            const border = parseFloat(getComputedStyle(button).borderInlineEndWidth) || 0;
-            const topGap = sRect.top - rect.top - border;
-            const bottomGap = rect.bottom - sRect.bottom - border;
-            const endGap = rect.right - sRect.right - border;
-            return {
-              topGap,
-              bottomGap,
-              endGap,
-              ariaHidden: shortcut.getAttribute('aria-hidden'),
-            };
-          });
-          assert.equal(metrics.ariaHidden, 'true', `${theme} ${testId} shortcut aria-hidden`);
-          assert.ok(
-            Math.abs(metrics.topGap - metrics.bottomGap) <= 1.5,
-            `${theme} ${testId} vertical centering drift: top=${metrics.topGap} bottom=${metrics.bottomGap}`,
-          );
-          assert.ok(
-            Math.abs(metrics.endGap - metrics.topGap) <= 2,
-            `${theme} ${testId} concentric end inset drift: top=${metrics.topGap} end=${metrics.endGap}`,
-          );
-          await kbd.waitFor();
-        }
-      }
-    },
+  'CommandTrigger aligns shortcut concentrically in LTR, RTL and on coarse pointers': async ({
+    page,
+    mount,
+    watchPage,
+  }) => {
+    for (const [index, theme] of THEMES.entries()) {
+      await mount('command-palette', { theme, direction: index % 2 ? 'rtl' : 'ltr' });
+      await checkTriggerInsets(page);
+    }
+    const touch = watchPage(await page.context().browser().newPage({ hasTouch: true }));
+    try {
+      await touch.goto(page.url());
+      assert.ok(await touch.evaluate(() => matchMedia('(pointer: coarse)').matches));
+      await checkTriggerInsets(touch, true);
+    } finally {
+      await touch.close();
+    }
+  },
+
+  'CommandPalette clear action reflects the native query after external form reset': async ({
+    page,
+    mount,
+  }) => {
+    await mount('command-palette-reset');
+    const input = page.getByRole('combobox');
+    const clear = page.getByRole('button', { name: 'Clear search' });
+    await clear.click();
+    assert.equal(await input.inputValue(), '');
+    await clear.waitFor({ state: 'hidden' });
+    await input.evaluate((node) => node.form.reset());
+    await clear.waitFor({ state: 'visible' });
+    assert.equal(await input.inputValue(), 'Initial query');
+    await clear.click();
+    await assertFocused(input);
+    assert.equal(await input.inputValue(), '');
+  },
 
   'CommandPalette keyboard navigation skips disabled rows, reports modifiers, and returns focus':
     async ({ page, mount }) => {

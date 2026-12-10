@@ -3,7 +3,6 @@ import {
   DEFAULT_ADAPTIVE_DWELL_UNLOCK_MS,
   DEFAULT_ADAPTIVE_MAX_BUCKETS,
   DEFAULT_ADAPTIVE_SNAP_RADIUS,
-  DEFAULT_ADAPTIVE_VIEWPORT_BUCKET_SIZE,
   pruneAdaptiveBuckets,
   readAdaptivePanelState,
   recordAdaptiveSample,
@@ -13,9 +12,8 @@ import {
   type AdaptivePanelAxis,
   type AdaptivePanelBucketState,
   type AdaptivePanelPersistedState,
-  type AdaptivePanelResizeDetail,
-  type AdaptivePanelResizeSource,
   type AdaptivePanelStorage,
+  type PanelResizeDetail,
 } from './adaptivePanelSize.js';
 import { useIsoLayoutEffect } from './useIsoLayoutEffect.js';
 
@@ -46,9 +44,9 @@ export interface AdaptivePanelSizeResult {
   /** Whether the active pointer drag is magnetically snapped to `snapPoint`. */
   readonly snapped: boolean;
   /** Live resize handler (plugs directly into `AppShellStage` `on*WidthChange`). Returns the effective (possibly snapped) size. */
-  readonly onResize: (rawSize: number, detail?: AdaptivePanelResizeDetail) => number;
+  readonly onResize: (rawSize: number, detail?: PanelResizeDetail) => number;
   /** Resize commit handler (plugs directly into `AppShellStage` `on*ResizeEnd`). Records history and persists. */
-  readonly onResizeEnd: (committedSize?: number, detail?: AdaptivePanelResizeDetail) => void;
+  readonly onResizeEnd: (committedSize?: number, detail?: PanelResizeDetail) => void;
   /** Directly updates the panel size without recording a learned snap observation. */
   readonly setSize: (nextSize: number) => void;
   /** Resets the current viewport context's size to `defaultSize` without erasing learned snap history. */
@@ -136,38 +134,36 @@ export function useAdaptivePanelSize({
 }: AdaptivePanelSizeOptions): AdaptivePanelSizeResult {
   const storageKey = `${storageKeyPrefix}${id}`;
   const defaultSizeRef = useRef(defaultSize);
-  const storageRef = useRef<AdaptivePanelStorage | null>(null);
+  const storageRef = useRef<{ key: string; backend: AdaptivePanelStorage | null } | null>(null);
 
   useInsertionEffect(() => {
     defaultSizeRef.current = defaultSize;
-    storageRef.current = resolveDefaultStorage(explicitStorage);
-  });
+  }, [defaultSize]);
 
   const initialViewport =
     axis === 'vertical' ? DEFAULT_FALLBACK_VIEWPORT_V : DEFAULT_FALLBACK_VIEWPORT_H;
-  const initialBucketKey = viewportBucketKey(
-    initialViewport,
-    DEFAULT_ADAPTIVE_VIEWPORT_BUCKET_SIZE,
+  const initialBucketKey = viewportBucketKey(initialViewport);
+  const [preferredSize, setPreferredSize] = useState(() =>
+    resolveDefaultSizeValue(defaultSize, initialViewport),
   );
-  const initialFallbackSize = resolveDefaultSizeValue(defaultSize, initialViewport, min, max);
+  const [learnedSnapPoint, setLearnedSnapPoint] = useState<number | null>(null);
+  const [snapped, setSnapped] = useState(false);
+  const size = clampSize(preferredSize, min, max);
+  const snapPoint =
+    snap && learnedSnapPoint !== null ? clampSize(learnedSnapPoint, min, max) : null;
 
   const persistedRef = useRef<AdaptivePanelPersistedState>({ version: 1, buckets: {} });
   const bucketKeyRef = useRef<string>(initialBucketKey);
-  const sizeRef = useRef<number>(initialFallbackSize);
   const snapPointRef = useRef<number | null>(null);
   const dragRef = useRef<DragSnapSession>({
     activePointer: false,
     dwellTimer: null,
     dwellUnlocked: false,
     unlockOffset: 0,
-    lastRaw: initialFallbackSize,
-    dwellAnchorRaw: initialFallbackSize,
-    lastCommitted: initialFallbackSize,
+    lastRaw: size,
+    dwellAnchorRaw: size,
+    lastCommitted: size,
   });
-
-  const [size, setSizeState] = useState<number>(initialFallbackSize);
-  const [snapPoint, setSnapPoint] = useState<number | null>(null);
-  const [snapped, setSnapped] = useState<boolean>(false);
 
   const clearDwellTimer = useCallback((): void => {
     const timer = dragRef.current.dwellTimer;
@@ -177,46 +173,47 @@ export function useAdaptivePanelSize({
     }
   }, []);
 
-  const resetDragSession = useCallback((): void => {
+  const clearSnapLock = useCallback((): void => {
     clearDwellTimer();
-    dragRef.current.activePointer = false;
     dragRef.current.dwellUnlocked = false;
     dragRef.current.unlockOffset = 0;
   }, [clearDwellTimer]);
 
   const applyBucket = useCallback(
-    (targetKey: string, viewportSize: number, persisted: AdaptivePanelPersistedState): void => {
-      const resolved = resolveBucketEntry(persisted.buckets, targetKey, viewportSize);
-      const resolvedSnap =
-        snap && resolved && resolved.entry.snapPoint !== null
-          ? clampSize(resolved.entry.snapPoint, min, max)
-          : null;
-      const resolvedSize = resolved
-        ? clampSize(resolved.entry.size, min, max)
-        : resolveDefaultSizeValue(defaultSizeRef.current, viewportSize, min, max);
+    (targetKey: string, viewportSize: number): void => {
+      const resolved = resolveBucketEntry(persistedRef.current.buckets, targetKey, viewportSize);
+      const nextSize =
+        resolved?.entry.size ?? resolveDefaultSizeValue(defaultSizeRef.current, viewportSize);
+      const nextSnap = resolved?.entry.snapPoint ?? null;
 
       bucketKeyRef.current = targetKey;
-      sizeRef.current = resolvedSize;
-      snapPointRef.current = resolvedSnap;
-      dragRef.current.lastCommitted = resolvedSize;
-      dragRef.current.lastRaw = resolvedSize;
-      resetDragSession();
+      snapPointRef.current = nextSnap;
+      dragRef.current.lastCommitted = nextSize;
+      dragRef.current.lastRaw = nextSize;
+      dragRef.current.activePointer = false;
+      clearSnapLock();
 
-      setSizeState(resolvedSize);
-      setSnapPoint(resolvedSnap);
+      setPreferredSize(nextSize);
+      setLearnedSnapPoint(nextSnap);
       setSnapped(false);
     },
-    [max, min, resetDragSession, snap],
+    [clearSnapLock],
   );
 
-  // Hydrate persisted state before first paint (SSR-safe: skips on server, zero flash on client).
   useIsoLayoutEffect(() => {
-    const liveViewport = resolveViewport(axis);
-    const liveKey = viewportBucketKey(liveViewport, DEFAULT_ADAPTIVE_VIEWPORT_BUCKET_SIZE);
-    const loaded = readAdaptivePanelState(resolveDefaultStorage(explicitStorage), storageKey);
-    persistedRef.current = loaded;
-    applyBucket(liveKey, liveViewport, loaded);
+    const backend = resolveDefaultStorage(explicitStorage);
+    if (storageRef.current?.key !== storageKey || storageRef.current.backend !== backend) {
+      storageRef.current = { key: storageKey, backend };
+      persistedRef.current = readAdaptivePanelState(backend, storageKey);
+    }
+    const viewport = resolveViewport(axis);
+    applyBucket(viewportBucketKey(viewport), viewport);
   }, [axis, explicitStorage, storageKey, applyBucket]);
+
+  useIsoLayoutEffect(() => {
+    clearSnapLock();
+    setSnapped(false);
+  }, [clearSnapLock, min, max, snap]);
 
   // Switch context smoothly when the window moves between layouts/monitors.
   useEffect(() => {
@@ -231,9 +228,9 @@ export function useAdaptivePanelSize({
       raf = window.requestAnimationFrame(() => {
         raf = 0;
         const liveViewport = resolveViewport(axis);
-        const nextKey = viewportBucketKey(liveViewport, DEFAULT_ADAPTIVE_VIEWPORT_BUCKET_SIZE);
+        const nextKey = viewportBucketKey(liveViewport);
         if (nextKey !== bucketKeyRef.current) {
-          applyBucket(nextKey, liveViewport, persistedRef.current);
+          applyBucket(nextKey, liveViewport);
         }
       });
     };
@@ -251,25 +248,27 @@ export function useAdaptivePanelSize({
   const setSize = useCallback(
     (nextSize: number): void => {
       const clamped = clampSize(nextSize, min, max);
-      sizeRef.current = clamped;
+      dragRef.current.activePointer = false;
+      clearSnapLock();
+      setSnapped(false);
       dragRef.current.lastCommitted = clamped;
-      setSizeState(clamped);
+      setPreferredSize(clamped);
     },
-    [max, min],
+    [clearSnapLock, max, min],
   );
 
   const onResize = useCallback(
-    (rawSize: number, detail?: AdaptivePanelResizeDetail): number => {
-      const source: AdaptivePanelResizeSource = detail?.source ?? 'pointer';
+    (rawSize: number, detail?: PanelResizeDetail): number => {
+      const source = detail?.source ?? 'pointer';
       const clampedRaw = clampSize(rawSize, min, max);
       const drag = dragRef.current;
 
       if (source !== 'pointer') {
-        resetDragSession();
+        drag.activePointer = false;
+        clearSnapLock();
         setSnapped(false);
-        sizeRef.current = clampedRaw;
         drag.lastCommitted = clampedRaw;
-        setSizeState(clampedRaw);
+        setPreferredSize(clampedRaw);
         return clampedRaw;
       }
 
@@ -280,9 +279,8 @@ export function useAdaptivePanelSize({
       if (activeSnap === null) {
         clearDwellTimer();
         setSnapped(false);
-        sizeRef.current = clampedRaw;
         drag.lastCommitted = clampedRaw;
-        setSizeState(clampedRaw);
+        setPreferredSize(clampedRaw);
         return clampedRaw;
       }
 
@@ -295,9 +293,8 @@ export function useAdaptivePanelSize({
           drag.unlockOffset = 0;
         }
         setSnapped(false);
-        sizeRef.current = adjusted;
         drag.lastCommitted = adjusted;
-        setSizeState(adjusted);
+        setPreferredSize(adjusted);
         return adjusted;
       }
 
@@ -316,20 +313,18 @@ export function useAdaptivePanelSize({
           }, DEFAULT_ADAPTIVE_DWELL_UNLOCK_MS);
         }
         setSnapped(true);
-        sizeRef.current = clampedSnap;
         drag.lastCommitted = clampedSnap;
-        setSizeState(clampedSnap);
+        setPreferredSize(clampedSnap);
         return clampedSnap;
       }
 
       clearDwellTimer();
       setSnapped(false);
-      sizeRef.current = clampedRaw;
       drag.lastCommitted = clampedRaw;
-      setSizeState(clampedRaw);
+      setPreferredSize(clampedRaw);
       return clampedRaw;
     },
-    [clearDwellTimer, max, min, resetDragSession, snap],
+    [clearDwellTimer, clearSnapLock, max, min, snap],
   );
 
   const persistBucketUpdate = useCallback(
@@ -341,17 +336,21 @@ export function useAdaptivePanelSize({
       );
       const nextPersisted: AdaptivePanelPersistedState = { version: 1, buckets: pruned };
       persistedRef.current = nextPersisted;
-      writeAdaptivePanelState(storageRef.current, storageKey, nextPersisted);
+      const destination = storageRef.current;
+      if (destination) {
+        writeAdaptivePanelState(destination.backend, destination.key, nextPersisted);
+      }
     },
-    [storageKey],
+    [],
   );
 
   const onResizeEnd = useCallback(
-    (committedSize?: number, detail?: AdaptivePanelResizeDetail): void => {
-      const source: AdaptivePanelResizeSource = detail?.source ?? 'pointer';
+    (committedSize?: number, detail?: PanelResizeDetail): void => {
+      const source = detail?.source ?? 'pointer';
       const wasActivePointer = dragRef.current.activePointer;
       const lastCommitted = dragRef.current.lastCommitted;
-      resetDragSession();
+      dragRef.current.activePointer = false;
+      clearSnapLock();
       setSnapped(false);
 
       // During a pointer drag, `onResize` already applied magnetic snap / dwell offset
@@ -363,9 +362,8 @@ export function useAdaptivePanelSize({
             ? committedSize
             : lastCommitted;
       const finalSize = clampSize(effectiveRaw, min, max);
-      sizeRef.current = finalSize;
       dragRef.current.lastCommitted = finalSize;
-      setSizeState(finalSize);
+      setPreferredSize(finalSize);
 
       const key = bucketKeyRef.current;
       const nowMs = Date.now();
@@ -384,14 +382,11 @@ export function useAdaptivePanelSize({
       }
 
       const nextBucket = recordAdaptiveSample(existing, finalSize, nowMs);
-      const nextSnap =
-        snap && nextBucket.snapPoint !== null ? clampSize(nextBucket.snapPoint, min, max) : null;
-
-      snapPointRef.current = nextSnap;
-      setSnapPoint(nextSnap);
+      snapPointRef.current = nextBucket.snapPoint;
+      setLearnedSnapPoint(nextBucket.snapPoint);
       persistBucketUpdate(key, nextBucket);
     },
-    [max, min, persistBucketUpdate, resetDragSession, snap],
+    [clearSnapLock, max, min, persistBucketUpdate],
   );
 
   const reset = useCallback((): void => {

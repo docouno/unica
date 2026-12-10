@@ -39,7 +39,7 @@ function renderShortcut(shortcut: ReactNode | readonly string[] | undefined): Re
   if (typeof shortcut === 'string') {
     return shortcut.trim() ? <Kbd size="s">{shortcut}</Kbd> : null;
   }
-  return shortcut;
+  return <bdi dir="ltr">{shortcut}</bdi>;
 }
 
 function hasRenderablePlaceholder(placeholder: ReactNode): boolean {
@@ -88,7 +88,7 @@ export function CommandTrigger({
         </span>
       )}
       {renderedShortcut !== null && (
-        <span aria-hidden="true" className="unica-command-trigger-shortcut" dir="ltr">
+        <span aria-hidden="true" className="unica-command-trigger-shortcut">
           {renderedShortcut}
         </span>
       )}
