@@ -270,6 +270,96 @@ export default {
     }
   },
 
+  'Table compensates only the trailing ghost in a forward responsive Flex row': async ({
+    page,
+    mount,
+  }) => {
+    await mount('table-material');
+    const group = page
+      .getByTestId('trailing-actions')
+      .getByRole('row', { name: /Responsive actions/ });
+    for (const dir of ['ltr', 'rtl']) {
+      await page.evaluate((dir) => {
+        document.documentElement.dir = dir;
+      }, dir);
+      for (const [width, direction] of [
+        [360, 'column'],
+        [768, 'row'],
+        [1024, 'row-reverse'],
+        [1440, 'column-reverse'],
+      ]) {
+        await page.setViewportSize({ width, height: 640 });
+        const [flow, first, last] = await group.evaluate((row) => {
+          const [first, last] = row.querySelectorAll('button');
+          return [
+            getComputedStyle(last.parentElement).flexDirection,
+            parseFloat(getComputedStyle(first).marginInlineEnd),
+            parseFloat(getComputedStyle(last).marginInlineEnd),
+          ];
+        });
+        assert.equal(flow, direction);
+        assert.equal(first, 0);
+        if (direction === 'row') {
+          assert.ok(last < 0, `${dir}/${width}: forward row margin ${last}`);
+        } else {
+          assert.equal(last, 0, `${dir}/${width}: ${direction} margin`);
+        }
+      }
+    }
+  },
+
+  'Table sticky paint follows the nearest status Card and covers scrolling rows on overlays':
+    async ({ page, mount }) => {
+      await mount('table-material', { reducedMotion: 'reduce' });
+      for (const theme of presets) {
+        await page.evaluate((theme) => {
+          document.documentElement.dataset.theme = theme;
+        }, theme);
+        for (const label of [
+          'Status default in overlay',
+          'Status subtle in overlay',
+          'Status outline in overlay',
+          'Overlay in status Card',
+        ]) {
+          const port = page.getByRole('region', { name: label, exact: true });
+          await port.scrollIntoViewIfNeeded();
+          const header = port.locator('thead');
+          const expected = await port.evaluate((node) => {
+            node.scrollTop = 55;
+            const header = node.querySelector('thead');
+            const cell = node.querySelector('tbody td');
+            cell.style.backgroundColor = 'magenta';
+            const a = cell.getBoundingClientRect();
+            const b = header.getBoundingClientRect();
+            if (
+              getComputedStyle(header).position !== 'sticky' ||
+              a.top >= b.bottom ||
+              a.bottom <= b.top
+            ) {
+              throw new Error('Expected the colored row beneath a stuck header');
+            }
+            const surface = node.closest('[data-surface="overlay"]');
+            const card = node.closest('.unica-card');
+            const ctx = new OffscreenCanvas(1, 1).getContext('2d');
+            ctx.fillStyle = getComputedStyle(surface).getPropertyValue(
+              '--_table-overlay-header-bg',
+            );
+            ctx.fillRect(0, 0, 1, 1);
+            if (surface.contains(card)) {
+              ctx.fillStyle = getComputedStyle(card).backgroundColor;
+              ctx.fillRect(0, 0, 1, 1);
+            }
+            return Array.from(ctx.getImageData(0, 0, 1, 1).data).slice(0, 3);
+          });
+          const [actual] = await sample(page, await header.screenshot({ scale: 'css' }), [[4, 8]]);
+          assert.ok(
+            actual.every((channel, i) => Math.abs(channel - expected[i]) <= 1),
+            `${theme}/${label}: expected ${expected}, painted ${actual}`,
+          );
+        }
+      }
+    },
+
   'Table optically aligns trailing ghost buttons and icon buttons with end-aligned column headings in LTR and RTL':
     async ({ page, mount }) => {
       for (const direction of ['ltr', 'rtl']) {

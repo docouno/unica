@@ -103,8 +103,8 @@ The top rail starts at 46px high. Its 56px brand cell aligns with the 56px side 
 
 | CSS property | Set on | Default | Use |
 | --- | --- | --- | --- |
-| `--app-shell-inspector-width` | Stage | `296px` | Give a wide inspector more room, for example `360px`. |
-| `--app-shell-aside-body-padding` | Aside | `12px 16px` | Set to `0px` when sections provide their own padding. Direct `NavList` and `TreeView` children align to the same 16px optical rail as the aside header and trailing actions. |
+| `--app-shell-inspector-width` | Stage | `296px` | Set the inspector’s default dock width with a CSS length or percentage, for example `24rem`. A width prop takes precedence. The same default applies on double-click reset, subject to the panel bounds and available canvas space. |
+| `--app-shell-aside-body-padding` | Aside | `12px 16px` | The default aligns direct `NavList` and `TreeView` labels with the 16px header rail. Set a CSS padding shorthand to specify the exact body insets for all children, including `0px` for sections that own their spacing. A floating header reserves its own height in addition to the top inset. |
 | `--app-shell-aside-body-gap` | Aside | `10px` | Set spacing between body children. It follows the aside into compact mode. |
 
 ## Navigation lists and trees

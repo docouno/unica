@@ -1,3 +1,4 @@
+import type { FieldVariant } from '../../core/forms/fieldAxes.js';
 import type { GlyphSource } from '../../core/glyph.js';
 import type { EditablePickerMessages, MessageOverrides } from '../../core/messages.js';
 import type { InputProps } from '../Input/types.js';
@@ -43,6 +44,7 @@ export type EditablePickerFieldProps = Omit<
   | Owned
   | 'defaultValue'
   | 'value'
+  | 'variant'
   | 'iconLeft'
   | 'iconRight'
   | 'prefix'
@@ -54,4 +56,5 @@ export type EditablePickerFieldProps = Omit<
 > &
   Readonly<Partial<Record<Owned, never>>> & {
     readonly iconLeft?: GlyphSource | null | undefined;
+    readonly variant?: FieldVariant | undefined;
   };

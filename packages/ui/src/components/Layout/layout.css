@@ -98,6 +98,11 @@
   }
 
   :where(.unica-flex) {
+    --_flex-forward-row-mobile: 1;
+    --_flex-forward-row-tablet: var(--_flex-forward-row-mobile);
+    --_flex-forward-row-desktop: var(--_flex-forward-row-tablet);
+    --_flex-forward-row-wide: var(--_flex-forward-row-desktop);
+    --_flex-forward-row: var(--_flex-forward-row-mobile);
     --_flex-wrap-mobile: initial;
     --_flex-wrap-tablet: var(--_flex-wrap-mobile);
     --_flex-wrap-desktop: var(--_flex-wrap-tablet);
@@ -175,6 +180,7 @@
     }
 
     :where(.unica-flex) {
+      --_flex-forward-row: var(--_flex-forward-row-tablet);
       --_flex-wrap: var(--_flex-wrap-tablet);
       --_flex-justify: var(--_flex-justify-tablet);
     }
@@ -220,6 +226,7 @@
     }
 
     :where(.unica-flex) {
+      --_flex-forward-row: var(--_flex-forward-row-desktop);
       --_flex-wrap: var(--_flex-wrap-desktop);
       --_flex-justify: var(--_flex-justify-desktop);
     }
@@ -265,6 +272,7 @@
     }
 
     :where(.unica-flex) {
+      --_flex-forward-row: var(--_flex-forward-row-wide);
       --_flex-wrap: var(--_flex-wrap-wide);
       --_flex-justify: var(--_flex-justify-wide);
     }

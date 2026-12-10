@@ -71,11 +71,7 @@ export function commandPaletteTypeCases(
   // @ts-expect-error A controlled palette requires its current open state.
   const missingOpen = <CommandPalette onOpenChange={() => {}} />;
   // @ts-expect-error CommandPalette is strictly controlled via open/onOpenChange (no dead-end defaultOpen).
-  const uncontrolledPalette = (
-    <CommandPalette {...paletteProps} defaultOpen>
-      Items
-    </CommandPalette>
-  );
+  const uncontrolledPalette = <CommandPalette {...paletteProps} defaultOpen />;
   // @ts-expect-error CommandTrigger only supports s, m, or l sizes.
   const invalidSize = <CommandTrigger placeholder="Search…" size="xl" />;
   // @ts-expect-error CommandTrigger does not allow overriding native button type.
@@ -85,11 +81,7 @@ export function commandPaletteTypeCases(
   // @ts-expect-error CommandPaletteHint align only supports start or end.
   const invalidAlign = <CommandPaletteHint align="center">Close</CommandPaletteHint>;
   // @ts-expect-error CommandPalette width only supports s, m, or l.
-  const invalidWidth = (
-    <CommandPalette {...paletteProps} width="xl">
-      Items
-    </CommandPalette>
-  );
+  const invalidWidth = <CommandPalette {...paletteProps} width="xl" />;
   void [
     unnamedTrigger,
     nodePlaceholderTrigger,

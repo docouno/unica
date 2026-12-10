@@ -326,7 +326,6 @@ it('keeps compact density tight, gives M/L rich cell breathing room, and optical
   let coarseExcludesLarge = false;
   let hasGhostOpticalCompensation = false;
   let hasSquareIconCompensation = false;
-  let hasFlexTrailingGhostCompensation = false;
 
   root.walkRules((rule) => {
     const sel = rule.selector.replace(/\s+/g, ' ').trim();
@@ -364,12 +363,6 @@ it('keeps compact density tight, gives M/L rich cell breathing room, and optical
       sel.includes(".unica-button[data-unica-button-variant='ghost']") &&
       sel.includes(':nth-last-child(1 of :not([hidden], [popover]))')
     ) {
-      if (
-        sel.includes('> .unica-flex:not(') &&
-        sel.includes("[data-unica-flex-direction='column']")
-      ) {
-        hasFlexTrailingGhostCompensation = true;
-      }
       rule.walkDecls('margin-inline-end', (decl) => {
         if (
           decl.value.includes('--_table-ghost-end-inset') &&
@@ -398,5 +391,4 @@ it('keeps compact density tight, gives M/L rich cell breathing room, and optical
   expect(coarseExcludesLarge).toBe(true);
   expect(hasGhostOpticalCompensation).toBe(true);
   expect(hasSquareIconCompensation).toBe(true);
-  expect(hasFlexTrailingGhostCompensation).toBe(true);
 });

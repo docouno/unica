@@ -161,6 +161,101 @@ async function assertServerSlots(archive) {
 }
 
 export default {
+  'AppShell dock geometry shares CSS defaults, gesture bounds and the remaining canvas budget':
+    async ({ page, mount }) => {
+      await page.setViewportSize({ width: 1280, height: 720 });
+      await mount('app-shell-dock-geometry');
+      const stage = page.getByTestId('stage');
+      const inspector = stage.locator(
+        '[data-unica-app-shell-side="inspector"] > .unica-app-shell-dock',
+      );
+      const inspectorHandle = page.getByRole('separator', { name: 'Resize inspector' });
+      const navHandle = page.getByRole('separator', { name: 'Resize navigation' });
+      const canvas = stage.locator('.unica-app-shell-canvas');
+      const setCssWidth = async (value) => {
+        await stage.evaluate((element, width) => {
+          element.style.setProperty('--app-shell-inspector-width', width);
+        }, value);
+      };
+      const expectInspector = async (width) => {
+        await page.waitForFunction(
+          (width) =>
+            document
+              .querySelector('[data-unica-app-shell-side="inspector"] > .unica-app-shell-dock')
+              ?.getBoundingClientRect().width === width,
+          width,
+        );
+        assert.equal(await inspectorHandle.getAttribute('aria-valuenow'), String(width));
+      };
+
+      // The factory 296px and a CSS length are both subject to the 360px minimum.
+      await expectInspector(360);
+      await stage.evaluate((node) => {
+        node.style.fontSize = '20px';
+      });
+      await setCssWidth('calc(20em + 12px)');
+      await expectInspector(412);
+      await inspectorHandle.press('ArrowLeft');
+      await expectInspector(428);
+      await setCssWidth('40%');
+      await inspectorHandle.dblclick();
+      await expectInspector(440);
+
+      // A fixed neighbor still consumes space. End and a pointer drag use its actual CSS width.
+      await page.getByRole('button', { name: 'Toggle inspector resizing' }).click();
+      await inspectorHandle.waitFor({ state: 'detached' });
+      await setCssWidth('calc(40% + 40px)');
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector('[aria-label="Resize navigation"]')
+            ?.getAttribute('aria-valuemax') === '380',
+      );
+      await navHandle.press('End');
+      assert.equal(await navHandle.getAttribute('aria-valuenow'), '380');
+      assert.equal((await getBox(inspector)).width, 480);
+      assert.equal((await getBox(canvas)).width, 240);
+
+      await navHandle.press('Home');
+      const handle = await getBox(navHandle);
+      await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(handle.x + 450, handle.y + handle.height / 2);
+      await page.mouse.up();
+      assert.equal(await navHandle.getAttribute('aria-valuenow'), '380');
+      assert.equal((await getBox(canvas)).width, 240);
+
+      // The shell remains wide at 1100px, but both preferred dock widths no longer fit.
+      await page.getByRole('button', { name: 'Toggle inspector resizing' }).click();
+      const shell = page.locator('.unica-app-shell');
+      await shell.evaluate((el) => {
+        el.style.inlineSize = '1500px';
+      });
+      await setCssWidth('480px');
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector('[aria-label="Resize navigation"]')
+            ?.getAttribute('aria-valuemax') === '550',
+      );
+      await navHandle.press('End');
+      assert.equal(await navHandle.getAttribute('aria-valuenow'), '550');
+      await shell.evaluate((el) => {
+        el.style.inlineSize = '1100px';
+      });
+      await page.waitForFunction(() => {
+        const handle = document.querySelector('[aria-label="Resize navigation"]');
+        return (
+          handle &&
+          Number(handle.getAttribute('aria-valuenow')) < 550 &&
+          handle.getAttribute('aria-valuenow') === handle.getAttribute('aria-valuemax')
+        );
+      });
+      const clamped = await navHandle.getAttribute('aria-valuenow');
+      await navHandle.press('End');
+      assert.equal(await navHandle.getAttribute('aria-valuenow'), clamped);
+    },
+
   'Preferences keeps its desktop shortcut cue and its labelled mobile destination': async ({
     page,
     mount,
@@ -786,6 +881,73 @@ export default {
         await page.waitForURL((next) => next.searchParams.get('item') === '05-rich-editor');
         for (const [key, value] of Object.entries(review)) {
           assert.equal(new URL(page.url()).searchParams.get(key), value);
+        }
+      }
+    },
+
+  'Aside navigation keeps its optical gutter and respects explicit body padding in LTR and RTL':
+    async ({ page, mount }) => {
+      await page.setViewportSize({ width: 1440, height: 720 });
+      for (const direction of ['ltr', 'rtl']) {
+        await mount('app-shell-aside-padding', { direction });
+        const aside = page.getByTestId('scroll');
+        const panes = page.getByTestId('panes');
+        const paneMargin = await panes
+          .locator('.unica-nav-list')
+          .evaluate((node) => getComputedStyle(node).marginInlineStart);
+        assert.equal(paneMargin, '0px');
+        for (const [padding, top, left, right] of [
+          ['', 12, 16, 16],
+          ['0px', 0, 0, 0],
+          ['3px', 3, 3, 3],
+          ['3px 7px', 3, 7, 7],
+          ['3px 7px 5px', 3, 7, 7],
+          ['3px 5px 7px 11px', 3, 11, 5],
+        ]) {
+          const metrics = await aside.evaluate((root, value) => {
+            root.style.setProperty('--app-shell-aside-body-padding', value);
+            const body = root.querySelector('.unica-app-shell-aside-body');
+            const bounds = body.getBoundingClientRect();
+            const start = bounds.left + body.clientLeft;
+            const end = start + body.clientWidth;
+            const header = root
+              .querySelector('.unica-app-shell-aside-header')
+              .getBoundingClientRect();
+            const [nav, tree, section] = body.children;
+            function insets(node) {
+              const box = node.getBoundingClientRect();
+              return [Math.round(box.left - start), Math.round(end - box.right)];
+            }
+            return {
+              overflow: body.scrollWidth - body.clientWidth,
+              top: Math.round(nav.getBoundingClientRect().top - header.bottom),
+              nav: insets(nav),
+              tree: insets(tree),
+              section: insets(section),
+            };
+          }, padding);
+          const navInsets = padding ? [left, right] : [8, 8];
+          assert.deepEqual(
+            metrics,
+            { overflow: 0, top, nav: navInsets, tree: navInsets, section: [left, right] },
+            direction + ' ' + padding,
+          );
+          if (padding === '0px') {
+            await page.keyboard.press('Tab');
+            for (const row of [aside.getByRole('link'), aside.getByRole('treeitem')]) {
+              await row.focus();
+              assert.ok(
+                await row.evaluate((node) => {
+                  const style = getComputedStyle(node);
+                  return (
+                    node.matches(':focus-visible') &&
+                    parseFloat(style.outlineWidth) > 0 &&
+                    parseFloat(style.outlineOffset) <= -parseFloat(style.outlineWidth)
+                  );
+                }),
+              );
+            }
+          }
         }
       }
     },

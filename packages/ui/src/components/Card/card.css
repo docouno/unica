@@ -127,8 +127,8 @@
       [data-unica-card-status='warning'],
       [data-unica-card-status='danger']
     ) {
-    --_table-status-card-ground: color-mix(in srgb, var(--_card-status-bg) 18%, var(--bg-canvas));
-    background: color-mix(in srgb, var(--_card-status-bg) 18%, transparent);
+    --_table-status-card-ground: color-mix(in srgb, var(--_card-status-bg) 18%, transparent);
+    background: var(--_table-status-card-ground);
   }
 
   .unica-card[data-unica-card-size='s'] {

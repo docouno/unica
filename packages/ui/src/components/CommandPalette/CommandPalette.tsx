@@ -29,11 +29,10 @@ function CommandPaletteSession({
   inputRef,
 }: CommandPaletteSessionProps): ReactElement {
   const defaultListId = useId();
-  const [listId, setListId] = useState<string | null>(null);
   const [navigation] = useState(createCommandNavigation);
   const contextValue = useMemo<CommandPaletteContextValue>(
-    () => ({ messages, inputRef, defaultListId, listId, setListId, navigation }),
-    [messages, inputRef, defaultListId, listId, navigation],
+    () => ({ messages, inputRef, defaultListId, navigation }),
+    [messages, inputRef, defaultListId, navigation],
   );
 
   return (

@@ -686,8 +686,9 @@ it('guards Safari IME keyCode 229, repeat Enter, modified Arrows, non-empty Home
   expect(onSelect).not.toHaveBeenCalled();
   expect(input.getAttribute('aria-activedescendant')).toBe('k-1');
 
-  // Repeated Enter must not re-fire selection.
-  fireEvent.keyDown(input, { key: 'Enter', repeat: true });
+  // Key repeat must still suppress implicit submission, while composing Enter stays native.
+  expect(fireEvent.keyDown(input, { key: 'Enter', repeat: true })).toBe(false);
+  expect(fireEvent.keyDown(input, { key: 'Enter', repeat: true, isComposing: true })).toBe(true);
   expect(onSelect).not.toHaveBeenCalled();
 
   // Modified ArrowDown/ArrowUp must preserve native input editing and not move active item.
@@ -728,7 +729,13 @@ it('guards Safari IME keyCode 229, repeat Enter, modified Arrows, non-empty Home
 
 it('indexes a batch of mounted options once and targets active-row notifications', () => {
   const navigation = createCommandNavigation();
+  const outer = document.createElement('div');
+  outer.inert = true;
+  const dialog = document.createElement('dialog');
+  outer.append(dialog);
   const list = document.createElement('div');
+  const footer = document.createElement('footer');
+  dialog.append(list, footer);
   const scan = vi.spyOn(list, 'querySelectorAll');
   const detach = navigation.attach(list);
   const notified: (string | null)[] = [];
@@ -745,6 +752,7 @@ it('indexes a batch of mounted options once and targets active-row notifications
   navigation.flush();
   expect(scan).toHaveBeenCalledTimes(2); // Empty list on attach, then one batch.
   notified.length = 0;
+  footer.append(document.createElement('span'));
   navigation.move('next');
   expect(scan).toHaveBeenCalledTimes(2);
   expect(notified).toEqual([null, 'command-0', 'command-1']);
@@ -785,4 +793,43 @@ it('tracks hidden and inert groups and rows, including changes just before Enter
     await Promise.resolve();
   });
   expect(input.getAttribute('aria-activedescendant')).toBe('second');
+});
+
+it('synchronizes list availability across wrappers inside the modal boundary', async () => {
+  const onSelect = vi.fn();
+  render(
+    <CommandPalette open onOpenChange={vi.fn()}>
+      <CommandPaletteInput />
+      <section data-testid="results-wrapper" hidden>
+        <CommandPaletteList id="wrapped-results">
+          <CommandPaletteItem id="wrapped-row" value="match" onSelect={onSelect} />
+        </CommandPaletteList>
+      </section>
+    </CommandPalette>,
+  );
+  const input = screen.getByRole('combobox');
+  const wrapper = screen.getByTestId('results-wrapper');
+  function expectAvailability(available: boolean): void {
+    expect(input.getAttribute('aria-expanded')).toBe(String(available));
+    expect(input.getAttribute('aria-controls')).toBe(available ? 'wrapped-results' : null);
+    expect(input.getAttribute('aria-activedescendant')).toBe(available ? 'wrapped-row' : null);
+  }
+  expectAvailability(false);
+  await act(async () => {
+    wrapper.hidden = false;
+    await Promise.resolve();
+  });
+  expectAvailability(true);
+
+  for (const attr of ['hidden', 'inert', 'aria-hidden']) {
+    wrapper.setAttribute(attr, 'true');
+    fireEvent.keyDown(input, { key: 'Enter' }); // Before the observer callback.
+    expect(onSelect).not.toHaveBeenCalled();
+    expectAvailability(false);
+    wrapper.removeAttribute(attr);
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ value: 'match' }));
+    expectAvailability(true);
+    onSelect.mockClear();
+  }
 });

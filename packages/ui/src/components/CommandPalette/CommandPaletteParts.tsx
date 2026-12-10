@@ -24,7 +24,6 @@ import './command-palette.css';
 
 const defaultSearchGlyph = /* @__PURE__ */ defineGlyph(SearchGlyph, 'native');
 
-const nullSnapshot = (): null => null;
 const falseSnapshot = (): false => false;
 
 /** Borderless search input bar that drives keyboard navigation in a CommandPalette. */
@@ -50,13 +49,16 @@ export function CommandPaletteInput({
   ref,
   ...inputProps
 }: CommandPaletteInputProps): ReactElement {
-  const { inputRef, messages, navigation, listId } =
-    useCommandPaletteContext('CommandPaletteInput');
+  const { inputRef, messages, navigation } = useCommandPaletteContext('CommandPaletteInput');
   const subscribe = useCallback(
     (listener: () => void) => navigation.subscribe(null, listener),
     [navigation],
   );
-  const activeId = useSyncExternalStore(subscribe, navigation.getActiveId, nullSnapshot);
+  const { activeId, listId } = useSyncExternalStore(
+    subscribe,
+    navigation.getInputState,
+    navigation.getInputState,
+  );
   const localRef = useRef<HTMLInputElement | null>(null);
   const composingRef = useRef(false);
   const mergedRef = useMemo(
@@ -95,8 +97,11 @@ export function CommandPaletteInput({
       } else if (event.key === 'End' && noModifiers && event.currentTarget.value.length === 0) {
         event.preventDefault();
         navigation.move('last');
-      } else if (event.key === 'Enter' && !event.repeat) {
+      } else if (event.key === 'Enter') {
         event.preventDefault();
+        if (event.repeat) {
+          return;
+        }
         navigation.select(
           {
             meta: event.metaKey,
@@ -190,8 +195,7 @@ export function CommandPaletteList({
   ref,
   ...props
 }: CommandPaletteListProps): ReactElement {
-  const { defaultListId, setListId, navigation, messages } =
-    useCommandPaletteContext('CommandPaletteList');
+  const { defaultListId, navigation, messages } = useCommandPaletteContext('CommandPaletteList');
   const resolvedId = id ?? defaultListId;
 
   const mergedRef = useMemo(
@@ -200,14 +204,9 @@ export function CommandPaletteList({
         if (!node) {
           return;
         }
-        const detach = navigation.attach(node);
-        setListId(resolvedId);
-        return () => {
-          detach();
-          setListId(null);
-        };
+        return navigation.attach(node);
       }, ref),
-    [navigation, ref, resolvedId, setListId],
+    [navigation, ref],
   );
   useIsoLayoutEffect(navigation.flush);
 
@@ -288,7 +287,7 @@ export function CommandPaletteItem({
   );
   const isActive = useSyncExternalStore(
     subscribe,
-    () => navigation.getActiveId() === resolvedId,
+    () => navigation.getInputState().activeId === resolvedId,
     falseSnapshot,
   );
   const hasMeta = meta !== undefined && meta !== null && meta !== false;

@@ -1,4 +1,4 @@
-import { use, useId, useInsertionEffect, useMemo, useRef, useState } from 'react';
+import { use, useId, useMemo, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import { cx, dataFlag } from '../../core/cx.js';
 import { getDeepActiveElement, getLiveView, isInertElement } from '../../core/dom.js';
@@ -73,46 +73,21 @@ function resolveDockGeometry({
 
   if (stageWidth > 0) {
     const available = Math.max(0, stageWidth - MIN_CANVAS_WIDTH);
-    if (navOpen && !inspOpen) {
-      navWidth = clampBetween(navPreferred, navMin, Math.max(navMin, Math.min(navMax, available)));
-    } else if (!navOpen && inspOpen) {
-      inspWidth = clampBetween(
-        inspPreferred,
-        inspMin,
-        Math.max(inspMin, Math.min(inspMax, available)),
-      );
-    } else if (navOpen && inspOpen) {
-      if (navDynamic && !inspDynamic) {
-        navWidth = clampBetween(
-          navPreferred,
-          navMin,
-          Math.max(navMin, Math.min(navMax, available - inspPreferred)),
-        );
-      } else if (!navDynamic && inspDynamic) {
-        inspWidth = clampBetween(
-          inspPreferred,
-          inspMin,
-          Math.max(inspMin, Math.min(inspMax, available - navPreferred)),
-        );
-      } else if (navDynamic && inspDynamic) {
-        const overflow = navPreferred + inspPreferred - available;
-        if (overflow > 0) {
-          const navSlack = Math.max(0, navPreferred - navMin);
-          const inspSlack = Math.max(0, inspPreferred - inspMin);
-          const totalSlack = navSlack + inspSlack;
-          if (totalSlack > 0) {
-            const trim = Math.min(overflow, totalSlack);
-            const navTrim = Math.min(navSlack, Math.round((trim * navSlack) / totalSlack));
-            const inspTrim = Math.min(inspSlack, trim - navTrim);
-            const remainder = trim - navTrim - inspTrim;
-            navWidth = navPreferred - navTrim - Math.min(navSlack - navTrim, remainder);
-            inspWidth = inspPreferred - inspTrim;
-          } else {
-            navWidth = navMin;
-            inspWidth = inspMin;
-          }
-        }
-      }
+    const requested = (navOpen ? navPreferred : 0) + (inspOpen ? inspPreferred : 0);
+    const navSlack = navOpen ? navPreferred - navMin : 0;
+    const inspSlack = inspOpen ? inspPreferred - inspMin : 0;
+    const totalSlack = navSlack + inspSlack;
+    const trim = Math.min(requested - available, totalSlack);
+    if (trim > 0) {
+      // Resize flexible docks first. Equally flexible docks share the shortage.
+      const navTrim =
+        navDynamic === inspDynamic
+          ? Math.round((trim * navSlack) / totalSlack)
+          : navDynamic
+            ? Math.min(trim, navSlack)
+            : Math.max(0, trim - inspSlack);
+      navWidth -= navTrim;
+      inspWidth -= trim - navTrim;
     }
   }
 
@@ -185,10 +160,11 @@ export function AppShellStage({
   );
   const navId = useId();
   const inspectorId = useId();
-  const stageRef = useRef<HTMLDivElement>(null);
+  const cssWidthProbe = useRef<HTMLSpanElement>(null);
   const [stageEl, setStageEl] = useState<HTMLDivElement | null>(null);
   const [stageWidth, setStageWidth] = useState<number>(0);
-  const assignStage = useMemo(() => mergeRefs(stageRef, setStageEl, ref), [ref]);
+  const [cssInspectorWidth, setCssInspectorWidth] = useState<number | null>(null);
+  const assignStage = useMemo(() => mergeRefs(setStageEl, ref), [ref]);
   const [canvasShellEl, setCanvasShellEl] = useState<HTMLDivElement | null>(null);
   const canvas = useRef<HTMLElement>(null);
   const [canvasEl, setCanvasEl] = useState<HTMLElement | null>(null);
@@ -221,36 +197,20 @@ export function AppShellStage({
     navMin,
     navMax,
   );
-  const [navWidthRaw, navWidthAuthority] = useStateAuthority<number>({
+  const [navWidthRaw, navWidthAuthority] = useStateAuthority<number | null>({
     value: navigationWidth,
-    defaultValue: navDefault,
+    defaultValue: defaultNavigationWidth ?? null,
   });
-  const [navUserResized, setNavUserResized] = useState(false);
   const inspMin = Math.max(0, Math.round(inspectorMinWidth));
   const inspMax = Math.max(inspMin, Math.round(inspectorMaxWidth));
   const inspDefault = clampBetween(
-    defaultInspectorWidth ?? DEFAULT_INSPECTOR_WIDTH,
+    defaultInspectorWidth ?? cssInspectorWidth ?? DEFAULT_INSPECTOR_WIDTH,
     inspMin,
     inspMax,
   );
-  const [inspWidthRaw, inspWidthAuthority] = useStateAuthority<number>({
+  const [inspWidthRaw, inspWidthAuthority] = useStateAuthority<number | null>({
     value: inspectorWidth,
-    defaultValue: inspDefault,
-  });
-  const [inspUserResized, setInspUserResized] = useState(false);
-  const resizeCallbacksRef = useRef({
-    onNavigationWidthChange,
-    onNavigationResizeEnd,
-    onInspectorWidthChange,
-    onInspectorResizeEnd,
-  });
-  useInsertionEffect(() => {
-    resizeCallbacksRef.current = {
-      onNavigationWidthChange,
-      onNavigationResizeEnd,
-      onInspectorWidthChange,
-      onInspectorResizeEnd,
-    };
+    defaultValue: defaultInspectorWidth ?? null,
   });
   const [request, propose] = useControllableState<AppShellPanel | null>({
     value: compactPanel,
@@ -637,23 +597,24 @@ export function AppShellStage({
     property: '--_shell-floating-header-height',
   });
 
-  const navCustomWidth =
-    navigationWidth !== undefined || defaultNavigationWidth !== undefined || navUserResized;
-  const inspCustomWidth =
-    inspectorWidth !== undefined || defaultInspectorWidth !== undefined || inspUserResized;
-  const observeStage =
-    navigationResizable || inspectorResizable || navCustomWidth || inspCustomWidth;
+  const navDockOpen = navPresent && navDocked && !navHidden;
+  const inspDockOpen = inspectorPresent && inspectorDocked && !inspectorHidden;
+  const observeStage = navDockOpen || inspDockOpen;
+  const measureCssWidth =
+    inspDockOpen &&
+    defaultInspectorWidth === undefined &&
+    (inspectorWidth === undefined || inspectorResizable);
 
   useIsoLayoutEffect(() => {
     if (!stageEl || !observeStage) {
-      setStageWidth(0);
       return;
     }
-    const readWidth = (): number =>
-      Math.round(stageEl.clientWidth || stageEl.getBoundingClientRect().width);
+    const probe = cssWidthProbe.current;
     const sync = (): void => {
-      const next = readWidth();
-      setStageWidth((prev) => (prev === next ? prev : next));
+      setStageWidth(stageEl.clientWidth);
+      if (probe && probe.getClientRects().length) {
+        setCssInspectorWidth(probe.offsetWidth);
+      }
     };
     sync();
     const view = getLiveView(stageEl.ownerDocument);
@@ -662,141 +623,70 @@ export function AppShellStage({
     }
     const observer = new view.ResizeObserver(sync);
     observer.observe(stageEl);
-    return () => {
-      observer.disconnect();
-    };
-  }, [stageEl, observeStage]);
+    if (probe) {
+      observer.observe(probe);
+    }
+    return () => observer.disconnect();
+  }, [stageEl, observeStage, measureCssWidth]);
 
-  const navDockOpen = navPresent && navDocked && !navHidden;
-  const inspDockOpen = inspectorPresent && inspectorDocked && !inspectorHidden;
-  const navPreferred = clampBetween(navWidthRaw, navMin, navMax);
-  const inspPreferred = clampBetween(inspWidthRaw, inspMin, inspMax);
-
-  const geometry = resolveDockGeometry({
-    stageWidth,
-    navOpen: navDockOpen,
-    inspOpen: inspDockOpen,
-    navPreferred,
-    inspPreferred,
-    navMin,
-    navMax,
-    inspMin,
-    inspMax,
-    navDynamic: navCustomWidth || navigationResizable,
-    inspDynamic: inspCustomWidth || inspectorResizable,
-  });
-
-  const geometryInputRef = useRef({
-    stageWidth,
-    navDockOpen,
-    inspDockOpen,
-    navMin,
-    navMax,
-    inspMin,
-    inspMax,
-    navDynamic: navCustomWidth || navigationResizable,
-    inspDynamic: inspCustomWidth || inspectorResizable,
-    navWidthAuthority,
-    inspWidthAuthority,
-  });
-  useInsertionEffect(() => {
-    geometryInputRef.current = {
-      stageWidth,
-      navDockOpen,
-      inspDockOpen,
-      navMin,
-      navMax,
-      inspMin,
-      inspMax,
-      navDynamic: navCustomWidth || navigationResizable,
-      inspDynamic: inspCustomWidth || inspectorResizable,
-      navWidthAuthority,
-      inspWidthAuthority,
-    };
-  });
-
-  const readLiveGeometry = (): ReturnType<typeof resolveDockGeometry> => {
-    const input = geometryInputRef.current;
-    const liveStageWidth = stageRef.current
-      ? Math.round(stageRef.current.clientWidth || stageRef.current.getBoundingClientRect().width)
-      : 0;
+  function dockGeometry(
+    nav: number | null,
+    insp: number | null,
+  ): ReturnType<typeof resolveDockGeometry> {
     return resolveDockGeometry({
-      stageWidth: liveStageWidth > 0 ? liveStageWidth : input.stageWidth,
-      navOpen: input.navDockOpen,
-      inspOpen: input.inspDockOpen,
-      navPreferred: clampBetween(input.navWidthAuthority.read(), input.navMin, input.navMax),
-      inspPreferred: clampBetween(input.inspWidthAuthority.read(), input.inspMin, input.inspMax),
-      navMin: input.navMin,
-      navMax: input.navMax,
-      inspMin: input.inspMin,
-      inspMax: input.inspMax,
-      navDynamic: input.navDynamic,
-      inspDynamic: input.inspDynamic,
-    });
-  };
-
-  const navResize: PanelResizeConfig = useMemo(
-    () => ({
-      enabled: navigationResizable,
-      width: geometry.navWidth,
-      customWidth: navCustomWidth,
-      defaultWidth: navDefault,
-      minWidth: navMin,
-      maxWidth: navMax,
-      effectiveMaxWidth: geometry.navEffectiveMax,
-      effectiveMax: () => readLiveGeometry().navEffectiveMax,
-      clamp: (value) => clampBetween(value, navMin, readLiveGeometry().navEffectiveMax),
-      readWidth: () => readLiveGeometry().navWidth,
-      onResize: (next, detail) => {
-        setNavUserResized(true);
-        geometryInputRef.current.navWidthAuthority.propose(next);
-        resizeCallbacksRef.current.onNavigationWidthChange?.(next, detail);
-      },
-      onResizeEnd: (next, detail) => {
-        resizeCallbacksRef.current.onNavigationResizeEnd?.(next, detail);
-      },
-    }),
-    [
-      navigationResizable,
-      geometry.navWidth,
-      geometry.navEffectiveMax,
-      navCustomWidth,
-      navDefault,
+      stageWidth,
+      navOpen: navDockOpen,
+      inspOpen: inspDockOpen,
+      navPreferred: clampBetween(nav ?? navDefault, navMin, navMax),
+      inspPreferred: clampBetween(insp ?? inspDefault, inspMin, inspMax),
       navMin,
       navMax,
-    ],
-  );
-  const inspResize: PanelResizeConfig = useMemo(
-    () => ({
-      enabled: inspectorResizable,
-      width: geometry.inspWidth,
-      customWidth: inspCustomWidth,
-      defaultWidth: inspDefault,
-      minWidth: inspMin,
-      maxWidth: inspMax,
-      effectiveMaxWidth: geometry.inspEffectiveMax,
-      effectiveMax: () => readLiveGeometry().inspEffectiveMax,
-      clamp: (value) => clampBetween(value, inspMin, readLiveGeometry().inspEffectiveMax),
-      readWidth: () => readLiveGeometry().inspWidth,
-      onResize: (next, detail) => {
-        setInspUserResized(true);
-        geometryInputRef.current.inspWidthAuthority.propose(next);
-        resizeCallbacksRef.current.onInspectorWidthChange?.(next, detail);
-      },
-      onResizeEnd: (next, detail) => {
-        resizeCallbacksRef.current.onInspectorResizeEnd?.(next, detail);
-      },
-    }),
-    [
-      inspectorResizable,
-      geometry.inspWidth,
-      geometry.inspEffectiveMax,
-      inspCustomWidth,
-      inspDefault,
       inspMin,
       inspMax,
-    ],
-  );
+      navDynamic: nav !== null || navigationResizable,
+      inspDynamic: insp !== null || inspectorResizable,
+    });
+  }
+
+  const geometry = dockGeometry(navWidthRaw, inspWidthRaw);
+  // A pointer release can arrive before React paints the preceding continuous move.
+  const readGeometry = (): ReturnType<typeof resolveDockGeometry> =>
+    dockGeometry(navWidthAuthority.read(), inspWidthAuthority.read());
+
+  const navResize: PanelResizeConfig = {
+    enabled: navigationResizable,
+    width: geometry.navWidth,
+    minWidth: navMin,
+    maxWidth: geometry.navEffectiveMax,
+    defaultWidth: navDefault,
+    readWidth: () => readGeometry().navWidth,
+    onResize: (next, detail) => {
+      navWidthAuthority.propose(
+        detail.source === 'reset' ? (defaultNavigationWidth ?? null) : next,
+      );
+      onNavigationWidthChange?.(next, detail);
+    },
+    onResizeEnd: onNavigationResizeEnd,
+  };
+  const inspResize: PanelResizeConfig = {
+    enabled: inspectorResizable,
+    width: geometry.inspWidth,
+    cssWidth:
+      inspWidthRaw === null && defaultInspectorWidth === undefined && cssInspectorWidth === null
+        ? `clamp(${inspMin}px, var(--_shell-inspector-default-width), ${inspMax}px)`
+        : undefined,
+    minWidth: inspMin,
+    maxWidth: geometry.inspEffectiveMax,
+    defaultWidth: inspDefault,
+    readWidth: () => readGeometry().inspWidth,
+    onResize: (next, detail) => {
+      inspWidthAuthority.propose(
+        detail.source === 'reset' ? (defaultInspectorWidth ?? null) : next,
+      );
+      onInspectorWidthChange?.(next, detail);
+    },
+    onResizeEnd: onInspectorResizeEnd,
+  };
 
   return (
     <div
@@ -808,6 +698,9 @@ export function AppShellStage({
         range !== null && inspectorButton ? (inspectorHidden ? 'collapsed' : 'open') : undefined
       }
     >
+      {measureCssWidth && (
+        <span aria-hidden="true" className="unica-app-shell-width-probe" ref={cssWidthProbe} />
+      )}
       {(navigation || leftRail) && (
         <Panel
           frame={frame}

@@ -153,6 +153,7 @@
 
   .unica-app-shell-stage {
     --_shell-header-height: 48px;
+    --_shell-inspector-default-width: var(--app-shell-inspector-width, 296px);
     --_shell-corner: 0px;
     --_shell-inspector-target: var(--size-s-height);
     position: relative;
@@ -202,8 +203,17 @@
     min-inline-size: 0;
   }
 
+  /* Resolve the stage's CSS length independently of the clamped dock and its resize handle. */
+  .unica-app-shell-width-probe {
+    position: absolute;
+    visibility: hidden;
+    pointer-events: none;
+    inline-size: min(100%, var(--_shell-inspector-default-width));
+    block-size: 0;
+    inset-inline-start: 0;
+  }
+
   .unica-app-shell-dock {
-    --_panel-width: 243px;
     flex: 0 0 var(--_panel-width);
     inline-size: var(--_panel-width);
     align-items: flex-end;
@@ -211,7 +221,6 @@
   }
 
   .unica-app-shell-side[data-unica-app-shell-side='inspector'] > .unica-app-shell-dock {
-    --_panel-width: var(--app-shell-inspector-width, 296px);
     align-items: flex-start;
   }
 
@@ -406,7 +415,10 @@
   .unica-app-shell-aside:not([data-unica-app-shell-aside-layout='panes'])
     > .unica-app-shell-aside-body
     > :is(.unica-nav-list, .unica-tree-view) {
-    margin-inline: calc(-1 * var(--space-8));
+    /* Only the default body gutter supplies this optical allowance. An explicit padding
+       length clamps to zero. A multi-value padding cannot resolve in min(), so the
+       non-inherited margin also takes its initial zero. */
+    margin-inline: min(0px, var(--app-shell-aside-body-padding, calc(-1 * var(--space-8))));
   }
 
   .unica-app-shell-aside-footer {
@@ -552,8 +564,14 @@
     .unica-app-shell-aside[data-unica-app-shell-floating-header]
     > .unica-app-shell-aside-body {
     --_scrollbar-inset-start: var(--_shell-aside-header-height);
-    padding-block-start: calc(var(--_shell-aside-header-height) + var(--space-12));
     scroll-padding-block-start: calc(var(--_shell-aside-header-height) + var(--space-8));
+
+    /* Reserve the floating header independently of the body's own padding. */
+    &::before {
+      content: '';
+      flex: 0 0 var(--_shell-aside-header-height);
+      margin-block-end: calc(-1 * var(--app-shell-aside-body-gap, 10px));
+    }
   }
 
   @supports not (backdrop-filter: blur(1px)) {

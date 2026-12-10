@@ -36,7 +36,7 @@
     );
     --_table-head-ground: var(
       --_table-sticky-header-bg,
-      var(--_table-status-card-ground, var(--_table-card-ground, var(--bg-canvas)))
+      var(--_table-card-ground, var(--bg-canvas))
     );
     inline-size: 100%;
     border-collapse: separate;
@@ -153,7 +153,12 @@
     position: sticky;
     z-index: 2;
     inset-block-start: 0;
-    background: var(--_table-head-ground);
+    background-color: var(--_table-head-ground);
+    /* A status Card contributes its own paint above the nearest opaque backing. */
+    background-image: linear-gradient(
+      var(--_table-status-card-ground),
+      var(--_table-status-card-ground)
+    );
   }
 
   .unica-table > thead > tr > th[data-unica-table-sortable] {
@@ -290,20 +295,19 @@
     > :is(thead, tbody, tfoot)
     > tr
     > td[data-unica-table-align='end']:not([data-unica-table-control]) {
+    --_flex-forward-row: 1;
+
     > .unica-button[data-unica-button-variant='ghost']:not(
         [data-unica-button-width='full']
       ):nth-last-child(1 of :not([hidden], [popover])),
-    > .unica-flex:not(
-        [data-unica-flex-direction='column'],
-        [data-unica-flex-direction='column-reverse'],
-        [data-unica-flex-direction='row-reverse']
-      ):nth-last-child(1 of :not([hidden], [popover]))
+    > .unica-flex:nth-last-child(1 of :not([hidden], [popover]))
       > .unica-button[data-unica-button-variant='ghost']:not(
         [data-unica-button-width='full']
       ):nth-last-child(1 of :not([hidden], [popover])) {
       --_table-ghost-end-inset: calc(var(--size-m-padding-x) + 1px);
       margin-inline-end: calc(
-        -1 * max(0px, min(var(--_table-ghost-end-inset), var(--_table-cell-x) - var(--space-4)))
+        -1 * var(--_flex-forward-row) *
+          max(0px, min(var(--_table-ghost-end-inset), var(--_table-cell-x) - var(--space-4)))
       );
 
       &[data-unica-button-size='s'] {

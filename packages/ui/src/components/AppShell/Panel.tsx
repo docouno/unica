@@ -35,13 +35,10 @@ const KEYBOARD_RESIZE_LARGE_STEP = 48;
 export interface PanelResizeConfig {
   readonly enabled: boolean;
   readonly width: number;
-  readonly customWidth: boolean;
+  readonly cssWidth?: string | undefined;
   readonly defaultWidth: number;
   readonly minWidth: number;
   readonly maxWidth: number;
-  readonly effectiveMaxWidth: number;
-  readonly effectiveMax: () => number;
-  readonly clamp: (value: number) => number;
   readonly readWidth: () => number;
   readonly onResize: (width: number, detail: PanelResizeDetail) => void;
   readonly onResizeEnd?: ((width: number, detail: PanelResizeDetail) => void) | undefined;
@@ -126,7 +123,6 @@ function ResizeHandle({
   side,
   id,
   label,
-  dock,
   resize,
   resizing,
   onResizingChange,
@@ -134,7 +130,6 @@ function ResizeHandle({
   readonly side: AppShellPanel;
   readonly id: string;
   readonly label: string;
-  readonly dock: RefObject<HTMLDivElement | null>;
   readonly resize: PanelResizeConfig;
   readonly resizing: boolean;
   readonly onResizingChange: (active: boolean) => void;
@@ -154,14 +149,8 @@ function ResizeHandle({
     };
   }, []);
 
-  function readCurrentWidth(): number {
-    if (!resize.customWidth) {
-      const measured = Math.round(dock.current?.getBoundingClientRect().width ?? 0);
-      if (measured > 0) {
-        return measured;
-      }
-    }
-    return resize.readWidth();
+  function clampWidth(value: number): number {
+    return Math.round(Math.min(resize.maxWidth, Math.max(resize.minWidth, value)));
   }
 
   function stopDrag(element?: HTMLElement, pointerId?: number): void {
@@ -198,7 +187,7 @@ function ResizeHandle({
     } catch {
       // Ignore synthetic pointer events without an active browser pointer.
     }
-    const startWidth = readCurrentWidth();
+    const startWidth = resize.readWidth();
     dragRef.current = {
       pointerId: event.pointerId,
       startX: event.clientX,
@@ -216,7 +205,7 @@ function ResizeHandle({
       return;
     }
     const sign = (side === 'navigation' ? 1 : -1) * (drag.rtl ? -1 : 1);
-    const next = resize.clamp(drag.startWidth + (event.clientX - drag.startX) * sign);
+    const next = clampWidth(drag.startWidth + (event.clientX - drag.startX) * sign);
     if (next === drag.lastProposed) {
       return;
     }
@@ -234,23 +223,22 @@ function ResizeHandle({
       return;
     }
     event.preventDefault();
+    const current = resize.readWidth();
+    let next: number;
     if (key === 'Home') {
-      const next = resize.clamp(resize.minWidth);
-      resize.onResize(next, { source: 'keyboard' });
-      resize.onResizeEnd?.(next, { source: 'keyboard' });
+      next = resize.minWidth;
+    } else if (key === 'End') {
+      next = resize.maxWidth;
+    } else {
+      const rtl = isRTL(event.currentTarget);
+      const sign = (side === 'navigation' ? 1 : -1) * (rtl ? -1 : 1);
+      const step = event.shiftKey ? KEYBOARD_RESIZE_LARGE_STEP : KEYBOARD_RESIZE_STEP;
+      const delta = (key === 'ArrowRight' ? step : -step) * sign;
+      next = clampWidth(current + delta);
+    }
+    if (next === current) {
       return;
     }
-    if (key === 'End') {
-      const next = resize.clamp(resize.effectiveMax());
-      resize.onResize(next, { source: 'keyboard' });
-      resize.onResizeEnd?.(next, { source: 'keyboard' });
-      return;
-    }
-    const rtl = isRTL(event.currentTarget);
-    const sign = (side === 'navigation' ? 1 : -1) * (rtl ? -1 : 1);
-    const step = event.shiftKey ? KEYBOARD_RESIZE_LARGE_STEP : KEYBOARD_RESIZE_STEP;
-    const delta = (key === 'ArrowRight' ? step : -step) * sign;
-    const next = resize.clamp(readCurrentWidth() + delta);
     resize.onResize(next, { source: 'keyboard' });
     resize.onResizeEnd?.(next, { source: 'keyboard' });
   }
@@ -262,7 +250,7 @@ function ResizeHandle({
       aria-label={label}
       aria-controls={id}
       aria-valuemin={resize.minWidth}
-      aria-valuemax={resize.effectiveMaxWidth}
+      aria-valuemax={resize.maxWidth}
       aria-valuenow={Math.round(resize.width)}
       tabIndex={0}
       className="unica-app-shell-resize-handle"
@@ -276,7 +264,7 @@ function ResizeHandle({
       onKeyDown={handleKeyDown}
       onDoubleClick={(event) => {
         event.preventDefault();
-        const next = resize.clamp(resize.defaultWidth);
+        const next = clampWidth(resize.defaultWidth);
         resize.onResize(next, { source: 'reset' });
         resize.onResizeEnd?.(next, { source: 'reset' });
       }}
@@ -416,16 +404,13 @@ export function Panel({
     [present, presentation, name, control, hasDockControl, sheetScroller],
   );
 
-  const dockStyle = resize.customWidth
-    ? ({ '--_panel-width': `${resize.width}px` } as CSSProperties)
-    : undefined;
+  const dockStyle = { '--_panel-width': resize.cssWidth ?? `${resize.width}px` } as CSSProperties;
 
   const handle = showResizeHandle && (
     <ResizeHandle
       side={side}
       id={id}
       label={navigation ? messages.resizeNavigation : messages.resizeInspector}
-      dock={dock}
       resize={resize}
       resizing={activeResizing}
       onResizingChange={(active) => {

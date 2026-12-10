@@ -76,6 +76,23 @@ export default {
     assert.equal(await input.inputValue(), '');
   },
 
+  'CommandPalette consumes repeated Enter with a native form owner': async ({ page, mount }) => {
+    await mount('command-palette-reset');
+    const input = page.getByRole('combobox');
+    await input.evaluate((node) => {
+      node.form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        node.form.dataset.submitted = 'true';
+      });
+    });
+    await input.focus();
+    await page.keyboard.down('Enter');
+    await page.keyboard.down('Enter');
+    await page.keyboard.up('Enter');
+    assert.equal(await page.getByTestId('selections').textContent(), '1');
+    assert.equal(await input.evaluate((node) => node.form.dataset.submitted), undefined);
+  },
+
   'CommandPalette keyboard navigation skips disabled rows, reports modifiers, and returns focus':
     async ({ page, mount }) => {
       await mount('command-palette', { theme: 'soft-dark' });

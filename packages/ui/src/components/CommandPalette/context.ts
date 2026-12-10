@@ -7,8 +7,6 @@ export interface CommandPaletteContextValue {
   readonly messages: CommandPaletteMessages;
   readonly inputRef: RefObject<HTMLInputElement | null>;
   readonly defaultListId: string;
-  readonly listId: string | null;
-  readonly setListId: (id: string | null) => void;
   readonly navigation: CommandNavigation;
 }
 

@@ -483,7 +483,7 @@ export function EditablePicker<TOption extends EditablePickerOption>({
             : (iconLeft ?? (mode === 'selection' ? SearchGlyph : undefined))
         }
         size={size}
-        variant={variant}
+        variant={variant === 'ghost' ? 'ghost' : 'default'}
         status={effectiveStatus}
         width="full"
         beforeStatus={busy && <Spinner className="unica-input-spinner" size={size} tone="muted" />}

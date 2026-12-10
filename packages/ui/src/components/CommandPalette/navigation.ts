@@ -10,12 +10,17 @@ interface Command {
   readonly onSelect: ((detail: CommandPaletteSelectDetail) => void) | undefined;
 }
 
+interface InputState {
+  readonly listId: string | null;
+  readonly activeId: string | null;
+}
+
 export interface CommandNavigation {
   readonly attach: (list: HTMLDivElement) => () => void;
   readonly flush: () => void;
   readonly register: (id: string, command: Command) => () => void;
   readonly subscribe: (id: string | null, listener: Listener) => () => void;
-  readonly getActiveId: () => string | null;
+  readonly getInputState: () => InputState;
   readonly reset: () => void;
   readonly move: (direction: Direction) => void;
   readonly point: (id: string, x: number, y: number, trusted: boolean) => void;
@@ -31,22 +36,26 @@ export function createCommandNavigation(): CommandNavigation {
   const commands = new Map<string, Command>();
   const listeners = new Map<string | null, Set<Listener>>();
   let list: HTMLDivElement | null = null;
+  let scope: HTMLElement | null = null;
   let observer: MutationObserver | undefined;
   let options: HTMLElement[] = [];
   const positions = new Map<string, number>();
-  let active: string | null = null;
+  let inputState: InputState = { listId: null, activeId: null };
   let followFirst = false;
   let keyboard = false;
   let pointer: { x: number; y: number } | null = null;
 
-  function setActive(next: string | null): void {
-    if (active === next) {
+  function setActive(next: string | null, listId = inputState.listId): void {
+    const previous = inputState.activeId;
+    if (previous === next && listId === inputState.listId) {
       return;
     }
-    const previous = active;
-    active = next;
+    inputState = { listId, activeId: next };
     // The input tracks every change. Only the two affected rows track this transition.
     listeners.get(null)?.forEach((notify) => notify());
+    if (previous === next) {
+      return;
+    }
     if (previous !== null) {
       listeners.get(previous)?.forEach((notify) => notify());
     }
@@ -55,24 +64,29 @@ export function createCommandNavigation(): CommandNavigation {
     }
   }
 
+  function isUnavailable(node: Element): boolean {
+    const ancestor = node.closest('[hidden], [inert], [aria-hidden="true"]');
+    return ancestor !== null && Boolean(scope?.contains(ancestor));
+  }
+
   function indexOptions(): void {
     const previous = options;
     options = [];
     positions.clear();
-    if (list) {
-      for (const option of list.querySelectorAll<HTMLElement>('[data-unica-command-item]')) {
-        if (
-          !option.hasAttribute('data-unica-command-disabled') &&
-          !option.closest('[hidden], [inert], [aria-hidden="true"]')
-        ) {
+    const availableList = list && scope?.contains(list) && !isUnavailable(list) ? list : null;
+    if (availableList) {
+      for (const option of availableList.querySelectorAll<HTMLElement>(
+        '[data-unica-command-item]',
+      )) {
+        if (!option.hasAttribute('data-unica-command-disabled') && !isUnavailable(option)) {
           positions.set(option.id, options.length);
           options.push(option);
         }
       }
     }
-    if (followFirst || active === null || !positions.has(active)) {
-      setActive(options[0]?.id ?? null);
-    }
+    const active = inputState.activeId;
+    const next = !followFirst && active !== null && positions.has(active) ? active : options[0]?.id;
+    setActive(next ?? null, availableList?.id ?? null);
     if (
       followFirst &&
       options.length > 0 &&
@@ -82,9 +96,26 @@ export function createCommandNavigation(): CommandNavigation {
     }
   }
 
+  function observeChanges(records: MutationRecord[]): void {
+    const node = list;
+    if (
+      node &&
+      records.some(
+        (record) =>
+          node.contains(record.target) ||
+          record.target.contains(node) ||
+          Array.from(record.removedNodes).some((removed) => removed.contains(node)),
+      )
+    ) {
+      indexOptions();
+    }
+  }
+
   function flush(): void {
     // React layout effects and synchronous input events can precede observer delivery.
-    if (list && (!observer || observer.takeRecords().length > 0)) {
+    if (observer) {
+      observeChanges(observer.takeRecords());
+    } else if (list) {
       indexOptions();
     }
   }
@@ -102,9 +133,11 @@ export function createCommandNavigation(): CommandNavigation {
   return {
     attach(element) {
       list = element;
+      // A modal dialog escapes inherited inertness. Inspect and observe the same boundary.
+      scope = element.closest('dialog') ?? element;
       const Observer = getLiveView(element.ownerDocument)?.MutationObserver;
-      observer = Observer ? new Observer(indexOptions) : undefined;
-      observer?.observe(element, {
+      observer = Observer ? new Observer(observeChanges) : undefined;
+      observer?.observe(scope, {
         subtree: true,
         childList: true,
         attributeFilter: ['id', 'hidden', 'inert', 'aria-hidden', 'data-unica-command-disabled'],
@@ -114,6 +147,7 @@ export function createCommandNavigation(): CommandNavigation {
         observer?.disconnect();
         observer = undefined;
         list = null;
+        scope = null;
         indexOptions();
       };
     },
@@ -137,7 +171,7 @@ export function createCommandNavigation(): CommandNavigation {
         }
       };
     },
-    getActiveId: () => active,
+    getInputState: () => inputState,
     reset() {
       followFirst = true;
       flush();
@@ -148,6 +182,7 @@ export function createCommandNavigation(): CommandNavigation {
       if (!options.length) {
         return;
       }
+      const active = inputState.activeId;
       const current = active === null ? undefined : positions.get(active);
       let index: number;
       if (direction === 'first') {
@@ -179,6 +214,7 @@ export function createCommandNavigation(): CommandNavigation {
     activate,
     select(modifiers, event) {
       flush();
+      const active = inputState.activeId;
       const command = active !== null ? commands.get(active) : undefined;
       command?.onSelect?.({ value: command.value, modifiers, event });
     },

@@ -5,6 +5,7 @@ import {
   Button,
   Card,
   Checkbox,
+  Flex,
   IconButton,
   Input,
   Menu,
@@ -180,6 +181,27 @@ function SpanningBody(): ReactElement {
   );
 }
 
+function ScrollingValues({ label }: { label: string }): ReactElement {
+  return (
+    <TableContainer aria-label={label} style={{ height: 128 }}>
+      <Table stickyHeader>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Value</TableHead>
+          </TableRow>
+        </TableHeader>
+        <tbody>
+          {options.concat(options, options).map((option, index) => (
+            <tr key={index}>
+              <td>{option.label}</td>
+            </tr>
+          ))}
+        </tbody>
+      </Table>
+    </TableContainer>
+  );
+}
+
 export default function TableMaterialFixture(): ReactElement {
   const [wash, setWash] = useState('selected');
   return (
@@ -238,22 +260,19 @@ export default function TableMaterialFixture(): ReactElement {
         <Editors key={size} size={size} />
       ))}
       <Select variant="ghost" aria-label="Outside policy" options={options} />
-      <TableContainer aria-label="Scrolled values" style={{ height: 128 }}>
-        <Table stickyHeader>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Value</TableHead>
-            </TableRow>
-          </TableHeader>
-          <tbody>
-            {options.concat(options, options).map((option, index) => (
-              <tr key={index}>
-                <td>{option.label}</td>
-              </tr>
-            ))}
-          </tbody>
-        </Table>
-      </TableContainer>
+      <ScrollingValues label="Scrolled values" />
+      <section data-surface="overlay" className="unica-overlay-surface">
+        {(['default', 'subtle', 'outline'] as const).map((variant) => (
+          <Card key={variant} variant={variant} status="danger">
+            <ScrollingValues label={`Status ${variant} in overlay`} />
+          </Card>
+        ))}
+      </section>
+      <Card status="danger">
+        <section data-surface="overlay" className="unica-overlay-surface">
+          <ScrollingValues label="Overlay in status Card" />
+        </section>
+      </Card>
       <TableContainer aria-label="Trailing actions">
         <Table data-testid="trailing-actions">
           <TableHeader>
@@ -275,6 +294,27 @@ export default function TableMaterialFixture(): ReactElement {
               <TableHead scope="row">Audit reader</TableHead>
               <TableCell align="end">
                 <IconButton size="s" variant="ghost" aria-label="Row menu" icon={DotsThreeIcon} />
+              </TableCell>
+            </TableRow>
+            <TableRow>
+              <TableHead scope="row">Responsive actions</TableHead>
+              <TableCell align="end">
+                <Flex
+                  direction={{
+                    mobile: 'column',
+                    tablet: 'row',
+                    desktop: 'row-reverse',
+                    wide: 'column-reverse',
+                  }}
+                  justify="end"
+                >
+                  <Button size="s" variant="ghost">
+                    Review
+                  </Button>
+                  <Button size="s" variant="ghost">
+                    Archive
+                  </Button>
+                </Flex>
               </TableCell>
             </TableRow>
           </TableBody>

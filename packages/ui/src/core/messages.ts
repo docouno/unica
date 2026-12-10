@@ -1,6 +1,6 @@
 import { createContext, createElement, use, useState } from 'react';
 import type { Context, ReactElement, ReactNode } from 'react';
-import type { STATUS } from '../consts.js';
+import type { ToastStatus } from '../components/Toast/types.js';
 
 export interface AppShellMessages {
   readonly skipToContent: string;
@@ -246,7 +246,7 @@ export interface ToastMessages {
   readonly expand: (count: number) => string;
   readonly collapse: (count: number) => string;
   readonly summary: (count: number, hiddenIssues: number) => string;
-  readonly stateLabel: (status: (typeof STATUS)[keyof typeof STATUS], loading: boolean) => string;
+  readonly stateLabel: (status: ToastStatus, loading: boolean) => string;
 }
 
 export interface TreeViewMessages {
