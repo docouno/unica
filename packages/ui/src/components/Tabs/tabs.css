@@ -14,9 +14,9 @@
     --_tabs-font: var(--text-size-body-s);
     --_tabs-line-height: var(--text-size-body-s-lh);
     --_tabs-equal-floor: 96px;
-    --_tabs-arrow-target: var(--_tabs-height);
+    --_tabs-target: var(--_tabs-height);
     --_tabs-edge-fade: var(--_tabs-overflow-fade, var(--space-12));
-    --_tabs-mask-edge: calc(var(--_tabs-arrow-target) + var(--_tabs-edge-fade));
+    --_tabs-mask-edge: calc(var(--_tabs-target) + var(--_tabs-edge-fade));
     --_tabs-overflow-inset: calc(var(--_tabs-mask-edge) + var(--_tabs-reveal-clearance));
     --_tabs-mask-start: 0px;
     --_tabs-mask-end: 0px;
@@ -65,12 +65,12 @@
   }
 
   .unica-tabs-frame[data-unica-tabs-scroll-start] {
-    --_tabs-mask-start: var(--_tabs-arrow-target);
+    --_tabs-mask-start: var(--_tabs-target);
     --_tabs-mask-start-opaque: var(--_tabs-mask-edge);
   }
 
   .unica-tabs-frame[data-unica-tabs-scroll-end] {
-    --_tabs-mask-end: var(--_tabs-arrow-target);
+    --_tabs-mask-end: var(--_tabs-target);
     --_tabs-mask-end-opaque: var(--_tabs-mask-edge);
   }
 
@@ -100,8 +100,8 @@
   }
 
   .unica-tabs-frame > .unica-tabs-scroll-arrow {
-    inline-size: var(--_tabs-arrow-target);
-    min-block-size: var(--_tabs-arrow-target);
+    inline-size: var(--_tabs-target);
+    min-block-size: var(--_tabs-target);
     position: absolute;
     z-index: 2;
     inset-block-start: 50%;
@@ -222,7 +222,7 @@
     justify-content: center;
     min-inline-size: 0;
     max-inline-size: var(--_tabs-trigger-max);
-    min-block-size: var(--_tabs-height);
+    min-block-size: var(--_tabs-target);
     padding: 0 var(--_tabs-trigger-padding);
     border: 0;
     border-radius: var(--radius-xs);
@@ -275,7 +275,7 @@
   .unica-tabs-trigger[data-unica-tabs-icon-only] {
     --_tabs-trigger-padding: var(--space-4);
     justify-content: center;
-    min-inline-size: var(--_tabs-height);
+    min-inline-size: var(--_tabs-target);
   }
 
   .unica-tabs-label {
@@ -311,8 +311,8 @@
       color var(--_tabs-feedback-duration) ease-out;
   }
 
-  .unica-tabs-trigger[aria-selected='true'] .unica-tabs-count,
-  .unica-tabs-trigger:not(:disabled):hover .unica-tabs-count {
+  :where(.unica-tabs-trigger[aria-selected='true'], .unica-tabs-trigger:not(:disabled):hover)
+    .unica-tabs-count {
     background: color-mix(in srgb, var(--fg-primary) 10%, transparent);
     color: var(--fg-primary);
   }
@@ -337,7 +337,7 @@
 
   .unica-tabs-frame[data-unica-tabs-flush] .unica-tabs-trigger {
     border-radius: 0;
-    min-block-size: max(var(--_tabs-height), 100%);
+    min-block-size: max(var(--_tabs-target), 100%);
   }
 
   .unica-tabs-frame[data-unica-tabs-flush] .unica-tabs-trigger[aria-selected='true']::after {
@@ -407,16 +407,11 @@
 
   @media (pointer: coarse) {
     .unica-tabs-frame {
-      --_tabs-arrow-target: max(44px, var(--_tabs-height));
+      --_tabs-target: max(44px, var(--_tabs-height));
     }
 
     .unica-tabs-trigger {
-      min-block-size: max(var(--_tabs-height), 44px);
       min-inline-size: 44px;
-    }
-
-    .unica-tabs-trigger[data-unica-tabs-icon-only] {
-      min-inline-size: max(var(--_tabs-height), 44px);
     }
   }
 
@@ -462,7 +457,7 @@
 
     .unica-tabs-count {
       background: transparent;
-      color: CanvasText;
+      color: inherit;
     }
 
     .unica-tabs-trigger:disabled,

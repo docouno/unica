@@ -294,7 +294,7 @@ it('tracks scroll progress into --_shell-scroll-lift for floating stage and asid
   flushRaf();
   expect(asideHeader.style.getPropertyValue('--_shell-scroll-lift')).toBe('1');
 
-  // Document scroll mode listens to window scrollY for both stage and aside floating headers.
+  // Both document-mode headers follow the stage relative to the viewport.
   rerender(
     <AppShell scrollMode="document">
       <AppShellStage
@@ -311,12 +311,12 @@ it('tracks scroll progress into --_shell-scroll-lift for floating stage and asid
     </AppShell>,
   );
   const docAsideHeader = container.querySelector<HTMLDivElement>('.unica-app-shell-aside-header')!;
-  Object.defineProperty(view, 'scrollY', { configurable: true, writable: true, value: 14 });
+  const stage = container.querySelector<HTMLElement>('.unica-app-shell-stage')!;
+  vi.spyOn(stage, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, -14, 1200, 900));
   fireEvent.scroll(view);
   flushRaf();
   expect(stageHeader.style.getPropertyValue('--_shell-scroll-lift')).toBe('0.500');
   expect(docAsideHeader.style.getPropertyValue('--_shell-scroll-lift')).toBe('0.500');
-  Object.defineProperty(view, 'scrollY', { configurable: true, writable: true, value: 0 });
 });
 
 it('supports pointer drag, RTL-aware keyboard stepping, clamping, and double-click reset on resizable asides', () => {

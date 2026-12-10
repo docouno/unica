@@ -1,4 +1,5 @@
 import { addListenerSafe, getLiveView, removeListenerSafe } from '../../core/dom.js';
+import { createFrameJob } from '../../core/frame-scheduler.js';
 import { useIsoLayoutEffect } from '../../core/useIsoLayoutEffect.js';
 
 const SCROLL_LIFT_DISTANCE = 28;
@@ -44,47 +45,33 @@ export function useScrollLift({
       };
     }
 
-    let rafId: number | null = null;
+    const stage = windowScroll ? target.closest<HTMLElement>('.unica-app-shell-stage') : null;
     let lastFormatted = '';
-
-    const readScrollTop = (): number => {
-      if (windowScroll) {
-        const raw = view.scrollY || doc.scrollingElement?.scrollTop || 0;
-        const stage = target.closest<HTMLElement>('.unica-app-shell-stage');
-        const offset = stage?.offsetTop ?? 0;
-        return Math.max(0, raw - offset);
-      }
-      return source?.scrollTop ?? 0;
-    };
-
-    const sync = (): void => {
-      rafId = null;
-      const scrollTop = readScrollTop();
+    const measure = (): (() => void) | undefined => {
+      // A stage can start below a banner or another positioned container.
+      const scrollTop = stage ? -stage.getBoundingClientRect().top : (source?.scrollTop ?? 0);
       const formatted = formatLift(scrollTop);
-      if (formatted !== lastFormatted) {
+      if (formatted === lastFormatted) {
+        return;
+      }
+      return () => {
         lastFormatted = formatted;
         target.style.setProperty('--_shell-scroll-lift', formatted);
-        if (scrollTop > 0) {
-          target.setAttribute('data-unica-app-shell-lifted', '');
-        } else {
-          target.removeAttribute('data-unica-app-shell-lifted');
-        }
-      }
+        target.toggleAttribute('data-unica-app-shell-lifted', scrollTop > 0);
+      };
     };
-
-    const schedule = (): void => {
-      if (rafId === null) {
-        rafId = view.requestAnimationFrame(sync);
-      }
-    };
-
-    sync();
-    addListenerSafe(scroller, 'scroll', schedule, { passive: true });
+    const job = createFrameJob(doc, { measure });
+    measure()?.();
+    addListenerSafe(scroller, 'scroll', job.schedule, { passive: true });
+    if (windowScroll) {
+      addListenerSafe(view, 'resize', job.schedule);
+    }
     return () => {
-      if (rafId !== null) {
-        view.cancelAnimationFrame(rafId);
+      removeListenerSafe(scroller, 'scroll', job.schedule);
+      if (windowScroll) {
+        removeListenerSafe(view, 'resize', job.schedule);
       }
-      removeListenerSafe(scroller, 'scroll', schedule);
+      job.dispose();
       target.style.removeProperty('--_shell-scroll-lift');
       target.removeAttribute('data-unica-app-shell-lifted');
     };

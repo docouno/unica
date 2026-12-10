@@ -11,11 +11,20 @@ const THEMES = [
 ];
 
 async function checkTriggerInsets(page, coarse = false) {
-  for (const testId of ['trigger-s', 'trigger-m', 'trigger-l']) {
+  for (const testId of [
+    'trigger-s',
+    'trigger-m',
+    'trigger-l',
+    'custom-trigger-s',
+    'custom-trigger-m',
+    'custom-trigger-l',
+  ]) {
     const trigger = page.getByTestId(testId);
     const metrics = await trigger.evaluate((button) => {
       const shortcut = button.querySelector('.unica-command-trigger-shortcut');
-      const keycap = shortcut.firstElementChild.getBoundingClientRect();
+      const keycap = (
+        shortcut.querySelector('.unica-kbd-group') ?? shortcut.querySelector('kbd')
+      ).getBoundingClientRect();
       const bounds = button.getBoundingClientRect();
       const style = getComputedStyle(button);
       const end =
@@ -84,7 +93,11 @@ export default {
     watchPage,
   }) => {
     for (const [index, theme] of THEMES.entries()) {
-      await mount('command-palette', { theme, direction: index % 2 ? 'rtl' : 'ltr' });
+      await mount('command-palette', {
+        theme,
+        direction: index % 2 ? 'rtl' : 'ltr',
+        textScale: index % 3 === 2 ? 120 : 100,
+      });
       await checkTriggerInsets(page);
     }
     const touch = watchPage(await page.context().browser().newPage({ hasTouch: true }));
@@ -190,6 +203,56 @@ export default {
       await hint.evaluate((node) => getComputedStyle(node).contentVisibility),
       'visible',
     );
+  },
+
+  'CommandPalette follows staged rankings until the user chooses a result': async ({
+    page,
+    mount,
+  }) => {
+    await mount('command-palette-ranking');
+    const start = new Date('2026-01-01T00:00:00Z');
+    await page.clock.install({ time: start });
+    await page.clock.pauseAt(new Date(start.getTime() + 1000));
+    const input = page.getByRole('combobox');
+    const options = page.getByRole('option');
+    const active = page.locator('[role="option"][aria-selected="true"]');
+    const selected = page.getByTestId('selection');
+
+    async function startQuery(query) {
+      await input.fill(query);
+      assert.deepEqual(await options.allTextContents(), ['Beta', 'Gamma', 'Alpha']);
+      assert.equal(await active.textContent(), 'Beta');
+    }
+
+    async function checkFinalSelection(expected) {
+      await page.clock.runFor(350);
+      assert.deepEqual(await options.allTextContents(), ['Gamma', 'Beta', 'Alpha']);
+      assert.equal(await active.textContent(), expected);
+      assert.equal(
+        await input.getAttribute('aria-activedescendant'),
+        await active.getAttribute('id'),
+      );
+      await assertFocused(input);
+      await input.press('Enter');
+      assert.equal(await selected.textContent(), expected);
+    }
+
+    await startQuery('first');
+    await checkFinalSelection('Gamma');
+
+    await startQuery('second');
+    await input.press('ArrowUp');
+    assert.equal(await active.textContent(), 'Alpha');
+    await checkFinalSelection('Alpha');
+
+    await startQuery('third');
+    // Keep the pointer over the first row as the selected command moves to second place.
+    const beta = await getBox(options.first());
+    await page.mouse.move(beta.x + beta.width / 2, beta.y + beta.height / 2);
+    await checkFinalSelection('Beta');
+
+    await startQuery('fourth');
+    await checkFinalSelection('Gamma');
   },
 
   'CommandPalette reveals the active result after query reset and availability changes': async ({

@@ -23,7 +23,7 @@ export interface CommandNavigation {
   readonly getInputState: () => InputState;
   readonly reset: () => void;
   readonly move: (direction: Direction) => void;
-  readonly point: (id: string, x: number, y: number, trusted: boolean) => void;
+  readonly point: (id: string, x: number, y: number) => void;
   readonly activate: (id: string) => boolean;
   readonly select: (
     modifiers: CommandPaletteSelectModifiers,
@@ -41,8 +41,7 @@ export function createCommandNavigation(): CommandNavigation {
   let options: HTMLElement[] = [];
   const positions = new Map<string, number>();
   let inputState: InputState = { listId: null, activeId: null };
-  let followFirst = false;
-  let ignoreStationaryPointer = false;
+  let followFirst = true;
   let pointer: { x: number; y: number } | null = null;
 
   function setActive(next: string | null, listId = inputState.listId): void {
@@ -80,7 +79,6 @@ export function createCommandNavigation(): CommandNavigation {
         ? target.top - top
         : Math.max(0, target.bottom - top - height);
     if (delta !== 0) {
-      ignoreStationaryPointer = true;
       list.scrollTop += delta / scale;
     }
   }
@@ -91,7 +89,6 @@ export function createCommandNavigation(): CommandNavigation {
   }
 
   function indexOptions(): void {
-    const previous = options;
     options = [];
     positions.clear();
     const availableList = list && scope?.contains(list) && !isUnavailable(list) ? list : null;
@@ -108,13 +105,6 @@ export function createCommandNavigation(): CommandNavigation {
     const active = inputState.activeId;
     const nextIndex = !followFirst && active !== null ? (positions.get(active) ?? 0) : 0;
     revealActive(options[nextIndex], availableList?.id ?? null);
-    if (
-      followFirst &&
-      options.length > 0 &&
-      (options.length !== previous.length || options.some((option, i) => option !== previous[i]))
-    ) {
-      followFirst = false;
-    }
   }
 
   function observeChanges(records: MutationRecord[]): void {
@@ -215,23 +205,14 @@ export function createCommandNavigation(): CommandNavigation {
       } else {
         index = ((current ?? 0) - 1 + options.length) % options.length;
       }
-      ignoreStationaryPointer = true;
       followFirst = false;
       revealActive(options[index]);
     },
-    point(id, x, y, trusted) {
-      if (trusted || x !== 0 || y !== 0) {
-        const previous = pointer;
-        // Compare mouse enter and pointer move positions in whole CSS pixels.
-        pointer = { x: Math.floor(x), y: Math.floor(y) };
-        if (
-          ignoreStationaryPointer &&
-          (!previous || (previous.x === pointer.x && previous.y === pointer.y))
-        ) {
-          return;
-        }
-        ignoreStationaryPointer = false;
+    point(id, x, y) {
+      if (pointer?.x === x && pointer.y === y) {
+        return;
       }
+      pointer = { x, y };
       activate(id);
     },
     activate,

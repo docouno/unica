@@ -107,7 +107,7 @@ function resolveDefaultSizeValue(
 interface DragSnapSession {
   activePointer: boolean;
   dwellTimer: ReturnType<typeof setTimeout> | null;
-  dwellUnlocked: boolean;
+  snapReleased: boolean;
   unlockOffset: number;
   lastRaw: number;
   dwellAnchorRaw: number;
@@ -158,7 +158,7 @@ export function useAdaptivePanelSize({
   const dragRef = useRef<DragSnapSession>({
     activePointer: false,
     dwellTimer: null,
-    dwellUnlocked: false,
+    snapReleased: false,
     unlockOffset: 0,
     lastRaw: size,
     dwellAnchorRaw: size,
@@ -175,7 +175,7 @@ export function useAdaptivePanelSize({
 
   const clearSnapLock = useCallback((): void => {
     clearDwellTimer();
-    dragRef.current.dwellUnlocked = false;
+    dragRef.current.snapReleased = false;
     dragRef.current.unlockOffset = 0;
   }, [clearDwellTimer]);
 
@@ -290,6 +290,16 @@ export function useAdaptivePanelSize({
 
       const clampedSnap = clampSize(activeSnap, min, max);
 
+      // Reaching a physical stop releases the magnet. The splitter may coalesce
+      // all further pointer moves beyond that stop into this one proposal.
+      if (
+        clampedRaw === Math.round(min ?? -Infinity) ||
+        clampedRaw === Math.round(max ?? Infinity)
+      ) {
+        drag.unlockOffset = 0;
+        drag.snapReleased = true;
+      }
+
       // Keep using the released grip position until the gesture ends. Near a bound,
       // taper the offset so the physical endpoint remains reachable from either side.
       let proposed = clampedRaw;
@@ -308,9 +318,9 @@ export function useAdaptivePanelSize({
       }
       const inSnapZone = Math.abs(proposed - clampedSnap) <= DEFAULT_ADAPTIVE_SNAP_RADIUS;
       if (!inSnapZone) {
-        drag.dwellUnlocked = false;
+        drag.snapReleased = false;
       }
-      if (inSnapZone && !drag.dwellUnlocked) {
+      if (inSnapZone && !drag.snapReleased) {
         if (
           drag.dwellTimer === null ||
           Math.abs(clampedRaw - drag.dwellAnchorRaw) > DWELL_MOVEMENT_TOLERANCE
@@ -319,7 +329,7 @@ export function useAdaptivePanelSize({
           drag.dwellAnchorRaw = clampedRaw;
           drag.dwellTimer = setTimeout(() => {
             drag.dwellTimer = null;
-            drag.dwellUnlocked = true;
+            drag.snapReleased = true;
             drag.unlockOffset = clampedSnap - drag.lastRaw;
             setSnapped(false);
           }, DEFAULT_ADAPTIVE_DWELL_UNLOCK_MS);

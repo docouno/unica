@@ -59,6 +59,10 @@
     padding-inline-end: var(--_trigger-shortcut-inset);
   }
 
+  .unica-command-trigger:has(> .unica-command-trigger-shortcut > bdi) {
+    padding-block: var(--_trigger-shortcut-inset);
+  }
+
   .unica-command-trigger[data-unica-command-trigger-width='full'] {
     inline-size: 100%;
   }

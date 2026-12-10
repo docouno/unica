@@ -130,6 +130,16 @@ export default function CommandPaletteFixture(): ReactElement {
           size="l"
           width="full"
         />
+        {(['s', 'm', 'l'] as const).map((size) => (
+          <CommandTrigger
+            key={size}
+            data-testid={`custom-trigger-${size}`}
+            onClick={() => setOpen(true)}
+            placeholder="Search"
+            shortcut={<Kbd size="l">K</Kbd>}
+            size={size}
+          />
+        ))}
       </div>
 
       <output data-testid="last-select">{lastSelect}</output>

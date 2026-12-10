@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { assertFocused, pressKeys } from '../helpers.mjs';
+import { assertFocused, getBox, pressKeys, textContrast } from '../helpers.mjs';
 
 const list = (page) => page.getByRole('tablist', { name: 'Views', exact: true });
 const tab = (page, name) => list(page).getByRole('tab', { name, exact: true });
@@ -23,6 +23,97 @@ async function formData(page) {
 }
 
 export default {
+  'Tabs keeps fine and coarse targets across all sizes in flush and ordinary lists': async ({
+    page,
+    mount,
+    watchPage,
+  }) => {
+    await mount('tabs');
+    const touch = watchPage(await page.context().browser().newPage({ hasTouch: true }));
+    try {
+      await touch.goto(page.url());
+      await tab(touch, 'A').waitFor();
+      for (const [view, coarse] of [
+        [page, false],
+        [touch, true],
+      ]) {
+        assert.equal(await view.evaluate(() => matchMedia('(pointer: coarse)').matches), coarse);
+        for (const flush of [false, true]) {
+          for (const [size, height] of [
+            ['s', 30],
+            ['m', 40],
+            ['l', 48],
+          ]) {
+            await change(view, { flush, size });
+            const box = await getBox(tab(view, 'A'));
+            assert.equal(
+              box.height,
+              coarse ? Math.max(height, 44) : height,
+              `${size} flush=${flush} coarse=${coarse}`,
+            );
+            if (coarse) {
+              assert.ok(box.width >= 44);
+            }
+          }
+        }
+      }
+    } finally {
+      await touch.close();
+    }
+  },
+
+  'Tabs counts follow the system palette across selection and pointer states in forced colors':
+    async ({ page, mount }) => {
+      for (const family of ['soft', 'frost', 'pixel']) {
+        for (const colorScheme of ['light', 'dark']) {
+          const theme = family + (colorScheme === 'light' ? '-dark' : '-light');
+          await mount('tabs', { theme, forcedColors: 'active', reducedMotion: 'reduce' });
+          await page.emulateMedia({ colorScheme, forcedColors: 'active', reducedMotion: 'reduce' });
+          await change(page, {
+            controlled: true,
+            reject: true,
+            selected: 'D',
+            order: ['A', 'D'],
+            long: true,
+            width: 720,
+            activation: 'manual',
+          });
+          const trigger = list(page).getByRole('tab', { name: /104 reviews/u });
+          const count = trigger.getByText('99+', { exact: true });
+          async function checkInk(state) {
+            const ratio = await textContrast(count);
+            assert.ok(
+              ratio >= 4.5,
+              `${theme} ${colorScheme} ${state} count contrast: ${ratio.toFixed(2)}:1`,
+            );
+          }
+          await page.mouse.move(0, 0);
+          await checkInk('selected');
+          await change(page, { selected: 'A' });
+          await checkInk('idle');
+          await trigger.hover();
+          await checkInk('hover');
+          await page.mouse.down();
+          try {
+            await checkInk('pressed');
+          } finally {
+            await page.mouse.up();
+          }
+          await change(page, { unavailable: ['D'] });
+          assert.equal(await trigger.isDisabled(), true);
+          const disabled = await count.evaluate((node) => {
+            const reference = document.createElement('span');
+            reference.style.color = 'GrayText';
+            node.append(reference);
+            const systemGray = getComputedStyle(reference).color;
+            reference.remove();
+            return [getComputedStyle(node).color, systemGray];
+          });
+          assert.equal(disabled[0], disabled[1], `${theme} ${colorScheme} disabled count`);
+        }
+      }
+    },
+
   'Tabs navigates along its axis, wraps, and distinguishes focus from controlled selection':
     async ({ page, mount }) => {
       await mount('tabs');

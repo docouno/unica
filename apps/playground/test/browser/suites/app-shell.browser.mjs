@@ -1134,6 +1134,51 @@ export default {
       }
     },
 
+  'Document floating headers lift only when the stage passes the viewport edge': async ({
+    page,
+    mount,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 640 });
+    await mount('app-shell-scroll-lift', { theme: 'frost-dark' });
+    await page.getByRole('button', { name: 'Use document scrolling' }).click();
+    const stage = page.locator('.unica-app-shell-stage');
+    await stage.evaluate((node) => {
+      document.documentElement.style.overflowAnchor = 'none';
+      const banner = document.createElement('header');
+      banner.id = 'workspace-banner';
+      banner.style.blockSize = '160px';
+      node.closest('.unica-app-shell').before(banner);
+    });
+    const check = async (scrollY, expected) => {
+      const actual = await stage.evaluate(async (node, destination) => {
+        window.scrollTo(0, destination);
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const headers = node.querySelectorAll(
+          '.unica-app-shell-header, .unica-app-shell-aside-header',
+        );
+        return Array.from(headers, (header) => [
+          Number(getComputedStyle(header).getPropertyValue('--_shell-scroll-lift')),
+          getComputedStyle(header).backdropFilter !== 'none',
+        ]);
+      }, scrollY);
+      assert.equal(actual.length, 3);
+      for (const header of actual) assert.deepEqual(header, [expected, expected > 0]);
+    };
+
+    await check(40, 0);
+    for (const height of [160, 240]) {
+      const start = await stage.evaluate((node, nextHeight) => {
+        document.querySelector('#workspace-banner').style.blockSize = nextHeight + 'px';
+        return window.scrollY + node.getBoundingClientRect().top;
+      }, height);
+      await check(start, 0);
+      await check(start + 14, 0.5);
+      await check(start + 42, 1);
+      await check(start + 7, 0.25);
+      await check(start - 20, 0);
+    }
+  },
+
   'Floating aside headers follow the active scroll owner when compact sheets change height':
     async ({ page, mount }) => {
       await page.setViewportSize({ width: 768, height: 640 });

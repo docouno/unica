@@ -12,6 +12,7 @@ export default function AppShellScrollLiftFixture(): ReactElement {
         style={documentScroll ? undefined : { blockSize: '80vh' }}
       >
         <AppShellStage
+          floatingHeader
           header={<AppShellHeader>Workspace</AppShellHeader>}
           navigation={
             <AppShellAside title="Contents" bodyLayout="panes" floatingHeader>

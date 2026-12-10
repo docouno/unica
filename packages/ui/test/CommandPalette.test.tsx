@@ -326,10 +326,10 @@ it('navigates with ArrowDown/ArrowUp/Home/End, skips disabled items, and support
   // Pointer hover syncs active item; disabled item ignored; mousedown prevents focus loss
   const item4 = document.getElementById('item-4')!;
   const disabledItem = document.getElementById('item-2')!;
-  fireEvent.mouseEnter(disabledItem);
+  fireEvent.pointerMove(disabledItem, { pointerType: 'mouse', clientX: 10, clientY: 20 });
   expect(input.getAttribute('aria-activedescendant')).toBe('item-3');
 
-  fireEvent.mouseEnter(item4);
+  fireEvent.pointerMove(item4, { pointerType: 'mouse', clientX: 18, clientY: 25 });
   expect(input.getAttribute('aria-activedescendant')).toBe('item-4');
 
   const mouseDownAllowed = fireEvent.mouseDown(item4);
@@ -561,68 +561,47 @@ it('leaves CommandPalette open on backdrop click when dismissOnBackdrop is false
   expect(onOpenChange).not.toHaveBeenCalled();
 });
 
-it('resets active item to #1 after async/debounced/re-ordered filter results settle', () => {
+it('follows each result ranking until navigation chooses an option, and rearms on a new query', () => {
   vi.useFakeTimers();
   try {
     function AsyncSearchHarness(): ReactElement {
-      const [query, setQuery] = useState('');
-      const [items, setItems] = useState([
-        { id: 'alpha', title: 'Alpha' },
-        { id: 'beta', title: 'Beta' },
-        { id: 'gamma', title: 'Gamma' },
-      ]);
-
+      const [items, setItems] = useState(['Alpha', 'Beta', 'Gamma']);
       return (
-        <CommandPalette open onOpenChange={vi.fn()} aria-label="Async search">
+        <CommandPalette open onOpenChange={vi.fn()}>
           <CommandPaletteInput
-            value={query}
-            onChange={(event) => {
-              const next = event.currentTarget.value;
-              setQuery(next);
-              window.setTimeout(() => {
-                // Re-order existing keyed items without unmounting alpha!
-                if (next === 'g') {
-                  setItems([
-                    { id: 'gamma', title: 'Gamma' },
-                    { id: 'alpha', title: 'Alpha' },
-                    { id: 'beta', title: 'Beta' },
-                  ]);
-                }
-              }, 100);
+            onChange={() => {
+              setItems(['Beta', 'Gamma', 'Alpha']);
+              window.setTimeout(() => setItems(['Gamma', 'Beta', 'Alpha']), 100);
             }}
-            placeholder="Async query…"
           />
           <CommandPaletteList>
             {items.map((item) => (
-              <CommandPaletteItem
-                key={item.id}
-                id={`async-${item.id}`}
-                value={item.id}
-                title={item.title}
-              />
+              <CommandPaletteItem key={item} id={item} value={item} title={item} />
             ))}
           </CommandPaletteList>
         </CommandPalette>
       );
     }
-
     render(<AsyncSearchHarness />);
-    const input = screen.getByRole<HTMLInputElement>('combobox', { name: 'Async query…' });
-    expect(input.getAttribute('aria-activedescendant')).toBe('async-alpha');
+    const input = screen.getByRole('combobox');
+    function change(value: string): void {
+      fireEvent.change(input, { target: { value } });
+      expect(input.getAttribute('aria-activedescendant')).toBe('Beta');
+    }
+    function finish(expected: string): void {
+      act(() => {
+        vi.advanceTimersByTime(100);
+      });
+      expect(input.getAttribute('aria-activedescendant')).toBe(expected);
+    }
 
-    // User moves down to Beta, then types 'g' (debounced).
-    fireEvent.keyDown(input, { key: 'ArrowDown' });
-    expect(input.getAttribute('aria-activedescendant')).toBe('async-beta');
-
-    fireEvent.change(input, { target: { value: 'g' } });
-    // Before async response arrives, active resets to current #1 (alpha) and stays armed.
-    expect(input.getAttribute('aria-activedescendant')).toBe('async-alpha');
-
-    // Async results arrive re-ordering keyed items to [gamma, alpha, beta] (alpha stays mounted).
-    act(() => {
-      vi.advanceTimersByTime(100);
-    });
-    expect(input.getAttribute('aria-activedescendant')).toBe('async-gamma');
+    change('one');
+    finish('Gamma');
+    change('two');
+    fireEvent.keyDown(input, { key: 'ArrowUp' });
+    finish('Alpha');
+    change('three');
+    finish('Gamma');
   } finally {
     vi.useRealTimers();
   }
@@ -644,11 +623,11 @@ it('ignores scroll-induced trusted mouseenter under a stationary cursor during k
   const row1 = document.getElementById('row-1')!;
   const row3 = document.getElementById('row-3')!;
 
-  // Navigate via keyboard while lastPointerRef is null.
+  // Keyboard activation keeps authority as rows move under the cursor.
   fireEvent.keyDown(input, { key: 'ArrowDown' });
   expect(input.getAttribute('aria-activedescendant')).toBe('row-2');
 
-  // First scroll-induced mouseenter at stationary cursor (150, 200) must record coordinates and NOT hijack activeId.
+  // Boundary events alone do not indicate pointer movement.
   fireEvent.mouseEnter(row1, { clientX: 150, clientY: 200 });
   expect(input.getAttribute('aria-activedescendant')).toBe('row-2');
 

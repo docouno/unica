@@ -131,6 +131,37 @@ describe('useAdaptivePanelSize hook', () => {
     };
   }
 
+  function renderNavigationDock(options: AdaptivePanelSizeOptions & { defaultSize: number }): {
+    handle: HTMLElement;
+    commits: number[];
+  } {
+    const commits: number[] = [];
+    function Dock(): JSX.Element {
+      const nav = useAdaptivePanelSize(options);
+      return (
+        <AppShell>
+          <AppShellStage
+            navigationResizable
+            navigation={<AppShellAside title="Nav">Items</AppShellAside>}
+            defaultNavigationWidth={options.defaultSize}
+            navigationWidth={nav.size}
+            navigationMinWidth={options.min}
+            navigationMaxWidth={options.max}
+            onNavigationWidthChange={nav.onResize}
+            onNavigationResizeEnd={(width, detail) => {
+              commits.push(width);
+              nav.onResizeEnd(width, detail);
+            }}
+          >
+            <div data-testid="nav-size-readout">{nav.size}</div>
+          </AppShellStage>
+        </AppShell>
+      );
+    }
+    render(<Dock />);
+    return { handle: screen.getByRole('separator', { name: 'Resize navigation' }), commits };
+  }
+
   it('inherits comparable width on unvisited viewports and remembers distinct sizes once customized across viewports', () => {
     vi.useFakeTimers();
     const storage = createMemoryStorage();
@@ -408,7 +439,9 @@ describe('useAdaptivePanelSize hook', () => {
       };
       const anchor = 340 - direction * 6;
       expect(move(anchor)).toBe(340);
-      act(() => vi.advanceTimersByTime(310));
+      act(() => {
+        vi.advanceTimersByTime(310);
+      });
       for (let distance = 1; distance <= 32; distance += 1) {
         expect(move(anchor + direction * distance)).toBe(340 + direction * distance);
         expect(probe.current().snapped).toBe(false);
@@ -429,39 +462,83 @@ describe('useAdaptivePanelSize hook', () => {
     },
   );
 
+  it.each([
+    [240, 248],
+    [480, 472],
+    [240, 240],
+    [480, 480],
+  ])('reaches and commits the dock limit %i with a learned snap of %i', (edge, learned) => {
+    vi.useFakeTimers();
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1440 });
+    const options = {
+      id: 'dock',
+      defaultSize: 320,
+      min: 240,
+      max: 480,
+      storage: createMemoryStorage(),
+    };
+    const seed = mountHook(options);
+    for (let i = 0; i < 4; i += 1) {
+      vi.advanceTimersByTime(5000);
+      act(() => seed.current().onResizeEnd(learned, { source: 'keyboard' }));
+    }
+    act(() => seed.current().reset());
+    seed.unmount();
+
+    const { handle, commits } = renderNavigationDock(options);
+    const width = (): number => Number(handle.getAttribute('aria-valuenow'));
+    const down = (): void => {
+      fireEvent.pointerDown(handle, { button: 0, clientX: width(), pointerId: 1 });
+    };
+    const move = (clientX: number): void => {
+      fireEvent.pointerMove(handle, { clientX, pointerId: 1 });
+    };
+    const inward = edge === options.min ? 1 : -1;
+
+    down();
+    move(edge + inward);
+    expect(width()).toBe(learned);
+    move(edge);
+    expect(width()).toBe(edge);
+    act(() => {
+      vi.advanceTimersByTime(315);
+    });
+    move(edge - 20 * inward);
+    fireEvent.pointerUp(handle, { pointerId: 1 });
+    expect(width()).toBe(edge);
+    expect(commits).toEqual([edge]);
+    expect(
+      readAdaptivePanelState(options.storage, 'unica:panel:dock')?.buckets['vp-1440']?.size,
+    ).toBe(edge);
+
+    // The next drag can snap again, then leave the physical limit a pixel at a time.
+    down();
+    move(edge + inward);
+    expect(width()).toBe(learned);
+    move(edge);
+    for (let step = 1; step <= 20; step += 1) {
+      move(edge + step * inward);
+      expect(width()).toBe(edge + step * inward);
+    }
+    move(edge + inward);
+    expect(width()).toBe(learned);
+    fireEvent.pointerUp(handle, { pointerId: 1 });
+  });
+
   it('plugs directly into AppShellStage onNavigationWidthChange and onNavigationResizeEnd', () => {
     const storage = createMemoryStorage();
     Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1440 });
 
-    function ShellHarness(): JSX.Element {
-      const nav = useAdaptivePanelSize({
-        id: 'shell-nav',
-        defaultSize: 248,
-        min: 180,
-        max: 420,
-        storage,
-      });
-      return (
-        <AppShell>
-          <AppShellStage
-            navigationResizable
-            navigationWidth={nav.size}
-            defaultNavigationWidth={248}
-            onNavigationWidthChange={nav.onResize}
-            onNavigationResizeEnd={nav.onResizeEnd}
-            navigation={<AppShellAside title="Nav">Items</AppShellAside>}
-          >
-            <div data-testid="nav-size-readout">{nav.size}</div>
-          </AppShellStage>
-        </AppShell>
-      );
-    }
-
-    render(<ShellHarness />);
+    const { handle } = renderNavigationDock({
+      id: 'shell-nav',
+      defaultSize: 248,
+      min: 180,
+      max: 420,
+      storage,
+    });
     const readout = screen.getByTestId('nav-size-readout');
     expect(readout.textContent).toBe('248');
 
-    const handle = screen.getByRole('separator', { name: 'Resize navigation' });
     fireEvent.keyDown(handle, { key: 'ArrowRight' });
     expect(readout.textContent).toBe('264');
 

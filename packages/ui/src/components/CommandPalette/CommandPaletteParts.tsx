@@ -269,7 +269,6 @@ export function CommandPaletteItem({
   onSelect,
   onClick,
   onMouseDown,
-  onMouseEnter,
   onPointerMove,
   id,
   className,
@@ -302,17 +301,11 @@ export function CommandPaletteItem({
     }
   };
 
-  const handleMouseEnter = (event: MouseEvent<HTMLDivElement>): void => {
-    onMouseEnter?.(event);
-    if (!disabled) {
-      navigation.point(resolvedId, event.clientX, event.clientY, event.nativeEvent.isTrusted);
-    }
-  };
-
   const handlePointerMove = (event: PointerEvent<HTMLDivElement>): void => {
     onPointerMove?.(event);
     if (!disabled && event.pointerType !== 'touch') {
-      navigation.point(resolvedId, event.clientX, event.clientY, event.nativeEvent.isTrusted);
+      // Reordering or scrolling the list can fire enter events under a stationary pointer.
+      navigation.point(resolvedId, event.clientX, event.clientY);
     }
   };
 
@@ -345,7 +338,6 @@ export function CommandPaletteItem({
       id={resolvedId}
       onClick={handleClick}
       onMouseDown={handleMouseDown}
-      onMouseEnter={handleMouseEnter}
       onPointerMove={handlePointerMove}
       ref={ref}
       role="option"
