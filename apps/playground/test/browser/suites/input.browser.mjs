@@ -27,6 +27,13 @@ async function mountAutoInput(page, mount, fallback, options) {
   await page.evaluate(() => document.fonts.ready);
 }
 
+async function fittedWidth(field) {
+  return field.evaluate(async (node) => {
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    return node.parentElement.getBoundingClientRect().width;
+  });
+}
+
 async function expectValue(page, field, value) {
   await page.waitForFunction(({ id, value }) => document.getElementById(id)?.value === value, {
     id: await field.getAttribute('id'),
@@ -94,48 +101,100 @@ export default {
       });
       assert.equal(await width(local), 158);
 
-      const empty = await width(password);
+      const empty = await fittedWidth(password);
       await password.fill('confidential-entry-42');
-      assert.ok((await width(password)) > empty);
+      assert.ok((await fittedWidth(password)) > empty);
       assert.ok(!(await frame(password).textContent()).includes('confidential-entry-42'));
       await button(page, 'Clear password value').click();
       assert.equal(await password.inputValue(), '');
-      assert.equal(await width(password), empty);
+      assert.equal(await fittedWidth(password), empty);
     }
   },
 
-  'Fitted passwords use one mask glyph per grapheme at native and fallback widths': async ({
-    page,
-    mount,
-  }) => {
-    let nativeWidth;
-    for (const fallback of [false, true]) {
-      await mountAutoInput(page, mount, fallback);
-      const password = input(page, 'Auto password');
-      const sizer = frame(password).locator('.unica-input-sizer');
-      await sizer.evaluate((node) => {
-        new MutationObserver(() => {
-          node.dataset.changed = 'true';
-        }).observe(node, {
-          childList: true,
-          characterData: true,
-          subtree: true,
+  'Fitted passwords follow the native mask without copying live secrets or segmenting edits':
+    async ({ page, mount }) => {
+      const nativeWidths = new Map();
+      for (const fallback of [false, true]) {
+        await mountAutoInput(page, mount, fallback);
+        const password = input(page, 'Auto password');
+        const sizer = frame(password).locator('.unica-input-sizer');
+        assert.equal(await sizer.textContent(), fallback ? 'Account password' : '');
+        const counts = await password.evaluateHandle((editor) => {
+          const calls = { segments: 0, reads: 0 };
+          const segment = Intl.Segmenter.prototype.segment;
+          Intl.Segmenter.prototype.segment = function (text) {
+            calls.segments += 1;
+            return segment.call(this, text);
+          };
+          const width = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollWidth').get;
+          Object.defineProperty(editor, 'scrollWidth', {
+            configurable: true,
+            get() {
+              calls.reads += 1;
+              return width.call(this);
+            },
+          });
+          return {
+            calls,
+            restore() {
+              Intl.Segmenter.prototype.segment = segment;
+              delete editor.scrollWidth;
+            },
+          };
         });
-      });
-      for (const cluster of ['a', '語', '💡', 'e\u0301', '👨‍👩‍👧‍👦', '🇬🇧', '👍🏽']) {
-        await password.fill(cluster.repeat(12));
-        await password.blur();
-        const width = (await getBox(frame(password))).width;
-        nativeWidth ??= width;
-        assert.ok(
-          Math.abs(width - nativeWidth) <= 1,
-          `fallback=${fallback}: ${width} vs ${nativeWidth}`,
-        );
-        assert.equal(await sizer.textContent(), fallback ? '•'.repeat(12) : '');
+        const cdp = await page.context().newCDPSession(page);
+        async function compare(sample) {
+          const width = await fittedWidth(password);
+          if (fallback) {
+            assert.ok(Math.abs(width - nativeWidths.get(sample)) <= 1, sample);
+          } else {
+            nativeWidths.set(sample, width);
+          }
+          assert.equal(await sizer.textContent(), fallback ? '•' : '');
+        }
+        for (const cluster of ['a', '語', '💡', 'e\u0301', '👨‍👩‍👧‍👦', '🇬🇧', '👍🏽']) {
+          await password.fill(cluster.repeat(12));
+          await password.blur();
+          await compare(cluster);
+        }
+        await password.fill('a');
+        await password.evaluate((node) => node.setSelectionRange(1, 1));
+        const draft = '家族'.repeat(6);
+        await cdp.send('Input.imeSetComposition', {
+          text: draft,
+          selectionStart: draft.length,
+          selectionEnd: draft.length,
+        });
+        assert.equal(await password.inputValue(), 'a' + draft);
+        await compare('composition');
+        await cdp.send('Input.insertText', { text: draft });
+        await compare('commit');
+        await cdp.detach();
+        const { reads, segments } = await counts.evaluate((probe) => {
+          probe.restore();
+          return probe.calls;
+        });
+        assert.equal(segments, 0);
+        assert.equal(reads > 0, fallback);
+        await counts.dispose();
+
+        const visibility = button(page, 'Toggle password visibility');
+        await password.fill('a long masked phrase');
+        await visibility.click();
+        assert.equal(await password.getAttribute('type'), 'text');
+        assert.equal(await sizer.textContent(), fallback ? 'a long masked phrase' : '');
+        await visibility.click();
+        assert.equal(await password.getAttribute('type'), 'password');
+        await compare('masked again');
+        await password.fill('W'.repeat(90));
+        await password.press('End');
+        assert.equal(await password.evaluate((node) => node.selectionStart), 90);
+        await password.press('Home');
+        await page.keyboard.insertText('X');
+        assert.equal(await password.inputValue(), 'X' + 'W'.repeat(90));
+        await compare('edit at the start of a capped field');
       }
-      assert.equal(await sizer.getAttribute('data-changed'), fallback ? 'true' : null);
-    }
-  },
+    },
 
   'Fitted email tracks the displayed address, unfinished spaces and inherited font': async ({
     page,
@@ -581,12 +640,15 @@ export default {
         ['local', 'draft before hydration'],
         ['owner', 'user@site.test,next@site.test'],
       ]);
-      assert.equal(await passwordSizer.textContent(), '•'.repeat(9));
+      assert.equal(await password.inputValue(), '💡'.repeat(9));
+      assert.equal(await passwordSizer.textContent(), '•');
+      const hydratedWidth = await fittedWidth(password);
       assert.equal(await localSizer.textContent(), 'draft before hydration');
       assert.equal(await ownerSizer.textContent(), 'user@site.test,next@site.test');
       assert.equal(await page.getByTestId('ssr-events').textContent(), '0');
       await password.fill('👍🏽'.repeat(11));
-      assert.equal(await passwordSizer.textContent(), '•'.repeat(11));
+      assert.equal(await passwordSizer.textContent(), '•');
+      assert.ok((await fittedWidth(password)) > hydratedWidth);
       await button(page, 'Reset SSR input').click();
       assert.deepEqual(await entries(form), [
         ['local', 'initial'],
@@ -596,7 +658,9 @@ export default {
       await page.waitForFunction(
         () => document.querySelector('#ssr-local + .unica-input-sizer')?.textContent === 'initial',
       );
-      assert.equal(await passwordSizer.textContent(), '•'.repeat(7));
+      assert.equal(await passwordSizer.textContent(), '•');
+      assert.equal(await password.inputValue(), 'A💡e\u0301👨‍👩‍👧‍👦🇬🇧👍🏽語');
+      assert.ok((await fittedWidth(password)) < hydratedWidth);
       assert.equal(await ownerSizer.textContent(), 'user@site.test,next@site.test');
       await local.fill('draft before hydration');
       assert.equal(await page.getByTestId('ssr-events').textContent(), '1');

@@ -5,6 +5,7 @@ import { useState } from 'react';
 
 export default function AutoInputFixture() {
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState(true);
   const [multiple, setMultiple] = useState(false);
   const [owner, setOwner] = useState('   ');
@@ -54,11 +55,15 @@ export default function AutoInputFixture() {
       </form>
       <Input
         aria-label="Auto password"
-        type="password"
+        placeholder="Account password"
+        type={showPassword ? 'text' : 'password'}
         width="auto"
         value={password}
         onChange={(event) => setPassword(event.currentTarget.value)}
       />
+      <button type="button" onClick={() => setShowPassword(!showPassword)}>
+        Toggle password visibility
+      </button>
       <button type="button" onClick={() => setPassword('')}>
         Clear password value
       </button>

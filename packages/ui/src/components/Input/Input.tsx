@@ -1,141 +1,18 @@
 import { useCallback, useId, useMemo, useRef, useState } from 'react';
-import type { ReactElement, RefObject } from 'react';
+import type { ReactElement } from 'react';
 import { getDefaultView, getOwnerDocument } from '../../core/dom.js';
 import { FormInput } from '../../core/forms/carriers.js';
 import { fieldControlId, fieldDescription, useFormField } from '../../core/forms/field-context.js';
 import { observeFieldInput } from '../../core/forms/observeFieldInput.js';
-import { createFrameJob } from '../../core/frame-scheduler.js';
 import { mergeRefs } from '../../core/mergeRefs.js';
-import { useIsoLayoutEffect } from '../../core/useIsoLayoutEffect.js';
 import { CloseGlyph } from '../../internal/glyphs/index.js';
 import { Spinner } from '../Progress/index.js';
 import { INPUT_TYPE, INPUT_VARIANT } from './consts.js';
 import type { InputProps } from './types.js';
+import { useInputSizer } from './InputSizer.js';
 import { useInputValue } from './use-input-value.js';
 import { canFocusInput, InputFrame } from './InputFrame.js';
 import './input.css';
-
-let passwordGraphemes: Intl.Segmenter | undefined;
-
-function passwordMask(value: string): string {
-  let count = value.length;
-  if (/\P{ASCII}/u.test(value)) {
-    passwordGraphemes ??= new Intl.Segmenter(undefined, { granularity: 'grapheme' });
-    const segments = passwordGraphemes.segment(value)[Symbol.iterator]();
-    count = 0;
-    while (!segments.next().done) {
-      count++;
-    }
-  }
-  return '•'.repeat(count);
-}
-
-function sizeText(value: string, type: string, placeholder: string): string {
-  if (!value) {
-    return placeholder.replace(/[\r\n]/g, '');
-  }
-  return type === 'password' ? passwordMask(value) : value;
-}
-
-// Before hydration there is no editor to read. Apply the single-line input sanitization rules.
-function initialSizeText(
-  value: string,
-  type: string,
-  multiple: boolean | undefined,
-  placeholder: string,
-): string {
-  let text = value.replace(/[\r\n]/g, '');
-  if (type === 'email' || type === 'url') {
-    const list = type === 'email' && multiple;
-    text = text.replace(/[\t\f ]+/g, (spaces: string, start: number) => {
-      const end = start + spaces.length;
-      const atComma = list && (text[start - 1] === ',' || text[end] === ',');
-      return start === 0 || end === text.length || atComma ? '' : spaces;
-    });
-  }
-  return sizeText(text, type, placeholder);
-}
-
-function observeEmailWidth(editor: HTMLInputElement, text: HTMLSpanElement) {
-  const view = editor.ownerDocument.defaultView;
-  const track = text.parentElement;
-  if (!track || !view?.ResizeObserver) {
-    return;
-  }
-  const job = createFrameJob(editor.ownerDocument, {
-    prepare() {
-      editor.style.minInlineSize = '0';
-    },
-    measure() {
-      // Only the live editor exposes the width of displayed IDNs and unfinished whitespace.
-      const width = editor.matches(':placeholder-shown') ? 0 : editor.scrollWidth;
-      return () => {
-        editor.style.removeProperty('min-inline-size');
-        track.style.inlineSize = width ? width + 'px' : '';
-      };
-    },
-  });
-  // The text sample follows inherited typography independently of the measured track width.
-  const resize = new view.ResizeObserver(job.schedule);
-  resize.observe(text);
-  editor.addEventListener('input', job.schedule);
-  editor.ownerDocument.fonts?.addEventListener('loadingdone', job.schedule);
-  return {
-    schedule: job.schedule,
-    dispose() {
-      job.dispose();
-      resize.disconnect();
-      editor.removeEventListener('input', job.schedule);
-      editor.ownerDocument.fonts?.removeEventListener('loadingdone', job.schedule);
-    },
-  };
-}
-
-function InputSizer({
-  input,
-  syncRef,
-  initialText,
-  email,
-}: {
-  readonly input: RefObject<HTMLInputElement | null>;
-  readonly syncRef: RefObject<((node: HTMLInputElement) => void) | null>;
-  readonly initialText: () => string;
-  readonly email: boolean;
-}): ReactElement {
-  // React supplies the initial markup. The live editor supplies every subsequent snapshot.
-  const [initial] = useState(initialText);
-  const label = useRef<HTMLSpanElement>(null);
-  useIsoLayoutEffect(() => {
-    const editor = input.current;
-    const text = label.current;
-    if (!editor || !text) {
-      return;
-    }
-    const view = editor.ownerDocument.defaultView;
-    if (view?.CSS?.supports('field-sizing', 'content')) {
-      text.textContent = '';
-      return;
-    }
-    const fit = email ? observeEmailWidth(editor, text) : undefined;
-    syncRef.current = (node) => {
-      const value = sizeText(node.value, node.type, node.placeholder);
-      if (text.textContent !== value) {
-        text.textContent = value;
-      }
-      fit?.schedule();
-    };
-    syncRef.current(editor);
-    return () => {
-      syncRef.current = null;
-      fit?.dispose();
-    };
-  }, [email, input, syncRef]);
-  return (
-    <span ref={email ? undefined : label} aria-hidden="true" className="unica-input-sizer">
-      {email ? <span ref={label}>{initial}</span> : initial}
-    </span>
-  );
-}
 
 /** A single-line native field with decorative adornments and optional local clearing. */
 export function Input({
@@ -183,7 +60,6 @@ export function Input({
   const generatedId = useId();
   const inputId = fieldControlId(field, id) || (clearable ? generatedId : id);
   const input = useRef<HTMLInputElement>(null);
-  const syncSizer = useRef<((node: HTMLInputElement) => void) | null>(null);
   const [nativeDisabled, setNativeDisabled] = useState(false);
   const observe = useCallback((node: HTMLInputElement | null) => {
     if (node) {
@@ -196,6 +72,16 @@ export function Input({
   const mergedRef = useMemo(() => mergeRefs(input, observe, ref), [observe, ref]);
   const resolvedType = Object.hasOwn(INPUT_TYPE, type) ? type : 'text';
   const resolvedVariant = Object.hasOwn(INPUT_VARIANT, variant) ? variant : 'default';
+  // A nonempty placeholder keeps :placeholder-shown working in older WebKit.
+  const nativePlaceholder = placeholder || ' ';
+  const { sizer, syncSizer } = useInputSizer({
+    input,
+    width,
+    type: resolvedType,
+    multiple,
+    value: value ?? defaultValue,
+    placeholder: nativePlaceholder,
+  });
   const {
     controlled,
     isComposing,
@@ -205,7 +91,7 @@ export function Input({
     handleBlur,
   } = useInputValue({
     input,
-    syncSizer: (node) => syncSizer.current?.(node),
+    syncSizer,
     value,
     defaultValue,
     type: resolvedType,
@@ -216,16 +102,9 @@ export function Input({
     onCompositionEnd,
     onBlur,
   });
-  useIsoLayoutEffect(() => {
-    if (input.current) {
-      syncSizer.current?.(input.current);
-    }
-  }, [width, placeholder, resolvedType, multiple]);
   const unavailable = disabled || nativeDisabled;
   const busy = Boolean(loading && !unavailable);
   const effectiveStatus = unavailable ? 'neutral' : status;
-  // A nonempty placeholder keeps :placeholder-shown working in older WebKit.
-  const nativePlaceholder = placeholder || ' ';
 
   for (const key of Object.keys(native)) {
     if (
@@ -335,17 +214,7 @@ export function Input({
         onCompositionEnd={handleCompositionEnd}
         onBlur={handleBlur}
       />
-      {width === 'auto' && (
-        <InputSizer
-          key={resolvedType === 'email' ? 'email' : 'text'}
-          email={resolvedType === 'email'}
-          input={input}
-          syncRef={syncSizer}
-          initialText={() =>
-            initialSizeText(value ?? defaultValue, resolvedType, multiple, nativePlaceholder)
-          }
-        />
-      )}
+      {sizer}
     </InputFrame>
   );
 }
