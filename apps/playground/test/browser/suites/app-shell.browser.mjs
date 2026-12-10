@@ -1162,7 +1162,9 @@ export default {
         ]);
       }, scrollY);
       assert.equal(actual.length, 3);
-      for (const header of actual) assert.deepEqual(header, [expected, expected > 0]);
+      for (const header of actual) {
+        assert.deepEqual(header, [expected, expected > 0]);
+      }
     };
 
     await check(40, 0);
