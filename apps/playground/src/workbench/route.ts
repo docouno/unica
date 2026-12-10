@@ -244,7 +244,7 @@ export function routeHref(
 }
 
 /** pushState updates the URL before React mounts the addressed view. */
-export function scrollToFragment(hash: string): void {
+export function scrollToFragment(hash: string, behavior: ScrollBehavior = 'auto'): void {
   if (!hash) {
     return;
   }
@@ -255,8 +255,12 @@ export function scrollToFragment(hash: string): void {
     // A literal percent is valid in an element ID.
   }
   const target = document.getElementById(id);
-  target?.focus({ preventScroll: true });
-  target?.scrollIntoView?.({ block: 'start' });
+  if (target) {
+    const reduced =
+      behavior === 'smooth' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView?.({ block: 'start', behavior: reduced ? 'auto' : behavior });
+  }
 }
 
 export function patchRoute(

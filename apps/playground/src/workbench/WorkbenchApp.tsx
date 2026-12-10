@@ -931,6 +931,7 @@ export function WorkbenchApp({ config }: WorkbenchAppProps): ReactElement {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const catalogId = useId();
   const inspectorId = useId();
+  const pendingFragment = useRef(window.location.hash);
   const inspectorDialogRef = useRef<HTMLDialogElement>(null);
   const inspectorLaunchRef = useRef<HTMLButtonElement>(null);
   const restoreInspectorFocus = useRef(false);
@@ -1003,6 +1004,7 @@ export function WorkbenchApp({ config }: WorkbenchAppProps): ReactElement {
         hydratedThemeStorageRef.current = true;
         setThemeOverrides(loadThemeOverrides(config.themeEditor));
       }
+      pendingFragment.current = window.location.hash;
       setRoute(next);
     };
     window.addEventListener('popstate', restore);
@@ -1054,7 +1056,6 @@ export function WorkbenchApp({ config }: WorkbenchAppProps): ReactElement {
     }
   }, [searchRequest]);
 
-  const pendingFragment = useRef('');
   useLayoutEffect(() => {
     if (pendingFragment.current) {
       scrollToFragment(pendingFragment.current);

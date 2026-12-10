@@ -194,12 +194,7 @@ const constraintKindLabels: Record<Constraint['kind'], string> = {
 
 function scrollToSection(id: string, trigger: HTMLElement | null): void {
   trigger?.closest<HTMLDialogElement>('dialog[open]')?.close();
-  const target = document.getElementById(id);
-  if (!target) {
-    return;
-  }
-  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-  target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+  scrollToFragment(`#${id}`, 'smooth');
 }
 
 function PropsTable({
@@ -428,10 +423,13 @@ export function UsageView({
 
       <section
         id="wb-usage-quick-start"
+        tabIndex={-1}
         className="wb-usage-section"
         aria-labelledby="wb-usage-quick-start-heading"
       >
-        <h2 id="wb-usage-quick-start-heading">Quick start</h2>
+        <h2 id="wb-usage-quick-start-heading" tabIndex={-1}>
+          Quick start
+        </h2>
         {!importFrom && component.status === 'Proto' && (
           <p className="wb-inspector-note">
             Design prototype — not yet exported as a production package API.
@@ -450,10 +448,13 @@ export function UsageView({
 
       <section
         id="wb-usage-props"
+        tabIndex={-1}
         className="wb-usage-section"
         aria-labelledby="wb-usage-props-heading"
       >
-        <h2 id="wb-usage-props-heading">Props &amp; constraints</h2>
+        <h2 id="wb-usage-props-heading" tabIndex={-1}>
+          Props &amp; constraints
+        </h2>
         {publicProps.length > 0 ? (
           <PropsTable label="Public props" entries={publicProps} />
         ) : (
@@ -497,6 +498,7 @@ export function UsageView({
       {markdown && markdown.trim().length > 0 && (
         <section
           id="wb-usage-reference"
+          tabIndex={-1}
           className="wb-usage-section wb-usage-docs"
           aria-label="Reference documentation"
         >
@@ -506,6 +508,7 @@ export function UsageView({
 
       <nav
         id="wb-usage-scenes"
+        tabIndex={-1}
         className="wb-inspector-panel wb-scene-usage"
         aria-label="Consuming scenes"
       >

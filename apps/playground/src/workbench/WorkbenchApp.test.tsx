@@ -690,7 +690,7 @@ it('opens canonical Markdown destinations with their view, content and fragment'
   window.history.replaceState(
     null,
     '',
-    '/?item=field&tab=usage&family=haze&scheme=light&topic=forms#source',
+    '/?item=field&tab=usage&family=haze&scheme=light&topic=forms#wb-doc-source',
   );
   render(
     <WorkbenchApp
@@ -722,17 +722,20 @@ it('opens canonical Markdown destinations with their view, content and fragment'
                 '[Combinator](/?item=field&mode=slice)',
                 '[Basic slice](/?item=field&slice=basic)',
                 '[States overview](/?item=field&tab=states&mode=overview)',
+                '[Quick start heading](/?item=field&tab=usage#wb-usage-quick-start-heading)',
+                '[Props heading](/?item=field&tab=usage#wb-usage-props-heading)',
                 '[With hash](/?item=field&tab=usage#wb-doc-props)',
                 '[Authored filters](/?item=field&tab=usage&family=all&scheme=both&raw=0)',
                 '[Artboard](/?item=field&tab=states&block=overflow&solo=night&surface=overlay&vp=360&scale=120&dir=rtl&bounds=1&raw=1&freeze=1&entry=a%26b&entry=2#entry-night)',
                 '[Paired composition](/?item=field&tab=compositions&block=paired)',
                 '[Usage with block](/?item=field&tab=usage&block=paired)',
-              ].join(' · ') + '\n\n## Props',
+              ].join(' · ') + '\n\n## Source\n\n## Props',
           }),
         },
       }}
     />,
   );
+  expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Source' }));
   expect(screen.getByRole('link', { name: 'Open Field' }).getAttribute('href')).toBe(
     '/?item=field&family=haze&scheme=light',
   );
@@ -757,11 +760,19 @@ it('opens canonical Markdown destinations with their view, content and fragment'
   expect(screen.getByRole('link', { name: 'Usage with block' }).getAttribute('href')).toBe(
     '/?item=field&tab=usage&family=haze&scheme=light',
   );
+  for (const [link, id] of [
+    ['Quick start heading', 'wb-usage-quick-start-heading'],
+    ['Props heading', 'wb-usage-props-heading'],
+  ] as const) {
+    fireEvent.click(screen.getByRole('link', { name: link }));
+    expect(document.activeElement?.id).toBe(id);
+  }
   const fragmentTarget = screen.getByRole('heading', { name: 'Props' });
   const scroll = vi.fn();
   fragmentTarget.scrollIntoView = scroll;
   fireEvent.click(screen.getByRole('link', { name: 'With hash' }));
   expect(location.hash).toBe('#wb-doc-props');
+  expect(document.activeElement).toBe(fragmentTarget);
   expect(scroll).toHaveBeenCalledTimes(1);
 
   expect(screen.getByRole('link', { name: 'Authored filters' }).getAttribute('href')).toBe(

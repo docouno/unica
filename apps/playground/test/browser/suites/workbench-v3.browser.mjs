@@ -67,6 +67,114 @@ async function boundsLeavesTextVisible(locator) {
 }
 
 export default {
+  'Usage Markdown fragment navigation continues at the addressed heading': async ({
+    page,
+    origin,
+  }) => {
+    const markdown = [
+      '[Open details](/?item=button&tab=usage#wb-doc-details)',
+      '[Earlier link](https://example.org/earlier)',
+      '[Local details](#details)',
+      '## Details',
+      '[Later link](https://example.org/later)',
+      '[Open notes](/?item=button&tab=usage#wb-doc-notes)',
+      '### Notes',
+      '[Final link](https://example.org/final)',
+    ].join('\n\n');
+    await page.context().route(/\/button\.md\?/, (route) =>
+      route.fulfill({
+        contentType: 'text/javascript',
+        body: 'export default ' + JSON.stringify(markdown),
+      }),
+    );
+    await page.goto(new URL('/?item=button&tab=usage', origin).href, { waitUntil: 'commit' });
+    const details = page.getByRole('heading', { name: 'Details', exact: true });
+    const notes = page.getByRole('heading', { name: 'Notes', exact: true });
+    const later = page.getByRole('link', { name: 'Later link' });
+    const open = page.getByRole('link', { name: 'Open details' });
+    await open.waitFor({ timeout: 30_000 });
+    assert.equal(await details.getAttribute('tabindex'), '-1');
+    await open.press('Enter');
+    await assertFocused(details);
+    await page.keyboard.press('Tab');
+    await assertFocused(later);
+    await page.getByRole('link', { name: 'Open notes' }).press('Enter');
+    await assertFocused(notes);
+    await page.goBack();
+    await page.waitForFunction(() => document.activeElement?.id === 'wb-doc-details');
+    await page.goForward();
+    await page.waitForFunction(() => document.activeElement?.id === 'wb-doc-notes');
+
+    await page.getByRole('link', { name: 'Local details' }).press('Enter');
+    assert.equal(new URL(page.url()).hash, '#wb-doc-details');
+    await assertFocused(details);
+    await page.keyboard.press('Tab');
+    await assertFocused(later);
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const launcher = page.getByRole('button', { name: 'Inspector', exact: true });
+    await launcher.click();
+    const inspector = page.getByRole('dialog', { name: 'Workbench inspector' });
+    await inspector.getByRole('button', { name: 'Details', exact: true }).press('Enter');
+    assert.equal(await inspector.count(), 0);
+    await assertFocused(details);
+    await page.keyboard.press('Tab');
+    await assertFocused(later);
+
+    await launcher.click();
+    await inspector.getByRole('button', { name: 'Quick start' }).press('Enter');
+    await assertFocused(page.getByRole('region', { name: 'Quick start' }));
+    await page.keyboard.press('Tab');
+    await assertFocused(page.getByRole('button', { name: 'Copy quick start snippet' }));
+  },
+
+  'Usage Markdown links in component documentation preserve the fragment through Copy Link and history':
+    async ({ page, origin, watchPage }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin });
+      await page.goto(new URL('/?item=autocomplete&tab=usage#wb-doc-props', origin).href, {
+        waitUntil: 'commit',
+      });
+      const search = page.getByRole('link', { name: 'Search and remote results' });
+      await search.waitFor({ timeout: 30_000 });
+      await search.press('Enter');
+      assert.equal(new URL(page.url()).hash, '#wb-doc-search-and-remote-results');
+      await assertFocused(page.locator('#wb-doc-search-and-remote-results'));
+      await page.getByRole('button', { name: 'Copy Link', exact: true }).click();
+      await page.getByRole('button', { name: 'Link copied' }).waitFor();
+      assert.equal(await page.evaluate(() => navigator.clipboard.readText()), page.url());
+      await page.goBack();
+      await page.waitForFunction(() => document.activeElement?.id === 'wb-doc-props');
+
+      await page.goto(new URL('/?item=checkbox-card&tab=usage#wb-doc-checkboxcard', origin).href, {
+        waitUntil: 'commit',
+      });
+      const radio = page
+        .locator('#wb-usage-reference')
+        .getByRole('link', { name: 'RadioCard', exact: true });
+      await radio.waitFor({ timeout: 30_000 });
+      const [opened] = await Promise.all([
+        page.context().waitForEvent('page'),
+        radio.click({ modifiers: ['Control'] }),
+      ]);
+      const tab = watchPage(opened);
+      const target = tab.locator('#wb-doc-radiocard');
+      await target.waitFor({ timeout: 30_000 });
+      assert.equal(new URL(tab.url()).hash, '#wb-doc-radiocard');
+      assert.equal(new URL(page.url()).hash, '#wb-doc-checkboxcard');
+      await assertFocused(target);
+
+      await tab.goto(new URL('/?item=input&tab=usage#wb-doc-editing-and-forms', origin).href, {
+        waitUntil: 'commit',
+      });
+      const editing = tab.getByRole('heading', { name: 'Editing and forms' });
+      await editing.waitFor({ timeout: 30_000 });
+      await assertFocused(editing);
+      await tab.keyboard.press('Tab');
+      await assertFocused(editing.locator('xpath=following::button[1]'));
+      await tab.close();
+    },
+
   'Open HoverCard previews survive changing the comparison surface': async ({ page, origin }) => {
     await page.goto(
       new URL(
