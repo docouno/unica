@@ -290,7 +290,7 @@ export function UsageView({
   useLayoutEffect(() => {
     const requested = pendingAddress.current === address;
     pendingAddress.current = '';
-    if (!window.location.hash || document.activeElement !== document.body) {
+    if (!window.location.hash) {
       return;
     }
     if (loadingMarkdown) {
@@ -300,10 +300,10 @@ export function UsageView({
         pendingAddress.current = '';
         listeners.abort();
       };
-      const options = { capture: true, signal: listeners.signal };
-      document.addEventListener('focusin', cancel, options);
-      document.addEventListener('keydown', cancel, options);
-      document.addEventListener('pointerdown', cancel, options);
+      const options = { capture: true, passive: true, signal: listeners.signal };
+      for (const event of ['focusin', 'keydown', 'input', 'pointerdown', 'wheel']) {
+        document.addEventListener(event, cancel, options);
+      }
       return () => listeners.abort();
     }
     if (requested && reference.current) {

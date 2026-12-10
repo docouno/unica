@@ -150,6 +150,79 @@ export default {
     await assertFocused(page.locator('#wb-doc-props'));
   },
 
+  'Back restores a Usage fragment from a focused tab': async ({ page, origin }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const heading = page.locator('#wb-doc-editing-and-forms');
+    await page.goto(new URL('/?item=input&tab=usage#wb-doc-editing-and-forms', origin).href, {
+      waitUntil: 'commit',
+    });
+    await heading.waitFor({ timeout: 30_000 });
+    await assertFocused(heading);
+    const playground = page
+      .getByRole('navigation', { name: 'Inspector tabs' })
+      .getByRole('link', { name: 'Playground', exact: true });
+    await playground.press('Enter');
+    await heading.waitFor({ state: 'detached' });
+    await assertFocused(playground);
+    await page.goBack();
+    await heading.waitFor();
+    await assertFocused(heading);
+    await page.keyboard.press('Tab');
+    await assertFocused(heading.locator('xpath=following::button[1]'));
+  },
+
+  'Input after Back to a loading Usage fragment stays in the focused search field': async ({
+    page,
+    origin,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const loadInput = await holdMarkdown(page, 'input');
+    const loading = page.getByText('Loading documentation…');
+    await page.goto(new URL('/?item=input&tab=usage#wb-doc-editing-and-forms', origin).href, {
+      waitUntil: 'commit',
+    });
+    await loading.waitFor({ timeout: 30_000 });
+    await page
+      .getByRole('navigation', { name: 'Inspector tabs' })
+      .getByRole('link', { name: 'Playground', exact: true })
+      .press('Enter');
+    await loading.waitFor({ state: 'detached' });
+    const search = page.getByRole('searchbox', { name: 'Search components and scenes' });
+    await search.focus();
+    await page.keyboard.insertText('in');
+    await page.goBack();
+    await loading.waitFor();
+    await assertFocused(search);
+    await page.keyboard.insertText('pu');
+    await loadInput();
+    await page.locator('#wb-doc-editing-and-forms').waitFor();
+    await assertFocused(search);
+    await page.keyboard.insertText('t');
+    assert.equal(await search.inputValue(), 'input');
+  },
+
+  'Wheel scrolling during a loading Usage fragment preserves the reading position': async ({
+    page,
+    origin,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 950 });
+    const loadInput = await holdMarkdown(page, 'input');
+    await page.goto(new URL('/?item=input&tab=usage#wb-doc-editing-and-forms', origin).href, {
+      waitUntil: 'commit',
+    });
+    const props = page.locator('#wb-usage-props');
+    await props.waitFor({ timeout: 30_000 });
+    await page.evaluate(() => document.fonts.ready);
+    await page.mouse.move(800, 650);
+    await page.mouse.wheel(0, 630);
+    await page.waitForFunction(() => window.scrollY > 100);
+    const before = await page.evaluate(() => window.scrollY);
+    await loadInput();
+    await page.locator('#wb-doc-editing-and-forms').waitFor();
+    await assertFocused(page.locator('body'));
+    assert.equal(await page.evaluate(() => window.scrollY), before);
+  },
+
   'Usage Markdown fragment navigation continues at the addressed heading': async ({
     page,
     origin,
