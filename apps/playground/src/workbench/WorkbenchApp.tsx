@@ -681,11 +681,7 @@ function destinationPatch(
     tab,
     slice: destination.slice,
     block: destination.block,
-    ...(destination.mode !== undefined
-      ? { mode: destination.mode }
-      : tab !== 'matrix'
-        ? { mode: 'overview' as const }
-        : {}),
+    mode: destination.mode ?? 'overview',
   };
 }
 

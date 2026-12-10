@@ -353,7 +353,7 @@ it('covers typography controls in Pairwise and renders only valid label bindings
 });
 
 it('restores the material and case caption of a directly addressed RadioCard preview', () => {
-  window.history.replaceState(null, '', '/?item=radio-card&tab=cases&block=overlay');
+  window.history.replaceState(null, '', '/?item=radio-card&tab=states&block=overlay');
   const { container } = render(<WorkbenchApp config={unicaWorkbench} />);
   const artboards = [...container.querySelectorAll<HTMLElement>('.wb-artboard')];
   expect(artboards).toHaveLength(6);

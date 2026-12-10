@@ -16,24 +16,13 @@ const fieldNotes = [
 
 export function ArchivePages({ ctx }: PreviewProps): ReactElement {
   const archiveId = `archive-${ctx.theme.id}`;
-  const search = typeof window === 'undefined' ? '' : window.location.search;
-  const route = new URLSearchParams(search);
-  const block =
-    route.get('block') === 'links'
-      ? ''
-      : specimenBlockPage('pagination', 'states', 'links', ctx.theme.id);
-  const pages = new URLSearchParams(block || search);
-  pages.set('tab', 'states');
-  const hash = typeof window === 'undefined' ? '' : window.location.hash;
-  const legacy = /^#pagination-page-([1-7])$/u.exec(hash)?.[1];
-  // Older bookmarks opened every artboard on the same page.
-  if (legacy) {
-    pages.set('archivePage', legacy);
-  }
+  const location = typeof window === 'undefined' ? undefined : window.location;
+  const block = specimenBlockPage('pagination', 'states', 'links', ctx.theme.id);
+  const pages = new URLSearchParams(block || location?.search);
+  const hash = location?.hash ?? '';
   const prefix = `#${archiveId}-`;
   const requested = Number(
-    pages.get(archiveId) ??
-      (hash.startsWith(prefix) ? hash.slice(prefix.length) : pages.get('archivePage')),
+    pages.get(archiveId) ?? (hash.startsWith(prefix) ? hash.slice(prefix.length) : undefined),
   );
   const page =
     Number.isInteger(requested) && requested >= 1 && requested <= fieldNotes.length ? requested : 1;

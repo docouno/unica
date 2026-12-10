@@ -103,7 +103,7 @@ afterEach(() => {
   window.history.replaceState(null, '', '/');
 });
 
-it('normalizes v3 routes, resolves legacy tab aliases, and ignores stale switches', () => {
+it('resolves registered tabs, modes and blocks and serializes the selected view', () => {
   expect(readRoute('?item=field&theme=day&section=basic&mode=focus', config)).toMatchObject({
     item: 'field',
     family: 'all',
@@ -116,21 +116,21 @@ it('normalizes v3 routes, resolves legacy tab aliases, and ignores stale switche
     slice: 'basic',
     mode: 'pairwise',
   });
-  expect(readRoute('?item=field&mode=combinator', config)).toMatchObject({
+  expect(readRoute('?item=field&mode=slice', config)).toMatchObject({
     tab: 'states',
     mode: 'slice',
   });
-  expect(readRoute('?item=field&tab=matrix&slice=basic', config)).toMatchObject({
+  expect(readRoute('?item=field&tab=states&mode=slice&slice=basic', config)).toMatchObject({
     tab: 'states',
     slice: 'basic',
     mode: 'slice',
   });
-  expect(readRoute('?item=field&tab=usage&block=paired', config)).toMatchObject({
+  expect(readRoute('?item=field&tab=compositions&block=paired', config)).toMatchObject({
     tab: 'compositions',
     block: 'paired',
   });
   expect(
-    readRoute('?item=field&tab=usage&mode=full&slice=basic&block=missing', config),
+    readRoute('?item=field&tab=usage&mode=full&slice=basic&block=paired', config),
   ).toMatchObject({
     tab: 'usage',
     mode: 'overview',
@@ -138,7 +138,7 @@ it('normalizes v3 routes, resolves legacy tab aliases, and ignores stale switche
     block: undefined,
   });
   const caseRoute = readRoute(
-    '?item=field&tab=cases&block=overflow&family=ink&scheme=light&vp=360',
+    '?item=field&tab=states&block=overflow&family=ink&scheme=light&vp=360',
     config,
   );
   expect(caseRoute).toMatchObject({
@@ -157,6 +157,16 @@ it('normalizes v3 routes, resolves legacy tab aliases, and ignores stale switche
     bounds: false,
   });
   expect(readRoute('?item=example-scene&vp=auto', config).vp).toBe('auto');
+});
+
+it.each([
+  'tab=matrix&slice=basic&mode=slice',
+  'tab=cases&block=overflow',
+  'tab=unknown&mode=pairwise',
+  'mode=combinator',
+])('uses the default view for %s', (query) => {
+  const route = readRoute(`?item=field&${query}`, config);
+  expect(routeSearch(route, config)).toBe('?item=field');
 });
 
 it('keeps preview settings in the header and view settings in the inspector across all four tabs', () => {
@@ -265,7 +275,7 @@ it('preserves inspected matrix rows on isolation and bounds work when the select
     states: [{ id: 'basic', title: 'Basic', rows: 'row', cols: 'col' }],
     render: sample,
   });
-  window.history.replaceState(null, '', '/?item=field&tab=matrix&scheme=dark');
+  window.history.replaceState(null, '', '/?item=field&tab=states&mode=slice&scheme=dark');
   render(<WorkbenchApp config={{ ...config, components: [matrix] }} />);
   const board = within(screen.getByRole('region', { name: 'Haze Night' }));
   const cells = () => board.getAllByRole<HTMLInputElement>('textbox', { name: 'Cell value' });
@@ -558,7 +568,7 @@ it('opens an unknown item with navigation and renders raw only for the requested
   fireEvent.click(screen.getByRole('button', { name: 'Controls' }));
   expect(screen.getByRole('link', { name: 'Field Proto' })).toBeTruthy();
   cleanup();
-  const { container } = open('/?item=field&tab=cases&block=overflow&raw=1');
+  const { container } = open('/?item=field&tab=states&block=overflow&raw=1');
   expect(screen.queryByRole('navigation', { name: 'Components and scenes' })).toBeNull();
   expect(container.querySelector('.wb-raw-canvas')?.getAttribute('data-wb-block')).toBe('overflow');
   expect(screen.queryByRole('complementary', { name: 'Workbench inspector' })).toBeNull();
@@ -617,9 +627,8 @@ it('supports custom declarative componentTabs and synchronized scene StoryFrame 
   expect(rawScene.container.querySelector('.wb-story-header')).toBeNull();
   expect(screen.getAllByText('dense=false')).toHaveLength(2);
 
-  // Legacy ?tab=matrix&mode=overview preserves explicit overview mode.
   cleanup();
-  open('/?item=field&tab=matrix&mode=overview&family=haze&scheme=light');
+  open('/?item=field&tab=states&mode=overview&family=haze&scheme=light');
   expect(screen.getByRole('link', { name: 'States' }).getAttribute('aria-current')).toBe('page');
   expect(screen.getByRole('button', { name: 'Overview' }).getAttribute('aria-pressed')).toBe(
     'true',
@@ -638,7 +647,7 @@ it('supports custom declarative componentTabs and synchronized scene StoryFrame 
   expect(captureRoute.block).toBeUndefined();
   expect(combinatorShell?.getAttribute('data-wb-block')).toBeNull();
 
-  // Rich Markdown internal links from Usage preserve mode/slice/legacy usage+block, strip #fragments, and allow same-item Playground navigation.
+  // Markdown links share the tab, slice and mode rules used by direct navigation.
   cleanup();
   window.history.replaceState(null, '', '/?item=field&tab=usage&family=haze&scheme=light');
   render(
@@ -650,11 +659,12 @@ it('supports custom declarative componentTabs and synchronized scene StoryFrame 
             markdown: [
               '[Open Field](/?item=field)',
               '[Pairwise](/?item=field&mode=pairwise)',
-              '[Combinator](/?item=field&mode=combinator)',
+              '[Combinator](/?item=field&mode=slice)',
               '[Basic slice](/?item=field&slice=basic)',
-              '[Matrix overview](/?item=field&tab=matrix&mode=overview)',
+              '[States overview](/?item=field&tab=states&mode=overview)',
               '[With hash](/?item=field&tab=usage#wb-doc-props)',
-              '[Legacy composition](/?item=field&tab=usage&block=paired)',
+              '[Paired composition](/?item=field&tab=compositions&block=paired)',
+              '[Usage with block](/?item=field&tab=usage&block=paired)',
             ].join(' · '),
           }),
         },
@@ -673,14 +683,17 @@ it('supports custom declarative componentTabs and synchronized scene StoryFrame 
   expect(screen.getByRole('link', { name: 'Basic slice' }).getAttribute('href')).toBe(
     '/?item=field&tab=states&family=haze&scheme=light&slice=basic',
   );
-  expect(screen.getByRole('link', { name: 'Matrix overview' }).getAttribute('href')).toBe(
+  expect(screen.getByRole('link', { name: 'States overview' }).getAttribute('href')).toBe(
     '/?item=field&tab=states&family=haze&scheme=light',
   );
   expect(screen.getByRole('link', { name: 'With hash' }).getAttribute('href')).toBe(
     '/?item=field&tab=usage&family=haze&scheme=light',
   );
-  expect(screen.getByRole('link', { name: 'Legacy composition' }).getAttribute('href')).toBe(
+  expect(screen.getByRole('link', { name: 'Paired composition' }).getAttribute('href')).toBe(
     '/?item=field&tab=compositions&family=haze&scheme=light&block=paired',
+  );
+  expect(screen.getByRole('link', { name: 'Usage with block' }).getAttribute('href')).toBe(
+    '/?item=field&tab=usage&family=haze&scheme=light',
   );
   fireEvent.click(screen.getByRole('link', { name: 'Open Field' }));
   expect(screen.getByRole('link', { name: 'Playground' }).getAttribute('aria-current')).toBe(

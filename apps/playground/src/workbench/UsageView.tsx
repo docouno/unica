@@ -4,6 +4,7 @@ import { InspectorCode } from './InspectorCode.js';
 import { MarkdownView } from './MarkdownView.js';
 import type { ResolvedMarkdownLink } from './MarkdownView.js';
 import { extractMarkdownHeadings } from './markdownParser.js';
+import { parseStatesMode } from './route.js';
 import { ViewSettings } from './ViewSettings.js';
 import { componentCode, defaultValues } from './schema.js';
 import type {
@@ -324,22 +325,12 @@ export function UsageView({
           const params = new URLSearchParams(queryPart ?? '');
           const targetItem = params.get('item');
           if (targetItem) {
-            const rawMode = params.get('mode');
-            const parsedMode: StatesMode | undefined =
-              rawMode === 'overview' ||
-              rawMode === 'slice' ||
-              rawMode === 'pairwise' ||
-              rawMode === 'full'
-                ? rawMode
-                : rawMode === 'combinator'
-                  ? 'slice'
-                  : undefined;
             const destination: RouteDestination = {
               item: targetItem,
               tab: params.get('tab') ?? undefined,
               slice: params.get('slice') ?? undefined,
               block: params.get('block') ?? undefined,
-              mode: parsedMode,
+              mode: parseStatesMode(params.get('mode')),
             };
             return {
               href: itemHref(destination),

@@ -257,7 +257,6 @@ export interface WorkbenchTabDefinition {
   readonly id: string;
   readonly label: string;
   readonly kind: BuiltinTabKind | 'custom';
-  readonly aliases?: readonly string[];
   readonly render?: (ctx: WorkbenchCustomTabContext) => ReactNode;
 }
 

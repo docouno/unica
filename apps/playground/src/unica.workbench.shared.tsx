@@ -16,7 +16,7 @@ import type {
 
 const componentTabs: readonly WorkbenchTabDefinition[] = [
   { id: 'playground', label: 'Playground', kind: 'playground' },
-  { id: 'states', label: 'States', kind: 'states', aliases: ['matrix', 'cases'] },
+  { id: 'states', label: 'States', kind: 'states' },
   { id: 'compositions', label: 'Compositions', kind: 'compositions' },
   { id: 'usage', label: 'Usage', kind: 'usage' },
 ];

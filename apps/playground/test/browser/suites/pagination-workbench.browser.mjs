@@ -166,26 +166,43 @@ export default {
     await expectEntry(source, 'First frost', 1);
   },
 
-  'Pagination archive preserves browser history across existing and current page addresses':
-    async ({ page, mount }) => {
-      await mount('native');
-      await page.goto(
-        new URL(
-          '/?item=pagination&tab=cases&block=links&family=all&scheme=both#pagination-page-7',
-          page.url(),
-        ).href,
-      );
-      const board = archive(page, 'frost-light');
-      const neighbor = archive(page, 'pixel-dark');
-      await expectEntry(board, 'Open pools', 7);
-      await expectEntry(neighbor, 'Open pools', 7);
-      await board.getByRole('link', { name: 'Previous page' }).press('Enter');
-      await expectEntry(board, 'Otter trail', 6);
-      await assertFocused(board.getByRole('heading', { name: 'Otter trail' }));
-      await expectEntry(neighbor, 'Open pools', 7);
-      await page.goBack();
-      await expectEntry(board, 'Open pools', 7);
-      await page.goForward();
-      await expectEntry(board, 'Otter trail', 6);
-    },
+  'Pagination archive ignores page addresses without an artboard owner': async ({
+    page,
+    origin,
+  }) => {
+    await page.goto(
+      new URL('/?item=pagination&tab=states&block=links&archivePage=3#pagination-page-7', origin)
+        .href,
+      { waitUntil: 'commit' },
+    );
+    await expectEntry(archive(page, 'frost-light'), 'First frost', 1);
+    await expectEntry(archive(page, 'pixel-dark'), 'First frost', 1);
+  },
+
+  'Pagination archive preserves each artboard page across back and forward navigation': async ({
+    page,
+    origin,
+  }) => {
+    const board = archive(page, 'frost-light');
+    const neighbor = archive(page, 'pixel-dark');
+    await page.goto(
+      new URL(
+        '/?item=pagination&tab=states&block=links&archive-frost-light=7#archive-frost-light-7',
+        origin,
+      ).href,
+      { waitUntil: 'commit' },
+    );
+    await expectEntry(board, 'Open pools', 7);
+    await expectEntry(neighbor, 'First frost', 1);
+    await board.getByRole('link', { name: 'Previous page' }).press('Enter');
+    await expectEntry(board, 'Otter trail', 6);
+    await assertFocused(board.getByRole('heading', { name: 'Otter trail' }));
+    await expectEntry(neighbor, 'First frost', 1);
+    await page.goBack();
+    await expectEntry(board, 'Open pools', 7);
+    await expectEntry(neighbor, 'First frost', 1);
+    await page.goForward();
+    await expectEntry(board, 'Otter trail', 6);
+    await expectEntry(neighbor, 'First frost', 1);
+  },
 };

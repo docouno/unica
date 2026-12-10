@@ -136,19 +136,10 @@ try {
       slice: shell.dataset.wbSlice,
     };
   });
-  const expectedAliases = {
-    tab: {
-      matrix: 'states',
-      cases: 'states',
-      ...(params.has('block') ? { usage: 'compositions' } : {}),
-    },
-    mode: { combinator: 'slice' },
-  };
   for (const [key, requested] of params) {
     const value = actual[key];
     const rendered = typeof value === 'boolean' ? String(Number(value)) : String(value ?? '');
-    const normalized = expectedAliases[key]?.[requested] ?? requested;
-    if (rendered !== requested && rendered !== normalized) {
+    if (rendered !== requested) {
       throw new Error(
         `Requested ${key}=${requested}, but the rendered view has ${key}=${rendered || '(none)'}.`,
       );
