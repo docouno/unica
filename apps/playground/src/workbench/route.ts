@@ -243,6 +243,22 @@ export function routeHref(
   return `${location.pathname}${search}${sameContent ? location.hash : ''}`;
 }
 
+/** pushState updates the URL before React mounts the addressed view. */
+export function scrollToFragment(hash: string): void {
+  if (!hash) {
+    return;
+  }
+  let id = hash.slice(1);
+  try {
+    id = decodeURIComponent(id);
+  } catch {
+    // A literal percent is valid in an element ID.
+  }
+  const target = document.getElementById(id);
+  target?.focus({ preventScroll: true });
+  target?.scrollIntoView?.({ block: 'start' });
+}
+
 export function patchRoute(
   current: WorkbenchRoute,
   patch: Partial<WorkbenchRoute>,

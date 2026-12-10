@@ -161,6 +161,46 @@ async function assertServerSlots(archive) {
 }
 
 export default {
+  'Scaled AppShell dock handles follow the pointer in both reading directions': async ({
+    page,
+    mount,
+  }) => {
+    await page.setViewportSize({ width: 1800, height: 720 });
+    for (const direction of ['ltr', 'rtl']) {
+      for (const [property, scale] of [
+        ['zoom', 0.375],
+        ['scale', 1.5],
+      ]) {
+        await mount('app-shell-dock-geometry', { direction, reducedMotion: 'reduce' });
+        await page.locator('.unica-app-shell').evaluate(
+          (node, { property, scale, direction }) => {
+            node.style.transformOrigin = direction === 'rtl' ? 'right top' : 'left top';
+            node.style.setProperty(property, String(scale));
+          },
+          { property, scale, direction },
+        );
+        for (const side of ['navigation', 'inspector']) {
+          const handle = page.getByRole('separator', { name: 'Resize ' + side });
+          const before = await getBox(handle);
+          const width = Number(await handle.getAttribute('aria-valuenow'));
+          const x = before.x + before.width / 2;
+          const y = before.y + before.height / 2;
+          const delta = (side === 'navigation') === (direction === 'ltr') ? 24 : -24;
+          await page.mouse.move(x, y);
+          await page.mouse.down();
+          await page.mouse.move(x + delta, y);
+          await page.mouse.up();
+
+          const expected = String(width + Math.round(24 / scale));
+          await assertBox(handle, { x: before.x + delta }, { tolerance: 1 });
+          assert.equal(await handle.getAttribute('aria-valuenow'), expected);
+          assert.equal(await page.getByTestId('proposal').textContent(), expected);
+          assert.equal(await page.getByTestId('commit').textContent(), expected);
+        }
+      }
+    }
+  },
+
   'AppShell dock geometry shares CSS defaults, gesture bounds and the remaining canvas budget':
     async ({ page, mount }) => {
       await page.setViewportSize({ width: 1280, height: 720 });

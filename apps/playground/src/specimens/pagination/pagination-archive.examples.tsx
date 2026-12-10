@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { Pagination, Stack, Text, Title } from '@docouno/unica';
+import { Pagination, Stack, Text, THEME_PRESETS, Title } from '@docouno/unica';
 import type { PreviewProps } from '../../workbench/types.js';
 import { ExampleSurface } from '../shared/example-surface.js';
 import { focusLinkedFragment, specimenBlockPage } from '../shared/specimen-fragment.js';
@@ -19,11 +19,18 @@ export function ArchivePages({ ctx }: PreviewProps): ReactElement {
   const location = typeof window === 'undefined' ? undefined : window.location;
   const block = specimenBlockPage('pagination', 'states', 'links', ctx.theme.id);
   const pages = new URLSearchParams(block || location?.search);
-  const hash = location?.hash ?? '';
-  const prefix = `#${archiveId}-`;
-  const requested = Number(
-    pages.get(archiveId) ?? (hash.startsWith(prefix) ? hash.slice(prefix.length) : undefined),
-  );
+  const [, themeId, fragmentPage] = /^#archive-(.+)-([1-9]\d*)$/u.exec(location?.hash ?? '') ?? [];
+  if (
+    fragmentPage &&
+    Number(fragmentPage) <= fieldNotes.length &&
+    THEME_PRESETS.some(({ id }) => id === themeId)
+  ) {
+    const key = `archive-${themeId}`;
+    if (!pages.has(key)) {
+      pages.set(key, fragmentPage);
+    }
+  }
+  const requested = Number(pages.get(archiveId));
   const page =
     Number.isInteger(requested) && requested >= 1 && requested <= fieldNotes.length ? requested : 1;
   const [title, note] = fieldNotes[page - 1]!;
@@ -31,7 +38,7 @@ export function ArchivePages({ ctx }: PreviewProps): ReactElement {
   function pageHref(number: number): string {
     const next = new URLSearchParams(pages);
     next.set(archiveId, String(number));
-    return `?${next}${prefix}${number}`;
+    return `?${next}#${archiveId}-${number}`;
   }
 
   return (

@@ -220,6 +220,39 @@ export default {
     await expectEntry(archive(page, 'pixel-dark'), 'First frost', 1);
   },
 
+  'Pagination archive carries a fragment-only page into links from another artboard': async ({
+    page,
+    origin,
+  }) => {
+    const url = new URL('/?item=pagination&tab=states&block=links#archive-frost-light-2', origin);
+    await page.goto(url.href, { waitUntil: 'commit' });
+    const frost = archive(page, 'frost-light');
+    const pixel = archive(page, 'pixel-dark');
+    await expectEntry(frost, 'Reed beds', 2);
+    await expectEntry(pixel, 'First frost', 1);
+    const last = pixel.getByRole('link', { name: 'Page 7', exact: true });
+    const target = new URL(await last.getAttribute('href'), url);
+    assert.equal(target.searchParams.get('archive-frost-light'), '2');
+    assert.equal(target.searchParams.get('archive-pixel-dark'), '7');
+    await last.press('Enter');
+    await expectEntry(frost, 'Reed beds', 2);
+    await expectEntry(pixel, 'Open pools', 7);
+    await assertFocused(pixel.getByRole('heading', { name: 'Open pools' }));
+    await page.goBack();
+    await expectEntry(frost, 'Reed beds', 2);
+    await expectEntry(pixel, 'First frost', 1);
+    url.searchParams.set('archive-frost-light', '3');
+    await page.goto(url.href, { waitUntil: 'commit' });
+    await expectEntry(frost, 'Heron tracks', 3);
+    assert.equal(
+      new URL(
+        await pixel.getByRole('link', { name: 'Next page' }).getAttribute('href'),
+        url,
+      ).searchParams.get('archive-frost-light'),
+      '3',
+    );
+  },
+
   'Pagination archive preserves each artboard page across back and forward navigation': async ({
     page,
     origin,

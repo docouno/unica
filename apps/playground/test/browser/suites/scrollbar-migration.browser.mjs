@@ -92,6 +92,21 @@ async function waitForThumb(page, owner, visible) {
   );
 }
 
+async function checkAxisBands(page, owner, vertical, horizontal, viewport) {
+  const { x, y, width, height } = viewport ?? (await owner.boundingBox());
+  for (const [px, py, active] of [
+    [x + width - 13, y + height / 2, vertical],
+    [x + width / 2, y + height - 13, horizontal],
+  ]) {
+    await page.mouse.move(x + width / 2, y + height / 2);
+    await page.clock.runFor(1750);
+    await waitForThumb(page, owner, false);
+    await page.mouse.move(px, py);
+    await page.clock.runFor(60);
+    await waitForThumb(page, owner, active);
+  }
+}
+
 export default {
   'Auto-hide honors nearest DOM scope, owner overrides, keyboard focus and live preferences':
     async ({ page, mount }) => {
@@ -216,6 +231,123 @@ export default {
         await waitForThumb(page, logs, true);
       }
     }
+  },
+
+  'Element reveal bands follow each overflow axis and distinguish a reserved gutter from a track':
+    async ({ page, mount }) => {
+      await mount('scrollbar-visibility');
+      const logs = page.getByRole('region', { name: 'Logs', exact: true });
+      await page.clock.install();
+      for (const [overflow, overflowing, vertical, horizontal] of [
+        ['', true, true, false], // The menu scrollport uses hidden auto.
+        ['auto hidden', true, false, true],
+        ['auto', false, false, false],
+        ['scroll', false, true, true],
+      ]) {
+        const parts = await logs.evaluate(
+          (el, { overflow, overflowing }) => {
+            el.classList.add('unica-menu-scroll');
+            Object.assign(el.style, {
+              overflow,
+              width: '300px',
+              height: '100px',
+              scrollbarGutter: 'stable',
+            });
+            Object.assign(el.firstElementChild.style, {
+              width: overflowing ? '600px' : '30px',
+              height: overflowing ? '240px' : '24px',
+            });
+            return {
+              overflow: getComputedStyle(el).overflow,
+              gutter: el.offsetWidth - el.clientWidth,
+            };
+          },
+          { overflow, overflowing },
+        );
+        assert.equal(parts.overflow, overflow || 'hidden auto');
+        assert.equal(parts.gutter, 10);
+        await checkAxisBands(page, logs, vertical, horizontal);
+      }
+    },
+
+  'Viewport reveal respects root and propagated body overflow on each axis': async ({
+    page,
+    mount,
+  }) => {
+    await mount('scrollbar-visibility');
+    const root = page.locator('html');
+    await page.clock.install();
+    for (const [rootOverflow, bodyOverflow, overflowing, vertical, horizontal] of [
+      ['visible', 'hidden auto', true, true, false],
+      ['visible', 'auto hidden', true, false, true],
+      ['auto', 'hidden', true, true, true],
+      ['clip', 'scroll', true, false, false],
+      ['hidden auto', 'visible', 'wide', false, false],
+      ['visible', 'hidden auto', 'wide', false, false],
+      ['auto', 'visible', false, false, false],
+      ['visible', 'scroll', false, true, true],
+    ]) {
+      const gutters = await root.evaluate(
+        (el, { rootOverflow, bodyOverflow, overflowing }) => {
+          el.classList.add('unica-scrollbar');
+          el.dataset.unicaScrollbars = 'auto-hide';
+          Object.assign(el.style, { overflow: rootOverflow, scrollbarGutter: 'stable both-edges' });
+          Object.assign(document.body.style, {
+            overflow: bodyOverflow,
+            minWidth: overflowing ? '200vw' : '0',
+            minHeight: overflowing === true ? '200vh' : '0',
+          });
+          return [innerWidth - el.clientWidth, innerHeight - el.clientHeight];
+        },
+        { rootOverflow, bodyOverflow, overflowing },
+      );
+      assert.deepEqual(gutters, [vertical ? 10 : 0, horizontal ? 10 : 0]);
+      await checkAxisBands(page, root, vertical, horizontal, {
+        x: 0,
+        y: 0,
+        ...page.viewportSize(),
+      });
+    }
+    // A height-constrained body has scroll range even when its track belongs to the viewport.
+    const body = page.locator('body');
+    for (const [rootOverflow, contain, independent] of [
+      ['visible', 'none', false],
+      ['auto', 'none', true],
+      ['visible', 'layout', true],
+    ]) {
+      const parts = await body.evaluate(
+        (el, { rootOverflow, contain }) => {
+          el.classList.add('unica-scrollbar');
+          Object.assign(el.style, {
+            width: '320px',
+            height: '100px',
+            overflow: 'auto',
+            margin: 0,
+            contain,
+          });
+          Object.assign(document.documentElement.style, {
+            overflow: rootOverflow,
+            scrollbarGutter: 'auto',
+          });
+          return {
+            range: el.scrollHeight - el.clientHeight,
+            gutter: el.offsetWidth - el.clientWidth,
+          };
+        },
+        { rootOverflow, contain },
+      );
+      assert.ok(parts.range > 0);
+      assert.equal(parts.gutter, independent ? 10 : 0);
+      await checkAxisBands(page, body, independent, false);
+    }
+    await page.emulateMedia({ forcedColors: 'active' });
+    await page.mouse.move(160, 50);
+    await page.mouse.move(307, 50);
+    await page.clock.runFor(60);
+    assert.equal(
+      await body.evaluate((el) => el.style.getPropertyValue('--_scrollbar-activity')),
+      '',
+    );
   },
 
   'Native viewport tracks reveal the document thumb on direct arrival in LTR and RTL': async ({

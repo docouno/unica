@@ -38,7 +38,9 @@ import {
   readRoute,
   resolveComponentTabs,
   routeHref,
+  routeSearch,
   schemes,
+  scrollToFragment,
   selectRouteThemes,
   selectThemes,
   surfaces,
@@ -446,12 +448,9 @@ function hasOpenLightDismissPopover(): boolean {
   }
 }
 
-type Update = (
-  patch: Partial<WorkbenchRoute>,
-  behavior?: 'push' | 'replace',
-  historyState?: unknown,
-) => void;
-type Href = (patch: Partial<WorkbenchRoute>) => string;
+type RouteTarget = Partial<WorkbenchRoute> | URL;
+type Update = (target: RouteTarget, behavior?: 'push' | 'replace', historyState?: unknown) => void;
+type Href = (target: RouteTarget) => string;
 
 function Environment({
   route,
@@ -670,10 +669,10 @@ function Artboard({
   );
 }
 
-function destinationPatch(
-  destination: RouteDestination,
-  config: WorkbenchConfig,
-): Partial<WorkbenchRoute> {
+function destinationTarget(destination: RouteDestination, config: WorkbenchConfig): RouteTarget {
+  if (destination.address) {
+    return destination.address;
+  }
   const componentTabs = resolveComponentTabs(config);
   const defaultTabId = componentTabs[0]!.id;
   const statesTabId = componentTabs.find((entry) => entry.kind === 'states')?.id;
@@ -689,6 +688,28 @@ function destinationPatch(
     block: destination.block,
     mode: destination.mode ?? 'overview',
   };
+}
+
+function resolveTarget(
+  current: WorkbenchRoute,
+  target: RouteTarget,
+  config: WorkbenchConfig,
+  location: Location,
+): { route: WorkbenchRoute; href: string } {
+  if (target instanceof URL) {
+    const requested = readRoute(target.search, config);
+    const { item, tab, mode, slice, block } = requested;
+    const overrides = Object.fromEntries(
+      Object.entries(requested).filter(([key]) => target.searchParams.has(key)),
+    );
+    const route = patchRoute(current, { ...overrides, item, tab, mode, slice, block }, config);
+    return {
+      route,
+      href: location.pathname + routeSearch(route, config, target.search) + target.hash,
+    };
+  }
+  const route = patchRoute(current, target, config);
+  return { route, href: routeHref(current, route, config, location) };
 }
 
 function ExpandIcon(): ReactElement {
@@ -842,7 +863,7 @@ const WorkbenchView = memo(function WorkbenchView({
       scenes={sceneIndex.get(component.id) ?? []}
       docsConfig={config.docs}
       update={update}
-      itemHref={(destination) => createHref(destinationPatch(destination, config))}
+      itemHref={(destination) => createHref(destinationTarget(destination, config))}
       navigateItem={navigateFromUsage}
       renderArtboards={renderArtboards}
       renderStage={config.renderStage}
@@ -1033,19 +1054,29 @@ export function WorkbenchApp({ config }: WorkbenchAppProps): ReactElement {
     }
   }, [searchRequest]);
 
+  const pendingFragment = useRef('');
+  useLayoutEffect(() => {
+    if (pendingFragment.current) {
+      scrollToFragment(pendingFragment.current);
+      pendingFragment.current = '';
+    }
+  }, [route]);
+
   const createHref = useCallback<Href>(
-    (patch) => routeHref(route, patchRoute(route, patch, config), config, window.location),
+    (target) => resolveTarget(route, target, config, window.location).href,
     [route, config],
   );
   const update = useCallback<Update>(
-    (patch, behavior = 'replace', historyState) => {
+    (target, behavior = 'replace', historyState) => {
       const { location } = window;
       const current = readRoute(location.search, config);
-      const next = patchRoute(current, patch, config);
-      const href = routeHref(current, next, config, location);
+      const { route: next, href } = resolveTarget(current, target, config, location);
+      const fragment = target instanceof URL ? target.hash : '';
       if (href === `${location.pathname}${location.search}${location.hash}`) {
+        scrollToFragment(fragment);
         return;
       }
+      pendingFragment.current = fragment;
       if (behavior === 'push') {
         window.history.pushState(historyState ?? null, '', href);
       } else {
@@ -1073,9 +1104,9 @@ export function WorkbenchApp({ config }: WorkbenchAppProps): ReactElement {
   }, [route.item]);
 
   const visitItem = useCallback(
-    (item: string, focusDestination = true, patch?: Partial<WorkbenchRoute>): void => {
+    (item: string, focusDestination = true, target: RouteTarget = { item }): void => {
       focusHeading.current = focusDestination && item !== route.item;
-      update({ item, ...patch }, 'push');
+      update(target, 'push');
       setCatalogOpen(false);
       if (focusDestination && item === route.item) {
         headingRef.current?.focus();
@@ -1085,7 +1116,8 @@ export function WorkbenchApp({ config }: WorkbenchAppProps): ReactElement {
   );
   const navigateFromUsage = useCallback(
     (destination: RouteDestination): void => {
-      visitItem(destination.item, true, destinationPatch(destination, config));
+      const target = destinationTarget(destination, config);
+      visitItem(destination.item, !destination.address?.hash, target);
     },
     [config, visitItem],
   );

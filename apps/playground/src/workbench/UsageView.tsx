@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import type { MouseEvent, ReactElement } from 'react';
 import { InspectorCode } from './InspectorCode.js';
 import { MarkdownView } from './MarkdownView.js';
 import type { ResolvedMarkdownLink } from './MarkdownView.js';
 import { extractMarkdownHeadings } from './markdownParser.js';
-import { parseStatesMode } from './route.js';
+import { scrollToFragment } from './route.js';
 import { ViewSettings } from './ViewSettings.js';
 import { componentCode, defaultValues } from './schema.js';
 import type {
@@ -20,6 +20,7 @@ import './toc.css';
 import './usage.css';
 
 export interface RouteDestination {
+  readonly address?: URL;
   readonly item: string;
   readonly tab?: InspectorTab | undefined;
   readonly slice?: string | undefined;
@@ -288,6 +289,12 @@ export function UsageView({
   const markdown =
     syncMarkdown ?? (loaded && loaded.loader === markdownSource ? loaded.markdown : undefined);
 
+  useLayoutEffect(() => {
+    if (loaded?.loader === markdownSource && loaded?.markdown) {
+      scrollToFragment(window.location.hash);
+    }
+  }, [loaded, markdownSource]);
+
   const defaults = useMemo(() => defaultValues(component.props), [component.props]);
   const quickStartJsx = useMemo(
     () => source?.quickStartCode ?? componentCode(component, defaults),
@@ -321,17 +328,10 @@ export function UsageView({
     () =>
       (href: string): ResolvedMarkdownLink | null => {
         if (href.startsWith('/?')) {
-          const [queryPart] = href.slice(2).split('#');
-          const params = new URLSearchParams(queryPart ?? '');
-          const targetItem = params.get('item');
-          if (targetItem) {
-            const destination: RouteDestination = {
-              item: targetItem,
-              tab: params.get('tab') ?? undefined,
-              slice: params.get('slice') ?? undefined,
-              block: params.get('block') ?? undefined,
-              mode: parseStatesMode(params.get('mode')),
-            };
+          const address = new URL(href, window.location.href);
+          const item = address.searchParams.get('item');
+          if (item) {
+            const destination = { item, address };
             return {
               href: itemHref(destination),
               onNavigate: () => navigateItem(destination),

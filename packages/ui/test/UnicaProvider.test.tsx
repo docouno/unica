@@ -764,7 +764,7 @@ it('samples a burst of pointer moves once per interval and cancels pending work'
   vi.useFakeTimers();
   const { unmount } = render(
     <UnicaProvider scrollbars="auto-hide">
-      <div className="unica-scrollbar" data-testid="owner" />
+      <div className="unica-scrollbar" data-testid="owner" style={{ overflowY: 'auto' }} />
     </UnicaProvider>,
   );
   try {
@@ -846,7 +846,11 @@ it.each(['ltr', 'rtl'] as const)(
     try {
       render(
         <UnicaProvider scrollbars="auto-hide">
-          <section className="unica-scrollbar" data-testid="owner" style={{ direction }} />
+          <section
+            className="unica-scrollbar"
+            data-testid="owner"
+            style={{ direction, overflowY: 'auto' }}
+          />
         </UnicaProvider>,
       );
       const owner = screen.getByTestId('owner');

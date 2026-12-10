@@ -64,6 +64,34 @@ function nearViewportTrack(
   return (atStart ? position : extent - position) <= band;
 }
 
+function hasTrack(overflow: string, range: number, viewport = false): boolean {
+  return (
+    overflow === 'scroll' ||
+    (range > 0 && (overflow === 'auto' || (viewport && overflow === 'visible')))
+  );
+}
+
+function hasContainment(style: CSSStyleDeclaration): boolean {
+  return (
+    style.contain !== 'none' ||
+    style.containerType.includes('size') ||
+    style.contentVisibility === 'auto' ||
+    style.contentVisibility === 'hidden'
+  );
+}
+
+// With visible overflow on the HTML root, the body's overflow belongs to the
+// viewport unless containment makes the body an independent scrollport.
+function bodyOverflowPropagates(root: CSSStyleDeclaration, body: CSSStyleDeclaration): boolean {
+  return (
+    root.overflowX === 'visible' &&
+    root.overflowY === 'visible' &&
+    body.display !== 'none' &&
+    !hasContainment(root) &&
+    !hasContainment(body)
+  );
+}
+
 function isNearScrollEdge(
   el: HTMLElement,
   clientX: number,
@@ -72,12 +100,6 @@ function isNearScrollEdge(
 ): boolean {
   const clientWidth = el.clientWidth;
   const clientHeight = el.clientHeight;
-  const canScrollY = el.scrollHeight > clientHeight + 1;
-  const canScrollX = el.scrollWidth > clientWidth + 1;
-  if (!canScrollY && !canScrollX) {
-    return false;
-  }
-
   const doc = el.ownerDocument;
   if (el === doc.scrollingElement) {
     const width = view.innerWidth;
@@ -85,9 +107,26 @@ function isNearScrollEdge(
     if (clientX < 0 || clientY < 0 || clientX > width || clientY > height) {
       return false;
     }
+    const gutterY = width - clientWidth;
+    const gutterX = height - clientHeight;
+    const nearY = nearViewportTrack(doc, clientX, width, gutterY, 0, height / 2);
+    const nearX = nearViewportTrack(doc, clientY, height, gutterX, width / 2, 0);
+    if (!nearX && !nearY) {
+      return false;
+    }
+    // The viewport's client dimensions exclude its rendered classic scrollbars.
+    if ((nearY && gutterY > 0) || (nearX && gutterX > 0)) {
+      return true;
+    }
+    const root = view.getComputedStyle(doc.documentElement);
+    if (root.scrollbarWidth === 'none') {
+      return false;
+    }
+    const body = doc.body && view.getComputedStyle(doc.body);
+    const style = body && bodyOverflowPropagates(root, body) ? body : root;
     return (
-      (canScrollY && nearViewportTrack(doc, clientX, width, width - clientWidth, 0, height / 2)) ||
-      (canScrollX && nearViewportTrack(doc, clientY, height, height - clientHeight, width / 2, 0))
+      (nearY && hasTrack(style.overflowY, el.scrollHeight - clientHeight, true)) ||
+      (nearX && hasTrack(style.overflowX, el.scrollWidth - clientWidth, true))
     );
   }
 
@@ -110,12 +149,18 @@ function isNearScrollEdge(
   const afterX = width - clientWidth - beforeX;
   const beforeY = el.clientTop;
   const afterY = height - clientHeight - beforeY;
-  const nearY = canScrollY && (x <= beforeX + EDGE_BAND || width - x <= afterX + EDGE_BAND);
-  const nearX = canScrollX && (y <= beforeY + EDGE_BAND || height - y <= afterY + EDGE_BAND);
+  const nearY = x <= beforeX + EDGE_BAND || width - x <= afterX + EDGE_BAND;
+  const nearX = y <= beforeY + EDGE_BAND || height - y <= afterY + EDGE_BAND;
   if (!nearX && !nearY) {
     return false;
   }
   const style = view.getComputedStyle(el);
+  if (
+    style.scrollbarWidth === 'none' ||
+    (el === doc.body && bodyOverflowPropagates(view.getComputedStyle(doc.documentElement), style))
+  ) {
+    return false;
+  }
   const borderLeft = parseFloat(style.borderLeftWidth) || 0;
   const borderRight = parseFloat(style.borderRightWidth) || 0;
   const borderTop = parseFloat(style.borderTopWidth) || 0;
@@ -129,6 +174,7 @@ function isNearScrollEdge(
   }
   return (
     (nearY &&
+      hasTrack(style.overflowY, el.scrollHeight - clientHeight) &&
       nearTrack(
         left,
         right,
@@ -136,7 +182,9 @@ function isNearScrollEdge(
         afterX - borderRight,
         style.direction === 'rtl',
       )) ||
-    (nearX && nearTrack(top, bottom, beforeY - borderTop, afterY - borderBottom, false))
+    (nearX &&
+      hasTrack(style.overflowX, el.scrollWidth - clientWidth) &&
+      nearTrack(top, bottom, beforeY - borderTop, afterY - borderBottom, false))
   );
 }
 

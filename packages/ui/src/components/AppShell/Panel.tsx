@@ -114,7 +114,7 @@ interface DragState {
   readonly pointerId: number;
   readonly startX: number;
   readonly startWidth: number;
-  readonly rtl: boolean;
+  readonly widthPerPixel: number;
   lastProposed: number;
   moved: boolean;
 }
@@ -209,12 +209,17 @@ function ResizeHandle({
     } catch {
       // Ignore synthetic pointer events without an active browser pointer.
     }
+    // Pointer coordinates are in viewport pixels, while dock widths are local to the stage.
+    const stage = event.currentTarget.closest<HTMLElement>('.unica-app-shell-stage');
+    const layoutWidth = stage?.offsetWidth;
+    const visualWidth = stage?.getBoundingClientRect().width;
+    const sign = (side === 'navigation' ? 1 : -1) * (isRTL(event.currentTarget) ? -1 : 1);
     const startWidth = resize.readWidth();
     dragRef.current = {
       pointerId: event.pointerId,
       startX: event.clientX,
       startWidth,
-      rtl: isRTL(event.currentTarget),
+      widthPerPixel: sign * (layoutWidth && visualWidth ? layoutWidth / visualWidth : 1),
       lastProposed: startWidth,
       moved: false,
     };
@@ -226,8 +231,7 @@ function ResizeHandle({
     if (!drag || event.pointerId !== drag.pointerId) {
       return;
     }
-    const sign = (side === 'navigation' ? 1 : -1) * (drag.rtl ? -1 : 1);
-    const next = clampWidth(drag.startWidth + (event.clientX - drag.startX) * sign);
+    const next = clampWidth(drag.startWidth + (event.clientX - drag.startX) * drag.widthPerPixel);
     if (next === drag.lastProposed) {
       return;
     }
