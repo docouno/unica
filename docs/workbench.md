@@ -243,6 +243,8 @@ Live URLs and `make visual` share the following controls.
 
 Open `/?item=table&tab=states&block=editors` for editable rows, `/?item=text&tab=compositions&block=reader` for the text reading composition, or `/?item=button&tab=usage` for the auto-generated API reference and documentation.
 
+An example can use its own query parameters and fragment to address content inside an artboard. **Copy Link** and preview settings preserve them while the item, tab, block, slice and mode stay the same. Navigating to a different item or section clears the previous example’s parameters and fragment. Workbench writes its own settings in canonical form and omits defaults.
+
 ```sh
 make visual item=button tab=states slice=roles family=all scheme=both out=button-roles.png
 make visual item=button tab=states mode=slice slice=roles solo=frost-light out=button-combinator.png

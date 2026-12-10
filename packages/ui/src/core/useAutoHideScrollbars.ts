@@ -34,57 +34,110 @@ function isManagedScroller(el: HTMLElement): boolean {
   return scope?.getAttribute('data-unica-scrollbars') === 'auto-hide';
 }
 
-function isElementRTL(el: HTMLElement): boolean {
-  try {
-    if (el.matches(':dir(rtl)')) {
-      return true;
-    }
-    if (el.matches(':dir(ltr)')) {
-      return false;
-    }
-  } catch {
-    // Fallback for engines without :dir() selector support.
-  }
-  const explicit = el.closest('[dir]')?.getAttribute('dir')?.toLowerCase();
-  if (explicit === 'rtl') {
-    return true;
-  }
-  if (explicit === 'ltr') {
-    return false;
-  }
-  return false;
+function nearTrack(
+  start: number,
+  end: number,
+  before: number,
+  after: number,
+  preferStart: boolean,
+): boolean {
+  // Symmetric gutters and native overlays leave no measurable side.
+  const atStart = Math.abs(before - after) <= 1 ? preferStart : before > after;
+  return atStart ? start <= Math.max(EDGE_BAND, before) : end <= Math.max(EDGE_BAND, after);
 }
 
-function isNearScrollEdge(el: HTMLElement, clientX: number, clientY: number): boolean {
-  const canScrollY = el.scrollHeight > el.clientHeight + 1;
-  const canScrollX = el.scrollWidth > el.clientWidth + 1;
+function nearViewportTrack(
+  doc: Document,
+  position: number,
+  extent: number,
+  gutter: number,
+  x: number,
+  y: number,
+): boolean {
+  const band = Math.max(EDGE_BAND, gutter);
+  if (position > band && extent - position > band) {
+    return false;
+  }
+  // The viewport scrollbar is outside the document's hit-testable area.
+  // Its placement belongs to the browser, even on a right-to-left page.
+  const atStart = gutter > 0 && doc.elementFromPoint(x, y) === null;
+  return (atStart ? position : extent - position) <= band;
+}
+
+function isNearScrollEdge(
+  el: HTMLElement,
+  clientX: number,
+  clientY: number,
+  view: Window,
+): boolean {
+  const clientWidth = el.clientWidth;
+  const clientHeight = el.clientHeight;
+  const canScrollY = el.scrollHeight > clientHeight + 1;
+  const canScrollX = el.scrollWidth > clientWidth + 1;
   if (!canScrollY && !canScrollX) {
     return false;
   }
 
-  const rect =
-    el === el.ownerDocument.scrollingElement
-      ? { left: 0, top: 0, right: el.clientWidth, bottom: el.clientHeight }
-      : el.getBoundingClientRect();
-  if (clientX < rect.left || clientX > rect.right || clientY < rect.top || clientY > rect.bottom) {
+  const doc = el.ownerDocument;
+  if (el === doc.scrollingElement) {
+    const width = view.innerWidth;
+    const height = view.innerHeight;
+    if (clientX < 0 || clientY < 0 || clientX > width || clientY > height) {
+      return false;
+    }
+    return (
+      (canScrollY && nearViewportTrack(doc, clientX, width, width - clientWidth, 0, height / 2)) ||
+      (canScrollX && nearViewportTrack(doc, clientY, height, height - clientHeight, width / 2, 0))
+    );
+  }
+
+  const rect = el.getBoundingClientRect();
+  if (
+    clientX < rect.left ||
+    clientX > rect.right ||
+    clientY < rect.top ||
+    clientY > rect.bottom ||
+    !rect.width ||
+    !rect.height
+  ) {
     return false;
   }
-
-  if (canScrollY) {
-    if (isElementRTL(el)) {
-      if (clientX - rect.left <= EDGE_BAND) {
-        return true;
-      }
-    } else if (rect.right - clientX <= EDGE_BAND) {
-      return true;
-    }
+  const width = el.offsetWidth;
+  const height = el.offsetHeight;
+  const x = ((clientX - rect.left) * width) / rect.width;
+  const y = ((clientY - rect.top) * height) / rect.height;
+  const beforeX = el.clientLeft;
+  const afterX = width - clientWidth - beforeX;
+  const beforeY = el.clientTop;
+  const afterY = height - clientHeight - beforeY;
+  const nearY = canScrollY && (x <= beforeX + EDGE_BAND || width - x <= afterX + EDGE_BAND);
+  const nearX = canScrollX && (y <= beforeY + EDGE_BAND || height - y <= afterY + EDGE_BAND);
+  if (!nearX && !nearY) {
+    return false;
   }
-
-  if (canScrollX && rect.bottom - clientY <= EDGE_BAND) {
-    return true;
+  const style = view.getComputedStyle(el);
+  const borderLeft = parseFloat(style.borderLeftWidth) || 0;
+  const borderRight = parseFloat(style.borderRightWidth) || 0;
+  const borderTop = parseFloat(style.borderTopWidth) || 0;
+  const borderBottom = parseFloat(style.borderBottomWidth) || 0;
+  const left = x - borderLeft;
+  const right = width - borderRight - x;
+  const top = y - borderTop;
+  const bottom = height - borderBottom - y;
+  if (Math.min(left, right, top, bottom) < 0) {
+    return false;
   }
-
-  return false;
+  return (
+    (nearY &&
+      nearTrack(
+        left,
+        right,
+        beforeX - borderLeft,
+        afterX - borderRight,
+        style.direction === 'rtl',
+      )) ||
+    (nearX && nearTrack(top, bottom, beforeY - borderTop, afterY - borderBottom, false))
+  );
 }
 
 function createDocumentController(doc: Document): () => void {
@@ -234,7 +287,7 @@ function createDocumentController(doc: Document): () => void {
       if (
         node instanceof view.HTMLElement &&
         isManagedScroller(node) &&
-        isNearScrollEdge(node, x, y)
+        isNearScrollEdge(node, x, y, view)
       ) {
         matched.push(node);
       }

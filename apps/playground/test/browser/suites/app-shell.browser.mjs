@@ -1248,7 +1248,7 @@ export default {
       banner.style.blockSize = '160px';
       node.closest('.unica-app-shell').before(banner);
     });
-    const check = async (scrollY, expected) => {
+    const check = async (scrollY, expected, filtered = expected > 0) => {
       const actual = await stage.evaluate(async (node, destination) => {
         window.scrollTo(0, destination);
         await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
@@ -1262,7 +1262,7 @@ export default {
       }, scrollY);
       assert.equal(actual.length, 3);
       for (const header of actual) {
-        assert.deepEqual(header, [expected, expected > 0]);
+        assert.deepEqual(header, [expected, filtered]);
       }
     };
 
@@ -1274,6 +1274,10 @@ export default {
       }, height);
       await check(start, 0);
       await check(start + 14, 0.5);
+      await check(start + 42, 1);
+      await page.emulateMedia({ forcedColors: 'active' });
+      await check(start + 42, 1, false);
+      await page.emulateMedia({ forcedColors: 'none' });
       await check(start + 42, 1);
       await check(start + 7, 0.25);
       await check(start - 20, 0);

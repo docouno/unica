@@ -444,8 +444,8 @@
       );
   }
 
-  .unica-app-shell-header[data-unica-app-shell-floating-header][data-unica-app-shell-lifted],
-  .unica-app-shell-aside-header[data-unica-app-shell-floating-header][data-unica-app-shell-lifted] {
+  .unica-app-shell-header[data-unica-app-shell-lifted],
+  .unica-app-shell-aside-header[data-unica-app-shell-lifted] {
     -webkit-backdrop-filter: blur(
         calc(var(--_shell-floating-header-blur) * var(--_shell-scroll-lift, 0))
       )
@@ -1247,6 +1247,7 @@
       background-color: Canvas;
       border-block-end-color: CanvasText;
       box-shadow: none;
+      -webkit-backdrop-filter: none;
       backdrop-filter: none;
     }
 

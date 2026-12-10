@@ -39,10 +39,10 @@ export interface WorkbenchRoute {
   readonly tab: InspectorTab;
   readonly family: string;
   readonly scheme: (typeof schemes)[number];
-  readonly solo?: string | undefined;
-  readonly slice?: string | undefined;
+  readonly solo: string | undefined;
+  readonly slice: string | undefined;
   readonly mode: StatesMode;
-  readonly block?: string | undefined;
+  readonly block: string | undefined;
   readonly surface: SurfaceMode;
   readonly vp: ViewportSize;
   readonly scale: TextScale;
@@ -157,7 +157,11 @@ export function readRoute(search: string, config: WorkbenchConfig): WorkbenchRou
   };
 }
 
-export function routeSearch(route: WorkbenchRoute, config: WorkbenchConfig): string {
+export function routeSearch(
+  route: WorkbenchRoute,
+  config: WorkbenchConfig,
+  contentSearch?: string,
+): string {
   const params = new URLSearchParams();
   const componentTabs = resolveComponentTabs(config);
   const defaultTabId = componentTabs[0]!.id;
@@ -212,8 +216,31 @@ export function routeSearch(route: WorkbenchRoute, config: WorkbenchConfig): str
   if (route.freeze) {
     params.set('freeze', '1');
   }
+  if (contentSearch) {
+    for (const [key, value] of new URLSearchParams(contentSearch)) {
+      if (!Object.hasOwn(route, key)) {
+        params.append(key, value);
+      }
+    }
+  }
   const query = params.toString();
   return query ? `?${query}` : '';
+}
+
+export function routeHref(
+  current: WorkbenchRoute,
+  next: WorkbenchRoute,
+  config: WorkbenchConfig,
+  location: Pick<Location, 'pathname' | 'search' | 'hash'>,
+): string {
+  const sameContent =
+    current.item === next.item &&
+    current.tab === next.tab &&
+    current.block === next.block &&
+    current.slice === next.slice &&
+    current.mode === next.mode;
+  const search = routeSearch(next, config, sameContent ? location.search : undefined);
+  return `${location.pathname}${search}${sameContent ? location.hash : ''}`;
 }
 
 export function patchRoute(

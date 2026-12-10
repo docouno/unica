@@ -2,7 +2,7 @@ import { StrictMode, useState } from 'react';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { WorkbenchApp } from './WorkbenchApp.js';
-import { readRoute, routeSearch } from './route.js';
+import { patchRoute, readRoute, routeHref, routeSearch } from './route.js';
 import { defineComponent, defineScene } from './types.js';
 import type { WorkbenchConfig } from './types.js';
 
@@ -167,6 +167,44 @@ it.each([
 ])('uses the default view for %s', (query) => {
   const route = readRoute(`?item=field&${query}`, config);
   expect(routeSearch(route, config)).toBe('?item=field');
+});
+
+it('keeps content-owned URL values within the same item, tab and section', () => {
+  const source = new URL(
+    'https://workbench.test/lab?item=field&tab=states&block=overflow&mode=combinator&pick=A&pick=B%26C#result',
+  );
+  const current = readRoute(source.search, config);
+  for (const patch of [
+    { bounds: true },
+    { scale: 120 },
+    { dir: 'rtl' },
+    { family: 'haze' },
+    { scheme: 'light' },
+    { solo: 'day' },
+  ] as const) {
+    const next = new URL(
+      routeHref(current, patchRoute(current, patch, config), config, source),
+      source,
+    );
+    expect(next.pathname).toBe('/lab');
+    expect(next.searchParams.getAll('pick')).toEqual(['A', 'B&C']);
+    expect(next.searchParams.has('mode')).toBe(false);
+    expect(next.hash).toBe('#result');
+  }
+  for (const patch of [
+    { item: 'label' },
+    { tab: 'usage' },
+    { block: undefined },
+    { slice: 'basic' },
+    { mode: 'pairwise' },
+  ] as const) {
+    const next = new URL(
+      routeHref(current, patchRoute(current, patch, config), config, source),
+      source,
+    );
+    expect(next.searchParams.has('pick')).toBe(false);
+    expect(next.hash).toBe('');
+  }
 });
 
 it('keeps preview settings in the header and view settings in the inspector across all four tabs', () => {
@@ -649,7 +687,11 @@ it('supports custom declarative componentTabs and synchronized scene StoryFrame 
 
   // Markdown links share the tab, slice and mode rules used by direct navigation.
   cleanup();
-  window.history.replaceState(null, '', '/?item=field&tab=usage&family=haze&scheme=light');
+  window.history.replaceState(
+    null,
+    '',
+    '/?item=field&tab=usage&family=haze&scheme=light&topic=forms',
+  );
   render(
     <WorkbenchApp
       config={{
@@ -687,13 +729,13 @@ it('supports custom declarative componentTabs and synchronized scene StoryFrame 
     '/?item=field&tab=states&family=haze&scheme=light',
   );
   expect(screen.getByRole('link', { name: 'With hash' }).getAttribute('href')).toBe(
-    '/?item=field&tab=usage&family=haze&scheme=light',
+    '/?item=field&tab=usage&family=haze&scheme=light&topic=forms',
   );
   expect(screen.getByRole('link', { name: 'Paired composition' }).getAttribute('href')).toBe(
     '/?item=field&tab=compositions&family=haze&scheme=light&block=paired',
   );
   expect(screen.getByRole('link', { name: 'Usage with block' }).getAttribute('href')).toBe(
-    '/?item=field&tab=usage&family=haze&scheme=light',
+    '/?item=field&tab=usage&family=haze&scheme=light&topic=forms',
   );
   fireEvent.click(screen.getByRole('link', { name: 'Open Field' }));
   expect(screen.getByRole('link', { name: 'Playground' }).getAttribute('aria-current')).toBe(

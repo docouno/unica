@@ -52,6 +52,7 @@ A nested `UnicaProvider` renders its children directly. Give the subtree a DOM b
 Auto-hide follows these interaction rules:
 
 - Scrollbar thumbs rest transparent and snap to full visibility on scroll, keyboard focus, or fine-pointer entry into the edge gutter band, then fade out smoothly after 1.4 s of idle (staying pinned while dragging).
+- The reveal band follows each native track on both axes, including the viewport track itself. An element with an overlay scrollbar uses its computed direction to locate the vertical edge.
 - Add `data-unica-scrollbar="always"` to any scroll container — or `data-unica-scrollbars="always"` to a subtree wrapper — to opt out of auto-hide.
 - `prefers-reduced-motion: reduce`, `prefers-contrast: more`, and `forced-colors: active` pin thumbs visible automatically (reacting dynamically to live preference changes).
 

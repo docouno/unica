@@ -166,6 +166,97 @@ export default {
     await waitForThumb(page, logs, false);
   },
 
+  'Native element tracks follow the physical gutters across CSS direction overrides': async ({
+    page,
+    mount,
+  }) => {
+    await mount('scrollbar-visibility');
+    const logs = page.getByRole('region', { name: 'Logs', exact: true });
+    await page.clock.install();
+    for (const rtl of [true, false]) {
+      const points = await logs.evaluate((el, rtl) => {
+        el.parentElement.dir = rtl ? 'ltr' : 'rtl';
+        Object.assign(el.style, {
+          direction: rtl ? 'rtl' : 'ltr',
+          width: '320px',
+          height: '100px',
+          marginLeft: '32px',
+          borderStyle: 'solid',
+          borderWidth: '9px 5px 13px 24px',
+        });
+        el.firstElementChild.style.width = '600px';
+        const rect = el.getBoundingClientRect();
+        const left = rect.left + 24;
+        const right = rect.right - 5;
+        const top = rect.top + 9;
+        const bottom = rect.bottom - 13;
+        const width = el.offsetWidth - el.clientWidth - 29;
+        const height = el.offsetHeight - el.clientHeight - 22;
+        return { left, right, top, bottom, width, height, leading: el.clientLeft - 24 };
+      }, rtl);
+      assert.equal(points.width, 10);
+      assert.equal(points.height, 10);
+      assert.equal(points.leading, rtl ? 10 : 0);
+      const x = (points.left + points.right) / 2;
+      const y = (points.top + points.bottom) / 2;
+      const track = rtl ? points.left + 5 : points.right - 5;
+      const opposite = rtl ? points.right - 5 : points.left + 5;
+      for (const [targetX, targetY, otherX, otherY] of [
+        [track, y, opposite, y],
+        [x, points.bottom - 5, x, points.top + 5],
+      ]) {
+        await page.mouse.move(x, y);
+        await page.clock.runFor(1750);
+        await waitForThumb(page, logs, false);
+        await page.mouse.move(otherX, otherY);
+        await page.clock.runFor(60);
+        await waitForThumb(page, logs, false);
+        await page.mouse.move(targetX, targetY);
+        await page.clock.runFor(60);
+        await waitForThumb(page, logs, true);
+      }
+    }
+  },
+
+  'Native viewport tracks reveal the document thumb on direct arrival in LTR and RTL': async ({
+    page,
+    mount,
+  }) => {
+    for (const direction of ['ltr', 'rtl']) {
+      await mount('scrollbar-visibility', { direction });
+      const root = page.locator('html');
+      const [width, height, clientWidth, clientHeight] = await root.evaluate((el, dir) => {
+        el.dir = dir;
+        el.classList.add('unica-scrollbar');
+        el.dataset.unicaScrollbars = 'auto-hide';
+        document.body.style.minWidth = '200vw';
+        document.body.style.minHeight = '200vh';
+        return [innerWidth, innerHeight, el.clientWidth, el.clientHeight];
+      }, direction);
+      assert.equal(width - clientWidth, 10);
+      assert.equal(height - clientHeight, 10);
+      assert.equal(
+        await page.evaluate(() => document.elementFromPoint(innerWidth - 5, innerHeight / 2)),
+        null,
+      );
+      await page.clock.install();
+      for (const [x, y, otherX, otherY] of [
+        [width - 5, height / 2, 5, height / 2],
+        [width / 2, height - 5, width / 2, 5],
+      ]) {
+        await page.mouse.move(width / 2, height / 2);
+        await page.clock.runFor(1750);
+        await waitForThumb(page, root, false);
+        await page.mouse.move(otherX, otherY);
+        await page.clock.runFor(60);
+        await waitForThumb(page, root, false);
+        await page.mouse.move(x, y);
+        await page.clock.runFor(60);
+        await waitForThumb(page, root, true);
+      }
+    }
+  },
+
   'The document scroll owner reveals and fades its native thumb on page scroll': async ({
     page,
     mount,

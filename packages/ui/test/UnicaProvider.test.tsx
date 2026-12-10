@@ -769,7 +769,13 @@ it('samples a burst of pointer moves once per interval and cancels pending work'
   );
   try {
     const owner = screen.getByTestId('owner');
-    Object.defineProperties(owner, { scrollHeight: { value: 200 }, clientHeight: { value: 80 } });
+    Object.defineProperties(owner, {
+      scrollHeight: { value: 200 },
+      clientHeight: { value: 80 },
+      offsetHeight: { value: 80 },
+      clientWidth: { value: 100 },
+      offsetWidth: { value: 100 },
+    });
     const bounds = vi
       .spyOn(owner, 'getBoundingClientRect')
       .mockReturnValue(new DOMRect(0, 0, 100, 80));
@@ -832,6 +838,43 @@ it('samples a burst of pointer moves once per interval and cancels pending work'
     vi.useRealTimers();
   }
 });
+
+it.each(['ltr', 'rtl'] as const)(
+  'uses the computed %s edge for an overlay scrollbar with no reserved gutter',
+  (direction) => {
+    vi.useFakeTimers();
+    try {
+      render(
+        <UnicaProvider scrollbars="auto-hide">
+          <section className="unica-scrollbar" data-testid="owner" style={{ direction }} />
+        </UnicaProvider>,
+      );
+      const owner = screen.getByTestId('owner');
+      Object.defineProperties(owner, {
+        scrollHeight: { value: 220 },
+        clientHeight: { value: 100 },
+        offsetHeight: { value: 100 },
+        clientWidth: { value: 200 },
+        offsetWidth: { value: 200 },
+      });
+      vi.spyOn(owner, 'getBoundingClientRect').mockReturnValue(new DOMRect(30, 40, 200, 100));
+      const at = (x: number) =>
+        fireEvent.pointerMove(owner, { pointerType: 'mouse', clientX: x, clientY: 90 });
+      const styles = vi.spyOn(window, 'getComputedStyle');
+      at(130);
+      expect(styles).not.toHaveBeenCalled();
+      at(direction === 'ltr' ? 35 : 225);
+      vi.advanceTimersByTime(60);
+      expect(owner.style.getPropertyValue('--_scrollbar-activity')).toBe('');
+      at(direction === 'ltr' ? 225 : 35);
+      vi.advanceTimersByTime(60);
+      expect(owner.style.getPropertyValue('--_scrollbar-activity')).toBe('1');
+    } finally {
+      vi.restoreAllMocks();
+      vi.useRealTimers();
+    }
+  },
+);
 
 it('restores the document mode after the last root and isolates nested opt-ins', () => {
   const root = document.documentElement;

@@ -105,17 +105,18 @@ export default {
     await pager.waitFor();
   },
 
-  'Pagination archive links preserve the pages and boundaries of independent artboards': async ({
+  'Pagination archive keeps both artboards across Copy Link, Bounds and history': async ({
     page,
-    mount,
+    origin,
+    watchPage,
   }) => {
-    await mount('native');
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin });
     await page.setViewportSize({ width: 1920, height: 960 });
     const url = new URL(
       '/?item=pagination&tab=states&block=links&family=all&scheme=both&vp=1280',
-      page.url(),
+      origin,
     );
-    await page.goto(url.href);
+    await page.goto(url.href, { waitUntil: 'commit' });
     const frost = archive(page, 'frost-light');
     const pixel = archive(page, 'pixel-dark');
     await expectEntry(frost, 'First frost', 1);
@@ -132,6 +133,46 @@ export default {
     await assertFocused(pixel.getByRole('heading', { name: 'Open pools' }));
     assert.equal(await pixel.getByRole('link', { name: 'Next page' }).getAttribute('href'), null);
     await expectEntry(frost, 'Reed beds', 2);
+
+    await page.getByRole('button', { name: 'Copy Link', exact: true }).click();
+    await page.getByRole('button', { name: 'Link copied', exact: true }).waitFor();
+    const copied = new URL(await page.evaluate(() => navigator.clipboard.readText()));
+    assert.equal(copied.searchParams.has('family'), false);
+    assert.equal(copied.searchParams.has('scheme'), false);
+    assert.equal(copied.searchParams.get('archive-frost-light'), '2');
+    assert.equal(copied.searchParams.get('archive-pixel-dark'), '7');
+    assert.equal(copied.hash, '#archive-pixel-dark-7');
+    const other = watchPage(await page.context().newPage());
+    await other.goto(copied.href, { waitUntil: 'commit' });
+    await expectEntry(archive(other, 'frost-light'), 'Reed beds', 2);
+    await expectEntry(archive(other, 'pixel-dark'), 'Open pools', 7);
+    await other.close();
+
+    await page.getByRole('button', { name: 'Bounds', exact: true }).click();
+    await expectEntry(frost, 'Reed beds', 2);
+    await expectEntry(pixel, 'Open pools', 7);
+    const withBounds = new URL(copied);
+    withBounds.searchParams.set('bounds', '1');
+    const actual = new URL(page.url());
+    actual.searchParams.sort();
+    withBounds.searchParams.sort();
+    assert.equal(actual.href, withBounds.href);
+
+    const usage = page
+      .getByRole('navigation', { name: 'Inspector tabs' })
+      .getByRole('link', { name: 'Usage' });
+    const destination = new URL(await usage.getAttribute('href'), page.url());
+    assert.equal(destination.searchParams.get('tab'), 'usage');
+    assert.equal(destination.searchParams.has('archive-frost-light'), false);
+    assert.equal(destination.searchParams.has('archive-pixel-dark'), false);
+    assert.equal(destination.hash, '');
+    await usage.click();
+    assert.equal(page.url(), destination.href);
+    await page.goBack();
+    await expectEntry(frost, 'Reed beds', 2);
+    await expectEntry(pixel, 'Open pools', 7);
+    await page.goForward();
+    assert.equal(page.url(), destination.href);
   },
 
   'Pagination archive opens a dated page directly from the States overview': async ({

@@ -37,7 +37,7 @@ import {
   patchRoute,
   readRoute,
   resolveComponentTabs,
-  routeSearch,
+  routeHref,
   schemes,
   selectRouteThemes,
   selectThemes,
@@ -598,9 +598,15 @@ function Environment({
   );
 }
 
-function CopyLink({ url }: { readonly url: string }): ReactElement {
+function CopyLink({ config }: { readonly config: WorkbenchConfig }): ReactElement {
   const [copyResult, setCopyResult] = useState<{ status: string; url: string }>();
+  function getUrl(): string {
+    const { location } = window;
+    const current = readRoute(location.search, config);
+    return new URL(routeHref(current, current, config, location), location.href).href;
+  }
   function copyLink(): void {
+    const url = getUrl();
     const unavailable = (): void => {
       setCopyResult({ status: 'Copy unavailable', url });
     };
@@ -614,7 +620,7 @@ function CopyLink({ url }: { readonly url: string }): ReactElement {
   }
   return (
     <button className="wb-action-btn" type="button" onClick={copyLink}>
-      {copyResult?.url === url ? copyResult.status : 'Copy Link'}
+      {copyResult && copyResult.url === getUrl() ? copyResult.status : 'Copy Link'}
     </button>
   );
 }
@@ -1028,19 +1034,18 @@ export function WorkbenchApp({ config }: WorkbenchAppProps): ReactElement {
   }, [searchRequest]);
 
   const createHref = useCallback<Href>(
-    (patch) =>
-      `${window.location.pathname}${routeSearch(patchRoute(route, patch, config), config)}${window.location.hash}`,
+    (patch) => routeHref(route, patchRoute(route, patch, config), config, window.location),
     [route, config],
   );
   const update = useCallback<Update>(
     (patch, behavior = 'replace', historyState) => {
-      const current = readRoute(window.location.search, config);
+      const { location } = window;
+      const current = readRoute(location.search, config);
       const next = patchRoute(current, patch, config);
-      const search = routeSearch(next, config);
-      if (search === routeSearch(current, config)) {
+      const href = routeHref(current, next, config, location);
+      if (href === `${location.pathname}${location.search}${location.hash}`) {
         return;
       }
-      const href = `${window.location.pathname}${search}${window.location.hash}`;
       if (behavior === 'push') {
         window.history.pushState(historyState ?? null, '', href);
       } else {
@@ -1464,7 +1469,7 @@ export function WorkbenchApp({ config }: WorkbenchAppProps): ReactElement {
               Reset scene
             </button>
           )}
-          <CopyLink url={new URL(createHref({}), window.location.href).href} />
+          <CopyLink config={config} />
           {compact && (
             <button
               type="button"
