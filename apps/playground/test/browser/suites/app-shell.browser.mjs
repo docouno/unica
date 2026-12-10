@@ -344,6 +344,100 @@ export default {
       assert.deepEqual(await widths(), [410, 437]);
     },
 
+  'AppShell resets either dock against its displayed peer and restores the preferred default when space returns':
+    async ({ page, mount }) => {
+      await page.setViewportSize({ width: 1550, height: 720 });
+      await mount('app-shell-dock-geometry');
+      const stage = page.getByTestId('stage');
+      const shell = page.locator('.unica-app-shell');
+      const nav = page.getByRole('separator', { name: 'Resize navigation' });
+      const inspector = page.getByRole('separator', { name: 'Resize inspector' });
+      async function setLength(element, property, value) {
+        await element.evaluate(
+          async (el, [property, value]) => {
+            el.style.setProperty(property, value);
+            await new Promise((resolve) =>
+              requestAnimationFrame(() => requestAnimationFrame(resolve)),
+            );
+          },
+          [property, value],
+        );
+      }
+      async function expectWidths(navigationWidth, inspectorWidth) {
+        for (const [side, handle, width] of [
+          ['navigation', nav, navigationWidth],
+          ['inspector', inspector, inspectorWidth],
+        ]) {
+          const dock = stage.locator(
+            `[data-unica-app-shell-side="${side}"] > .unica-app-shell-dock`,
+          );
+          assert.equal((await getBox(dock)).width, width, side);
+          assert.equal(await handle.getAttribute('aria-valuenow'), String(width), side);
+        }
+      }
+      async function reset(handle, expected) {
+        await handle.dblclick();
+        assert.equal(await page.getByTestId('proposal').textContent(), String(expected));
+        assert.equal(await page.getByTestId('commit').textContent(), String(expected));
+      }
+      async function drag(handle, delta) {
+        const { x, y, width, height } = await getBox(handle);
+        const start = x + width / 2;
+        await page.mouse.move(start, y + height / 2);
+        await page.mouse.down();
+        await page.mouse.move(start + delta, y + height / 2);
+        await page.mouse.up();
+      }
+
+      // CSS defaults above the effective max: both an already-full canvas and partial headroom.
+      await setLength(stage, '--app-shell-inspector-width', '480px');
+      await inspector.press('Home');
+      await nav.press('End');
+      await expectWidths(500, 360);
+      await reset(inspector, 360);
+      await expectWidths(500, 360);
+      await drag(nav, -46);
+      await expectWidths(454, 360);
+      await reset(inspector, 406);
+      await expectWidths(454, 406);
+      await reset(inspector, 406);
+      await expectWidths(454, 406);
+      await setLength(shell, 'inline-size', '1500px');
+      await expectWidths(454, 480);
+      await setLength(stage, '--app-shell-inspector-width', '405px');
+      await expectWidths(454, 405);
+      await inspector.press('End');
+      await reset(inspector, 405);
+      await expectWidths(454, 405);
+
+      // Explicit defaults are fitted by the same budget, on either side of the canvas.
+      await page.getByRole('button', { name: 'Use explicit dock defaults' }).click();
+      await nav.press('Home');
+      await inspector.press('End');
+      await setLength(shell, 'inline-size', '1100px');
+      await reset(nav, 380);
+      await expectWidths(380, 480);
+      await reset(nav, 380);
+      await setLength(shell, 'inline-size', '1500px');
+      await expectWidths(550, 480);
+      await reset(inspector, 420);
+      await expectWidths(550, 420);
+
+      // A controlled owner sees the same bounded request and may decline or transform it.
+      await page.getByRole('button', { name: 'Control navigation' }).click();
+      await page.getByRole('button', { name: 'Round navigation widths' }).click();
+      await nav.press('Home');
+      await inspector.press('End');
+      await drag(inspector, 7);
+      await setLength(shell, 'inline-size', '1100px');
+      await page.getByRole('button', { name: 'Keep navigation widths' }).click();
+      await reset(nav, 387);
+      await expectWidths(200, 473);
+      await page.getByRole('button', { name: 'Round navigation widths' }).click();
+      await reset(nav, 387);
+      await expectWidths(380, 473);
+    },
+
   'Preferences keeps its desktop shortcut cue and its labelled mobile destination': async ({
     page,
     mount,

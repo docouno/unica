@@ -23,8 +23,6 @@ const openDialogs = new WeakSet<Element>();
 const originalShowModal = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, 'showModal');
 const originalClose = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, 'close');
 const originalMatches = Object.getOwnPropertyDescriptor(Element.prototype, 'matches');
-const originalScrollIntoView = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView');
-const scrollIntoViewSpy = vi.fn();
 
 beforeAll(() => {
   Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
@@ -54,16 +52,9 @@ beforeAll(() => {
       ]);
     },
   });
-  Object.defineProperty(Element.prototype, 'scrollIntoView', {
-    configurable: true,
-    value: scrollIntoViewSpy,
-  });
 });
 
-afterEach(() => {
-  cleanup();
-  scrollIntoViewSpy.mockClear();
-});
+afterEach(cleanup);
 
 afterAll(() => {
   if (originalMatches) {
@@ -78,11 +69,6 @@ afterAll(() => {
     Object.defineProperty(HTMLDialogElement.prototype, 'close', originalClose);
   } else {
     Reflect.deleteProperty(HTMLDialogElement.prototype, 'close');
-  }
-  if (originalScrollIntoView) {
-    Object.defineProperty(Element.prototype, 'scrollIntoView', originalScrollIntoView);
-  } else {
-    Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
   }
 });
 
@@ -237,7 +223,7 @@ it('opens as a top-placed modal, focuses the search input, and wires combobox/li
   expect(endHint?.getAttribute('data-unica-command-hint-align')).toBe('end');
 });
 
-it('navigates with ArrowDown/ArrowUp/Home/End, skips disabled items, scrolls into view, and supports Enter vs Cmd/Ctrl+Enter', () => {
+it('navigates with ArrowDown/ArrowUp/Home/End, skips disabled items, and supports Enter vs Cmd/Ctrl+Enter', () => {
   const selections: { readonly value: string; readonly detail: CommandPaletteSelectDetail }[] = [];
 
   render(
@@ -287,7 +273,6 @@ it('navigates with ArrowDown/ArrowUp/Home/End, skips disabled items, scrolls int
   // ArrowDown skips disabled item-2 -> item-3
   fireEvent.keyDown(input, { key: 'ArrowDown' });
   expect(input.getAttribute('aria-activedescendant')).toBe('item-3');
-  expect(scrollIntoViewSpy).toHaveBeenLastCalledWith({ block: 'nearest' });
 
   // End jumps to last enabled -> item-4
   fireEvent.keyDown(input, { key: 'End' });

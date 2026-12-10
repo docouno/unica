@@ -42,7 +42,7 @@ export function createCommandNavigation(): CommandNavigation {
   const positions = new Map<string, number>();
   let inputState: InputState = { listId: null, activeId: null };
   let followFirst = false;
-  let keyboard = false;
+  let ignoreStationaryPointer = false;
   let pointer: { x: number; y: number } | null = null;
 
   function setActive(next: string | null, listId = inputState.listId): void {
@@ -61,6 +61,27 @@ export function createCommandNavigation(): CommandNavigation {
     }
     if (next !== null) {
       listeners.get(next)?.forEach((notify) => notify());
+    }
+  }
+
+  function revealActive(option: HTMLElement | undefined, listId = inputState.listId): void {
+    setActive(option?.id ?? null, listId);
+    if (!option || !list || list.scrollHeight <= list.clientHeight) {
+      return;
+    }
+    // Move only the list, even when the palette is inside another scroll container.
+    const viewport = list.getBoundingClientRect();
+    const scale = viewport.height / list.offsetHeight || 1;
+    const top = viewport.top + list.clientTop * scale;
+    const height = list.clientHeight * scale;
+    const target = option.getBoundingClientRect();
+    const delta =
+      target.top < top || target.height > height
+        ? target.top - top
+        : Math.max(0, target.bottom - top - height);
+    if (delta !== 0) {
+      ignoreStationaryPointer = true;
+      list.scrollTop += delta / scale;
     }
   }
 
@@ -85,8 +106,8 @@ export function createCommandNavigation(): CommandNavigation {
       }
     }
     const active = inputState.activeId;
-    const next = !followFirst && active !== null && positions.has(active) ? active : options[0]?.id;
-    setActive(next ?? null, availableList?.id ?? null);
+    const nextIndex = !followFirst && active !== null ? (positions.get(active) ?? 0) : 0;
+    revealActive(options[nextIndex], availableList?.id ?? null);
     if (
       followFirst &&
       options.length > 0 &&
@@ -175,7 +196,7 @@ export function createCommandNavigation(): CommandNavigation {
     reset() {
       followFirst = true;
       flush();
-      setActive(options[0]?.id ?? null);
+      revealActive(options[0]);
     },
     move(direction) {
       flush();
@@ -194,20 +215,22 @@ export function createCommandNavigation(): CommandNavigation {
       } else {
         index = ((current ?? 0) - 1 + options.length) % options.length;
       }
-      keyboard = true;
+      ignoreStationaryPointer = true;
       followFirst = false;
-      const option = options[index]!;
-      setActive(option.id);
-      option.scrollIntoView?.({ block: 'nearest' });
+      revealActive(options[index]);
     },
     point(id, x, y, trusted) {
       if (trusted || x !== 0 || y !== 0) {
         const previous = pointer;
-        pointer = { x, y };
-        if (keyboard && (!previous || (previous.x === x && previous.y === y))) {
+        // Compare mouse enter and pointer move positions in whole CSS pixels.
+        pointer = { x: Math.floor(x), y: Math.floor(y) };
+        if (
+          ignoreStationaryPointer &&
+          (!previous || (previous.x === pointer.x && previous.y === pointer.y))
+        ) {
           return;
         }
-        keyboard = false;
+        ignoreStationaryPointer = false;
       }
       activate(id);
     },

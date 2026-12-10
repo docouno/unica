@@ -717,26 +717,26 @@ export function AppShellStage({
     const previous = readResizeBasis();
     const navPreferred = clampBetween(nav ?? navDefault, navMin, navMax);
     const inspPreferred = clampBetween(insp ?? inspDefault, inspMin, inspMax);
-    const { navWidth, inspWidth } = dockGeometry(nav, insp, previous);
-    const samePeer =
-      side === 'navigation'
-        ? previous?.inspPreferred === inspPreferred && previous.inspWidth === inspWidth
-        : previous?.navPreferred === navPreferred && previous.navWidth === navWidth;
     if (
-      (navWidth !== navPreferred || inspWidth !== inspPreferred) &&
-      !(previous?.stageWidth === stageWidth && previous.side === side && samePeer)
+      previous?.stageWidth === stageWidth &&
+      previous.side === side &&
+      (side === 'navigation'
+        ? previous.inspPreferred === inspPreferred
+        : previous.navPreferred === navPreferred)
     ) {
-      setResizeBasis({
-        side,
-        stageWidth,
-        // A controlled owner can decline the proposal. Its existing fitted width stays
-        // authoritative until the owner actually publishes a new preference.
-        navPreferred: side === 'navigation' && navigationWidth === undefined ? null : navPreferred,
-        inspPreferred: side === 'inspector' && inspectorWidth === undefined ? null : inspPreferred,
-        navWidth,
-        inspWidth,
-      });
+      return;
     }
+    const { navWidth, inspWidth } = dockGeometry(nav, insp, previous);
+    setResizeBasis({
+      side,
+      stageWidth,
+      // A controlled owner can decline the proposal. Its existing fitted width stays
+      // authoritative until the owner actually publishes a new preference.
+      navPreferred: side === 'navigation' && navigationWidth === undefined ? null : navPreferred,
+      inspPreferred: side === 'inspector' && inspectorWidth === undefined ? null : inspPreferred,
+      navWidth,
+      inspWidth,
+    });
   }
 
   const navResize: PanelResizeConfig = {

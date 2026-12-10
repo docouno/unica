@@ -227,6 +227,85 @@ describe('useAdaptivePanelSize hook', () => {
     },
   );
 
+  it('retains independently saved viewport buckets across mounted instances of one panel', () => {
+    vi.useFakeTimers();
+    const storage = createMemoryStorage();
+    const options = { id: 'shared', defaultSize: 248, storage };
+    const open = (viewport: number) => {
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: viewport });
+      return mountHook(options);
+    };
+    const narrow = open(960);
+    const wide = open(1440);
+    const read = vi.spyOn(storage, 'getItem');
+    const write = vi.spyOn(storage, 'setItem');
+
+    act(() => {
+      narrow.current().onResize(300);
+      narrow.current().onResize(310);
+      wide.current().onResize(400);
+      wide.current().onResize(410);
+    });
+    expect(read).not.toHaveBeenCalled();
+    expect(write).not.toHaveBeenCalled();
+    act(() => narrow.current().onResizeEnd());
+    act(() => wide.current().onResizeEnd());
+    expect(open(960).current().size).toBe(310);
+    expect(open(1440).current().size).toBe(410);
+
+    // Another window fills the bounded history and evicts both original buckets.
+    for (let i = 0; i < 12; i += 1) {
+      vi.advanceTimersByTime(100);
+      const peer = open(1920 + i * 160);
+      act(() => peer.current().onResizeEnd(300 + i));
+      peer.unmount();
+    }
+    vi.advanceTimersByTime(100);
+    act(() => wide.current().onResizeEnd(425));
+    const saved = readAdaptivePanelState(storage, 'unica:panel:shared')!;
+    expect(Object.keys(saved.buckets)).toHaveLength(12);
+    expect(saved.buckets['vp-960']).toBeUndefined();
+    expect(saved.buckets['vp-1920']).toBeUndefined();
+    expect(saved.buckets['vp-1440']?.size).toBe(425);
+  });
+
+  it('recovers unsaved buckets after a storage failure without replacing intervening saves', () => {
+    vi.useFakeTimers();
+    const storage = createMemoryStorage();
+    const options = { id: 'shared', defaultSize: 248, storage };
+    const setViewport = (width: number) =>
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: width });
+    setViewport(960);
+    const local = mountHook(options);
+    setViewport(1440);
+    const peer = mountHook(options);
+    vi.spyOn(storage, 'setItem').mockImplementationOnce(() => {
+      throw new Error('Storage quota');
+    });
+    act(() => local.current().onResizeEnd(310));
+    act(() => peer.current().onResizeEnd(410));
+
+    // The local instance also commits with read access unavailable, followed by recovery.
+    setViewport(1920);
+    act(() => {
+      window.dispatchEvent(new Event('resize'));
+      vi.advanceTimersByTime(32);
+    });
+    vi.spyOn(storage, 'getItem').mockImplementationOnce(() => {
+      throw new Error('Read unavailable');
+    });
+    act(() => local.current().onResizeEnd(450));
+    act(() => local.current().onResizeEnd(460));
+    for (const [width, size] of [
+      [960, 310],
+      [1440, 410],
+      [1920, 460],
+    ] as const) {
+      setViewport(width);
+      expect(mountHook(options).current().size).toBe(size);
+    }
+  });
+
   it('selects buckets by axis and loads a new record when the key or storage changes', () => {
     Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1280 });
     Object.defineProperty(window, 'innerHeight', { configurable: true, value: 800 });
@@ -311,6 +390,45 @@ describe('useAdaptivePanelSize hook', () => {
     expect(probe.current().snapPoint).toBe(340);
   });
 
+  it.each([-1, 1])(
+    'tracks a dwell release continuously in direction %i and re-arms on return',
+    (direction) => {
+      vi.useFakeTimers();
+      const probe = mountHook({ id: 'dwell', defaultSize: 296, min: 280, max: 400, storage: null });
+      for (let i = 0; i < 3; i += 1) {
+        vi.advanceTimersByTime(5000);
+        act(() => probe.current().onResizeEnd(340, { source: 'keyboard' }));
+      }
+      const move = (raw: number): number => {
+        let applied = 0;
+        act(() => {
+          applied = probe.current().onResize(raw);
+        });
+        return applied;
+      };
+      const anchor = 340 - direction * 6;
+      expect(move(anchor)).toBe(340);
+      act(() => vi.advanceTimersByTime(310));
+      for (let distance = 1; distance <= 32; distance += 1) {
+        expect(move(anchor + direction * distance)).toBe(340 + direction * distance);
+        expect(probe.current().snapped).toBe(false);
+      }
+      const edge = direction > 0 ? 400 : 280;
+      expect(move(edge)).toBe(edge);
+      expect(move(edge + direction * 20)).toBe(edge);
+      const oppositeEdge = direction > 0 ? 280 : 400;
+      expect(move(oppositeEdge)).toBe(oppositeEdge);
+      expect(move(oppositeEdge - direction * 20)).toBe(oppositeEdge);
+      expect(move(anchor + direction * 8)).toBe(340);
+      expect(probe.current().snapped).toBe(true);
+      act(() => probe.current().onResizeEnd());
+      // A new gesture starts in raw coordinates, including a fast pass without dwelling.
+      expect(move(340 - direction * 15)).toBe(340 - direction * 15);
+      expect(move(340)).toBe(340);
+      expect(move(340 + direction * 15)).toBe(340 + direction * 15);
+    },
+  );
+
   it('plugs directly into AppShellStage onNavigationWidthChange and onNavigationResizeEnd', () => {
     const storage = createMemoryStorage();
     Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1440 });
@@ -353,7 +471,7 @@ describe('useAdaptivePanelSize hook', () => {
     fireEvent.pointerUp(handle, { pointerId: 1 });
     expect(readout.textContent).toBe('304');
     const saved = readAdaptivePanelState(storage, 'unica:panel:shell-nav');
-    expect(saved.buckets['vp-1440']?.size).toBe(304);
+    expect(saved?.buckets['vp-1440']?.size).toBe(304);
 
     fireEvent.doubleClick(handle);
     expect(readout.textContent).toBe('248');

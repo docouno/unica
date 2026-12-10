@@ -313,12 +313,18 @@ function isValidBucket(value: unknown): value is AdaptivePanelBucketState {
 export function readAdaptivePanelState(
   storage: AdaptivePanelStorage | null,
   storageKey: string,
-): AdaptivePanelPersistedState {
+): AdaptivePanelPersistedState | null {
   if (!storage) {
-    return { version: 1, buckets: {} };
+    return null;
+  }
+  let raw: string | null;
+  try {
+    raw = storage.getItem(storageKey);
+  } catch {
+    // An unreadable record may contain another window's preferences.
+    return null;
   }
   try {
-    const raw = storage.getItem(storageKey);
     if (!raw) {
       return { version: 1, buckets: {} };
     }
@@ -346,16 +352,14 @@ export function readAdaptivePanelState(
 }
 
 export function writeAdaptivePanelState(
-  storage: AdaptivePanelStorage | null,
+  storage: AdaptivePanelStorage,
   storageKey: string,
   state: AdaptivePanelPersistedState,
-): void {
-  if (!storage) {
-    return;
-  }
+): boolean {
   try {
     storage.setItem(storageKey, JSON.stringify(state));
+    return true;
   } catch {
-    // Best-effort persistence (private browsing / storage quota exceeded).
+    return false;
   }
 }

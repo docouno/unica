@@ -236,6 +236,7 @@
 
   .unica-command-item {
     --_command-item-radius: max(0px, calc(var(--surface-l-radius) - var(--space-8)));
+    --_command-item-secondary: var(--fg-muted);
     --_command-item-active-bg: color-mix(in srgb, var(--fg-primary) 11%, transparent);
     --_command-item-press-bg: color-mix(in srgb, var(--fg-primary) 16%, transparent);
 
@@ -265,10 +266,13 @@
   }
 
   .unica-command-item[data-unica-command-active]:not([data-unica-command-disabled]) {
+    --_command-item-secondary: var(--fg-secondary);
+    border-inline-start-color: var(--_command-item-secondary);
     background: var(--_command-item-active-bg);
   }
 
   .unica-command-item:not([data-unica-command-disabled]):active {
+    --_command-item-secondary: var(--fg-secondary);
     background: var(--_command-item-press-bg);
   }
 
@@ -313,7 +317,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    color: var(--fg-muted);
+    color: var(--_command-item-secondary);
     font-size: var(--text-size-caption-l);
     line-height: var(--text-size-caption-l-lh);
   }
@@ -326,7 +330,7 @@
     min-inline-size: 0;
     min-block-size: var(--text-size-body-s-lh);
     margin-inline-start: auto;
-    color: var(--fg-muted);
+    color: var(--_command-item-secondary);
   }
 
   .unica-command-item-meta {
@@ -336,7 +340,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    color: var(--fg-muted);
+    color: inherit;
     font-size: var(--text-size-caption-l);
     line-height: var(--text-size-caption-l-lh);
     text-align: end;
@@ -440,6 +444,7 @@
 
     .unica-command-item[data-unica-command-active]:not([data-unica-command-disabled]) {
       border-color: Highlight;
+      border-inline-start-color: HighlightText;
       background: Highlight;
       color: HighlightText;
     }

@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
-import { ArchiveIcon, FileTextIcon, GearIcon, PlusIcon } from '@phosphor-icons/react';
+import { ArchiveIcon, FileTextIcon, PlusIcon } from '@phosphor-icons/react';
 import {
   CommandPalette,
   CommandPaletteEmpty,
@@ -24,7 +24,7 @@ interface CommandItemData {
   readonly meta: string;
   readonly description: string;
   readonly shortcut: string;
-  readonly icon: typeof PlusIcon;
+  readonly icon?: typeof PlusIcon;
   readonly disabled?: boolean;
 }
 
@@ -64,7 +64,6 @@ const ITEMS: readonly CommandItemData[] = [
     meta: 'Preferences',
     description: 'Themes, shortcuts, and members',
     shortcut: '⌘,',
-    icon: GearIcon,
   },
 ];
 

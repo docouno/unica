@@ -10,7 +10,6 @@ import {
   viewportBucketKey,
   writeAdaptivePanelState,
   type AdaptivePanelAxis,
-  type AdaptivePanelBucketState,
   type AdaptivePanelPersistedState,
   type AdaptivePanelStorage,
   type PanelResizeDetail,
@@ -153,6 +152,7 @@ export function useAdaptivePanelSize({
     snap && learnedSnapPoint !== null ? clampSize(learnedSnapPoint, min, max) : null;
 
   const persistedRef = useRef<AdaptivePanelPersistedState>({ version: 1, buckets: {} });
+  const unsavedBuckets = useRef(new Set<string>());
   const bucketKeyRef = useRef<string>(initialBucketKey);
   const snapPointRef = useRef<number | null>(null);
   const dragRef = useRef<DragSnapSession>({
@@ -204,7 +204,11 @@ export function useAdaptivePanelSize({
     const backend = resolveDefaultStorage(explicitStorage);
     if (storageRef.current?.key !== storageKey || storageRef.current.backend !== backend) {
       storageRef.current = { key: storageKey, backend };
-      persistedRef.current = readAdaptivePanelState(backend, storageKey);
+      unsavedBuckets.current.clear();
+      persistedRef.current = readAdaptivePanelState(backend, storageKey) ?? {
+        version: 1,
+        buckets: {},
+      };
     }
     const viewport = resolveViewport(axis);
     applyBucket(viewportBucketKey(viewport), viewport);
@@ -286,19 +290,27 @@ export function useAdaptivePanelSize({
 
       const clampedSnap = clampSize(activeSnap, min, max);
 
-      if (drag.dwellUnlocked) {
-        const adjusted = clampSize(clampedRaw + drag.unlockOffset, min, max);
-        if (Math.abs(adjusted - clampedSnap) > DEFAULT_ADAPTIVE_SNAP_RADIUS) {
-          drag.dwellUnlocked = false;
-          drag.unlockOffset = 0;
-        }
-        setSnapped(false);
-        drag.lastCommitted = adjusted;
-        setPreferredSize(adjusted);
-        return adjusted;
+      // Keep using the released grip position until the gesture ends. Near a bound,
+      // taper the offset so the physical endpoint remains reachable from either side.
+      let proposed = clampedRaw;
+      if (drag.unlockOffset !== 0) {
+        const grip = clampedSnap - drag.unlockOffset;
+        const edge = clampedRaw < grip ? min : max;
+        const scale =
+          edge === undefined || clampedRaw === grip
+            ? 1
+            : Math.min(
+                1,
+                Math.abs(edge - clampedRaw) /
+                  Math.min(DEFAULT_ADAPTIVE_SNAP_RADIUS, Math.abs(edge - grip)),
+              );
+        proposed = clampSize(clampedRaw + drag.unlockOffset * scale, min, max);
       }
-
-      if (Math.abs(clampedRaw - clampedSnap) <= DEFAULT_ADAPTIVE_SNAP_RADIUS) {
+      const inSnapZone = Math.abs(proposed - clampedSnap) <= DEFAULT_ADAPTIVE_SNAP_RADIUS;
+      if (!inSnapZone) {
+        drag.dwellUnlocked = false;
+      }
+      if (inSnapZone && !drag.dwellUnlocked) {
         if (
           drag.dwellTimer === null ||
           Math.abs(clampedRaw - drag.dwellAnchorRaw) > DWELL_MOVEMENT_TOLERANCE
@@ -320,28 +332,11 @@ export function useAdaptivePanelSize({
 
       clearDwellTimer();
       setSnapped(false);
-      drag.lastCommitted = clampedRaw;
-      setPreferredSize(clampedRaw);
-      return clampedRaw;
+      drag.lastCommitted = proposed;
+      setPreferredSize(proposed);
+      return proposed;
     },
     [clearDwellTimer, clearSnapLock, max, min, snap],
-  );
-
-  const persistBucketUpdate = useCallback(
-    (key: string, nextBucket: AdaptivePanelBucketState): void => {
-      const pruned = pruneAdaptiveBuckets(
-        { ...persistedRef.current.buckets, [key]: nextBucket },
-        DEFAULT_ADAPTIVE_MAX_BUCKETS,
-        key,
-      );
-      const nextPersisted: AdaptivePanelPersistedState = { version: 1, buckets: pruned };
-      persistedRef.current = nextPersisted;
-      const destination = storageRef.current;
-      if (destination) {
-        writeAdaptivePanelState(destination.backend, destination.key, nextPersisted);
-      }
-    },
-    [],
   );
 
   const onResizeEnd = useCallback(
@@ -367,26 +362,49 @@ export function useAdaptivePanelSize({
 
       const key = bucketKeyRef.current;
       const nowMs = Date.now();
-      const existing = persistedRef.current.buckets[key];
-
-      if (source === 'reset') {
-        const updatedBucket: AdaptivePanelBucketState = {
-          size: finalSize,
-          samples: existing?.samples ?? [],
-          snapPoint: existing?.snapPoint ?? snapPointRef.current,
-          lastSampleAt: existing?.lastSampleAt ?? 0,
-          updatedAt: nowMs,
-        };
-        persistBucketUpdate(key, updatedBucket);
-        return;
+      const destination = storageRef.current;
+      const shared = destination && readAdaptivePanelState(destination.backend, destination.key);
+      const local = persistedRef.current.buckets;
+      const buckets = { ...(shared?.buckets ?? local) };
+      // Only replay writes that the backend declined. Other buckets belong to the
+      // latest stored snapshot, including entries pruned by another window.
+      for (const pending of unsavedBuckets.current) {
+        const entry = local[pending];
+        if (!entry || (buckets[pending] && buckets[pending].updatedAt > entry.updatedAt)) {
+          unsavedBuckets.current.delete(pending);
+        } else {
+          buckets[pending] = entry;
+        }
       }
-
-      const nextBucket = recordAdaptiveSample(existing, finalSize, nowMs);
+      const existing = buckets[key];
+      const nextBucket =
+        source === 'reset'
+          ? {
+              size: finalSize,
+              samples: existing?.samples ?? [],
+              snapPoint: existing ? existing.snapPoint : snapPointRef.current,
+              lastSampleAt: existing?.lastSampleAt ?? 0,
+              updatedAt: nowMs,
+            }
+          : recordAdaptiveSample(existing, finalSize, nowMs);
+      buckets[key] = nextBucket;
       snapPointRef.current = nextBucket.snapPoint;
       setLearnedSnapPoint(nextBucket.snapPoint);
-      persistBucketUpdate(key, nextBucket);
+
+      const next: AdaptivePanelPersistedState = {
+        version: 1,
+        buckets: pruneAdaptiveBuckets(buckets, DEFAULT_ADAPTIVE_MAX_BUCKETS, key),
+      };
+      persistedRef.current = next;
+      if (destination?.backend) {
+        if (shared && writeAdaptivePanelState(destination.backend, destination.key, next)) {
+          unsavedBuckets.current.clear();
+        } else {
+          unsavedBuckets.current.add(key);
+        }
+      }
     },
-    [clearSnapLock, max, min, persistBucketUpdate],
+    [clearSnapLock, max, min],
   );
 
   const reset = useCallback((): void => {

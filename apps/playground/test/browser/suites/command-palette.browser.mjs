@@ -38,7 +38,46 @@ async function checkTriggerInsets(page, coarse = false) {
   }
 }
 
+const contrastCases = {};
+for (const theme of THEMES) {
+  contrastCases[`CommandPalette distinguishes an active text-only option in ${theme}`] = async ({
+    page,
+    mount,
+  }) => {
+    await mount('command-palette', { theme, direction: 'rtl', reducedMotion: 'reduce' });
+    await page.getByTestId('trigger-s').press('Enter');
+    const input = page.getByRole('combobox');
+    await input.press('ArrowDown');
+    const active = page.getByRole('option', { name: /Workspace settings/ });
+    assert.equal(
+      await input.getAttribute('aria-activedescendant'),
+      await active.getAttribute('id'),
+    );
+    assert.equal(await active.locator('.unica-command-item-icon').count(), 0);
+    for (const part of ['title', 'description', 'meta']) {
+      const ratio = await textContrast(active.locator(`.unica-command-item-${part}`));
+      assert.ok(ratio >= 4.5, `${theme} ${part}: ${ratio.toFixed(2)}:1`);
+    }
+
+    // Sample the edge ink against the same painted row behind its metadata.
+    const edgeInk = await active.evaluate((row) => {
+      const style = getComputedStyle(row);
+      return style.borderInlineStartStyle === 'solid' &&
+        parseFloat(style.borderInlineStartWidth) >= 1
+        ? style.borderInlineStartColor
+        : 'transparent';
+    });
+    const meta = active.locator('.unica-command-item-meta');
+    await meta.evaluate((node, color) => {
+      node.style.color = color;
+    }, edgeInk);
+    const signalContrast = await textContrast(meta);
+    assert.ok(signalContrast >= 3, `${theme} active edge: ${signalContrast.toFixed(2)}:1`);
+  };
+}
+
 export default {
+  ...contrastCases,
   'CommandTrigger aligns shortcut concentrically in LTR, RTL and on coarse pointers': async ({
     page,
     mount,
@@ -151,6 +190,80 @@ export default {
       await hint.evaluate((node) => getComputedStyle(node).contentVisibility),
       'visible',
     );
+  },
+
+  'CommandPalette reveals the active result after query reset and availability changes': async ({
+    page,
+    mount,
+  }) => {
+    await page.setViewportSize({ width: 768, height: 360 });
+    await mount('command-palette');
+    await page.getByTestId('trigger-s').click();
+    const dialog = page.getByRole('dialog');
+    const input = dialog.getByRole('combobox');
+    const list = dialog.getByRole('listbox');
+    const active = list.locator('[aria-selected="true"]');
+    const documentTop = await page.evaluate(() => window.scrollY);
+
+    async function assertVisibleResult(title) {
+      assert.equal(await active.locator('.unica-command-item-title').textContent(), title);
+      assert.equal(
+        await active.getAttribute('id'),
+        await input.getAttribute('aria-activedescendant'),
+      );
+      const box = await active.evaluate((row) => {
+        const owner = row.closest('[role="listbox"]');
+        const top = owner.getBoundingClientRect().top + owner.clientTop;
+        const bounds = row.getBoundingClientRect();
+        return { top: bounds.top - top, bottom: bounds.bottom - top, height: owner.clientHeight };
+      });
+      assert.ok(box.top >= -1 && box.bottom <= box.height + 1, JSON.stringify(box));
+      await assertFocused(input);
+      assert.equal(await page.evaluate(() => window.scrollY), documentTop);
+    }
+
+    const first = 'Create a new workspace architecture specification document';
+    await input.press('End');
+    await assertVisibleResult('Q4 Release Notes');
+    await input.fill('a');
+    await assertVisibleResult(first);
+
+    // Repeated query with the same result order and the same active id.
+    await list.evaluate((node) => {
+      node.scrollTop = node.scrollHeight;
+    });
+    assert.ok(await list.evaluate((node) => node.scrollTop > 0));
+    await input.fill('a ');
+    await assertVisibleResult(first);
+
+    // A scroll caused by a query must not transfer the highlight to a stationary pointer.
+    await list.evaluate((node) => {
+      node.scrollTop = node.scrollHeight;
+    });
+    const tail = list.getByRole('option').last();
+    await tail.hover();
+    const box = await getBox(tail);
+    await page.mouse.move(box.x + box.width / 2 + 3, box.y + box.height / 2);
+    await input.fill('a  ');
+    await page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    );
+    await assertVisibleResult(first);
+
+    await input.fill('');
+    await input.press('End');
+    await assertVisibleResult('Q4 Release Notes');
+    await active.evaluate((row) => {
+      row.inert = true;
+    });
+    await page.waitForFunction(() => {
+      const current = document.querySelector('[aria-selected="true"]');
+      return current && !current.inert;
+    });
+    await assertVisibleResult(first);
+    await input.press('Enter');
+    await dialog.waitFor({ state: 'detached' });
+    assert.equal(await page.getByTestId('last-select').textContent(), 'new-page');
   },
 
   'CommandPalette keyboard navigation skips disabled rows, reports modifiers, and returns focus':
@@ -277,10 +390,18 @@ export default {
     await page.getByTestId('trigger-s').click();
     const dialog = page.locator('dialog.unica-command-palette:modal');
     await dialog.waitFor();
-    const activeTransition = await dialog
+    const active = await dialog
       .getByRole('option')
       .first()
-      .evaluate((row) => getComputedStyle(row).transitionDuration);
-    assert.equal(activeTransition, '0s');
+      .evaluate((row) => {
+        const style = getComputedStyle(row);
+        const meta = getComputedStyle(row.querySelector('.unica-command-item-meta'));
+        return {
+          duration: style.transitionDuration,
+          visibleInk: meta.color !== style.backgroundColor,
+          visibleEdge: style.borderInlineStartColor !== style.backgroundColor,
+        };
+      });
+    assert.deepEqual(active, { duration: '0s', visibleInk: true, visibleEdge: true });
   },
 };
