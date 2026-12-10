@@ -187,7 +187,9 @@ function ScrollingValues({ label }: { label: string }): ReactElement {
       <Table stickyHeader>
         <TableHeader>
           <TableRow>
-            <TableHead>Value</TableHead>
+            <TableHead>
+              <span>Value</span>
+            </TableHead>
           </TableRow>
         </TableHeader>
         <tbody>
@@ -269,6 +271,9 @@ export default function TableMaterialFixture(): ReactElement {
         ))}
       </section>
       <Card status="danger">
+        <section data-testid="local-table-surface" style={{ backgroundColor: 'var(--bg-canvas)' }}>
+          <ScrollingValues label="Local table surface" />
+        </section>
         <section data-surface="overlay" className="unica-overlay-surface">
           <ScrollingValues label="Overlay in status Card" />
         </section>

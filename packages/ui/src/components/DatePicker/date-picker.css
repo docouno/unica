@@ -23,7 +23,7 @@
     );
   }
 
-  .unica-date-picker-field[data-unica-input-size='s'] {
+  .unica-date-picker-field:where([data-unica-input-size='s']) {
     --_date-picker-height: var(--size-s-height);
     --_date-picker-padding: var(--size-s-padding-x);
     --_date-picker-gap: var(--size-s-gap);
@@ -31,7 +31,7 @@
     --_date-picker-icon: var(--size-s-icon);
   }
 
-  .unica-date-picker-field[data-unica-input-size='l'] {
+  .unica-date-picker-field:where([data-unica-input-size='l']) {
     --_date-picker-height: var(--size-l-height);
     --_date-picker-padding: var(--size-l-padding-x);
     --_date-picker-gap: var(--size-l-gap);

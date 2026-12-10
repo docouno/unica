@@ -106,6 +106,7 @@ export default function CommandPaletteFixture(): ReactElement {
   return (
     <div style={{ padding: 24, display: 'grid', gap: 16, maxInlineSize: 480 }}>
       <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
+        <CommandTrigger hidden placeholder="Unavailable search" />
         <CommandTrigger
           aria-keyshortcuts="Meta+K"
           data-testid="trigger-s"
@@ -147,49 +148,44 @@ export default function CommandPaletteFixture(): ReactElement {
           value={query}
         />
         <CommandPaletteList>
-          {filtered.length === 0 ? (
-            <CommandPaletteEmpty>
-              <Empty size="s">
-                <EmptyTitle>No matching commands</EmptyTitle>
-              </Empty>
-            </CommandPaletteEmpty>
-          ) : (
-            <>
-              {actions.length > 0 && (
-                <CommandPaletteGroup label="Actions">
-                  {actions.map((item) => (
-                    <CommandPaletteItem
-                      description={item.description}
-                      disabled={item.disabled}
-                      icon={item.icon}
-                      key={item.id}
-                      meta={item.meta}
-                      onSelect={handleSelect}
-                      title={item.title}
-                      trailing={<Kbd size="s">{item.shortcut}</Kbd>}
-                      value={item.id}
-                    />
-                  ))}
-                </CommandPaletteGroup>
-              )}
-              {docs.length > 0 && (
-                <CommandPaletteGroup label="Documents">
-                  {docs.map((item) => (
-                    <CommandPaletteItem
-                      description={item.description}
-                      disabled={item.disabled}
-                      icon={item.icon}
-                      key={item.id}
-                      meta={item.meta}
-                      onSelect={handleSelect}
-                      title={item.title}
-                      trailing={<Kbd size="s">{item.shortcut}</Kbd>}
-                      value={item.id}
-                    />
-                  ))}
-                </CommandPaletteGroup>
-              )}
-            </>
+          <CommandPaletteEmpty hidden={filtered.length > 0}>
+            <Empty size="s">
+              <EmptyTitle>No matching commands</EmptyTitle>
+            </Empty>
+          </CommandPaletteEmpty>
+          {actions.length > 0 && (
+            <CommandPaletteGroup label="Actions">
+              {actions.map((item) => (
+                <CommandPaletteItem
+                  description={item.description}
+                  disabled={item.disabled}
+                  icon={item.icon}
+                  key={item.id}
+                  meta={item.meta}
+                  onSelect={handleSelect}
+                  title={item.title}
+                  trailing={<Kbd size="s">{item.shortcut}</Kbd>}
+                  value={item.id}
+                />
+              ))}
+            </CommandPaletteGroup>
+          )}
+          {docs.length > 0 && (
+            <CommandPaletteGroup label="Documents">
+              {docs.map((item) => (
+                <CommandPaletteItem
+                  description={item.description}
+                  disabled={item.disabled}
+                  icon={item.icon}
+                  key={item.id}
+                  meta={item.meta}
+                  onSelect={handleSelect}
+                  title={item.title}
+                  trailing={<Kbd size="s">{item.shortcut}</Kbd>}
+                  value={item.id}
+                />
+              ))}
+            </CommandPaletteGroup>
           )}
         </CommandPaletteList>
         <CommandPaletteFooter>

@@ -826,6 +826,10 @@
     text-align: start;
   }
 
+  .unica-app-shell-rail-item[hidden]:not([hidden='until-found' i]) {
+    display: none;
+  }
+
   .unica-app-shell-rail-item-icon {
     display: inline-flex;
     flex: none;

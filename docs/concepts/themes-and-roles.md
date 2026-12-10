@@ -262,5 +262,5 @@ checked rows. Soft and Frost refer to `--border-subtle` for body rules, while Pi
 presets. An optional stripe mixes 3.5% primary foreground over the owning
 surface. Selection replaces that stripe and pairs with the checked control.
 Form controls with `variant="default"` retain their normal framed appearance inside table cells; use `variant="ghost"` explicitly when quiet borderless inline cell editing is desired.
-Sticky table headers cover moving rows with opaque paint from their surrounding surface. On overlays, Soft and Pixel use the overlay color, and Frost supplies a solid tone matched to its glass panel. A status Card inside the overlay adds its own tint over that backing. An overlay opened inside a status Card starts with its own surface color.
+Sticky table headers cover moving rows with opaque paint from their surrounding surface. On overlays, Soft and Pixel use the overlay color, and Frost supplies a solid tone matched to its glass panel. A status Card inside the overlay adds its own tint over that backing. An overlay or Base surface inside a status Card starts with its own surface color. A theme change on its own clears the inherited status tint and resolves the surrounding Card variant against the local palette.
 See the [Table contract](../components/table.md).

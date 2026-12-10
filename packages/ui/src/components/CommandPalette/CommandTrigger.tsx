@@ -60,6 +60,7 @@ export function CommandTrigger({
   size = 's',
   width = 'auto',
   disabled,
+  onKeyDown,
   className,
   'aria-keyshortcuts': ariaKeyshortcuts,
   ...props
@@ -77,6 +78,18 @@ export function CommandTrigger({
       data-unica-command-trigger-size={resolvedSize}
       data-unica-command-trigger-width={resolvedWidth}
       disabled={disabled}
+      onKeyDown={(event) => {
+        onKeyDown?.(event);
+        // A held selection key may still be down when focus returns from the dialog.
+        if (
+          event.key === 'Enter' &&
+          event.repeat &&
+          !event.nativeEvent.isComposing &&
+          event.nativeEvent.keyCode !== 229
+        ) {
+          event.preventDefault();
+        }
+      }}
       type="button"
     >
       <span aria-hidden="true" className="unica-command-trigger-icon">

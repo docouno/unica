@@ -256,6 +256,94 @@ export default {
       assert.equal(await navHandle.getAttribute('aria-valuenow'), clamped);
     },
 
+  'AppShell resizes from the fitted dock widths on both sides and honors controlled decisions':
+    async ({ page, mount }) => {
+      await page.setViewportSize({ width: 1550, height: 720 });
+      await mount('app-shell-dock-geometry');
+      const stage = page.getByTestId('stage');
+      const shell = page.locator('.unica-app-shell');
+      const nav = page.getByRole('separator', { name: 'Resize navigation' });
+      const inspector = page.getByRole('separator', { name: 'Resize inspector' });
+      const widths = async () => [
+        Number(await nav.getAttribute('aria-valuenow')),
+        Number(await inspector.getAttribute('aria-valuenow')),
+      ];
+      async function resizeFrame(width) {
+        await shell.evaluate(async (el, size) => {
+          el.style.inlineSize = size + 'px';
+          await new Promise((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(resolve)),
+          );
+        }, width);
+      }
+      async function drag(handle, delta) {
+        const { x, y, width, height } = await getBox(handle);
+        const start = x + width / 2;
+        await page.mouse.move(start, y + height / 2);
+        await page.mouse.down();
+        await page.mouse.move(start + delta, y + height / 2);
+        await page.mouse.up();
+      }
+      async function constrainDocks() {
+        await resizeFrame(1500);
+        await stage.evaluate((el) => el.style.setProperty('--app-shell-inspector-width', '480px'));
+        await inspector.dblclick();
+        await nav.press('End');
+        await resizeFrame(1100);
+        assert.deepEqual(await widths(), [423, 437]);
+      }
+
+      await constrainDocks();
+      await nav.press('ArrowLeft');
+      assert.deepEqual(await widths(), [407, 437]);
+      assert.equal(await page.getByTestId('proposal').textContent(), '407');
+      assert.equal(await page.getByTestId('commit').textContent(), '407');
+      await resizeFrame(1500);
+      assert.deepEqual(await widths(), [407, 480]);
+
+      await constrainDocks();
+      await drag(nav, -1);
+      assert.deepEqual(await widths(), [422, 437]);
+      assert.equal(await page.getByTestId('commit').textContent(), '422');
+
+      await constrainDocks();
+      await drag(inspector, 1);
+      assert.deepEqual(await widths(), [423, 436]);
+      await inspector.press('ArrowRight');
+      assert.deepEqual(await widths(), [423, 420]);
+      await resizeFrame(1500);
+      assert.deepEqual(await widths(), [550, 420]);
+
+      // The untouched preference is reconsidered when the peer or the presentation changes.
+      await constrainDocks();
+      await nav.press('ArrowLeft');
+      await stage.evaluate((el) => el.style.setProperty('--app-shell-inspector-width', '400px'));
+      await resizeFrame(1100);
+      assert.deepEqual(await widths(), [407, 400]);
+      await stage.evaluate((el) => el.style.setProperty('--app-shell-inspector-width', '480px'));
+      await resizeFrame(1100);
+      assert.deepEqual(await widths(), [390, 470]);
+      await constrainDocks();
+      await nav.press('ArrowLeft');
+      await page.getByRole('button', { name: 'Hide inspector' }).click();
+      await page.getByRole('button', { name: 'Show inspector' }).click();
+      assert.deepEqual(await widths(), [390, 470]);
+
+      await page.getByRole('button', { name: 'Control navigation' }).click();
+      await constrainDocks();
+      await nav.press('ArrowLeft');
+      assert.equal(await page.getByTestId('proposal').textContent(), '407');
+      assert.equal(await page.getByTestId('commit').textContent(), '407');
+      assert.deepEqual(await widths(), [423, 437]);
+      await page.getByRole('button', { name: 'Round navigation widths' }).click();
+      await nav.press('ArrowLeft');
+      assert.deepEqual(await widths(), [400, 437]);
+      await drag(nav, 13);
+      assert.equal(await page.getByTestId('proposal').textContent(), '413');
+      assert.equal(await page.getByTestId('commit').textContent(), '410');
+      assert.deepEqual(await widths(), [410, 437]);
+    },
+
   'Preferences keeps its desktop shortcut cue and its labelled mobile destination': async ({
     page,
     mount,

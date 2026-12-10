@@ -16,7 +16,6 @@
 
     position: relative;
     box-sizing: border-box;
-    display: inline-flex;
     align-items: center;
     gap: var(--_trigger-gap);
     inline-size: auto;
@@ -126,7 +125,6 @@
   }
 
   .unica-command-input-bar {
-    display: flex;
     flex: none;
     align-items: center;
     gap: var(--space-12);
@@ -182,10 +180,18 @@
     display: none;
   }
 
-  :is(.unica-command-list, .unica-command-group, .unica-command-item)[hidden]:not(
-      [hidden='until-found' i]
-    ) {
-    display: none;
+  :is(.unica-command-trigger, .unica-command-hint):where(:not([hidden])) {
+    display: inline-flex;
+  }
+
+  :is(
+    .unica-command-input-bar,
+    .unica-command-group,
+    .unica-command-item,
+    .unica-command-empty,
+    .unica-command-footer
+  ):where(:not([hidden])) {
+    display: flex;
   }
 
   .unica-command-input-trailing {
@@ -207,7 +213,6 @@
   }
 
   .unica-command-group {
-    display: flex;
     flex-direction: column;
     min-inline-size: 0;
   }
@@ -235,7 +240,6 @@
     --_command-item-press-bg: color-mix(in srgb, var(--fg-primary) 16%, transparent);
 
     box-sizing: border-box;
-    display: flex;
     align-items: flex-start;
     gap: var(--space-12);
     min-inline-size: 0;
@@ -357,7 +361,6 @@
   }
 
   .unica-command-empty {
-    display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
@@ -369,7 +372,6 @@
   }
 
   .unica-command-footer {
-    display: flex;
     flex: none;
     align-items: center;
     flex-wrap: wrap;
@@ -382,7 +384,6 @@
   }
 
   .unica-command-hint {
-    display: inline-flex;
     align-items: center;
     gap: var(--space-4);
     white-space: nowrap;

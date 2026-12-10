@@ -38,6 +38,15 @@ function clampBetween(value: number, min: number, max: number): number {
   return Math.round(Math.min(max, Math.max(min, value)));
 }
 
+interface DockResizeBasis {
+  readonly side: AppShellPanel;
+  readonly stageWidth: number;
+  readonly navPreferred: number | null;
+  readonly inspPreferred: number | null;
+  readonly navWidth: number;
+  readonly inspWidth: number;
+}
+
 function resolveDockGeometry({
   stageWidth,
   navOpen,
@@ -50,6 +59,7 @@ function resolveDockGeometry({
   inspMax,
   navDynamic,
   inspDynamic,
+  basis,
 }: {
   readonly stageWidth: number;
   readonly navOpen: boolean;
@@ -62,28 +72,40 @@ function resolveDockGeometry({
   readonly inspMax: number;
   readonly navDynamic: boolean;
   readonly inspDynamic: boolean;
+  readonly basis: DockResizeBasis | null;
 }): {
   readonly navWidth: number;
   readonly inspWidth: number;
   readonly navEffectiveMax: number;
   readonly inspEffectiveMax: number;
 } {
-  let navWidth = navPreferred;
-  let inspWidth = inspPreferred;
+  // A gesture starts at the displayed layout. Keep the unedited peer at its fitted
+  // width until the layout changes, while retaining its preference for a wider stage.
+  const samePeer =
+    basis?.side === 'navigation'
+      ? basis.inspPreferred === inspPreferred
+      : basis?.navPreferred === navPreferred;
+  const fit = navOpen && inspOpen && samePeer && basis?.stageWidth === stageWidth ? basis : null;
+  const keepNav = fit !== null && fit.navPreferred === navPreferred;
+  const keepInsp = fit !== null && fit.inspPreferred === inspPreferred;
+  let navWidth = keepNav ? clampBetween(fit.navWidth, navMin, navMax) : navPreferred;
+  let inspWidth = keepInsp ? clampBetween(fit.inspWidth, inspMin, inspMax) : inspPreferred;
 
   if (stageWidth > 0) {
     const available = Math.max(0, stageWidth - MIN_CANVAS_WIDTH);
-    const requested = (navOpen ? navPreferred : 0) + (inspOpen ? inspPreferred : 0);
-    const navSlack = navOpen ? navPreferred - navMin : 0;
-    const inspSlack = inspOpen ? inspPreferred - inspMin : 0;
+    const requested = (navOpen ? navWidth : 0) + (inspOpen ? inspWidth : 0);
+    const navSlack = navOpen ? navWidth - navMin : 0;
+    const inspSlack = inspOpen ? inspWidth - inspMin : 0;
     const totalSlack = navSlack + inspSlack;
     const trim = Math.min(requested - available, totalSlack);
     if (trim > 0) {
       // Resize flexible docks first. Equally flexible docks share the shortage.
+      const shrinkNav = navDynamic && !keepNav;
+      const shrinkInsp = inspDynamic && !keepInsp;
       const navTrim =
-        navDynamic === inspDynamic
+        shrinkNav === shrinkInsp
           ? Math.round((trim * navSlack) / totalSlack)
-          : navDynamic
+          : shrinkNav
             ? Math.min(trim, navSlack)
             : Math.max(0, trim - inspSlack);
       navWidth -= navTrim;
@@ -629,9 +651,41 @@ export function AppShellStage({
     return () => observer.disconnect();
   }, [stageEl, observeStage, measureCssWidth]);
 
+  const [resizeBasis, { read: readResizeBasis, propose: setResizeBasis }] =
+    useStateAuthority<DockResizeBasis | null>({ defaultValue: null });
+  useIsoLayoutEffect(() => {
+    setResizeBasis(null);
+  }, [
+    setResizeBasis,
+    stageWidth,
+    navDockOpen,
+    inspDockOpen,
+    navMin,
+    navMax,
+    inspMin,
+    inspMax,
+    navigationResizable,
+    inspectorResizable,
+  ]);
+
+  const peerPreferred =
+    resizeBasis?.side === 'navigation'
+      ? clampBetween(inspWidthRaw ?? inspDefault, inspMin, inspMax)
+      : clampBetween(navWidthRaw ?? navDefault, navMin, navMax);
+  useIsoLayoutEffect(() => {
+    if (
+      resizeBasis &&
+      peerPreferred !==
+        (resizeBasis.side === 'navigation' ? resizeBasis.inspPreferred : resizeBasis.navPreferred)
+    ) {
+      setResizeBasis(null);
+    }
+  }, [peerPreferred, resizeBasis, setResizeBasis]);
+
   function dockGeometry(
     nav: number | null,
     insp: number | null,
+    basis: DockResizeBasis | null,
   ): ReturnType<typeof resolveDockGeometry> {
     return resolveDockGeometry({
       stageWidth,
@@ -645,13 +699,45 @@ export function AppShellStage({
       inspMax,
       navDynamic: nav !== null || navigationResizable,
       inspDynamic: insp !== null || inspectorResizable,
+      basis,
     });
   }
 
-  const geometry = dockGeometry(navWidthRaw, inspWidthRaw);
+  const geometry = dockGeometry(navWidthRaw, inspWidthRaw, resizeBasis);
   // A pointer release can arrive before React paints the preceding continuous move.
   const readGeometry = (): ReturnType<typeof resolveDockGeometry> =>
-    dockGeometry(navWidthAuthority.read(), inspWidthAuthority.read());
+    dockGeometry(navWidthAuthority.read(), inspWidthAuthority.read(), readResizeBasis());
+
+  function captureResizeBasis(side: AppShellPanel): void {
+    if (!navDockOpen || !inspDockOpen) {
+      return;
+    }
+    const nav = navWidthAuthority.read();
+    const insp = inspWidthAuthority.read();
+    const previous = readResizeBasis();
+    const navPreferred = clampBetween(nav ?? navDefault, navMin, navMax);
+    const inspPreferred = clampBetween(insp ?? inspDefault, inspMin, inspMax);
+    const { navWidth, inspWidth } = dockGeometry(nav, insp, previous);
+    const samePeer =
+      side === 'navigation'
+        ? previous?.inspPreferred === inspPreferred && previous.inspWidth === inspWidth
+        : previous?.navPreferred === navPreferred && previous.navWidth === navWidth;
+    if (
+      (navWidth !== navPreferred || inspWidth !== inspPreferred) &&
+      !(previous?.stageWidth === stageWidth && previous.side === side && samePeer)
+    ) {
+      setResizeBasis({
+        side,
+        stageWidth,
+        // A controlled owner can decline the proposal. Its existing fitted width stays
+        // authoritative until the owner actually publishes a new preference.
+        navPreferred: side === 'navigation' && navigationWidth === undefined ? null : navPreferred,
+        inspPreferred: side === 'inspector' && inspectorWidth === undefined ? null : inspPreferred,
+        navWidth,
+        inspWidth,
+      });
+    }
+  }
 
   const navResize: PanelResizeConfig = {
     enabled: navigationResizable,
@@ -661,6 +747,7 @@ export function AppShellStage({
     defaultWidth: navDefault,
     readWidth: () => readGeometry().navWidth,
     onResize: (next, detail) => {
+      captureResizeBasis('navigation');
       navWidthAuthority.propose(
         detail.source === 'reset' ? (defaultNavigationWidth ?? null) : next,
       );
@@ -680,6 +767,7 @@ export function AppShellStage({
     defaultWidth: inspDefault,
     readWidth: () => readGeometry().inspWidth,
     onResize: (next, detail) => {
+      captureResizeBasis('inspector');
       inspWidthAuthority.propose(
         detail.source === 'reset' ? (defaultInspectorWidth ?? null) : next,
       );

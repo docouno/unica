@@ -1490,9 +1490,9 @@
     --_btn-ghost-neutral-bg-hover: color-mix(in srgb, var(--fg-primary) 10%, transparent);
   }
 
-  :root {
+  :root,
+  [data-surface='base'] {
     --_table-subtle-card: initial;
-    --_table-status-card-ground: initial;
   }
 
   :root,
@@ -1501,6 +1501,7 @@
     --indicator-separator-color: initial;
     --_indicator-surface-separator: var(--bg-canvas);
     --_table-sticky-header-bg: initial;
+    --_table-status-card-ground: initial;
     --action-context-ink: initial;
     --code-context-bg: initial;
     --code-context-fg: initial;

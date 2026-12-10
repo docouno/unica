@@ -145,6 +145,38 @@ it('renders CommandTrigger with default search icon, shortcut variants, sizes, w
   expect(button.querySelectorAll('kbd')).toHaveLength(1);
 });
 
+it('lets the launcher owner handle keydown before suppressing repeated Enter', () => {
+  const calls: boolean[] = [];
+  render(
+    <CommandTrigger
+      placeholder="Find"
+      onKeyDown={(event) => {
+        calls.push(event.defaultPrevented);
+        if (event.altKey) {
+          event.preventDefault();
+        }
+      }}
+    />,
+  );
+  const trigger = screen.getByRole('button');
+  expect(fireEvent.keyDown(trigger, { key: 'Enter', repeat: true })).toBe(false);
+  expect(fireEvent.keyDown(trigger, { key: 'Enter' })).toBe(true);
+  expect(fireEvent.keyDown(trigger, { key: 'Enter', altKey: true })).toBe(false);
+  expect(fireEvent.keyDown(trigger, { key: 'Enter', repeat: true, isComposing: true })).toBe(true);
+  expect(calls).toEqual([false, false, false, false]);
+});
+
+it('hides the complete search header including trailing controls', () => {
+  render(
+    <CommandPalette open onOpenChange={vi.fn()}>
+      <CommandPaletteInput hidden trailing={<button type="button">Scope</button>} />
+    </CommandPalette>,
+  );
+  expect(
+    screen.getByText('Scope').closest('[hidden]')?.classList.contains('unica-command-input-bar'),
+  ).toBe(true);
+});
+
 it('opens as a top-placed modal, focuses the search input, and wires combobox/listbox ARIA', () => {
   const dialogRef = createRef<HTMLDialogElement>();
   const inputRef = createRef<HTMLInputElement>();

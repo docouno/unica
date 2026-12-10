@@ -1,6 +1,6 @@
 import { createContext, createElement, use, useState } from 'react';
 import type { Context, ReactElement, ReactNode } from 'react';
-import type { ToastStatus } from '../components/Toast/types.js';
+import type { STATUS } from '../consts.js';
 
 export interface AppShellMessages {
   readonly skipToContent: string;
@@ -235,6 +235,8 @@ export interface TagsInputMessages {
   readonly limitExceeded: (max: number, remaining: number) => string;
   readonly atCapacity: (count: number, max: number) => string;
 }
+
+export type ToastStatus = (typeof STATUS)['neutral' | 'info' | 'success' | 'warning' | 'danger'];
 
 export interface ToastMessages {
   readonly regionLabel: string;

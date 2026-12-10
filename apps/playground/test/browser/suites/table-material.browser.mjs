@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { assertBox, getBox } from '../helpers.mjs';
+import { assertBox, getBox, textContrast } from '../helpers.mjs';
 
 const presets = [
   'soft-dark',
@@ -357,6 +357,52 @@ export default {
             `${theme}/${label}: expected ${expected}, painted ${actual}`,
           );
         }
+      }
+    },
+
+  'Table sticky paint and label contrast follow a local theme or Base inside a status Card':
+    async ({ page, mount }) => {
+      await mount('table-material', { reducedMotion: 'reduce' });
+      const boundary = page.getByTestId('local-table-surface');
+      const port = page.getByRole('region', { name: 'Local table surface' });
+      const head = port.locator('thead');
+      const scopes = presets.map((theme) => ({
+        outer: theme.endsWith('dark') ? 'pixel-light' : 'pixel-dark',
+        theme,
+        base: true,
+      }));
+      scopes.push(
+        { outer: 'pixel-light', theme: 'pixel-dark', base: false },
+        { outer: 'pixel-light', theme: null, base: true },
+      );
+
+      for (const scope of scopes) {
+        const expected = await boundary.evaluate((node, { outer, theme, base }) => {
+          document.documentElement.dataset.theme = outer;
+          if (theme) {
+            node.dataset.theme = theme;
+          } else {
+            delete node.dataset.theme;
+          }
+          if (base) {
+            node.dataset.surface = 'base';
+          } else {
+            delete node.dataset.surface;
+          }
+          const ctx = new OffscreenCanvas(1, 1).getContext('2d');
+          const token = base ? '--bg-canvas' : '--card-bg';
+          ctx.fillStyle = getComputedStyle(node).getPropertyValue(token);
+          ctx.fillRect(0, 0, 1, 1);
+          return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3);
+        }, scope);
+        await port.evaluate((node) => {
+          node.scrollTop = 55;
+          node.querySelector('tbody td').style.background = 'magenta';
+        });
+        const [paint] = await sample(page, await head.screenshot({ scale: 'css' }), [[4, 8]]);
+        assert.deepEqual(paint, expected, JSON.stringify(scope));
+        const contrast = await textContrast(head.getByText('Value', { exact: true }));
+        assert.ok(contrast >= 4.5, `${JSON.stringify(scope)}: label contrast ${contrast}`);
       }
     },
 

@@ -93,6 +93,66 @@ export default {
     assert.equal(await input.evaluate((node) => node.form.dataset.submitted), undefined);
   },
 
+  'CommandPalette keeps a held selection key from reopening its launcher': async ({
+    page,
+    mount,
+  }) => {
+    await mount('command-palette');
+    const trigger = page.getByTestId('trigger-s');
+    const dialog = page.getByRole('dialog');
+    await trigger.click();
+    await assertFocused(page.getByRole('combobox'));
+    await page.keyboard.down('Enter');
+    await dialog.waitFor({ state: 'detached' });
+    await assertFocused(trigger);
+    await page.keyboard.down('Enter');
+    await page.keyboard.up('Enter');
+    assert.equal(await dialog.count(), 0);
+    assert.equal(await page.getByTestId('last-select').textContent(), 'new-page');
+    await trigger.press('Enter');
+    await dialog.waitFor();
+    await assertFocused(page.getByRole('combobox'));
+  },
+
+  'CommandPalette honors native hidden hosts and fragment reveal': async ({ page, mount }) => {
+    await mount('command-palette');
+    await page.keyboard.press('Tab');
+    const trigger = page.getByTestId('trigger-s');
+    await assertFocused(trigger); // The preceding hidden CommandTrigger is skipped.
+    await trigger.click();
+    const dialog = page.getByRole('dialog');
+    const empty = dialog.locator('.unica-command-empty');
+    assert.equal(await dialog.getByRole('option').count(), 4);
+    assert.equal(await empty.evaluate((node) => getComputedStyle(node).display), 'none');
+    for (const part of ['input-bar', 'list', 'group', 'item', 'footer', 'hint']) {
+      const host = dialog.locator(`.unica-command-${part}`).first();
+      const concealed = await host.evaluate((node) => {
+        node.hidden = true;
+        const display = getComputedStyle(node).display;
+        node.hidden = false;
+        return display;
+      });
+      assert.equal(concealed, 'none', part);
+    }
+
+    const hint = dialog.locator('.unica-command-hint').first();
+    await hint.evaluate((node) => {
+      node.id = 'command-key-help';
+      node.setAttribute('hidden', 'until-found');
+    });
+    assert.equal(await hint.evaluate((node) => getComputedStyle(node).contentVisibility), 'hidden');
+    await page.evaluate(() => {
+      location.hash = 'command-key-help';
+    });
+    await page.waitForFunction(
+      () => !document.getElementById('command-key-help').hasAttribute('hidden'),
+    );
+    assert.equal(
+      await hint.evaluate((node) => getComputedStyle(node).contentVisibility),
+      'visible',
+    );
+  },
+
   'CommandPalette keyboard navigation skips disabled rows, reports modifiers, and returns focus':
     async ({ page, mount }) => {
       await mount('command-palette', { theme: 'soft-dark' });

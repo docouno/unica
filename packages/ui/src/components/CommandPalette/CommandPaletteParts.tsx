@@ -36,6 +36,7 @@ export function CommandPaletteInput({
   onClear,
   clearLabel,
   trailing,
+  hidden,
   placeholder,
   disabled,
   readOnly,
@@ -124,6 +125,7 @@ export function CommandPaletteInput({
     <div
       className={cx('unica-command-input-bar', className)}
       dir={dir}
+      hidden={hidden}
       onClick={(event) => {
         const target = event.target;
         const node = localRef.current;
