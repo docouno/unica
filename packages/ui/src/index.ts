@@ -17,21 +17,13 @@ export type {
 } from './core/UnicaProvider.js';
 export { Portal, usePortalContainer } from './core/Portal.js';
 export type { PortalProps } from './core/Portal.js';
-export {
-  estimateSnapPoint,
-  recordAdaptiveSample,
-  viewportBucketKey,
-} from './core/adaptivePanelSize.js';
+export { useAdaptivePanelSize } from './core/useAdaptivePanelSize.js';
 export type {
   AdaptivePanelAxis,
-  AdaptivePanelBucketState,
-  AdaptivePanelPersistedState,
+  AdaptivePanelResizeDetail,
   AdaptivePanelResizeSource,
   AdaptivePanelStorage,
-  AdaptiveSampleOptions,
-  AdaptiveSnapEstimatorOptions,
 } from './core/adaptivePanelSize.js';
-export { useAdaptivePanelSize } from './core/useAdaptivePanelSize.js';
 export type {
   AdaptivePanelSizeOptions,
   AdaptivePanelSizeResult,
@@ -86,6 +78,7 @@ export {
   AppShellTopRail,
 } from './components/AppShell/index.js';
 export type {
+  AppShellAsideBodyLayout,
   AppShellAsideProps,
   AppShellHeaderProps,
   AppShellLeftRailProps,
@@ -95,6 +88,7 @@ export type {
   AppShellProps,
   AppShellRailItemProps,
   AppShellRailPresentation,
+  AppShellResizeDetail,
   AppShellResizeSource,
   AppShellStageProps,
   AppShellSubbarProps,
@@ -245,6 +239,7 @@ export type {
   CommandPaletteMessages,
   CommandPaletteProps,
   CommandPaletteSelectDetail,
+  CommandPaletteSelectModifiers,
   CommandPaletteWidth,
   CommandTriggerProps,
   CommandTriggerSize,
@@ -450,11 +445,7 @@ export type {
   MenuTriggerProps,
 } from './components/Menu/index.js';
 export { NavItem, NavList } from './components/NavList/index.js';
-export type {
-  NavItemProps,
-  NavListProps,
-  NavListSelectionTone,
-} from './components/NavList/index.js';
+export type { NavItemProps, NavListProps } from './components/NavList/index.js';
 export { NumberInput } from './components/NumberInput/index.js';
 export type { NumberInputProps } from './components/NumberInput/index.js';
 export {
@@ -678,5 +669,4 @@ export type {
   TreeItemProps,
   TreeViewMessages,
   TreeViewProps,
-  TreeViewSelectionTone,
 } from './components/TreeView/index.js';

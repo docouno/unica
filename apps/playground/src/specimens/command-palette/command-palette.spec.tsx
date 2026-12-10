@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
-import { FileTextIcon, GearIcon, PlusIcon } from '@phosphor-icons/react';
+import { ArchiveIcon, FileTextIcon, GearIcon, PlusIcon } from '@phosphor-icons/react';
 import {
   CommandPalette,
   CommandPaletteEmpty,
@@ -24,7 +24,18 @@ import { DialogStudy } from '../shared/dialog-study.js';
 const paletteWidths = ['s', 'm', 'l'] as const;
 const triggerSizes = ['s', 'm', 'l'] as const;
 
-const sampleCommands = [
+interface SampleCommand {
+  readonly id: string;
+  readonly group: 'Actions' | 'Documents';
+  readonly title: string;
+  readonly meta: string;
+  readonly description: string;
+  readonly shortcut: string;
+  readonly icon: typeof PlusIcon;
+  readonly disabled?: boolean;
+}
+
+const sampleCommands: readonly SampleCommand[] = [
   {
     id: 'new-page',
     group: 'Actions',
@@ -52,7 +63,17 @@ const sampleCommands = [
     shortcut: '⌘,',
     icon: GearIcon,
   },
-] as const;
+  {
+    id: 'archive-workspace',
+    group: 'Actions',
+    title: 'Archive workspace',
+    meta: 'Admin only',
+    description: 'Requires workspace owner permission',
+    shortcut: '⇧⌘A',
+    icon: ArchiveIcon,
+    disabled: true,
+  },
+];
 
 function LiveCommandPalette({
   width,
@@ -135,11 +156,13 @@ function LiveCommandPalette({
                   {actionItems.map((item) => (
                     <CommandPaletteItem
                       description={item.description}
+                      disabled={item.disabled}
                       icon={item.icon}
                       key={item.id}
                       meta={item.meta}
-                      onSelect={({ newTab }) => {
-                        onSelect(newTab ? `${item.id}:new-tab` : item.id);
+                      onSelect={({ modifiers }) => {
+                        const openInNewTab = modifiers.meta || modifiers.ctrl;
+                        onSelect(openInNewTab ? `${item.id}:new-tab` : item.id);
                         setOpen(false);
                         onOpenChange(false);
                       }}
@@ -155,11 +178,13 @@ function LiveCommandPalette({
                   {docItems.map((item) => (
                     <CommandPaletteItem
                       description={item.description}
+                      disabled={item.disabled}
                       icon={item.icon}
                       key={item.id}
                       meta={item.meta}
-                      onSelect={({ newTab }) => {
-                        onSelect(newTab ? `${item.id}:new-tab` : item.id);
+                      onSelect={({ modifiers }) => {
+                        const openInNewTab = modifiers.meta || modifiers.ctrl;
+                        onSelect(openInNewTab ? `${item.id}:new-tab` : item.id);
                         setOpen(false);
                         onOpenChange(false);
                       }}
@@ -235,8 +260,8 @@ export function QuickSwitcher({ onNavigate }) {
               title="New document"
               meta="Workspace"
               trailing={<Kbd size="s">⌘N</Kbd>}
-              onSelect={({ newTab }) => {
-                onNavigate('new-document', newTab);
+              onSelect={({ value, modifiers }) => {
+                onNavigate(value, modifiers.meta || modifiers.ctrl);
                 setOpen(false);
               }}
             />

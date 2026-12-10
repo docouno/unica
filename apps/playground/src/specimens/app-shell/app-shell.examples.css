@@ -38,6 +38,10 @@
   max-inline-size: 100%;
 }
 
+.shell-study-panels > .shell-study-example:has(> .shell-study-aside) {
+  max-inline-size: min(100%, 280px);
+}
+
 .shell-study-panels .shell-study-aside {
   inline-size: min(100%, 280px);
 }
@@ -50,7 +54,7 @@
 .shell-study-rail {
   display: flex;
   inline-size: 58px;
-  min-block-size: 374px;
+  min-block-size: 400px;
   border: 1px solid var(--border-subtle);
   border-radius: var(--surface-s-radius);
 }

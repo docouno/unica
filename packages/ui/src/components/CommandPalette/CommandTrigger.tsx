@@ -88,11 +88,7 @@ export function CommandTrigger({
         </span>
       )}
       {renderedShortcut !== null && (
-        <span
-          aria-hidden={ariaKeyshortcuts ? true : undefined}
-          className="unica-command-trigger-shortcut"
-          dir="ltr"
-        >
+        <span aria-hidden="true" className="unica-command-trigger-shortcut" dir="ltr">
           {renderedShortcut}
         </span>
       )}

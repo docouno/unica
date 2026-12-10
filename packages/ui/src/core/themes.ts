@@ -8,7 +8,6 @@ export type ScrollbarBehavior = 'always' | 'auto-hide';
 export interface ThemeConfig {
   readonly preset: ThemePreset;
   readonly defaults?: UnicaComponentDefaults | undefined;
-  readonly scrollbars?: ScrollbarBehavior | undefined;
 }
 
 export interface UnicaRootAttributes {
@@ -25,15 +24,12 @@ export function getUnicaRootProps(options?: {
   readonly scrollbars?: ScrollbarBehavior | undefined;
 }): UnicaRootAttributes {
   const theme = options?.theme;
-  const themeScrollbars =
-    theme !== undefined && typeof theme !== 'string' ? theme.scrollbars : undefined;
-  const resolvedScrollbars = options?.scrollbars ?? themeScrollbars;
   const attrs: { 'data-theme'?: ThemePreset; 'data-unica-scrollbars'?: 'auto-hide' } = {};
 
   if (theme !== undefined) {
     attrs['data-theme'] = typeof theme === 'string' ? theme : theme.preset;
   }
-  if (resolvedScrollbars === 'auto-hide') {
+  if (options?.scrollbars === 'auto-hide') {
     attrs['data-unica-scrollbars'] = 'auto-hide';
   }
   return attrs;

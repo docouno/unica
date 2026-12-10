@@ -27,158 +27,45 @@ async function sample(page, screenshot, points) {
   );
 }
 
-function contrast(first, second) {
-  function luminance(rgb) {
-    return rgb.reduce((sum, channel, index) => {
-      const c = channel / 255;
-      return (
-        sum +
-        [0.2126, 0.7152, 0.0722][index] * (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
-      );
-    }, 0);
-  }
-  const [a, b] = [luminance(first), luminance(second)].sort((a, b) => a - b);
-  return (b + 0.05) / (a + 0.05);
-}
-
-async function inspectEmptyFields({ page, mount }, schemes) {
-  await mount('table-material');
-  await page.setViewportSize({ width: 1250, height: 940 });
-  const selector = page.getByRole('combobox', { name: 'Outer row' });
-  const weak = [];
-  const overcorrected = [];
-  for (const theme of schemes) {
-    await page.evaluate((theme) => {
-      document.documentElement.dataset.theme = theme;
-    }, theme);
-    for (const wash of ['plain', 'stripe', 'point', 'selected']) {
-      await selector.selectOption(wash);
-      await page.mouse.move(1249, 939);
-      const points = await page
-        .getByTestId('paints')
-        .getByRole('textbox')
-        .evaluateAll((fields) =>
-          fields.map((field) => {
-            const { x, bottom, width } = field.parentElement.getBoundingClientRect();
-            const surface = field.closest('table').getAttribute('aria-label');
-            return {
-              x: Math.floor(x + width / 2),
-              y: Math.round(bottom) - 1,
-              surface,
-              state: field.getAttribute('aria-label'),
-            };
-          }),
-        );
-      assert.equal(points.length, 40);
-      const coordinates = points.flatMap(({ x, y }) => [
-        [x, y],
-        [x, y - 1],
-      ]);
-      const snapshot = async () =>
-        sample(page, await page.screenshot({ scale: 'css' }), coordinates);
-      const painted = await snapshot();
-      const override = await page.addStyleTag({
-        content:
-          '[data-testid="paints"] .unica-input { --control-border: color-mix(in srgb, var(--fg-muted) 66%, transparent); }',
-      });
-      const baseline = await snapshot();
-      await override.evaluate((style) => style.remove());
-      const results = points.map(({ surface, state }, index) => {
-        const key = surface.replace('Modal overlay', 'Overlay') + '/' + state;
-        const i = index * 2;
-        const ratio = contrast(painted[i], painted[i + 1]);
-        const original = contrast(baseline[i], baseline[i + 1]);
-        if (ratio < 3) {
-          weak.push(`${theme}/${wash}/${surface}/${state}: ${ratio.toFixed(3)}`);
-        }
-        return { key, original, ink: painted[i], baseline: baseline[i] };
-      });
-      // A glass surface can stand above plain canvas or a modal scrim. Its weakest
-      // sampled backing determines whether the original line can be retained.
-      for (const result of results) {
-        if (
-          results.every((other) => other.key !== result.key || other.original >= 3) &&
-          result.ink.some((v, i) => v !== result.baseline[i])
-        ) {
-          overcorrected.push(`${theme}/${wash}/${result.key} (${result.original.toFixed(3)})`);
-        }
-      }
-    }
-  }
-  assert.deepEqual({ weak, overcorrected }, { weak: [], overcorrected: [] });
-}
-
 export default {
-  ...Object.fromEntries(
-    ['soft', 'frost', 'pixel'].map((family) => [
-      'Table material keeps the original empty-field ink on passing ' + family + ' surfaces',
-      (context) =>
-        inspectEmptyFields(
-          context,
-          presets.filter((theme) => theme.startsWith(family)),
-        ),
-    ]),
-  ),
-  'Table material restarts the field contrast budget on a freshly painted surface': async ({
-    page,
-    mount,
-  }) => {
-    await mount('table-material', { theme: 'pixel-dark' });
-    for (const surface of ['Card', 'Overlay']) {
-      const field = page
-        .getByRole('table', { name: surface, exact: true })
-        .getByRole('textbox', { name: 'selected' });
-      const edge = (input) => getComputedStyle(input.parentElement, '::after').borderBlockEndColor;
-      const before = await field.evaluate(edge);
-      await field.evaluate((input) => {
-        const surface = input.closest('table').parentElement;
-        const under = document.querySelector(
-          'table[aria-label="Canvas groups"] tr[data-unica-table-selected] > td',
-        );
-        under.append(surface);
-      });
-      assert.equal(await field.evaluate(edge), before);
-    }
-  },
+  'Table material keeps neutral ghost fields borderless at rest and frames them on focus across all six presets':
+    async ({ page, mount }) => {
+      await mount('table-material', { reducedMotion: 'reduce' });
+      const input = page.getByTestId('m').getByRole('textbox', { name: 'Path' });
+      const invalid = page.getByTestId('m').getByRole('textbox', { name: 'Invalid' });
+      for (const theme of presets) {
+        await page.evaluate((theme) => {
+          document.documentElement.dataset.theme = theme;
+        }, theme);
+        await page.mouse.move(0, 0);
+        await input.blur();
+        const resting = await input.evaluate((node) => {
+          const shell = node.parentElement;
+          const style = getComputedStyle(shell);
+          return {
+            bg: style.backgroundColor,
+            border: style.borderTopColor,
+            after: getComputedStyle(shell, '::after').content,
+          };
+        });
+        assert.equal(resting.bg, 'rgba(0, 0, 0, 0)', theme);
+        assert.equal(resting.border, 'rgba(0, 0, 0, 0)', theme);
+        assert.equal(resting.after, 'none', theme);
 
-  'Table material uses the card ground when an overlay card remains opaque': async ({
-    page,
-    mount,
-  }) => {
-    await mount('table-material');
-    await page.getByRole('combobox', { name: 'Outer row' }).selectOption('stripe');
-    for (const [theme, wash] of [
-      ['soft-dark', 'stripe'],
-      ['pixel-dark', 'point'],
-    ]) {
-      await page.evaluate((theme) => {
-        document.documentElement.dataset.theme = theme;
-      }, theme);
-      const shell = page
-        .getByRole('table', { name: 'Card nested', exact: true })
-        .getByRole('textbox', { name: wash })
-        .locator('..');
-      const cell = page.getByRole('table', { name: 'Card', exact: true });
-      const before = await shell.screenshot({ scale: 'css' });
-      const shellBox = await getBox(shell);
-      const bottomY = Math.round(shellBox.height) - 1;
-      await cell.evaluate((table) =>
-        document.querySelector('table[aria-label="Overlay"]').before(table.parentElement),
-      );
-      const after = await shell.screenshot({ scale: 'css' });
-      const rgb = async (png) =>
-        sample(page, png, [
-          [40, bottomY],
-          [40, bottomY - 1],
-        ]);
-      const initial = await rgb(before);
-      const moved = await rgb(after);
-      assert.deepEqual(moved, initial, theme);
-      await cell.evaluate((table) =>
-        document.querySelector('[data-testid="paints"]').prepend(table.parentElement),
-      );
-    }
-  },
+        const invalidBorder = await invalid.evaluate(
+          (node) => getComputedStyle(node.parentElement).borderTopColor,
+        );
+        assert.notEqual(invalidBorder, 'rgba(0, 0, 0, 0)', theme);
+
+        await input.focus();
+        const focused = await input.evaluate((node) => {
+          const style = getComputedStyle(node.parentElement);
+          return { bg: style.backgroundColor, border: style.borderTopColor };
+        });
+        assert.notEqual(focused.bg, 'rgba(0, 0, 0, 0)', theme);
+        assert.notEqual(focused.border, 'rgba(0, 0, 0, 0)', theme);
+      }
+    },
 
   'Table material keeps one header and footer seam with empty or hidden records': async ({
     page,
@@ -336,7 +223,7 @@ export default {
       probe.style.color = 'var(--status-danger-border)';
       const expected = getComputedStyle(probe).color;
       probe.remove();
-      return [getComputedStyle(shell, '::after').borderBlockEndColor, expected];
+      return [getComputedStyle(shell).borderBlockEndColor, expected];
     });
     assert.equal(edge[0], edge[1]);
     assert.equal(await table.getByRole('button', { name: 'Locked' }).isDisabled(), true);

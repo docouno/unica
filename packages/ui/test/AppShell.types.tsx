@@ -70,13 +70,27 @@ const config: AppShellStageProps = {
   defaultNavigationWidth: 243,
   navigationMinWidth: 200,
   navigationMaxWidth: 420,
-  onNavigationWidthChange: (width) => width satisfies number,
+  onNavigationWidthChange: (width, detail) => {
+    width satisfies number;
+    detail.source satisfies 'pointer' | 'keyboard' | 'reset';
+  },
+  onNavigationResizeEnd: (width, detail) => {
+    width satisfies number;
+    detail.source satisfies 'pointer' | 'keyboard' | 'reset';
+  },
   inspectorResizable: true,
   inspectorWidth: undefined,
   defaultInspectorWidth: 296,
   inspectorMinWidth: 240,
   inspectorMaxWidth: 480,
-  onInspectorWidthChange: (width) => width satisfies number,
+  onInspectorWidthChange: (width, detail) => {
+    width satisfies number;
+    detail.source satisfies 'pointer' | 'keyboard' | 'reset';
+  },
+  onInspectorResizeEnd: (width, detail) => {
+    width satisfies number;
+    detail.source satisfies 'pointer' | 'keyboard' | 'reset';
+  },
   onCompactPanelChange: (side) => side satisfies 'navigation' | 'inspector' | null,
   navigation: <AppShellAside {...asideProps}>Pages</AppShellAside>,
   header: <AppShellHeader actions={<button>Publish</button>}>Current page</AppShellHeader>,

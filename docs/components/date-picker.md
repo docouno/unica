@@ -33,7 +33,7 @@ export function ReviewForm() {
 | `name`, `form`, `required` | Submit one ISO entry under `name`. Use `form` to name an external form owner. The visible editor owns validation. |
 | `min`, `max`, `unavailable` | Inclusive date bounds and unavailable days. Both text and calendar use the same rules. See [Calendar](calendar.md#props). |
 | `locale`, `weekStartsOn`, `today`, `messages` | Same presentation as [Calendar](calendar.md#props). `locale` also sets the input format. `messages` can override labels and validation copy. |
-| `variant`, `size`, `status` | Form or inline role (`'default'` or `'ghost'`), density (`'s'`, `'m'`, `'l'`) and authored feedback status. |
+| `variant`, `size`, `status` | Form (`'default'`) or borderless inline (`'ghost'`, transparent at rest with subtle status border when `status !== 'neutral'`, soft hover plate, framed on focus/open) role, density (`'s'`, `'m'`, `'l'`) and authored feedback status. |
 | `clearable`, `disabled`, `readOnly`, `loading` | Clear to `null`, disable the field, allow inspection without editing, or show pending work while editing remains available. |
 | `open`, `defaultOpen`, `onOpenChange` | Control, initialize or observe the native non-modal calendar. Native dismissal reports closure. |
 | `ref`, `id`, ARIA labels, focus and input events | Belong to the `HTMLInputElement`. Within FormField, set a custom ID with `controlId` on the FormField. |

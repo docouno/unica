@@ -66,14 +66,34 @@
   .unica-tags-input-shell[data-unica-tags-input-variant='ghost'] {
     background: transparent;
     border-color: transparent;
+    transition:
+      background-color var(--_btn-state-duration) ease,
+      border-color var(--_btn-state-duration) ease;
   }
-  .unica-tags-input-shell[data-unica-tags-input-variant='ghost']::after {
-    position: absolute;
-    inset-inline: -1px;
-    inset-block-end: -1px;
-    border-block-end: 1px solid var(--_tags-edge);
-    content: '';
-    pointer-events: none;
+
+  .unica-tags-input-shell[data-unica-tags-input-variant='ghost']:not(
+      [data-unica-tags-input-status='neutral']
+    ):not([data-unica-tags-input-disabled]) {
+    border-color: var(--_tags-edge);
+  }
+
+  @media (forced-colors: none) {
+    @media (hover: hover) {
+      .unica-tags-input-shell[data-unica-tags-input-variant='ghost']:where(
+          :hover:not([data-unica-tags-input-disabled], [data-unica-tags-input-readonly])
+        ) {
+        background: var(--neutral-soft-bg);
+      }
+    }
+
+    .unica-tags-input-shell[data-unica-tags-input-variant='ghost']:not(
+        [data-unica-tags-input-disabled],
+        [data-unica-tags-input-readonly]
+      ):focus-within {
+      background: var(--control-bg);
+      border-color: var(--_tags-edge);
+      transition-duration: 0s;
+    }
   }
 
   /* Keep state colors at shell specificity for the system palette below. */
@@ -274,6 +294,7 @@
   }
   .unica-tags-input-shell[data-unica-tags-input-disabled][data-unica-tags-input-variant='ghost'] {
     background: transparent;
+    border-color: transparent;
   }
   .unica-tags-input-shell[data-unica-tags-input-disabled] .unica-tags-input-editor {
     -webkit-text-fill-color: var(--fg-disabled);
@@ -324,6 +345,7 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
+    .unica-tags-input-shell[data-unica-tags-input-variant='ghost'],
     .unica-tags-input-add {
       transition: none;
     }
@@ -334,6 +356,10 @@
       --_tags-focus: Highlight;
       background: Canvas;
       color: CanvasText;
+    }
+    .unica-tags-input-shell[data-unica-tags-input-variant='ghost'] {
+      background: transparent;
+      border-color: var(--_tags-edge);
     }
     .unica-tags-input-shell[data-unica-tags-input-disabled] {
       --_tags-edge: GrayText;

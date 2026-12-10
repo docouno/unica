@@ -34,11 +34,19 @@ export function useScrollLift({
     }
     const doc = target.ownerDocument;
     const view = getLiveView(doc);
-    const scroller: EventTarget | null = windowScroll ? view : source;
+    const wholeScrollSheet = !windowScroll
+      ? (source?.closest<HTMLElement>(
+          '.unica-app-shell-sheet-surface[data-unica-dialog-whole-scroll]',
+        ) ?? null)
+      : null;
+    const scrollerEl = wholeScrollSheet ?? source;
+    const scroller: EventTarget | null = windowScroll ? view : scrollerEl;
     if (!view || !scroller) {
       target.style.setProperty('--_shell-scroll-lift', '0');
+      target.removeAttribute('data-unica-app-shell-lifted');
       return () => {
         target.style.removeProperty('--_shell-scroll-lift');
+        target.removeAttribute('data-unica-app-shell-lifted');
       };
     }
 
@@ -47,17 +55,26 @@ export function useScrollLift({
 
     const readScrollTop = (): number => {
       if (windowScroll) {
-        return view.scrollY || doc.scrollingElement?.scrollTop || 0;
+        const raw = view.scrollY || doc.scrollingElement?.scrollTop || 0;
+        const stage = target.closest<HTMLElement>('.unica-app-shell-stage');
+        const offset = stage?.offsetTop ?? 0;
+        return Math.max(0, raw - offset);
       }
-      return source?.scrollTop ?? 0;
+      return scrollerEl?.scrollTop ?? 0;
     };
 
     const sync = (): void => {
       rafId = null;
-      const formatted = formatLift(readScrollTop());
+      const scrollTop = readScrollTop();
+      const formatted = formatLift(scrollTop);
       if (formatted !== lastFormatted) {
         lastFormatted = formatted;
         target.style.setProperty('--_shell-scroll-lift', formatted);
+        if (scrollTop > 0) {
+          target.setAttribute('data-unica-app-shell-lifted', '');
+        } else {
+          target.removeAttribute('data-unica-app-shell-lifted');
+        }
       }
     };
 
@@ -75,6 +92,7 @@ export function useScrollLift({
       }
       removeListenerSafe(scroller, 'scroll', schedule);
       target.style.removeProperty('--_shell-scroll-lift');
+      target.removeAttribute('data-unica-app-shell-lifted');
     };
   }, [enabled, source, target, windowScroll]);
 }

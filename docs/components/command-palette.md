@@ -28,7 +28,7 @@ const actions = [
 export function WorkspaceCommandBar({
   onSelectAction,
 }: {
-  onSelectAction: (id: string, newTab: boolean) => void;
+  onSelectAction: (id: string, openInNewTab: boolean) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -69,8 +69,8 @@ export function WorkspaceCommandBar({
                   title={item.title}
                   meta={item.meta}
                   trailing={<Kbd size="s">{item.shortcut}</Kbd>}
-                  onSelect={({ newTab }) => {
-                    onSelectAction(item.id, newTab);
+                  onSelect={({ value, modifiers }) => {
+                    onSelectAction(value, modifiers.meta || modifiers.ctrl);
                     setOpen(false);
                   }}
                 />
@@ -105,26 +105,26 @@ export function WorkspaceCommandBar({
 
 | Part | Props and DOM |
 | --- | --- |
-| `CommandTrigger` | A native `<button type="button">` launcher with a leading `icon` (defaults to a search glyph), truncated `placeholder`, and trailing `shortcut` (`ReactNode` or `readonly string[]` rendered via `Kbd` / `KbdGroup` with `dir="ltr"`). Requires an accessible name via `placeholder`, `aria-label`, or `aria-labelledby`. Accepts `size` (`s` default, `m`, `l`), `width` (`auto` default, `full`), `disabled`, and standard button attributes including `aria-keyshortcuts`, expanding to a `44px` minimum target on coarse pointers. |
-| `CommandPalette` | Composes `Modal` (`placement="top"`, `size="s"`, `width` defaulting to `m`, `dismissOnBackdrop` defaulting to `true`). Manages `open` / `defaultOpen` / `onOpenChange`, `returnFocus`, `messages`, active item keyboard navigation, and combobox/listbox ARIA wiring. |
-| `CommandPaletteInput` | An airy borderless search header (`58px` minimum height) with a leading search `icon`, borderless `16px` `role="combobox"` input (binding `aria-expanded` and `aria-controls` dynamically when `CommandPaletteList` is mounted), automatic clear `IconButton` when the query is non-empty, optional `trailing` slot, and a single subtle bottom separator. Supports controlled (`value`/`onChange`) and uncontrolled (`defaultValue`) modes plus `onClear` and `clearLabel`. |
-| `CommandPaletteList` | Scrollable `role="listbox"` container using the compact native scrollbar (`max-block-size: min(52vh, 420px)` and `overscroll-behavior: contain`). |
-| `CommandPaletteGroup` | A `role="group"` section with an optional uppercase muted `label` heading. |
-| `CommandPaletteItem` | A `role="option"` row with `value`, optional structured slots (`icon`, `title`, `meta`, `description`, `trailing`) or custom `children`, `disabled`, and `onSelect({ value, newTab })`. Keeps input focus intact on pointer press (`mousedown` `preventDefault`). |
+| `CommandTrigger` | A native `<button type="button">` launcher with a leading `icon` (defaults to a search glyph), truncated `placeholder`, and trailing `shortcut` (`ReactNode` or `readonly string[]` rendered via `Kbd` / `KbdGroup` with `dir="ltr"` and `aria-hidden="true"` so screen readers announce the button label cleanly without reading decorative glyphs). Requires an accessible name via a `string` `placeholder`, `aria-label`, or `aria-labelledby`. Accepts `size` (`s` default, `m`, `l`), `width` (`auto` default, `full`), `disabled`, and standard button attributes including `aria-keyshortcuts`. Concentric end inset keeps the shortcut cap equidistant from the top, bottom, and inline-end borders, expanding to a `44px` minimum target on coarse pointers. |
+| `CommandPalette` | Controlled dialog composing `Modal` (`placement="top"`, `size="s"`, `width` defaulting to `m`, `dismissOnBackdrop` defaulting to `true`). Manages `open`, `onOpenChange`, `returnFocus`, `messages`, O(1) active-item subscription, and combobox/listbox ARIA wiring. |
+| `CommandPaletteInput` | A borderless search header (`56px` minimum height) with a leading search `icon`, borderless `16px` `role="combobox"` input (binding `aria-expanded` and `aria-controls` dynamically when `CommandPaletteList` is mounted), subtle `:focus-within` hairline and icon emphasis, automatic clear `IconButton` when the query is non-empty, optional `trailing` slot, and a subtle bottom separator. Supports controlled (`value`/`onChange`) and uncontrolled (`defaultValue`) modes plus `onClear` and `clearLabel`. |
+| `CommandPaletteList` | Scrollable `role="listbox"` container using `.unica-scrollbar` (`max-block-size: min(52dvh, 420px)` and `overscroll-behavior: contain`). |
+| `CommandPaletteGroup` | A `role="group"` section with an optional uppercase muted `label` heading wired via `aria-labelledby`. |
+| `CommandPaletteItem` | A `role="option"` row with `value`, optional structured slots (`icon`, `title`, `meta`, `description`, `trailing`) or custom `children`, `disabled`, and `onSelect({ value, modifiers, event })`. The leading `icon` stays top-aligned with the title line; `meta` sits in the trailing aside ahead of `trailing` so long titles never collide with metadata. Keeps input focus intact on pointer press (`mousedown` `preventDefault`). |
 | `CommandPaletteEmpty` | Centered padded empty-state container for `<Empty>` or custom no-results content. |
-| `CommandPaletteFooter` | Bottom hint bar separated by a subtle top hairline and inset to clear the panel corners cleanly. |
+| `CommandPaletteFooter` | Bottom hint bar (`12px 16px` padding) separated by a subtle top hairline and inset to clear the panel corners cleanly. |
 | `CommandPaletteHint` | Inline keyboard hint item inside `CommandPaletteFooter`. Pass `align="end"` to push a hint (such as `Esc Close`) to the inline end. |
 
-All refs are ordinary React 19 props. The package root and `react-server` entry export all `*Props` types plus `CommandPaletteMessages`, `CommandPaletteSelectDetail`, `CommandPaletteWidth`, `CommandPaletteHintAlign`, `CommandTriggerSize`, and `CommandTriggerWidth`.
+All refs are ordinary React 19 props. The package root and `react-server` entry export all `*Props` types plus `CommandPaletteMessages`, `CommandPaletteSelectModifiers`, `CommandPaletteSelectDetail`, `CommandPaletteWidth`, `CommandPaletteHintAlign`, `CommandTriggerSize`, and `CommandTriggerWidth`.
 
 ## Keyboard, focus, and localization
 
 - **Initial focus:** Opening `CommandPalette` focuses the search input automatically on desktop and keyboard activation and returns focus to `returnFocus` or the invoking trigger on close.
-- **Navigation:** Unmodified `ArrowDown` and `ArrowUp` cycle through enabled items in DOM order (skipping disabled items and wrapping at the ends). `Home` and `End` jump to the first and last enabled item when the search input is empty, preserving native text caret navigation when the query is non-empty. Each keyboard step calls `scrollIntoView({ block: 'nearest' })`.
-- **Selection:** Non-repeating `Enter` invokes the active item's `onSelect({ value, newTab: false })`. `Cmd+Enter` or `Ctrl+Enter` (as well as `Cmd`/`Ctrl` + click) invokes `onSelect({ value, newTab: true })`. Active IME composition (including Safari `keyCode === 229`) preserves native key handling.
+- **Navigation:** Unmodified `ArrowDown` and `ArrowUp` cycle through enabled items in DOM order (skipping disabled items and wrapping at the ends). `Home` and `End` jump to the first and last enabled item when the search input is empty, preserving native text caret navigation when the query is non-empty. Each keyboard step calls `scrollIntoView({ block: 'nearest' })` and notifies only the previously active and newly active items via an external store subscription.
+- **Selection:** Non-repeating `Enter` invokes the active item's `onSelect({ value, modifiers: { meta, ctrl, shift, alt }, event })`. Pointer clicks pass the same `modifiers` snapshot and triggering React event. Active IME composition (including Safari `keyCode === 229`) preserves native key handling.
 - **Pointer coordination:** Moving the pointer across enabled rows syncs the active highlight without stealing focus from the search input, while ignoring scroll-induced `mouseenter` events under a stationary cursor during keyboard navigation. Typing or clearing resets the active highlight to the first enabled result, including after debounced, deferred, or async updates.
 - **Localization:** Pass `messages={{ dialogLabel, clearSearch, resultsLabel }}` on `CommandPalette` or configure `messages.commandPalette` on `UnicaProvider` to localize the dialog accessible name, clear action, and listbox accessible name.
 
 ## Material and SSR
 
-`CommandPalette` inherits the active theme's modal surface (elevated matte in `Soft`, frosted glass in `Frost`, and square hard-shadow frame in `Pixel`) without clipping the panel shadow or bleeding inner borders across rounded corners. Active rows use a calm neutral highlight (`8%` foreground tint) and switch to system `Highlight`/`HighlightText` in `forced-colors`. Reduced motion disables trigger and row transitions as well as modal fade. Both `CommandTrigger` and `CommandPalette` support React DOM server rendering and hydration.
+`CommandPalette` inherits the active theme's modal surface (elevated matte in `Soft`, frosted glass in `Frost`, and square hard-shadow frame in `Pixel`) without clipping the panel shadow or bleeding inner borders across rounded corners. Active rows use a crisp neutral highlight (`11%` foreground tint, `16%` on press) and switch to system `Highlight`/`HighlightText` in `forced-colors`. Reduced motion disables trigger and row transitions as well as modal fade. Both `CommandTrigger` and `CommandPalette` support React DOM server rendering and hydration.

@@ -93,7 +93,7 @@ export function useSlotPresence(
     if (supplied && host.current) {
       inspectRef.current?.();
     }
-  }, [slot, supplied, ignore]);
+  }, [supplied, ignore]);
 
   const readPresence = useCallback(
     () => supplied && (!host.current || renderedPresence(host.current, ignore)),

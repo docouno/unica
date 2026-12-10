@@ -224,28 +224,43 @@ it('distinguishes implicit contextual tone from explicit tone="neutral" and tint
   const secondaryDanger = screen.getByRole('button', { name: 'Delete' });
 
   expect(contextual.dataset.unicaButtonTone).toBe('neutral');
-  expect(contextual.hasAttribute('data-unica-button-explicit-tone')).toBe(false);
   expect(explicitNeutral.dataset.unicaButtonTone).toBe('neutral');
-  expect(explicitNeutral.getAttribute('data-unica-button-explicit-tone')).toBe('');
   expect(secondaryDanger.dataset.unicaButtonTone).toBe('danger');
-  expect(secondaryDanger.getAttribute('data-unica-button-explicit-tone')).toBe('');
+  expect(contextual.hasAttribute('data-unica-button-explicit-tone')).toBe(false);
+  expect(explicitNeutral.hasAttribute('data-unica-button-explicit-tone')).toBe(false);
 
   const css = readFileSync(
     resolve(import.meta.dirname, '../src/components/Button/button.css'),
     'utf8',
   );
   const root = postcss.parse(css);
-  let skipsExplicitTone = false;
+  let usesUnifiedContext = false;
+  let tintsSecondaryAccent = false;
   let tintsSecondaryDanger = false;
+  let usesContextualFocusRing = false;
   root.walkRules((rule) => {
+    const sel = rule.selector.replace(/\s+/g, ' ').trim();
     if (
-      rule.selector.includes("[data-unica-button-tone='neutral']") &&
-      rule.selector.includes('[data-unica-button-explicit-tone]')
+      sel.includes("[data-unica-button-tone='neutral']:not([data-unica-button-variant='primary'])")
     ) {
-      skipsExplicitTone = true;
+      rule.walkDecls((decl) => {
+        if (decl.prop === '--_button-context-ink' && decl.value.includes('--action-context-ink')) {
+          usesUnifiedContext = true;
+        }
+      });
     }
     if (
-      rule.selector.trim() ===
+      sel ===
+      ".unica-button:where([data-unica-button-variant='secondary'][data-unica-button-tone='accent'])"
+    ) {
+      rule.walkDecls((decl) => {
+        if (decl.prop === '--_button-bg' && decl.value.includes('--accent-soft-fg')) {
+          tintsSecondaryAccent = true;
+        }
+      });
+    }
+    if (
+      sel ===
       ".unica-button:where([data-unica-button-variant='secondary'][data-unica-button-tone='danger'])"
     ) {
       rule.walkDecls((decl) => {
@@ -254,7 +269,18 @@ it('distinguishes implicit contextual tone from explicit tone="neutral" and tint
         }
       });
     }
+    if (
+      sel === '.unica-button:where(:focus-visible:not(:disabled, [data-unica-button-disabled]))'
+    ) {
+      rule.walkDecls('outline', (decl) => {
+        if (decl.value.includes('var(--action-context-ink, var(--focus-ring-color))')) {
+          usesContextualFocusRing = true;
+        }
+      });
+    }
   });
-  expect(skipsExplicitTone).toBe(true);
+  expect(usesUnifiedContext).toBe(true);
+  expect(tintsSecondaryAccent).toBe(true);
   expect(tintsSecondaryDanger).toBe(true);
+  expect(usesContextualFocusRing).toBe(true);
 });

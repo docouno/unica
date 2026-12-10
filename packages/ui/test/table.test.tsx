@@ -263,7 +263,7 @@ it('preserves form values and native reset of real controls in a data row', asyn
   ]);
 });
 
-it('adapts default cell controls quietly while preserving nested cards, overlays and neutral sort icons', () => {
+it('preserves framed default cell controls, resets card ground on overlays, and uses neutral sort icons', () => {
   const css = readFileSync(
     resolve(import.meta.dirname, '../src/components/Table/table.css'),
     'utf8',
@@ -271,8 +271,9 @@ it('adapts default cell controls quietly while preserving nested cards, overlays
   const root = postcss.parse(css);
 
   let sortColor = '';
-  let resetsNestedSurface = false;
-  let quietsInlineControls = false;
+  let resetsSubtleCard = false;
+  let resetsStatusCardGround = false;
+  let stripsDefaultControls = false;
 
   root.walkRules((rule) => {
     if (rule.selector.trim() === 'th[aria-sort] > .unica-table-sort svg') {
@@ -280,10 +281,15 @@ it('adapts default cell controls quietly while preserving nested cards, overlays
         sortColor = decl.value.trim();
       });
     }
-    if (rule.selector.trim() === ':where(.unica-card, .unica-overlay-surface)') {
-      rule.walkDecls('--_table-cell-control-bg', (decl) => {
+    if (rule.selector.trim() === '.unica-overlay-surface') {
+      rule.walkDecls('--_table-subtle-card', (decl) => {
         if (decl.value.trim() === 'initial') {
-          resetsNestedSurface = true;
+          resetsSubtleCard = true;
+        }
+      });
+      rule.walkDecls('--_table-status-card-ground', (decl) => {
+        if (decl.value.trim() === 'initial') {
+          resetsStatusCardGround = true;
         }
       });
     }
@@ -291,28 +297,18 @@ it('adapts default cell controls quietly while preserving nested cards, overlays
       rule.selector.includes(".unica-input[data-unica-input-variant='default']") &&
       rule.selector.includes(".unica-select-trigger[data-unica-select-variant='default']")
     ) {
-      let hasBg = false;
-      let hasBorder = false;
       rule.walkDecls((decl) => {
-        if (decl.prop === '--control-bg' && decl.value.includes('--_table-cell-control-bg')) {
-          hasBg = true;
-        }
-        if (
-          decl.prop === '--control-border' &&
-          decl.value.includes('--_table-cell-control-border')
-        ) {
-          hasBorder = true;
+        if (decl.prop === '--control-bg' || decl.prop === '--control-border') {
+          stripsDefaultControls = true;
         }
       });
-      if (hasBg && hasBorder) {
-        quietsInlineControls = true;
-      }
     }
   });
 
   expect(sortColor).toBe('var(--fg-primary)');
-  expect(resetsNestedSurface).toBe(true);
-  expect(quietsInlineControls).toBe(true);
+  expect(resetsSubtleCard).toBe(true);
+  expect(resetsStatusCardGround).toBe(true);
+  expect(stripsDefaultControls).toBe(false);
 });
 
 it('keeps compact density tight, gives M/L rich cell breathing room, and optically compensates trailing ghost actions', () => {
@@ -368,7 +364,10 @@ it('keeps compact density tight, gives M/L rich cell breathing room, and optical
       sel.includes(".unica-button[data-unica-button-variant='ghost']") &&
       sel.includes(':nth-last-child(1 of :not([hidden], [popover]))')
     ) {
-      if (sel.includes('> .unica-flex:nth-last-child(1 of :not([hidden], [popover]))')) {
+      if (
+        sel.includes('> .unica-flex:not(') &&
+        sel.includes("[data-unica-flex-direction='column']")
+      ) {
         hasFlexTrailingGhostCompensation = true;
       }
       rule.walkDecls('margin-inline-end', (decl) => {
@@ -383,7 +382,10 @@ it('keeps compact density tight, gives M/L rich cell breathing room, and optical
 
     if (sel === '&[data-unica-button-square]') {
       rule.walkDecls('--_table-ghost-end-inset', (decl) => {
-        if (decl.value.includes('var(--size-m-height) - var(--size-m-icon)')) {
+        if (
+          decl.value.includes('max(var(--_table-square-min), var(--size-m-height))') &&
+          decl.value.includes('var(--size-m-icon)')
+        ) {
           hasSquareIconCompensation = true;
         }
       });
@@ -397,45 +399,4 @@ it('keeps compact density tight, gives M/L rich cell breathing room, and optical
   expect(hasGhostOpticalCompensation).toBe(true);
   expect(hasSquareIconCompensation).toBe(true);
   expect(hasFlexTrailingGhostCompensation).toBe(true);
-});
-
-it('keeps table inline control :hover inside :where() so focused and open controls win over hover', () => {
-  const css = readFileSync(
-    resolve(import.meta.dirname, '../src/components/Table/table.css'),
-    'utf8',
-  );
-  const root = postcss.parse(css);
-
-  let hoverIndex = -1;
-  let focusIndex = -1;
-  let hoverSelector = '';
-  let focusSelector = '';
-  let idx = 0;
-
-  root.walkRules((rule) => {
-    const sel = rule.selector.replace(/\s+/g, ' ').trim();
-    rule.walkDecls('--control-bg', (decl) => {
-      const value = decl.value.trim();
-      if (value.includes('--_table-cell-control-hover-bg')) {
-        hoverIndex = idx;
-        hoverSelector = sel;
-      }
-      if (value === 'var(--_surface-control-bg)') {
-        focusIndex = idx;
-        focusSelector = sel;
-      }
-    });
-    idx++;
-  });
-
-  expect(hoverIndex).toBeGreaterThan(-1);
-  expect(focusIndex).toBeGreaterThan(hoverIndex);
-  // :hover must sit inside :where(...) rather than raising selector specificity above focus/open.
-  const whereStart = hoverSelector.indexOf(':where(');
-  const whereEnd = hoverSelector.lastIndexOf(')');
-  expect(whereStart).toBeGreaterThan(-1);
-  expect(whereEnd).toBeGreaterThan(whereStart);
-  expect(hoverSelector.slice(whereStart, whereEnd)).toContain(':hover');
-  expect(hoverSelector.slice(whereEnd)).not.toContain(':hover');
-  expect(focusSelector).toContain('[data-unica-select-open]');
 });

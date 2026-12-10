@@ -64,6 +64,7 @@ export const HeaderContext: Context<HeaderControls | null> = createContext<Heade
 
 interface PanelContextValue {
   readonly control: ReactNode;
+  readonly hasDockControl?: boolean | undefined;
   readonly name: string;
   readonly presentation: AppShellPresentation | null;
 }

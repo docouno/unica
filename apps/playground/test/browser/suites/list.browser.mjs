@@ -475,28 +475,36 @@ const contracts = {
       origin,
     );
     await page.goto(url.href);
-    const marked = page.locator(
-      '.wb-matrix-combination [data-list-specimen][data-unica-list-size="l"][data-unica-list-markers]',
-    );
-    const link = marked
+    const markedLink = page
+      .locator(
+        '.wb-matrix-combination [data-list-specimen][data-unica-list-size="l"][data-unica-list-markers]',
+      )
+      .locator('a[href].unica-list-item-action')
+      .filter({ has: page.locator('.unica-list-item-caret') })
+      .first();
+    const mediaLink = page
+      .locator('.wb-matrix-combination [data-list-specimen][data-unica-list-size="l"]')
       .locator('a[href].unica-list-item-action')
       .filter({ has: page.locator('.unica-list-item-media') })
       .filter({ has: page.locator('.unica-list-item-caret') })
       .first();
-    await link.waitFor({ timeout: 20_000 });
+    await markedLink.waitFor({ timeout: 20_000 });
+    await mediaLink.waitFor({ timeout: 20_000 });
     await page.evaluate(() => document.fonts.ready);
-    const geometry = await link.evaluate((node) => {
-      const plate = node.getBoundingClientRect();
-      const caret = node.querySelector('.unica-list-item-caret').getBoundingClientRect();
-      const title = node.querySelector('.unica-list-item-title bdi');
-      const range = document.createRange();
-      range.selectNodeContents(title);
-      return {
-        lines: range.getClientRects().length,
-        caretFits: caret.left >= plate.left && caret.right <= plate.right,
-      };
-    });
-    assert.deepEqual(geometry, { lines: 1, caretFits: true });
+    for (const link of [markedLink, mediaLink]) {
+      const geometry = await link.evaluate((node) => {
+        const plate = node.getBoundingClientRect();
+        const caret = node.querySelector('.unica-list-item-caret').getBoundingClientRect();
+        const title = node.querySelector('.unica-list-item-title bdi');
+        const range = document.createRange();
+        range.selectNodeContents(title);
+        return {
+          lines: range.getClientRects().length,
+          caretFits: caret.left >= plate.left && caret.right <= plate.right,
+        };
+      });
+      assert.deepEqual(geometry, { lines: 1, caretFits: true });
+    }
   },
 };
 

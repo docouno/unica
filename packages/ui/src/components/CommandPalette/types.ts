@@ -1,4 +1,4 @@
-import type { ComponentPropsWithRef, ReactNode, RefObject } from 'react';
+import type { ComponentPropsWithRef, KeyboardEvent, MouseEvent, ReactNode, RefObject } from 'react';
 import type { SIZE } from '../../consts.js';
 import type { GlyphSource } from '../../core/glyph.js';
 import type { CommandPaletteMessages, MessageOverrides } from '../../core/messages.js';
@@ -28,13 +28,21 @@ export type CommandPaletteWidth = ExactAxisSubset<
 export type CommandPaletteHintAlign =
   (typeof COMMAND_PALETTE_HINT_ALIGN)[keyof typeof COMMAND_PALETTE_HINT_ALIGN];
 
+export interface CommandPaletteSelectModifiers {
+  readonly meta: boolean;
+  readonly ctrl: boolean;
+  readonly shift: boolean;
+  readonly alt: boolean;
+}
+
 export interface CommandPaletteSelectDetail {
   readonly value: string;
-  readonly newTab: boolean;
+  readonly modifiers: CommandPaletteSelectModifiers;
+  readonly event: KeyboardEvent<HTMLInputElement> | MouseEvent<HTMLDivElement>;
 }
 
 type CommandTriggerName =
-  | { readonly placeholder: ReactNode }
+  | { readonly placeholder: string }
   | { readonly 'aria-label': string }
   | { readonly 'aria-labelledby': string };
 
@@ -67,7 +75,6 @@ export interface CommandPaletteProps extends Omit<
   | 'dangerouslySetInnerHTML'
 > {
   readonly open?: boolean | undefined;
-  readonly defaultOpen?: boolean | undefined;
   readonly onOpenChange?: ((open: boolean) => void) | undefined;
   readonly width?: CommandPaletteWidth | undefined;
   readonly dismissOnBackdrop?: boolean | undefined;
@@ -79,6 +86,10 @@ export interface CommandPaletteInputProps extends Omit<
   ComponentPropsWithRef<'input'>,
   | 'accept'
   | 'alt'
+  | 'aria-activedescendant'
+  | 'aria-autocomplete'
+  | 'aria-controls'
+  | 'aria-expanded'
   | 'capture'
   | 'checked'
   | 'children'
@@ -94,6 +105,7 @@ export interface CommandPaletteInputProps extends Omit<
   | 'max'
   | 'min'
   | 'prefix'
+  | 'role'
   | 'size'
   | 'src'
   | 'step'
@@ -123,7 +135,7 @@ export interface CommandPaletteGroupProps extends Omit<
 
 export interface CommandPaletteItemProps extends Omit<
   ComponentPropsWithRef<'div'>,
-  'role' | 'title' | 'onSelect' | 'dangerouslySetInnerHTML'
+  'role' | 'aria-selected' | 'aria-disabled' | 'title' | 'onSelect' | 'dangerouslySetInnerHTML'
 > {
   readonly value: string;
   readonly icon?: GlyphSource | undefined;

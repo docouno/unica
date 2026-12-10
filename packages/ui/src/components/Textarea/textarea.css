@@ -131,20 +131,42 @@
 
   .unica-textarea[data-unica-textarea-variant='ghost'] {
     background: transparent;
+    transition: background-color var(--_btn-state-duration) ease;
   }
 
   .unica-textarea[data-unica-textarea-variant='ghost']::before {
     border-color: transparent;
+    transition: border-color var(--_btn-state-duration) ease;
   }
 
-  /* Ghost keeps a persistent baseline for inline editing. */
-  .unica-textarea[data-unica-textarea-variant='ghost']::after {
-    position: absolute;
-    inset-inline: 0;
-    inset-block-end: 0;
-    border-block-end: 1px solid var(--_textarea-edge);
-    content: '';
-    pointer-events: none;
+  .unica-textarea[data-unica-textarea-variant='ghost']:not(
+      [data-unica-textarea-status='neutral']
+    ):not(:has(> .unica-textarea-editor:disabled))::before {
+    border-color: var(--_textarea-edge);
+  }
+
+  @media (forced-colors: none) {
+    @media (hover: hover) {
+      .unica-textarea[data-unica-textarea-variant='ghost']:where(
+          :hover:not(:has(> .unica-textarea-editor:disabled, > .unica-textarea-editor[readonly]))
+        ) {
+        background: var(--neutral-soft-bg);
+      }
+    }
+
+    .unica-textarea[data-unica-textarea-variant='ghost']:has(
+        > .unica-textarea-editor:focus:not(:disabled, [readonly])
+      ) {
+      background: var(--control-bg);
+      transition-duration: 0s;
+    }
+
+    .unica-textarea[data-unica-textarea-variant='ghost']:has(
+        > .unica-textarea-editor:focus:not(:disabled, [readonly])
+      )::before {
+      border-color: var(--_textarea-edge);
+      transition-duration: 0s;
+    }
   }
 
   .unica-textarea[data-unica-textarea-status='neutral']:hover:not(
@@ -251,6 +273,19 @@
     display: none;
   }
 
+  .unica-textarea[data-unica-textarea-variant='ghost']:has(
+      > .unica-textarea-editor:disabled
+    )::before {
+    border-color: transparent;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .unica-textarea[data-unica-textarea-variant='ghost'],
+    .unica-textarea[data-unica-textarea-variant='ghost']::before {
+      transition: none;
+    }
+  }
+
   @media (forced-colors: active) {
     .unica-textarea {
       --_textarea-status-inset: max(
@@ -260,16 +295,13 @@
       background: Canvas;
     }
 
-    .unica-textarea::before {
+    .unica-textarea::before,
+    .unica-textarea[data-unica-textarea-variant='ghost']::before {
       border-color: ButtonText;
     }
 
     .unica-textarea-editor {
       color: CanvasText;
-    }
-
-    .unica-textarea[data-unica-textarea-variant='ghost']::after {
-      border-color: ButtonText;
     }
 
     .unica-textarea:has(> .unica-textarea-editor:focus) {
@@ -282,14 +314,10 @@
     }
 
     .unica-textarea:has(> .unica-textarea-editor:disabled)::before,
-    .unica-textarea:has(> .unica-textarea-editor:disabled)::after {
-      border-color: GrayText;
-    }
-
     .unica-textarea[data-unica-textarea-variant='ghost']:has(
-        .unica-textarea-editor:disabled
+        > .unica-textarea-editor:disabled
       )::before {
-      border-color: transparent;
+      border-color: GrayText;
     }
   }
   /* Leave fragment reveal to the editor and hide the frame while its contents are hidden. */
@@ -299,7 +327,6 @@
   }
 
   .unica-textarea:has(> .unica-textarea-editor[hidden='until-found' i])::before,
-  .unica-textarea:has(> .unica-textarea-editor[hidden='until-found' i])::after,
   .unica-textarea:has(> .unica-textarea-editor[hidden='until-found' i]) > .unica-textarea-status {
     display: none;
   }

@@ -72,7 +72,14 @@ export function Flex({
   setResponsive(layout, 'flow-gap', gap, space);
   setResponsive(layout, 'flex-wrap', wrap);
   setResponsive(layout, 'flex-justify', justify, flexAlignment);
-  return <div {...props} className={cx('unica-flex', className)} style={{ ...layout, ...style }} />;
+  return (
+    <div
+      {...props}
+      className={cx('unica-flex', className)}
+      data-unica-flex-direction={typeof direction === 'string' ? direction : undefined}
+      style={{ ...layout, ...style }}
+    />
+  );
 }
 
 function stackChildren(children: ReactNode): JSX.Element[] {

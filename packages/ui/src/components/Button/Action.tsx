@@ -396,7 +396,6 @@ export function Action({
   const family = {
     'data-unica-button-variant': variant,
     'data-unica-button-tone': tone,
-    'data-unica-button-explicit-tone': dataFlag(toneProp !== undefined),
     'data-unica-button-size': size,
     'data-unica-button-width': square ? undefined : width,
     'data-unica-button-square': dataFlag(square),

@@ -11,8 +11,7 @@ export default function StylesFixture(): JSX.Element {
       </div>
       <div style={{ display: 'flex', gap: 16 }}>
         {[
-          ['regular', 'unica-scrollbar'],
-          ['compact', 'unica-scrollbar unica-scrollbar--compact'],
+          ['styled', 'unica-scrollbar'],
           ['native', undefined],
         ].map(([name, className]) => (
           <div

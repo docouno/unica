@@ -663,7 +663,7 @@ export default defineComponent({
       },
       reset: true,
       caption:
-        'Non-neutral status cards publish action and code context so default secondary and ghost buttons adapt automatically while explicit tone="neutral" stays neutral.',
+        'Non-neutral status cards publish action and code context so neutral secondary and ghost buttons adapt automatically across both Card and Alert surfaces.',
       render: withOverlaySurface(Status, 'border-box'),
     },
   ],
@@ -709,7 +709,7 @@ export default defineComponent({
       title: 'Danger zone card with contextual action',
       mode: 'pinned',
       caption:
-        'A danger card adapts its default secondary button automatically while an explicit neutral secondary action remains calm.',
+        'A danger card adapts its secondary and ghost actions to the semantic surface without clashing neutral boxes.',
       code: `import { Button, Card, CardDescription, CardFooter, CardHeader, CardTitle } from '@docouno/unica';
 
 <Card status="danger">
@@ -718,7 +718,7 @@ export default defineComponent({
     <CardDescription><bdi>This removes all saved documents and cannot be undone.</bdi></CardDescription>
   </CardHeader>
   <CardFooter justify="end">
-    <Button size="s" variant="secondary" tone="neutral">Cancel</Button>
+    <Button size="s" variant="ghost">Cancel</Button>
     <Button size="s" variant="secondary">Delete workspace</Button>
   </CardFooter>
 </Card>`,
@@ -732,7 +732,7 @@ export default defineComponent({
               </CardDescription>
             </CardHeader>
             <CardFooter justify="end">
-              <Button size="s" variant="secondary" tone="neutral">
+              <Button size="s" variant="ghost">
                 Cancel
               </Button>
               <Button size="s" variant="secondary">

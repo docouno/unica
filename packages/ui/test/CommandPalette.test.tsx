@@ -136,8 +136,8 @@ it('renders CommandTrigger with default search icon, shortcut variants, sizes, w
   expect(button.getAttribute('data-unica-command-trigger-size')).toBe('l');
   expect(button.getAttribute('data-unica-command-trigger-width')).toBe('full');
   expect(button.querySelector('svg[data-custom-glyph]')).not.toBeNull();
-  expect(button.querySelector('.unica-command-trigger-shortcut')?.hasAttribute('aria-hidden')).toBe(
-    false,
+  expect(button.querySelector('.unica-command-trigger-shortcut')?.getAttribute('aria-hidden')).toBe(
+    'true',
   );
   expect(button.querySelectorAll('kbd')).toHaveLength(1);
 
@@ -152,7 +152,7 @@ it('opens as a top-placed modal, focuses the search input, and wires combobox/li
 
   render(
     <StrictMode>
-      <CommandPalette defaultOpen ref={dialogRef} aria-label="Workspace commands" width="l">
+      <CommandPalette open ref={dialogRef} aria-label="Workspace commands" width="l">
         <CommandPaletteInput ref={inputRef} placeholder="Search workspace…" />
         <CommandPaletteList id="custom-results">
           <CommandPaletteGroup label="Actions">
@@ -204,7 +204,7 @@ it('navigates with ArrowDown/ArrowUp/Home/End, skips disabled items, scrolls int
   const selections: { readonly value: string; readonly detail: CommandPaletteSelectDetail }[] = [];
 
   render(
-    <CommandPalette defaultOpen aria-label="Commands">
+    <CommandPalette open aria-label="Commands">
       <CommandPaletteInput placeholder="Filter…" />
       <CommandPaletteList>
         <CommandPaletteItem
@@ -268,21 +268,38 @@ it('navigates with ArrowDown/ArrowUp/Home/End, skips disabled items, scrolls int
   fireEvent.keyDown(input, { key: 'Home' });
   expect(input.getAttribute('aria-activedescendant')).toBe('item-1');
 
-  // Enter selects active with value and newTab: false
+  // Enter selects active with value and empty modifiers
   fireEvent.keyDown(input, { key: 'Enter' });
-  expect(selections).toEqual([{ value: 'one', detail: { value: 'one', newTab: false } }]);
+  expect(selections[0]?.value).toBe('one');
+  expect(selections[0]?.detail.value).toBe('one');
+  expect(selections[0]?.detail.modifiers).toEqual({
+    meta: false,
+    ctrl: false,
+    shift: false,
+    alt: false,
+  });
+  expect(selections[0]?.detail.event.type).toBe('keydown');
 
-  // Cmd+Enter selects with newTab: true
+  // Cmd+Enter selects with meta: true
   fireEvent.keyDown(input, { key: 'ArrowDown' });
   fireEvent.keyDown(input, { key: 'Enter', metaKey: true });
-  expect(selections).toEqual([
-    { value: 'one', detail: { value: 'one', newTab: false } },
-    { value: 'three', detail: { value: 'three', newTab: true } },
-  ]);
+  expect(selections[1]?.detail.value).toBe('three');
+  expect(selections[1]?.detail.modifiers).toEqual({
+    meta: true,
+    ctrl: false,
+    shift: false,
+    alt: false,
+  });
 
-  // Ctrl+Enter selects with newTab: true
-  fireEvent.keyDown(input, { key: 'Enter', ctrlKey: true });
-  expect(selections[2]).toEqual({ value: 'three', detail: { value: 'three', newTab: true } });
+  // Ctrl+Shift+Enter selects with ctrl: true, shift: true
+  fireEvent.keyDown(input, { key: 'Enter', ctrlKey: true, shiftKey: true });
+  expect(selections[2]?.detail.value).toBe('three');
+  expect(selections[2]?.detail.modifiers).toEqual({
+    meta: false,
+    ctrl: true,
+    shift: true,
+    alt: false,
+  });
 
   // Pointer hover syncs active item; disabled item ignored; mousedown prevents focus loss
   const item4 = document.getElementById('item-4')!;
@@ -300,8 +317,15 @@ it('navigates with ArrowDown/ArrowUp/Home/End, skips disabled items, scrolls int
   fireEvent.click(disabledItem);
   expect(selections).toHaveLength(3);
 
-  fireEvent.click(item4, { metaKey: true });
-  expect(selections[3]).toEqual({ value: 'four', detail: { value: 'four', newTab: true } });
+  fireEvent.click(item4, { metaKey: true, altKey: true });
+  expect(selections[3]?.detail.value).toBe('four');
+  expect(selections[3]?.detail.modifiers).toEqual({
+    meta: true,
+    ctrl: false,
+    shift: false,
+    alt: true,
+  });
+  expect(selections[3]?.detail.event.type).toBe('click');
 });
 
 it('filters dynamically, handles clear button focus restoration, and respects UnicaProvider messages', async () => {
@@ -324,7 +348,7 @@ it('filters dynamically, handles clear button focus restoration, and respects Un
           },
         }}
       >
-        <CommandPalette defaultOpen>
+        <CommandPalette open>
           <CommandPaletteInput
             value={query}
             onChange={(event) => setQuery(event.currentTarget.value)}
@@ -379,7 +403,14 @@ it('filters dynamically, handles clear button focus restoration, and respects Un
   expect(document.activeElement).toBe(input);
 
   fireEvent.keyDown(input, { key: 'Enter' });
-  expect(onSelect).toHaveBeenCalledExactlyOnceWith('alpha', { value: 'alpha', newTab: false });
+  expect(onSelect).toHaveBeenCalledTimes(1);
+  expect(onSelect).toHaveBeenCalledWith(
+    'alpha',
+    expect.objectContaining({
+      value: 'alpha',
+      modifiers: { meta: false, ctrl: false, shift: false, alt: false },
+    }),
+  );
 });
 
 it('supports instance messages override, backdrop dismissal, and uncontrolled input clear', () => {
@@ -522,7 +553,7 @@ it('resets active item to #1 after async/debounced/re-ordered filter results set
       ]);
 
       return (
-        <CommandPalette defaultOpen aria-label="Async search">
+        <CommandPalette open aria-label="Async search">
           <CommandPaletteInput
             value={query}
             onChange={(event) => {
@@ -579,7 +610,7 @@ it('resets active item to #1 after async/debounced/re-ordered filter results set
 
 it('ignores scroll-induced trusted mouseenter under a stationary cursor during keyboard navigation', () => {
   render(
-    <CommandPalette defaultOpen aria-label="Scroll guard">
+    <CommandPalette open aria-label="Scroll guard">
       <CommandPaletteInput placeholder="Search…" />
       <CommandPaletteList>
         <CommandPaletteItem id="row-1" value="1" title="Row 1" />

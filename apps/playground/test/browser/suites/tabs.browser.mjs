@@ -1293,12 +1293,32 @@ export default {
       await before(page).focus();
       await pressKeys(page, 'Tab', forward, forward);
       const badge = await counted.locator('.unica-tabs-count').evaluate((node) => {
-        const bounds = node.getBoundingClientRect();
-        const { left, right } = node.closest('[role="tablist"]').getBoundingClientRect();
-        const crossesEdge =
-          (bounds.left < left && bounds.right > left) ||
-          (bounds.left < right && bounds.right > right);
-        return { crossesEdge, visibility: getComputedStyle(node).visibility };
+        const scroller = node.closest('[role="tablist"]');
+        // Position the count across the physical edge to verify the partial-clip hide contract.
+        const initialBounds = node.getBoundingClientRect();
+        const rail = scroller.getBoundingClientRect();
+        const crosses = (rect) =>
+          (rect.left < rail.left && rect.right > rail.left) ||
+          (rect.left < rail.right && rect.right > rail.right);
+        if (!crosses(initialBounds)) {
+          const isRtl = getComputedStyle(scroller).direction === 'rtl';
+          const targetDelta = isRtl
+            ? initialBounds.left - rail.left + initialBounds.width / 2
+            : initialBounds.left - rail.right + initialBounds.width / 2;
+          scroller.scrollLeft += targetDelta;
+        }
+        return new Promise((resolve) => {
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              const bounds = node.getBoundingClientRect();
+              const { left, right } = scroller.getBoundingClientRect();
+              const crossesEdge =
+                (bounds.left < left && bounds.right > left) ||
+                (bounds.left < right && bounds.right > right);
+              resolve({ crossesEdge, visibility: getComputedStyle(node).visibility });
+            });
+          });
+        });
       });
       assert.deepEqual(badge, { crossesEdge: true, visibility: 'hidden' });
 

@@ -1,5 +1,5 @@
 import { useCallback, useId, useMemo, useRef, useState } from 'react';
-import type { ReactElement, ReactNode, RefObject } from 'react';
+import type { KeyboardEvent, ReactElement, ReactNode, RefObject } from 'react';
 import { cx } from '../../core/cx.js';
 import { getLiveView } from '../../core/dom.js';
 import { mergeFamilyMessages, useUnicaMessages } from '../../core/messages.js';
@@ -13,7 +13,7 @@ import type {
   CommandPaletteContextValue,
   CommandPaletteNavigation,
 } from './context.js';
-import type { CommandPaletteProps } from './types.js';
+import type { CommandPaletteProps, CommandPaletteSelectModifiers } from './types.js';
 import './command-palette.css';
 
 const DEFAULT_MESSAGES: CommandPaletteMessages = {
@@ -40,18 +40,30 @@ function CommandPaletteSession({
   const listElementRef = useRef<HTMLDivElement | null>(null);
   const [listElement, setListElementState] = useState<HTMLDivElement | null>(null);
   const registryRef = useRef<Map<string, CommandItemRecord>>(new Map());
-  const [activeId, setActiveIdState] = useState<string | null>(null);
   const activeIdRef = useRef<string | null>(null);
-  const [itemsTick, setItemsTick] = useState(0);
-  const [resetTick, setResetTick] = useState(0);
+  const activeListenersRef = useRef<Set<() => void>>(new Set());
   const pendingResetRef = useRef(false);
   const lastSignatureRef = useRef<string>('');
   const keyboardNavRef = useRef(false);
   const lastPointerRef = useRef<{ x: number; y: number } | null>(null);
 
+  const subscribeActive = useCallback((listener: () => void): (() => void) => {
+    activeListenersRef.current.add(listener);
+    return () => {
+      activeListenersRef.current.delete(listener);
+    };
+  }, []);
+
+  const getActiveId = useCallback((): string | null => activeIdRef.current, []);
+
   const commitActiveId = useCallback((nextId: string | null): void => {
+    if (activeIdRef.current === nextId) {
+      return;
+    }
     activeIdRef.current = nextId;
-    setActiveIdState((current) => (current === nextId ? current : nextId));
+    for (const listener of activeListenersRef.current) {
+      listener();
+    }
   }, []);
 
   const getOrderedEnabledItems = useCallback((): CommandItemRecord[] => {
@@ -79,7 +91,7 @@ function CommandPaletteSession({
   const reconcileActive = useCallback(
     (forceFirst: boolean): void => {
       const enabled = getOrderedEnabledItems();
-      const signature = enabled.map((item) => item.id).join('\0');
+      const signature = enabled.map((item) => `${item.id}:${item.value}`).join('\0');
       const orderChanged = signature !== lastSignatureRef.current;
       lastSignatureRef.current = signature;
 
@@ -109,19 +121,9 @@ function CommandPaletteSession({
     [commitActiveId, getOrderedEnabledItems],
   );
 
-  const syncList = useCallback((): void => {
-    reconcileActive(false);
-  }, [reconcileActive]);
-
   useIsoLayoutEffect(() => {
     reconcileActive(false);
-  }, [itemsTick, reconcileActive]);
-
-  useIsoLayoutEffect(() => {
-    if (resetTick > 0) {
-      reconcileActive(true);
-    }
-  }, [resetTick, reconcileActive]);
+  }, [listElement, reconcileActive]);
 
   useIsoLayoutEffect(() => {
     if (!listElement) {
@@ -151,34 +153,41 @@ function CommandPaletteSession({
         if (listCountRef.current === 0) {
           setHasList(false);
           setListIdState(defaultListId);
+          commitActiveId(null);
         }
       };
     },
-    [defaultListId],
+    [commitActiveId, defaultListId],
   );
 
-  const setListElement = useCallback((element: HTMLDivElement | null): void => {
-    listElementRef.current = element;
-    setListElementState((current) => (current === element ? current : element));
-    if (element) {
-      setItemsTick((tick) => tick + 1);
-    }
-  }, []);
+  const setListElement = useCallback(
+    (element: HTMLDivElement | null): void => {
+      listElementRef.current = element;
+      setListElementState((current) => (current === element ? current : element));
+      if (element) {
+        reconcileActive(false);
+      }
+    },
+    [reconcileActive],
+  );
 
   const notifyItemsChanged = useCallback((): void => {
-    setItemsTick((tick) => tick + 1);
-  }, []);
+    reconcileActive(false);
+  }, [reconcileActive]);
 
-  const registerItem = useCallback((record: CommandItemRecord): (() => void) => {
-    registryRef.current.set(record.id, record);
-    setItemsTick((tick) => tick + 1);
-    return () => {
-      if (registryRef.current.get(record.id) === record) {
-        registryRef.current.delete(record.id);
-      }
-      setItemsTick((tick) => tick + 1);
-    };
-  }, []);
+  const registerItem = useCallback(
+    (record: CommandItemRecord): (() => void) => {
+      registryRef.current.set(record.id, record);
+      reconcileActive(false);
+      return () => {
+        if (registryRef.current.get(record.id) === record) {
+          registryRef.current.delete(record.id);
+        }
+        reconcileActive(false);
+      };
+    },
+    [reconcileActive],
+  );
 
   const activateItem = useCallback(
     (id: string): void => {
@@ -248,13 +257,13 @@ function CommandPaletteSession({
   );
 
   const selectActive = useCallback(
-    ({ newTab }: { readonly newTab: boolean }): void => {
+    (modifiers: CommandPaletteSelectModifiers, event: KeyboardEvent<HTMLInputElement>): void => {
       const current = activeIdRef.current
         ? registryRef.current.get(activeIdRef.current)
         : undefined;
       const target = current && !current.disabled ? current : getOrderedEnabledItems()[0];
       if (target && !target.disabled) {
-        target.onSelect?.({ value: target.value, newTab });
+        target.onSelect?.({ value: target.value, modifiers, event });
       }
     },
     [getOrderedEnabledItems],
@@ -262,8 +271,8 @@ function CommandPaletteSession({
 
   const resetActive = useCallback((): void => {
     pendingResetRef.current = true;
-    setResetTick((tick) => tick + 1);
-  }, []);
+    reconcileActive(true);
+  }, [reconcileActive]);
 
   const contextValue = useMemo<CommandPaletteContextValue>(
     () => ({
@@ -274,8 +283,8 @@ function CommandPaletteSession({
       hasList,
       registerList,
       setListElement,
-      syncList,
-      activeId,
+      subscribeActive,
+      getActiveId,
       registerItem,
       notifyItemsChanged,
       setActiveFromPointer,
@@ -292,8 +301,8 @@ function CommandPaletteSession({
       hasList,
       registerList,
       setListElement,
-      syncList,
-      activeId,
+      subscribeActive,
+      getActiveId,
       registerItem,
       notifyItemsChanged,
       setActiveFromPointer,
@@ -314,8 +323,7 @@ function CommandPaletteSession({
 /** Hosts a top-positioned keyboard-first command palette dialog. */
 export function CommandPalette({
   children,
-  open,
-  defaultOpen,
+  open = false,
   onOpenChange,
   width = 'm',
   dismissOnBackdrop = true,
@@ -336,7 +344,7 @@ export function CommandPalette({
   const resolvedWidth = Object.hasOwn(COMMAND_PALETTE_WIDTH, width) ? width : 'm';
 
   return (
-    <Modal defaultOpen={defaultOpen} onOpenChange={onOpenChange} open={open} ref={ref}>
+    <Modal onOpenChange={onOpenChange} open={open} ref={ref}>
       <ModalContent
         {...dialogProps}
         aria-label={ariaLabel ?? (ariaLabelledBy ? undefined : resolvedMessages.dialogLabel)}

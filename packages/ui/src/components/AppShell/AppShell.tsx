@@ -165,7 +165,7 @@ export function AppShell({
               <div
                 ref={inspectRail}
                 hidden={!railPresent}
-                className="unica-app-shell-rail-region unica-scrollbar unica-scrollbar--compact"
+                className="unica-app-shell-rail-region unica-scrollbar"
               >
                 {leftRail}
               </div>
@@ -207,22 +207,20 @@ export function AppShellLeftRail({
 }: AppShellLeftRailProps): ReactElement {
   const mode = use(RailContext);
   return (
-    <RailContext value={mode}>
-      <nav
-        {...props}
-        className={cx('unica-app-shell-left-rail', className)}
-        data-unica-app-shell-rail-mode={mode}
-      >
+    <nav
+      {...props}
+      className={cx('unica-app-shell-left-rail', className)}
+      data-unica-app-shell-rail-mode={mode}
+    >
+      <div className="unica-app-shell-rail-group">
+        {brand && mode === 'rail' && <div className="unica-app-shell-rail-brand">{brand}</div>}
+        {typeof children === 'function' ? children(mode) : children}
+      </div>
+      {footer && (
         <div className="unica-app-shell-rail-group">
-          {brand && mode === 'rail' && <div className="unica-app-shell-rail-brand">{brand}</div>}
-          {typeof children === 'function' ? children(mode) : children}
+          {typeof footer === 'function' ? footer(mode) : footer}
         </div>
-        {footer && (
-          <div className="unica-app-shell-rail-group">
-            {typeof footer === 'function' ? footer(mode) : footer}
-          </div>
-        )}
-      </nav>
-    </RailContext>
+      )}
+    </nav>
   );
 }

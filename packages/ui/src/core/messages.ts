@@ -204,8 +204,8 @@ export interface StepperMessages {
 }
 
 export interface TabsListMessages {
-  readonly scrollBack?: string | undefined;
-  readonly scrollForward?: string | undefined;
+  readonly scrollBack: string;
+  readonly scrollForward: string;
 }
 
 export interface TagGroupMessages {

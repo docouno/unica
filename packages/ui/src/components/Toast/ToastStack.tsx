@@ -83,7 +83,7 @@ export function ToastList({
   return (
     <div className="unica-toast-reading">
       <div
-        className="unica-toast-list unica-scrollbar unica-scrollbar--compact"
+        className="unica-toast-list unica-scrollbar"
         id={id}
         role="group"
         aria-label={messages.listLabel}

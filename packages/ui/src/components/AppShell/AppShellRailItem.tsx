@@ -41,9 +41,12 @@ export function AppShellRailItem({
   const mode = modeProp ?? contextMode;
   const isRail = mode === 'rail';
   const hasBadge = badge !== undefined && badge !== null && badge !== false;
+  const primitiveBadge =
+    typeof badge === 'string' || typeof badge === 'number' ? String(badge).trim() : '';
   const current = ariaCurrent ?? (active ? 'page' : undefined);
   const resolvedAriaLabel = isRail
-    ? (ariaLabel ?? (ariaLabelledBy ? undefined : label))
+    ? (ariaLabel ??
+      (ariaLabelledBy ? undefined : primitiveBadge ? `${label}, ${primitiveBadge}` : label))
     : ariaLabel;
   const classes = cx('unica-app-shell-rail-item', className);
   const dataAttrs = {

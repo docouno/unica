@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { assertBox, assertFocused } from '../helpers.mjs';
+import { assertFocused } from '../helpers.mjs';
 
 export default {
   'Alert and Tag retain semantic paint without a mounted Badge': async ({ page, mount }) => {
@@ -32,7 +32,7 @@ export default {
     }
   },
 
-  'Tabs keeps Badge count geometry, clipping, and the separately named quantity': async ({
+  'Tabs keeps quiet count geometry, clipping, and the separately named quantity': async ({
     page,
     mount,
   }) => {
@@ -40,12 +40,13 @@ export default {
     await page.getByRole('button', { name: 'Show tabs' }).click();
     const updates = page.getByRole('tab', { name: 'Updates 0 updates' });
     const review = page.getByRole('tab', { name: 'Review 104 pending reviews' });
-    const visibleCount = updates.locator('.unica-badge.unica-tabs-count');
-    const clippedCount = review.locator('.unica-badge.unica-tabs-count');
+    const visibleCount = updates.locator('.unica-tabs-count');
+    const clippedCount = review.locator('.unica-tabs-count');
+    assert.equal(await updates.locator('.unica-badge').count(), 0);
     assert.equal(await visibleCount.textContent(), '0');
-    assert.equal(await visibleCount.getAttribute('data-unica-badge-size'), 's');
     assert.equal(await visibleCount.getAttribute('aria-hidden'), 'true');
-    await assertBox(visibleCount, { width: 20, height: 20 });
+    const visibleBox = await visibleCount.boundingBox();
+    assert.ok(visibleBox && visibleBox.width >= 18 && visibleBox.height >= 12);
     await clippedCount
       .locator('xpath=self::*[@data-unica-tabs-count-clipped]')
       .waitFor({ state: 'attached' });
@@ -56,7 +57,6 @@ export default {
     await page.keyboard.press('End');
     await assertFocused(review);
     await clippedCount.waitFor({ state: 'visible' });
-    await assertBox(clippedCount, { height: 20 });
     assert.equal(await review.getAttribute('aria-selected'), 'true');
   },
 };

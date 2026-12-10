@@ -1,6 +1,4 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { readFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
 import { createRef } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { getDefaultView } from '../src/core/dom.js';
@@ -382,16 +380,16 @@ it('supports pointer drag, RTL-aware keyboard stepping, clamping, and double-cli
   expect(navDock.style.getPropertyValue('--_panel-width')).toBe('360px');
   fireEvent.doubleClick(navHandle);
   expect(navDock.style.getPropertyValue('--_panel-width')).toBe('260px');
-  expect(onNavWidth).toHaveBeenCalledWith(260);
+  expect(onNavWidth).toHaveBeenCalledWith(260, { source: 'reset' });
 
   // Controlled inspector reports proposals (ArrowLeft grows inspector in LTR) without mutating width directly.
   fireEvent.keyDown(inspHandle, { key: 'ArrowLeft' });
-  expect(onInspWidth).toHaveBeenLastCalledWith(316);
+  expect(onInspWidth).toHaveBeenLastCalledWith(316, { source: 'keyboard' });
   expect(inspHandle.getAttribute('aria-valuenow')).toBe('300');
   fireEvent.keyDown(inspHandle, { key: 'ArrowRight' });
-  expect(onInspWidth).toHaveBeenLastCalledWith(284);
+  expect(onInspWidth).toHaveBeenLastCalledWith(284, { source: 'keyboard' });
   fireEvent.doubleClick(inspHandle);
-  expect(onInspWidth).toHaveBeenLastCalledWith(296);
+  expect(onInspWidth).toHaveBeenLastCalledWith(296, { source: 'reset' });
 
   // RTL reverses ArrowLeft/ArrowRight growth direction for both panels.
   const rtlSpy = vi.spyOn(getDefaultView(document)!, 'getComputedStyle').mockReturnValue({
@@ -401,7 +399,7 @@ it('supports pointer drag, RTL-aware keyboard stepping, clamping, and double-cli
   fireEvent.keyDown(navHandle, { key: 'ArrowLeft' });
   expect(navDock.style.getPropertyValue('--_panel-width')).toBe('276px');
   fireEvent.keyDown(inspHandle, { key: 'ArrowRight' });
-  expect(onInspWidth).toHaveBeenLastCalledWith(316);
+  expect(onInspWidth).toHaveBeenLastCalledWith(316, { source: 'keyboard' });
   rtlSpy.mockRestore();
 
   unmount();
@@ -732,7 +730,7 @@ it('adapts AppShellRailItem across rail and navigation modes for native buttons 
   );
 
   const railNav = screen.getByRole('navigation', { name: 'Rail destinations' });
-  const railButton = within(railNav).getByRole('button', { name: 'Library' });
+  const railButton = within(railNav).getByRole('button', { name: 'Library, 3' });
   expect(buttonRef.current).toBe(railButton);
   expect(railButton.getAttribute('aria-current')).toBe('page');
   expect(railButton.getAttribute('data-unica-app-shell-rail-item-mode')).toBe('rail');
@@ -838,44 +836,52 @@ it('embeds compact drawer triggers inside AppShellHeader and falls back to mobil
   expect(within(intermediateHeader).getByRole('button', { name: 'Inspector' })).toBeTruthy();
 });
 
-it('aligns AppShellAside and navigation stylesheets on a unified optical rail and respects Pixel instant dock motion', async () => {
-  const [appShellCss, navigationCss, treeViewCss, stylesCss] = await Promise.all([
-    readFile(resolve(import.meta.dirname, '../src/components/AppShell/app-shell.css'), 'utf8'),
-    readFile(resolve(import.meta.dirname, '../src/internal/navigation/navigation.css'), 'utf8'),
-    readFile(resolve(import.meta.dirname, '../src/components/TreeView/tree-view.css'), 'utf8'),
-    readFile(resolve(import.meta.dirname, '../src/styles.css'), 'utf8'),
-  ]);
+it('keeps headerless inspector aside header mounted, disables floatingHeader on bodyLayout="panes", and deduplicates clamped pointer drags', () => {
+  vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(1280);
+  const onNavWidth = vi.fn();
+  const { container } = render(
+    <AppShell>
+      <AppShellStage
+        header={<AppShellHeader>Workspace</AppShellHeader>}
+        navigation={
+          <AppShellAside title="Panes" floatingHeader bodyLayout="panes">
+            <div>Pane A</div>
+          </AppShellAside>
+        }
+        navigationResizable
+        defaultNavigationWidth={260}
+        navigationMinWidth={200}
+        navigationMaxWidth={280}
+        onNavigationWidthChange={onNavWidth}
+        inspector={<AppShellAside>Headerless inspector body</AppShellAside>}
+      >
+        Canvas
+      </AppShellStage>
+    </AppShell>,
+  );
 
-  // Unified optical rail & Tooltip-safe trailing square IconButton compensation
-  expect(appShellCss).toContain(
-    '.unica-app-shell-aside-body > :is(.unica-nav-list, .unica-tree-view)',
-  );
-  expect(appShellCss).toContain(
-    '.unica-app-shell-aside-actions:nth-last-child(1 of :not([hidden], [popover]))',
-  );
-  expect(navigationCss).toContain(
-    '.unica-navigation-actions\n    > .unica-button[data-unica-button-square]:nth-last-child(1 of :not([hidden], [popover]))',
-  );
-  expect(treeViewCss).toContain('.unica-tree-view[data-unica-tree-truncate]');
-  expect(treeViewCss).toContain('text-overflow: ellipsis;');
+  // Headerless inspector aside still renders its header bar after hydration to host the pinned dock control.
+  const inspectorAside = container.querySelector<HTMLElement>(
+    '[data-unica-app-shell-side="inspector"] .unica-app-shell-aside',
+  )!;
+  const inspectorHeader = inspectorAside.querySelector('.unica-app-shell-aside-header');
+  expect(inspectorHeader).not.toBeNull();
+  expect(inspectorHeader?.hasAttribute('data-unica-app-shell-has-dock-control')).toBe(true);
 
-  // Floating header corner inheritance, inspector collapse alignment, document-mode sticky aside,
-  // contained skip-link focus ring clearance, rail badge forced-colors, and Frost color-mix tokens.
-  expect(appShellCss).toMatch(
-    /\.unica-app-shell-header-slot\s*\{\s*border-start-start-radius:\s*inherit;/,
-  );
-  expect(appShellCss).toMatch(
-    /\[data-unica-app-shell-side='inspector'\]\s*>\s*\.unica-app-shell-dock\s*\{[^}]*align-items:\s*flex-start;/,
-  );
-  expect(appShellCss).toContain(
-    'inset-block-start: calc(var(--_shell-floating-header-height) + 2px);',
-  );
-  expect(appShellCss).toContain('border: 1px solid CanvasText;');
-  expect(stylesCss).toContain('color-mix(in srgb, var(--bg-canvas) 72%, transparent)');
-  expect(stylesCss).toContain('color-mix(in srgb, var(--bg-aside) 80%, transparent)');
+  // bodyLayout="panes" suppresses floatingHeader cleanly.
+  const panesAside = container.querySelector<HTMLElement>(
+    '[data-unica-app-shell-side="navigation"] .unica-app-shell-aside',
+  )!;
+  expect(panesAside.getAttribute('data-unica-app-shell-aside-layout')).toBe('panes');
+  expect(panesAside.hasAttribute('data-unica-app-shell-floating-header')).toBe(false);
 
-  // Reduced motion & Pixel instant dock transitions
-  expect(appShellCss).toContain('@media (prefers-reduced-motion: reduce)');
-  expect(stylesCss).toContain('--_shell-dock-duration: 0ms;');
-  expect(stylesCss).toContain('--_shell-floating-header-blur: 14px;');
+  // Dragging past max bound only notifies once when hitting the clamped width.
+  const navHandle = screen.getByRole('separator', { name: 'Resize navigation' });
+  fireEvent.pointerDown(navHandle, { button: 0, clientX: 260, pointerId: 1 });
+  fireEvent.pointerMove(navHandle, { clientX: 400, pointerId: 1 });
+  fireEvent.pointerMove(navHandle, { clientX: 450, pointerId: 1 });
+  fireEvent.pointerMove(navHandle, { clientX: 500, pointerId: 1 });
+  fireEvent.pointerUp(navHandle, { pointerId: 1 });
+  expect(onNavWidth).toHaveBeenCalledTimes(1);
+  expect(onNavWidth).toHaveBeenCalledWith(280, { source: 'pointer' });
 });

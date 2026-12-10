@@ -1,4 +1,4 @@
-import { useCallback, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { ChangeEvent, KeyboardEvent, MouseEvent, PointerEvent, ReactElement } from 'react';
 import { cx, dataFlag } from '../../core/cx.js';
 import { getDefaultView, getOwnerDocument, isElementNode } from '../../core/dom.js';
@@ -8,6 +8,7 @@ import { useIsoLayoutEffect } from '../../core/useIsoLayoutEffect.js';
 import { CloseGlyph, SearchGlyph } from '../../internal/glyphs/index.js';
 import { IconButton } from '../Button/index.js';
 import { Icon } from '../Icon/index.js';
+import { canFocusInput } from '../Input/InputFrame.js';
 import { Input } from '../Input/index.js';
 import { COMMAND_PALETTE_HINT_ALIGN } from './consts.js';
 import { useCommandPaletteContext } from './context.js';
@@ -25,6 +26,9 @@ import './command-palette.css';
 
 const defaultSearchGlyph = /* @__PURE__ */ defineGlyph(SearchGlyph, 'native');
 const clearGlyph = /* @__PURE__ */ defineGlyph(CloseGlyph, 'native');
+
+const nullSnapshot = (): null => null;
+const falseSnapshot = (): false => false;
 
 /** Borderless search input bar that drives keyboard navigation in a CommandPalette. */
 export function CommandPaletteInput({
@@ -49,9 +53,20 @@ export function CommandPaletteInput({
   ref,
   ...inputProps
 }: CommandPaletteInputProps): ReactElement {
-  const { inputRef, messages, activeId, hasList, listId, resetActive, moveActive, selectActive } =
-    useCommandPaletteContext('CommandPaletteInput');
+  const {
+    inputRef,
+    messages,
+    subscribeActive,
+    getActiveId,
+    hasList,
+    listId,
+    resetActive,
+    moveActive,
+    selectActive,
+  } = useCommandPaletteContext('CommandPaletteInput');
+  const activeId = useSyncExternalStore(subscribeActive, getActiveId, nullSnapshot);
   const localRef = useRef<HTMLInputElement | null>(null);
+  const composingRef = useRef(false);
   const mergedRef = useMemo(
     () => mergeRefs<HTMLInputElement>(localRef, inputRef, ref),
     [inputRef, ref],
@@ -79,6 +94,7 @@ export function CommandPaletteInput({
       onKeyDown?.(event);
       if (
         event.defaultPrevented ||
+        composingRef.current ||
         event.nativeEvent.isComposing ||
         event.nativeEvent.keyCode === 229
       ) {
@@ -97,9 +113,17 @@ export function CommandPaletteInput({
       } else if (event.key === 'End' && noModifiers && event.currentTarget.value.length === 0) {
         event.preventDefault();
         moveActive('last');
-      } else if (event.key === 'Enter' && !event.repeat && !event.altKey) {
+      } else if (event.key === 'Enter' && !event.repeat) {
         event.preventDefault();
-        selectActive({ newTab: event.metaKey || event.ctrlKey });
+        selectActive(
+          {
+            meta: event.metaKey,
+            ctrl: event.ctrlKey,
+            shift: event.shiftKey,
+            alt: event.altKey,
+          },
+          event,
+        );
       }
     },
     [moveActive, onKeyDown, selectActive],
@@ -107,24 +131,28 @@ export function CommandPaletteInput({
 
   const handleClear = useCallback((): void => {
     const node = localRef.current;
-    if (!node || disabled || readOnly) {
+    if (!node || disabled || readOnly || composingRef.current) {
       return;
     }
     const view = getDefaultView(getOwnerDocument(node));
     const descriptor = view
       ? Object.getOwnPropertyDescriptor(view.HTMLInputElement.prototype, 'value')
       : undefined;
+    let dispatched = false;
     if (view && descriptor?.set) {
       descriptor.set.call(node, '');
       node.dispatchEvent(new view.Event('input', { bubbles: true, composed: true }));
+      dispatched = true;
     }
     if (!controlled) {
       setUncontrolledHasValue(false);
     }
-    resetActive();
+    if (!dispatched) {
+      resetActive();
+    }
     onClear?.();
     queueMicrotask(() => {
-      if (localRef.current === node && !node.disabled) {
+      if (localRef.current === node && canFocusInput(node)) {
         node.focus();
       }
     });
@@ -144,9 +172,9 @@ export function CommandPaletteInput({
         if (
           !event.defaultPrevented &&
           isElementNode(target) &&
-          !target.closest('input, button') &&
+          !target.closest('input, button, a, select, textarea, [tabindex], [contenteditable]') &&
           node &&
-          !node.disabled
+          canFocusInput(node)
         ) {
           node.focus();
         }
@@ -170,6 +198,14 @@ export function CommandPaletteInput({
         dir={dir}
         disabled={disabled}
         onChange={handleChange}
+        onCompositionEnd={(event) => {
+          composingRef.current = false;
+          inputProps.onCompositionEnd?.(event);
+        }}
+        onCompositionStart={(event) => {
+          composingRef.current = true;
+          inputProps.onCompositionStart?.(event);
+        }}
         onKeyDown={handleKeyDown}
         placeholder={placeholder}
         readOnly={readOnly}
@@ -219,15 +255,14 @@ export function CommandPaletteList({
   ref,
   ...props
 }: CommandPaletteListProps): ReactElement {
-  const { defaultListId, registerList, setListElement, syncList, messages } =
+  const { defaultListId, registerList, setListElement, notifyItemsChanged, messages } =
     useCommandPaletteContext('CommandPaletteList');
   const resolvedId = id ?? defaultListId;
 
   useIsoLayoutEffect(() => registerList(resolvedId), [registerList, resolvedId]);
-
   useIsoLayoutEffect(() => {
-    syncList();
-  }, [children, syncList]);
+    notifyItemsChanged();
+  }, [children, notifyItemsChanged]);
 
   const mergedRef = useMemo(
     () => mergeRefs<HTMLDivElement>(setListElement, ref),
@@ -239,7 +274,7 @@ export function CommandPaletteList({
       {...props}
       aria-label={ariaLabel ?? (ariaLabelledBy ? undefined : messages.resultsLabel)}
       aria-labelledby={ariaLabelledBy}
-      className={cx('unica-command-list unica-scrollbar unica-scrollbar--compact', className)}
+      className={cx('unica-command-list unica-scrollbar', className)}
       id={resolvedId}
       ref={mergedRef}
       role="listbox"
@@ -258,18 +293,19 @@ export function CommandPaletteGroup({
   ...props
 }: CommandPaletteGroupProps): ReactElement {
   const labelId = useId();
-  const hasLabel = Boolean(label && label.length > 0);
+  const trimmedLabel = label?.trim();
+  const hasLabel = Boolean(trimmedLabel);
 
   return (
     <div
       {...props}
-      aria-labelledby={hasLabel ? labelId : ariaLabelledBy}
+      aria-labelledby={ariaLabelledBy ?? (hasLabel ? labelId : undefined)}
       className={cx('unica-command-group', className)}
       role="group"
     >
       {hasLabel && (
         <div className="unica-command-group-label" dir="auto" id={labelId} role="presentation">
-          {label}
+          {trimmedLabel}
         </div>
       )}
       {children}
@@ -297,13 +333,22 @@ export function CommandPaletteItem({
   ref,
   ...props
 }: CommandPaletteItemProps): ReactElement {
-  const { registerItem, notifyItemsChanged, activeId, setActiveFromPointer, activateItem } =
-    useCommandPaletteContext('CommandPaletteItem');
+  const {
+    registerItem,
+    notifyItemsChanged,
+    subscribeActive,
+    getActiveId,
+    setActiveFromPointer,
+    activateItem,
+  } = useCommandPaletteContext('CommandPaletteItem');
   const fallbackId = useId();
   const resolvedId = id ?? fallbackId;
   const elementRef = useRef<HTMLDivElement | null>(null);
   const recordRef = useRef<CommandItemRecord | null>(null);
-  const prevDisabledRef = useRef<boolean>(disabled);
+  const prevStateRef = useRef<{ readonly value: string; readonly disabled: boolean }>({
+    value,
+    disabled,
+  });
 
   const mergedRef = useMemo(
     () =>
@@ -325,7 +370,7 @@ export function CommandPaletteItem({
       onSelect,
     };
     recordRef.current = record;
-    prevDisabledRef.current = disabled;
+    prevStateRef.current = { value, disabled };
     const unregister = registerItem(record);
     return () => {
       if (recordRef.current === record) {
@@ -344,14 +389,19 @@ export function CommandPaletteItem({
     record.disabled = disabled;
     record.element = elementRef.current;
     record.onSelect = onSelect;
-    if (prevDisabledRef.current !== disabled) {
-      prevDisabledRef.current = disabled;
+    if (prevStateRef.current.disabled !== disabled || prevStateRef.current.value !== value) {
+      prevStateRef.current = { value, disabled };
       notifyItemsChanged();
     }
   }, [notifyItemsChanged, value, disabled, onSelect]);
 
-  const isActive = !disabled && activeId === resolvedId;
-  const hasStructured = title !== undefined || meta !== undefined || description !== undefined;
+  const isActive = useSyncExternalStore(
+    subscribeActive,
+    () => !disabled && getActiveId() === resolvedId,
+    falseSnapshot,
+  );
+  const hasMeta = meta !== undefined && meta !== null && meta !== false;
+  const hasTrailing = trailing !== undefined && trailing !== null && trailing !== false;
 
   const handleMouseDown = (event: MouseEvent<HTMLDivElement>): void => {
     onMouseDown?.(event);
@@ -380,7 +430,16 @@ export function CommandPaletteItem({
       return;
     }
     activateItem(resolvedId);
-    onSelect?.({ value, newTab: event.metaKey || event.ctrlKey });
+    onSelect?.({
+      value,
+      modifiers: {
+        meta: event.metaKey,
+        ctrl: event.ctrlKey,
+        shift: event.shiftKey,
+        alt: event.altKey,
+      },
+      event,
+    });
   };
 
   return (
@@ -406,33 +465,27 @@ export function CommandPaletteItem({
         </span>
       )}
       <div className="unica-command-item-body">
-        {hasStructured && (
-          <>
-            {(title !== undefined || meta !== undefined) && (
-              <div className="unica-command-item-line">
-                {title !== undefined && (
-                  <span className="unica-command-item-title" dir="auto">
-                    {title}
-                  </span>
-                )}
-                {meta !== undefined && (
-                  <span className="unica-command-item-meta" dir="auto">
-                    {meta}
-                  </span>
-                )}
-              </div>
-            )}
-            {description !== undefined && (
-              <div className="unica-command-item-description" dir="auto">
-                {description}
-              </div>
-            )}
-          </>
+        {title !== undefined && (
+          <div className="unica-command-item-title" dir="auto">
+            {title}
+          </div>
+        )}
+        {description !== undefined && (
+          <div className="unica-command-item-description" dir="auto">
+            {description}
+          </div>
         )}
         {children}
       </div>
-      {trailing !== undefined && trailing !== null && trailing !== false && (
-        <span className="unica-command-item-trailing">{trailing}</span>
+      {(hasMeta || hasTrailing) && (
+        <span className="unica-command-item-aside">
+          {hasMeta && (
+            <span className="unica-command-item-meta" dir="auto">
+              {meta}
+            </span>
+          )}
+          {hasTrailing && <span className="unica-command-item-trailing">{trailing}</span>}
+        </span>
       )}
     </div>
   );

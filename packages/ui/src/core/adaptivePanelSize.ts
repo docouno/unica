@@ -2,6 +2,10 @@ export type AdaptivePanelAxis = 'horizontal' | 'vertical';
 
 export type AdaptivePanelResizeSource = 'pointer' | 'keyboard' | 'reset';
 
+export interface AdaptivePanelResizeDetail {
+  readonly source: AdaptivePanelResizeSource;
+}
+
 export interface AdaptivePanelStorage {
   readonly getItem: (key: string) => string | null;
   readonly setItem: (key: string, value: string) => void;
@@ -46,8 +50,8 @@ export const DEFAULT_ADAPTIVE_VIEWPORT_BUCKET_SIZE = 160;
 
 /**
  * Quantizes a viewport width or height into a stable context bucket so distinct
- * window layouts (e.g., FancyZones tiled half-screen vs. fullscreen) maintain
- * independent panel preferences without fragmenting on minor 10-40px changes.
+ * window layouts maintain independent panel preferences without fragmenting on
+ * minor window adjustments.
  */
 export function viewportBucketKey(
   viewportSize: number,
@@ -60,6 +64,54 @@ export function viewportBucketKey(
   const step = Math.max(1, Math.round(bucketSize));
   const quantized = Math.max(step, Math.round(safeViewport / step) * step);
   return `vp-${quantized}`;
+}
+
+function parseViewportBucket(key: string): number | null {
+  if (!key.startsWith('vp-')) {
+    return null;
+  }
+  const value = Number(key.slice(3));
+  return Number.isFinite(value) && value > 0 ? value : null;
+}
+
+/**
+ * Resolves the saved bucket for `targetKey`, or falls back to the nearest saved
+ * viewport bucket so resizing a window into an unvisited viewport never snaps
+ * the panel back to its factory default.
+ */
+export function resolveBucketEntry(
+  buckets: Readonly<Record<string, AdaptivePanelBucketState>>,
+  targetKey: string,
+  viewportSize: number,
+): { readonly entry: AdaptivePanelBucketState; readonly exact: boolean } | null {
+  const exact = buckets[targetKey];
+  if (exact) {
+    return { entry: exact, exact: true };
+  }
+  const entries = Object.entries(buckets);
+  if (entries.length === 0) {
+    return null;
+  }
+
+  let best: AdaptivePanelBucketState | null = null;
+  let bestDistance = Infinity;
+  let bestUpdated = -Infinity;
+
+  for (const [key, candidate] of entries) {
+    const parsed = parseViewportBucket(key);
+    const distance = parsed !== null ? Math.abs(parsed - viewportSize) : Infinity;
+    if (
+      best === null ||
+      distance < bestDistance ||
+      (distance === bestDistance && candidate.updatedAt > bestUpdated)
+    ) {
+      best = candidate;
+      bestDistance = distance;
+      bestUpdated = candidate.updatedAt;
+    }
+  }
+
+  return best ? { entry: best, exact: false } : null;
 }
 
 function kernelDensityAt(
@@ -82,8 +134,9 @@ function kernelDensityAt(
 }
 
 /**
- * Estimates a preferred panel snap point via recency-weighted Gaussian KDE.
- * Returns `null` until accumulated kernel weight around the peak reaches `minWeight`,
+ * Estimates a preferred panel snap point via recency-weighted Gaussian KDE using
+ * sample-centered peak search and local integer hill-climbing (O(N^2), independent
+ * of pixel span). Returns `null` until accumulated weight reaches `minWeight`,
  * and stabilizes existing snap points within `±hysteresis` px to prevent jitter.
  */
 export function estimateSnapPoint(
@@ -100,27 +153,67 @@ export function estimateSnapPoint(
   const minWeight = Math.max(0.5, options?.minWeight ?? DEFAULT_ADAPTIVE_MIN_WEIGHT);
   const hysteresis = Math.max(0, options?.hysteresis ?? DEFAULT_ADAPTIVE_HYSTERESIS);
 
+  const halfStep = Math.max(1, Math.round(bandwidth / 2));
+  const candidates = new Set<number>();
   let minSample = Infinity;
   let maxSample = -Infinity;
+
   for (const sample of samples) {
-    if (sample < minSample) {
-      minSample = sample;
+    const rounded = Math.round(sample);
+    if (rounded < minSample) {
+      minSample = rounded;
     }
-    if (sample > maxSample) {
-      maxSample = sample;
+    if (rounded > maxSample) {
+      maxSample = rounded;
+    }
+    candidates.add(rounded);
+    candidates.add(rounded - halfStep);
+    candidates.add(rounded + halfStep);
+  }
+
+  let bestPos = minSample;
+  let bestWeight = -1;
+  const scored: { pos: number; density: number }[] = [];
+
+  for (const x of candidates) {
+    if (x < minSample || x > maxSample) {
+      continue;
+    }
+    const density = kernelDensityAt(x, samples, bandwidth, halfLife);
+    scored.push({ pos: x, density });
+    if (density > bestWeight || (density === bestWeight && x < bestPos)) {
+      bestWeight = density;
+      bestPos = x;
     }
   }
 
-  const start = Math.floor(minSample);
-  const end = Math.ceil(maxSample);
-  let bestPos = start;
-  let bestWeight = -1;
-
-  for (let x = start; x <= end; x += 1) {
-    const density = kernelDensityAt(x, samples, bandwidth, halfLife);
-    if (density > bestWeight) {
-      bestWeight = density;
-      bestPos = x;
+  // Refine around the strongest peaks by local ±1px hill climbing.
+  scored.sort((a, b) => b.density - a.density);
+  const maxRefines = Math.min(3, scored.length);
+  for (let i = 0; i < maxRefines; i += 1) {
+    let pos = scored[i]!.pos;
+    let weight = scored[i]!.density;
+    for (let step = 0; step < Math.ceil(bandwidth); step += 1) {
+      let moved = false;
+      for (const delta of [-1, 1]) {
+        const next = pos + delta;
+        if (next < minSample || next > maxSample) {
+          continue;
+        }
+        const nextWeight = kernelDensityAt(next, samples, bandwidth, halfLife);
+        if (nextWeight > weight) {
+          pos = next;
+          weight = nextWeight;
+          moved = true;
+        }
+      }
+      if (!moved) {
+        break;
+      }
+    }
+    if (weight > bestWeight || (weight === bestWeight && pos < bestPos)) {
+      bestWeight = weight;
+      bestPos = pos;
     }
   }
 

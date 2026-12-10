@@ -33,7 +33,6 @@ interface UnicaInternalScope {
   readonly preset: ThemePreset;
   readonly themeIconSize: IconSize | undefined;
   readonly themeLinkSize: LinkSize | undefined;
-  readonly themeScrollbars: ScrollbarBehavior | undefined;
   readonly overrideIconSize: IconSize | undefined;
   readonly overrideLinkSize: LinkSize | undefined;
   readonly scrollbars: ScrollbarBehavior | undefined;
@@ -43,7 +42,6 @@ const DEFAULT_SCOPE: UnicaInternalScope = /* @__PURE__ */ Object.freeze({
   preset: 'soft-dark',
   themeIconSize: undefined,
   themeLinkSize: undefined,
-  themeScrollbars: undefined,
   overrideIconSize: undefined,
   overrideLinkSize: undefined,
   scrollbars: undefined,
@@ -88,13 +86,6 @@ export function UnicaProvider({
       : typeof theme === 'string'
         ? undefined
         : theme.defaults?.Link?.size;
-  const themeScrollbars: ScrollbarBehavior | undefined =
-    theme === undefined
-      ? parentScope.themeScrollbars
-      : typeof theme === 'string'
-        ? undefined
-        : theme.scrollbars;
-
   const overrideIconSize: IconSize | undefined =
     overrides?.Icon?.size ?? parentScope.overrideIconSize;
   const overrideLinkSize: LinkSize | undefined =
@@ -106,7 +97,6 @@ export function UnicaProvider({
       preset === parentScope.preset &&
       themeIconSize === parentScope.themeIconSize &&
       themeLinkSize === parentScope.themeLinkSize &&
-      themeScrollbars === parentScope.themeScrollbars &&
       overrideIconSize === parentScope.overrideIconSize &&
       overrideLinkSize === parentScope.overrideLinkSize &&
       ownScrollbars === parentScope.scrollbars
@@ -117,7 +107,6 @@ export function UnicaProvider({
       preset,
       themeIconSize,
       themeLinkSize,
-      themeScrollbars,
       overrideIconSize,
       overrideLinkSize,
       scrollbars: ownScrollbars,
@@ -127,7 +116,6 @@ export function UnicaProvider({
     preset,
     themeIconSize,
     themeLinkSize,
-    themeScrollbars,
     overrideIconSize,
     overrideLinkSize,
     ownScrollbars,
@@ -135,7 +123,7 @@ export function UnicaProvider({
 
   const resolvedIconSize = overrideIconSize ?? themeIconSize;
   const resolvedLinkSize = overrideLinkSize ?? themeLinkSize;
-  const resolvedScrollbars: ScrollbarBehavior = ownScrollbars ?? themeScrollbars ?? 'always';
+  const resolvedScrollbars: ScrollbarBehavior = ownScrollbars ?? 'always';
   const resolvedPortal = portalContainer === undefined ? parentPortal : portalContainer;
   const resolvedAdapter = iconAdapter === undefined ? parentIconAdapter : iconAdapter;
   const resolvedLocale = locale === undefined ? parentLocale : locale;

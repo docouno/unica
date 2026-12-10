@@ -111,8 +111,8 @@
   }
 
   .unica-menu-group-label {
-    padding: 6px var(--_menu-row-pad) 4px;
-    color: var(--fg-subtle);
+    padding: var(--space-8) var(--_menu-row-pad) var(--space-4);
+    color: var(--fg-muted);
     font-size: var(--text-size-caption-m);
     line-height: var(--text-size-caption-m-lh);
     font-weight: 600;
@@ -134,7 +134,7 @@
 
   .unica-menu-mark {
     align-items: center;
-    color: var(--accent-soft-fg);
+    color: var(--fg-primary);
   }
 
   .unica-menu-dot {

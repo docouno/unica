@@ -199,11 +199,7 @@ export function SegmentedControl({
       aria-required={requiresAnswer || undefined}
       aria-invalid={invalid || undefined}
       tabIndex={reserveEntry ? 0 : -1}
-      className={cx(
-        'unica-segmented-control',
-        'unica-scrollbar unica-scrollbar--compact',
-        className,
-      )}
+      className={cx('unica-segmented-control', 'unica-scrollbar', className)}
       data-unica-segmented-size={size}
       data-unica-segmented-orientation={orientation}
       data-unica-segmented-width={width}

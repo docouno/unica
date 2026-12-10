@@ -227,12 +227,7 @@ export function Textarea({
         children={undefined}
         dangerouslySetInnerHTML={undefined}
         ref={mergedRef}
-        className={cx(
-          'unica-textarea-editor',
-          'unica-scrollbar',
-          'unica-scrollbar--compact',
-          className,
-        )}
+        className={cx('unica-textarea-editor', 'unica-scrollbar', className)}
         id={fieldControlId(field, id)}
         aria-describedby={fieldDescription(field, describedBy, unavailable)}
         aria-invalid={status === 'danger' && !unavailable ? true : undefined}

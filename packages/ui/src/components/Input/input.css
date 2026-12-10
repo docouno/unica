@@ -3,6 +3,7 @@
     --_height: var(--size-m-height);
     --_radius: var(--size-m-radius);
     --_padding: var(--size-m-padding-x);
+    --_icon-padding: max(var(--space-8), calc(var(--_padding) - var(--space-4)));
     --_gap: var(--size-m-gap);
     --_font: var(--text-size-body-s);
     --_edge: var(--control-border);
@@ -10,10 +11,12 @@
     --_input-outline-offset: 2px;
     --_status: var(--fg-secondary);
     --_affix: var(--fg-secondary);
-    --_clear-size: 24px;
+    --_clear-size: 28px;
     --_icon-size: var(--size-m-icon);
     --_clear-inset: calc((var(--_clear-size) - var(--_icon-size)) / 2);
     --_clear-bleed: min(var(--_clear-inset), calc(var(--_gap) - 2px));
+    --_action-edge-inset: max(0px, calc((var(--_height) - 2px - var(--_clear-size)) / 2));
+    --_action-end-bleed: max(0px, calc(var(--_padding) - var(--_action-edge-inset)));
     position: relative;
     box-sizing: border-box;
     display: inline-flex;
@@ -42,6 +45,7 @@
     --_gap: var(--size-s-gap);
     --_font: var(--size-s-control-font);
     --_icon-size: var(--size-s-icon);
+    --_clear-size: 24px;
   }
 
   .unica-input[data-unica-input-size='l'] {
@@ -51,35 +55,80 @@
     --_gap: var(--size-l-gap);
     --_font: var(--text-size-body-m);
     --_icon-size: var(--size-l-icon);
-    --_clear-size: 28px;
+    --_clear-size: 34px;
+  }
+
+  .unica-input:not([data-unica-input-variant='plain']):has(> .unica-input-icon:first-child) {
+    padding-inline-start: var(--_icon-padding);
+  }
+
+  .unica-input:not([data-unica-input-variant='plain']):has(
+      > :is(
+          .unica-input-icon,
+          .unica-input-status,
+          .unica-input-spinner,
+          .unica-editable-picker-lock
+        ):last-child
+    ) {
+    padding-inline-end: var(--_icon-padding);
   }
 
   .unica-input[data-unica-input-width='auto'] {
-    inline-size: min(100%, 20rem);
+    inline-size: fit-content;
+    min-inline-size: min(100%, var(--input-min-width, 0px));
+    max-inline-size: min(100%, var(--input-max-width, 100%));
+  }
+
+  .unica-input[data-unica-input-width='auto'] > .unica-input-native {
+    flex: 1 1 auto;
+    inline-size: auto;
+    min-inline-size: 4ch;
+  }
+
+  @supports (field-sizing: content) {
+    .unica-input[data-unica-input-width='auto'] > .unica-input-native {
+      field-sizing: content;
+    }
   }
 
   .unica-input[data-unica-input-variant='ghost'] {
     border-color: transparent;
     background: transparent;
     transition:
-      background-color 120ms ease,
-      border-color 120ms ease;
+      background-color var(--_btn-state-duration) ease,
+      border-color var(--_btn-state-duration) ease;
   }
 
-  .unica-input[data-unica-input-variant='ghost']:hover:not(
-      :has(> .unica-input-native:disabled, > .unica-input-native[readonly])
+  .unica-input[data-unica-input-variant='ghost']:not([data-unica-input-status='neutral']):not(
+      :has(> .unica-input-native:disabled)
     ) {
-    background: var(--neutral-soft-bg);
-  }
-
-  .unica-input[data-unica-input-variant='ghost']:has(> .unica-input-native:focus:not([readonly])) {
-    background: var(--control-bg);
     border-color: var(--_edge);
   }
 
+  @media (forced-colors: none) {
+    @media (hover: hover) {
+      .unica-input[data-unica-input-variant='ghost']:where(
+          :hover:not(:has(> .unica-input-native:disabled, > .unica-input-native[readonly]))
+        ) {
+        background: var(--neutral-soft-bg);
+      }
+    }
+
+    .unica-input[data-unica-input-variant='ghost']:has(
+        > .unica-input-native:focus:not([readonly])
+      ) {
+      background: var(--control-bg);
+      border-color: var(--_edge);
+      transition-duration: 0s;
+    }
+  }
+
   .unica-input[data-unica-input-variant='plain'] {
+    --_padding: 0px;
+    --_icon-padding: 0px;
     --_clear-inset: 0px;
     --_clear-bleed: 0px;
+    --_action-end-bleed: 0px;
     padding-inline: 0;
     border: 0;
     border-radius: 0;
@@ -211,7 +260,7 @@
     block-size: var(--_clear-size);
     padding: 0;
     border: 1px solid transparent;
-    border-radius: max(0px, calc(var(--_radius) - 3px));
+    border-radius: var(--radius-xs);
     background: transparent;
     color: var(--fg-muted);
     cursor: pointer;
@@ -223,7 +272,7 @@
   }
 
   .unica-input > :is(.unica-input-clear, .unica-input-action):last-child {
-    margin-inline-end: calc(-1 * var(--_clear-inset));
+    margin-inline-end: calc(-1 * var(--_action-end-bleed));
   }
 
   .unica-input-actions {
@@ -232,11 +281,11 @@
     align-items: center;
     gap: var(--space-4);
     margin-inline-start: calc(-1 * var(--_clear-bleed));
-    margin-inline-end: calc(-1 * var(--_clear-inset));
+    margin-inline-end: calc(-1 * var(--_clear-bleed));
   }
 
-  .unica-input-actions > .unica-input-action {
-    border-radius: var(--radius-xs);
+  .unica-input > .unica-input-actions:last-child {
+    margin-inline-end: calc(-1 * var(--_action-end-bleed));
   }
 
   .unica-input-actions > .unica-input-action:disabled {
@@ -248,7 +297,7 @@
       :hover,
       [aria-expanded='true']
     ) {
-    background: var(--bg-surface-subtle);
+    background: var(--_btn-ghost-neutral-bg-hover);
     color: var(--fg-primary);
   }
 
@@ -285,6 +334,7 @@
       > .unica-input-native:disabled
     ) {
     background: transparent;
+    border-color: transparent;
   }
 
   .unica-input-native:disabled {
@@ -312,6 +362,12 @@
     }
   }
 
+  @media (prefers-reduced-motion: reduce) {
+    .unica-input[data-unica-input-variant='ghost'] {
+      transition: none;
+    }
+  }
+
   @media (forced-colors: active) {
     .unica-input.unica-input {
       --_edge: ButtonText;
@@ -321,7 +377,12 @@
       color: CanvasText;
     }
 
-    .unica-input:is([data-unica-input-variant='ghost'], [data-unica-input-variant='plain']) {
+    .unica-input[data-unica-input-variant='ghost'] {
+      background: transparent;
+      border-color: var(--_edge);
+    }
+
+    .unica-input[data-unica-input-variant='plain'] {
       background: transparent;
     }
 

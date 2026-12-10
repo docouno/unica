@@ -294,7 +294,7 @@
     background: color-mix(in srgb, var(--fg-primary) 26%, transparent);
     opacity: 0;
     pointer-events: none;
-    transition: opacity var(--_tabs-feedback-duration);
+    transition: opacity var(--_btn-state-duration);
   }
 
   .unica-app-shell-resize-handle:hover::before,
@@ -345,15 +345,12 @@
   }
 
   .unica-app-shell-aside-header:has(.unica-app-shell-aside-title [role='tablist']) {
-    padding-block: var(--space-4);
-  }
-
-  .unica-app-shell-aside-header:has(.unica-app-shell-aside-title [data-unica-tabs-flush]) {
     padding-block: 0;
+    padding-inline-start: var(--space-8);
     align-items: stretch;
   }
 
-  .unica-app-shell-aside-header:has(.unica-app-shell-aside-title [data-unica-tabs-flush])
+  .unica-app-shell-aside-header:has(.unica-app-shell-aside-title [role='tablist'])
     > .unica-app-shell-aside-title {
     align-items: stretch;
   }
@@ -369,7 +366,8 @@
     margin-inline-start: auto;
   }
 
-  .unica-app-shell-aside-actions:nth-last-child(1 of :not([hidden], [popover]))
+  .unica-app-shell-aside-header:not([data-unica-app-shell-has-dock-control])
+    > .unica-app-shell-aside-actions:nth-last-child(1 of :not([hidden], [popover]))
     > .unica-button[data-unica-button-square]:nth-last-child(1 of :not([hidden], [popover])) {
     margin-inline-end: calc(-1 * var(--space-8));
   }
@@ -392,7 +390,22 @@
     overflow: hidden;
   }
 
-  .unica-app-shell-aside-body > :is(.unica-nav-list, .unica-tree-view) {
+  .unica-app-shell-aside[data-unica-app-shell-aside-layout='panes']
+    > .unica-app-shell-aside-body
+    > * {
+    min-block-size: 0;
+    min-inline-size: 0;
+  }
+
+  .unica-app-shell-sheet-surface[data-unica-dialog-whole-scroll]
+    .unica-app-shell-aside[data-unica-app-shell-aside-layout='panes']
+    > .unica-app-shell-aside-body {
+    overflow: visible;
+  }
+
+  .unica-app-shell-aside:not([data-unica-app-shell-aside-layout='panes'])
+    > .unica-app-shell-aside-body
+    > :is(.unica-nav-list, .unica-tree-view) {
     margin-inline: calc(-1 * var(--space-8));
   }
 
@@ -417,6 +430,10 @@
         var(--_shell-floating-header-shadow-color) calc(var(--_shell-scroll-lift, 0) * 100%),
         transparent
       );
+  }
+
+  .unica-app-shell-header[data-unica-app-shell-floating-header][data-unica-app-shell-lifted],
+  .unica-app-shell-aside-header[data-unica-app-shell-floating-header][data-unica-app-shell-lifted] {
     -webkit-backdrop-filter: blur(
         calc(var(--_shell-floating-header-blur) * var(--_shell-scroll-lift, 0))
       )
@@ -615,6 +632,29 @@
     scale: var(--_dir-scale, none);
   }
 
+  .unica-app-shell-inspector-rail {
+    position: absolute;
+    inset: 0;
+    z-index: calc(var(--z-sticky) + 1);
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-end;
+    padding-inline-end: var(--space-12);
+    pointer-events: none;
+  }
+
+  .unica-app-shell-inspector-rail > .unica-app-shell-inspector-control {
+    position: relative;
+    inset: auto;
+    pointer-events: auto;
+  }
+
+  .unica-app-shell-inspector-rail[data-unica-app-shell-floating-inspector]
+    > .unica-app-shell-inspector-control {
+    position: sticky;
+    inset-block-start: 0;
+  }
+
   .unica-app-shell-inspector-control {
     position: absolute;
     z-index: calc(var(--z-sticky) + 1);
@@ -631,7 +671,7 @@
   .unica-app-shell-stage[data-unica-app-shell-inspector-dock='collapsed']
     > .unica-app-shell-canvas
     > .unica-app-shell-header-slot
-    > .unica-app-shell-header {
+    > :not([hidden], [popover]) {
     padding-inline-end: calc(
       var(--space-12) + var(--_shell-inspector-target) + 2 * var(--space-8) + 1px
     );
@@ -746,8 +786,8 @@
     text-decoration: none;
     cursor: pointer;
     transition:
-      background-color var(--_tabs-feedback-duration),
-      color var(--_tabs-feedback-duration);
+      background-color var(--_btn-state-duration),
+      color var(--_btn-state-duration);
   }
 
   .unica-app-shell-rail-item[data-unica-app-shell-rail-item-mode='rail'] {
@@ -806,6 +846,11 @@
     position: absolute;
     inset-block-start: 2px;
     inset-inline-end: 2px;
+    pointer-events: none;
+  }
+
+  .unica-app-shell-rail-item[data-unica-app-shell-rail-item-mode='rail']
+    > .unica-app-shell-rail-item-badge:not(:has(.unica-badge)) {
     min-inline-size: 16px;
     min-block-size: 16px;
     padding-inline: var(--space-4);
@@ -815,7 +860,17 @@
     font-size: var(--text-size-caption-s);
     line-height: var(--text-size-caption-s-lh);
     font-weight: 600;
-    pointer-events: none;
+  }
+
+  .unica-app-shell-rail-item[data-unica-app-shell-rail-item-mode='navigation']
+    > .unica-app-shell-rail-item-badge:not(:has(.unica-badge)) {
+    min-inline-size: 18px;
+    padding: 2px 5px;
+    border-radius: var(--radius-xs);
+    background: color-mix(in srgb, var(--fg-primary) 8%, transparent);
+    color: var(--fg-muted);
+    font-weight: 500;
+    line-height: 1;
   }
 
   .unica-app-shell-rail-item:hover:not(:disabled, [data-unica-app-shell-rail-item-disabled]) {
@@ -1118,6 +1173,17 @@
       --_shell-inspector-target: max(44px, var(--size-s-height));
     }
 
+    .unica-app-shell-resize-handle {
+      flex-basis: 16px;
+      inline-size: 16px;
+      margin-inline-start: -4px;
+      margin-inline-end: -12px;
+    }
+
+    .unica-app-shell-resize-handle::before {
+      inset-inline-start: 4px;
+    }
+
     .unica-app-shell-sheet-rail > details > summary {
       min-block-size: 44px;
     }
@@ -1172,7 +1238,7 @@
     }
 
     .unica-app-shell-rail-item[data-unica-app-shell-rail-item-mode='rail']
-      > .unica-app-shell-rail-item-badge {
+      > .unica-app-shell-rail-item-badge:not(:has(.unica-badge)) {
       border: 1px solid CanvasText;
       background: Canvas;
       color: CanvasText;

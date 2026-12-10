@@ -699,7 +699,6 @@ it('enforces semantic CSS in prototypes, specimens and scenes, including their l
   const allowedUtilityClasses = new Set([
     'unica-overlay-surface',
     'unica-scrollbar',
-    'unica-scrollbar--compact',
     'unica-visually-hidden',
   ]);
 

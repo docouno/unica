@@ -105,6 +105,9 @@ export function resolveIntakeMessages(
   provider: MessageOverrides<FileIntakeMessages> | undefined,
   custom: MessageOverrides<FileIntakeMessages> | undefined,
 ): FileIntakeMessages {
+  if (!provider && !custom) {
+    return intakeCopy;
+  }
   const formatSize = custom?.formatSize ?? provider?.formatSize;
   const base = formatSize ? createIntakeCopy(formatSize) : intakeCopy;
   return resolveMessages(resolveMessages(base, provider), custom);

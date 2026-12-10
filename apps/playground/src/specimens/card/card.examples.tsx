@@ -971,7 +971,7 @@ export function Status({ ctx }: PreviewProps): ReactElement {
             </CardDescription>
           </CardHeader>
           <CardFooter justify="end">
-            <Button size="s" variant="secondary" tone="neutral">
+            <Button size="s" variant="ghost">
               Keep workspace
             </Button>
             <Button size="s" variant="secondary">

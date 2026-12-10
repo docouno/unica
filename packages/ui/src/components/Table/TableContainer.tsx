@@ -156,7 +156,7 @@ export function TableContainer({
     <div
       {...withoutOwnedAttributes(props, owned)}
       ref={mergedRef}
-      className={cx('unica-table-container unica-scrollbar unica-scrollbar--compact', className)}
+      className={cx('unica-table-container unica-scrollbar', className)}
       role={overflow ? 'region' : undefined}
       tabIndex={overflow ? 0 : undefined}
       aria-label={overflow ? label : undefined}

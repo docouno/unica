@@ -1,7 +1,7 @@
 import { createContext, use } from 'react';
-import type { Context, RefObject } from 'react';
+import type { Context, KeyboardEvent, RefObject } from 'react';
 import type { CommandPaletteMessages } from '../../core/messages.js';
-import type { CommandPaletteSelectDetail } from './types.js';
+import type { CommandPaletteSelectDetail, CommandPaletteSelectModifiers } from './types.js';
 
 export interface CommandItemRecord {
   readonly id: string;
@@ -21,14 +21,17 @@ export interface CommandPaletteContextValue {
   readonly hasList: boolean;
   readonly registerList: (id: string) => () => void;
   readonly setListElement: (element: HTMLDivElement | null) => void;
-  readonly syncList: () => void;
-  readonly activeId: string | null;
+  readonly subscribeActive: (listener: () => void) => () => void;
+  readonly getActiveId: () => string | null;
   readonly registerItem: (record: CommandItemRecord) => () => void;
   readonly notifyItemsChanged: () => void;
   readonly setActiveFromPointer: (id: string, x: number, y: number, trusted: boolean) => void;
   readonly activateItem: (id: string) => void;
   readonly moveActive: (direction: CommandPaletteNavigation) => void;
-  readonly selectActive: (options: { readonly newTab: boolean }) => void;
+  readonly selectActive: (
+    modifiers: CommandPaletteSelectModifiers,
+    event: KeyboardEvent<HTMLInputElement>,
+  ) => void;
   readonly resetActive: () => void;
 }
 

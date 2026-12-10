@@ -36,7 +36,6 @@ export function NavList({
   onValueChange,
   onActivate,
   formatCount = countLabel,
-  selectionTone = 'neutral',
   'aria-label': ariaLabel,
   'aria-labelledby': labelledBy,
   className,
@@ -44,6 +43,7 @@ export function NavList({
   ...attrs
 }: NavListProps): ReactElement {
   const id = useId();
+  const hasLabel = typeof label === 'string' && label.trim().length > 0;
   const [current, request] = useControllableState<string | null>({
     value,
     defaultValue,
@@ -66,11 +66,10 @@ export function NavList({
       {...attrs}
       tabIndex={-1}
       aria-label={ariaLabel}
-      aria-labelledby={labelledBy ?? (!ariaLabel && label ? id : undefined)}
+      aria-labelledby={labelledBy ?? (!ariaLabel && hasLabel ? id : undefined)}
       className={cx('unica-nav-list', className)}
-      data-unica-navigation-selection-tone={selectionTone}
     >
-      {label && (
+      {hasLabel && (
         <div className="unica-navigation-heading" id={id}>
           {label}
         </div>

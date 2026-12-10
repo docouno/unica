@@ -69,7 +69,6 @@ export function TreeView({
   defaultExpandedValues = noExpansion,
   onExpandedValuesChange,
   formatCount = countLabel,
-  selectionTone = 'neutral',
   truncate = false,
   'aria-label': ariaLabel,
   'aria-labelledby': labelledBy,
@@ -233,9 +232,9 @@ export function TreeView({
       {(hasLabel || hasActions) && (
         <div className="unica-navigation-heading">
           {hasLabel && (
-            <span className="unica-navigation-heading-label" id={id}>
+            <div className="unica-navigation-heading-label" id={id}>
               {label}
-            </span>
+            </div>
           )}
           {hasActions && <div className="unica-navigation-actions">{actions}</div>}
         </div>
@@ -244,7 +243,6 @@ export function TreeView({
         {...attrs}
         ref={rootRef}
         className={cx('unica-navigation-list', className)}
-        data-unica-navigation-selection-tone={selectionTone}
         role={nodes.length ? 'tree' : 'group'}
         aria-label={ariaLabel}
         aria-labelledby={labelledBy ?? (ariaLabel || !hasLabel ? undefined : id)}

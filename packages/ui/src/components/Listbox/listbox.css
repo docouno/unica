@@ -137,7 +137,7 @@
 
   .unica-listbox-heading {
     padding: var(--space-8) var(--space-12) var(--space-4);
-    color: var(--fg-subtle);
+    color: var(--fg-muted);
     font-family: var(--font-family-base);
     font-size: var(--text-size-caption-m);
     font-weight: 600;

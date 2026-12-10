@@ -7,7 +7,8 @@ const MOVE_GATE_MS = 50;
 
 interface ScrollbarFadeState {
   op: number;
-  lastActive: number;
+  fadeStart: number;
+  idleTimer: ReturnType<typeof setTimeout> | null;
 }
 
 interface DocumentController {
@@ -19,9 +20,39 @@ interface DocumentController {
 const controllers = new WeakMap<Document, DocumentController>();
 
 function isManagedScroller(el: HTMLElement): boolean {
-  return (
-    el.classList.contains('unica-scrollbar') && el.getAttribute('data-unica-scrollbar') !== 'always'
-  );
+  if (!el.classList.contains('unica-scrollbar')) {
+    return false;
+  }
+  const own = el.getAttribute('data-unica-scrollbar');
+  if (own === 'always') {
+    return false;
+  }
+  if (own === 'auto-hide') {
+    return true;
+  }
+  const scope = el.closest('[data-unica-scrollbars]');
+  return scope?.getAttribute('data-unica-scrollbars') === 'auto-hide';
+}
+
+function isElementRTL(el: HTMLElement): boolean {
+  try {
+    if (el.matches(':dir(rtl)')) {
+      return true;
+    }
+    if (el.matches(':dir(ltr)')) {
+      return false;
+    }
+  } catch {
+    // Fallback for engines without :dir() selector support.
+  }
+  const explicit = el.closest('[dir]')?.getAttribute('dir')?.toLowerCase();
+  if (explicit === 'rtl') {
+    return true;
+  }
+  if (explicit === 'ltr') {
+    return false;
+  }
+  return false;
 }
 
 function isNearScrollEdge(el: HTMLElement, clientX: number, clientY: number): boolean {
@@ -37,9 +68,7 @@ function isNearScrollEdge(el: HTMLElement, clientX: number, clientY: number): bo
   }
 
   if (canScrollY) {
-    const view = el.ownerDocument.defaultView;
-    const rtl = view ? view.getComputedStyle(el).direction === 'rtl' : false;
-    if (rtl) {
+    if (isElementRTL(el)) {
       if (clientX - rect.left <= EDGE_BAND) {
         return true;
       }
@@ -61,72 +90,123 @@ function createDocumentController(doc: Document): () => void {
     return () => {};
   }
 
-  if (
-    typeof view.matchMedia === 'function' &&
-    (view.matchMedia('(prefers-reduced-motion: reduce)').matches ||
-      view.matchMedia('(prefers-contrast: more)').matches)
-  ) {
-    return () => {};
-  }
-
   const state = new WeakMap<HTMLElement, ScrollbarFadeState>();
-  const active = new Set<HTMLElement>();
+  const tracked = new Set<HTMLElement>();
+  const fading = new Set<HTMLElement>();
   let pinned: HTMLElement | null = null;
   let raf = 0;
-  let lastFrame = 0;
+
+  const reducedMotionQuery =
+    typeof view.matchMedia === 'function'
+      ? view.matchMedia('(prefers-reduced-motion: reduce)')
+      : null;
+  const highContrastQuery =
+    typeof view.matchMedia === 'function' ? view.matchMedia('(prefers-contrast: more)') : null;
+
+  const isPinnedByPreference = (): boolean =>
+    Boolean(reducedMotionQuery?.matches || highContrastQuery?.matches);
+
+  const clearElement = (el: HTMLElement): void => {
+    const entry = state.get(el);
+    if (entry?.idleTimer !== null && entry?.idleTimer !== undefined) {
+      clearTimeout(entry.idleTimer);
+      entry.idleTimer = null;
+    }
+    fading.delete(el);
+    tracked.delete(el);
+    el.style.removeProperty('--_scrollbar-visibility');
+  };
+
+  const clearAll = (): void => {
+    if (raf) {
+      view.cancelAnimationFrame(raf);
+      raf = 0;
+    }
+    for (const el of Array.from(tracked)) {
+      clearElement(el);
+    }
+    fading.clear();
+    tracked.clear();
+    pinned = null;
+  };
 
   const tick = (now: number): void => {
-    const dt = lastFrame ? Math.max(0, now - lastFrame) : 16;
-    lastFrame = now;
+    raf = 0;
+    if (isPinnedByPreference()) {
+      clearAll();
+      return;
+    }
 
-    for (const el of active) {
-      if (!el.isConnected) {
-        active.delete(el);
+    for (const el of fading) {
+      if (!el.isConnected || el === pinned || !isManagedScroller(el)) {
+        fading.delete(el);
+        if (!el.isConnected || !isManagedScroller(el)) {
+          clearElement(el);
+        }
         continue;
       }
       const entry = state.get(el);
       if (!entry) {
-        active.delete(el);
+        fading.delete(el);
         continue;
       }
 
-      if (el === pinned) {
-        entry.op = 1;
-        entry.lastActive = now;
-      } else if (now - entry.lastActive < IDLE_MS) {
-        entry.op = 1;
-      } else {
-        entry.op = Math.max(0, entry.op - dt / FADE_MS);
-      }
+      const elapsed = Math.max(0, now - entry.fadeStart);
+      const nextOp = Math.max(0, 1 - elapsed / FADE_MS);
+      entry.op = nextOp;
 
-      if (entry.op === 0) {
-        el.style.removeProperty('--_scrollbar-visibility');
-        active.delete(el);
+      if (nextOp === 0) {
+        clearElement(el);
       } else {
-        el.style.setProperty('--_scrollbar-visibility', entry.op.toFixed(3));
+        el.style.setProperty('--_scrollbar-visibility', nextOp.toFixed(3));
       }
     }
 
-    raf = active.size > 0 ? view.requestAnimationFrame(tick) : 0;
-    if (!raf) {
-      lastFrame = 0;
+    if (fading.size > 0) {
+      raf = view.requestAnimationFrame(tick);
     }
   };
 
+  const scheduleFade = (el: HTMLElement, entry: ScrollbarFadeState): void => {
+    if (entry.idleTimer !== null) {
+      clearTimeout(entry.idleTimer);
+      entry.idleTimer = null;
+    }
+    if (el === pinned) {
+      return;
+    }
+    entry.idleTimer = setTimeout(() => {
+      entry.idleTimer = null;
+      if (!el.isConnected || el === pinned || isPinnedByPreference() || !isManagedScroller(el)) {
+        if (!el.isConnected || !isManagedScroller(el)) {
+          clearElement(el);
+        }
+        return;
+      }
+      entry.fadeStart = view.performance.now();
+      fading.add(el);
+      if (!raf) {
+        raf = view.requestAnimationFrame(tick);
+      }
+    }, IDLE_MS);
+  };
+
   const poke = (el: HTMLElement): void => {
+    if (isPinnedByPreference()) {
+      return;
+    }
     let entry = state.get(el);
     if (!entry) {
-      entry = { op: 1, lastActive: 0 };
+      entry = { op: 0, fadeStart: 0, idleTimer: null };
       state.set(el, entry);
     }
-    entry.op = 1;
-    entry.lastActive = view.performance.now();
-    el.style.setProperty('--_scrollbar-visibility', '1');
-    active.add(el);
-    if (!raf) {
-      lastFrame = 0;
-      raf = view.requestAnimationFrame(tick);
+    fading.delete(el);
+    tracked.add(el);
+    if (entry.op !== 1) {
+      entry.op = 1;
+      el.style.setProperty('--_scrollbar-visibility', '1');
     }
+    scheduleFade(el, entry);
   };
 
   const onScroll = (event: Event): void => {
@@ -139,7 +219,7 @@ function createDocumentController(doc: Document): () => void {
   const findEdgeScrollers = (target: EventTarget | null, x: number, y: number): HTMLElement[] => {
     const matched: HTMLElement[] = [];
     let node: HTMLElement | null = target instanceof view.HTMLElement ? target : null;
-    while (node && node !== doc.documentElement) {
+    while (node) {
       if (isManagedScroller(node) && isNearScrollEdge(node, x, y)) {
         matched.push(node);
       }
@@ -150,6 +230,9 @@ function createDocumentController(doc: Document): () => void {
 
   let lastMove = 0;
   const onPointerMove = (event: PointerEvent): void => {
+    if (event.pointerType === 'touch' || isPinnedByPreference()) {
+      return;
+    }
     const now = view.performance.now();
     if (now - lastMove < MOVE_GATE_MS) {
       return;
@@ -161,6 +244,9 @@ function createDocumentController(doc: Document): () => void {
   };
 
   const onPointerDown = (event: PointerEvent): void => {
+    if (event.pointerType === 'touch' || isPinnedByPreference()) {
+      return;
+    }
     const matched = findEdgeScrollers(event.target, event.clientX, event.clientY);
     const first = matched[0];
     if (first) {
@@ -171,8 +257,19 @@ function createDocumentController(doc: Document): () => void {
 
   const releasePinned = (): void => {
     if (pinned) {
-      poke(pinned);
+      const target = pinned;
       pinned = null;
+      if (target.isConnected && isManagedScroller(target)) {
+        poke(target);
+      } else {
+        clearElement(target);
+      }
+    }
+  };
+
+  const onPreferenceChange = (): void => {
+    if (isPinnedByPreference()) {
+      clearAll();
     }
   };
 
@@ -182,6 +279,8 @@ function createDocumentController(doc: Document): () => void {
   view.addEventListener('pointerup', releasePinned, { passive: true });
   view.addEventListener('pointercancel', releasePinned, { passive: true });
   view.addEventListener('blur', releasePinned, { passive: true });
+  reducedMotionQuery?.addEventListener?.('change', onPreferenceChange);
+  highContrastQuery?.addEventListener?.('change', onPreferenceChange);
 
   return () => {
     doc.removeEventListener('scroll', onScroll, { capture: true });
@@ -190,15 +289,9 @@ function createDocumentController(doc: Document): () => void {
     view.removeEventListener('pointerup', releasePinned);
     view.removeEventListener('pointercancel', releasePinned);
     view.removeEventListener('blur', releasePinned);
-    if (raf) {
-      view.cancelAnimationFrame(raf);
-      raf = 0;
-    }
-    for (const el of active) {
-      el.style.removeProperty('--_scrollbar-visibility');
-    }
-    active.clear();
-    pinned = null;
+    reducedMotionQuery?.removeEventListener?.('change', onPreferenceChange);
+    highContrastQuery?.removeEventListener?.('change', onPreferenceChange);
+    clearAll();
   };
 }
 

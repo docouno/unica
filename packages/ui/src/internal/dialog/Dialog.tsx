@@ -489,11 +489,7 @@ function DialogCarrier({
         <PortalContext value={dialog}>
           <AncestorDialog value={ancestry}>
             <DialogLabelContext value={labels}>
-              <div
-                className="unica-dialog-surface unica-scrollbar unica-scrollbar--compact"
-                ref={setSurface}
-                tabIndex={-1}
-              >
+              <div className="unica-dialog-surface unica-scrollbar" ref={setSurface} tabIndex={-1}>
                 {edge === 'bottom' && swipeToClose && (
                   <DrawerGrip dialog={dialog} surface={surface} onDismiss={requestClose} />
                 )}
@@ -564,7 +560,7 @@ export function DialogBody({
   return (
     <div
       {...props}
-      className={cx('unica-dialog-body unica-scrollbar unica-scrollbar--compact', className)}
+      className={cx('unica-dialog-body unica-scrollbar', className)}
       data-unica-dialog-body-tabindex={tabIndex === undefined ? undefined : ''}
       tabIndex={tabIndex}
     >

@@ -53,27 +53,24 @@ function readScrollbar(locator) {
   });
 }
 
-scenarios['Uses regular and compact native scrollbar geometry with forced-colors fallback'] =
-  async ({ page, mount }) => {
-    await mount('styles');
-    const regular = page.getByTestId('regular');
-    const compact = page.getByTestId('compact');
-    assert.equal((await readScrollbar(regular)).gutter, 14);
-    assert.equal((await readScrollbar(compact)).gutter, 10);
+scenarios['Uses compact native scrollbar geometry with forced-colors fallback'] = async ({
+  page,
+  mount,
+}) => {
+  await mount('styles');
+  const styled = page.getByTestId('styled');
+  assert.equal((await readScrollbar(styled)).gutter, 10);
 
-    for (const scroller of [regular, compact]) {
-      await scroller.evaluate((element) => element.scrollBy(0, 48));
-      assert.equal(await scroller.evaluate((element) => element.scrollTop), 48);
-    }
+  await styled.evaluate((element) => element.scrollBy(0, 48));
+  assert.equal(await styled.evaluate((element) => element.scrollTop), 48);
 
-    await page.emulateMedia({ forcedColors: 'active' });
-    await page.waitForFunction(() => matchMedia('(forced-colors: active)').matches);
-    const native = await readScrollbar(page.getByTestId('native'));
-    assert.ok(native.gutter > 0, 'The unstyled scrollbar must occupy space');
-    const expected = { gutter: native.gutter, width: 'auto', color: 'auto' };
-    assert.deepEqual(await readScrollbar(regular), expected);
-    assert.deepEqual(await readScrollbar(compact), expected);
-  };
+  await page.emulateMedia({ forcedColors: 'active' });
+  await page.waitForFunction(() => matchMedia('(forced-colors: active)').matches);
+  const native = await readScrollbar(page.getByTestId('native'));
+  assert.ok(native.gutter > 0, 'The unstyled scrollbar must occupy space');
+  const expected = { gutter: native.gutter, width: 'auto', color: 'auto' };
+  assert.deepEqual(await readScrollbar(styled), expected);
+};
 
 scenarios['Slider, Drawer and AppShell honor nested explicit direction without native :dir()'] =
   async ({ page, renderFixture }) => {

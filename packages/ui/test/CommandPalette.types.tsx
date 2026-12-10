@@ -25,6 +25,7 @@ import type {
   CommandPaletteMessages,
   CommandPaletteProps,
   CommandPaletteSelectDetail,
+  CommandPaletteSelectModifiers,
   CommandPaletteWidth,
   CommandTriggerProps,
   CommandTriggerSize,
@@ -55,12 +56,18 @@ export function commandPaletteTypeCases(
 
   const onSelect = (detail: CommandPaletteSelectDetail): void => {
     const selectedValue: string = detail.value;
-    const openInNewTab: boolean = detail.newTab;
-    void [selectedValue, openInNewTab];
+    const modifiers: CommandPaletteSelectModifiers = detail.modifiers;
+    const openInNewTab: boolean = modifiers.meta || modifiers.ctrl;
+    const eventType: string = detail.event.type;
+    void [selectedValue, openInNewTab, eventType];
   };
 
-  // @ts-expect-error CommandTrigger requires an accessible name (placeholder, aria-label, or aria-labelledby).
+  // @ts-expect-error CommandTrigger requires an accessible name (string placeholder, aria-label, or aria-labelledby).
   const unnamedTrigger = <CommandTrigger />;
+  // @ts-expect-error Non-string ReactNode placeholder requires an explicit aria-label or aria-labelledby.
+  const nodePlaceholderTrigger = <CommandTrigger placeholder={<span />} />;
+  // @ts-expect-error CommandPalette is strictly controlled via open/onOpenChange (no dead-end defaultOpen).
+  const uncontrolledPalette = <CommandPalette defaultOpen>Items</CommandPalette>;
   // @ts-expect-error CommandTrigger only supports s, m, or l sizes.
   const invalidSize = <CommandTrigger placeholder="Search…" size="xl" />;
   // @ts-expect-error CommandTrigger does not allow overriding native button type.
@@ -71,7 +78,16 @@ export function commandPaletteTypeCases(
   const invalidAlign = <CommandPaletteHint align="center">Close</CommandPaletteHint>;
   // @ts-expect-error CommandPalette width only supports s, m, or l.
   const invalidWidth = <CommandPalette width="xl">Items</CommandPalette>;
-  void [unnamedTrigger, invalidSize, invalidType, missingValue, invalidAlign, invalidWidth];
+  void [
+    unnamedTrigger,
+    nodePlaceholderTrigger,
+    uncontrolledPalette,
+    invalidSize,
+    invalidType,
+    missingValue,
+    invalidAlign,
+    invalidWidth,
+  ];
 
   return (
     <>

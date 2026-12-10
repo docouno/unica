@@ -534,12 +534,11 @@ export default {
         getComputedStyle(node).contentVisibility,
         getComputedStyle(frame).backgroundColor,
         getComputedStyle(frame, '::before').display,
-        getComputedStyle(frame, '::after').display,
         getComputedStyle(frame.querySelector('svg')).display,
         getComputedStyle(node).resize,
       ];
     });
-    assert.deepEqual(hidden, ['hidden', 'rgba(0, 0, 0, 0)', 'none', 'none', 'none', 'none']);
+    assert.deepEqual(hidden, ['hidden', 'rgba(0, 0, 0, 0)', 'none', 'none', 'none']);
     await page.evaluate(() => {
       window.location.hash = '#availability-notes';
     });

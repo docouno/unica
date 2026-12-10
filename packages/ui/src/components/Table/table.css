@@ -13,20 +13,6 @@
   }
 
   .unica-table {
-    /* The closest card supplies its variant. On canvas or in a new overlay the
-       card budget is unset, so the active surface supplies the threshold. */
-    --_table-card-from: calc(
-      var(--_table-empty-card-from) + var(--_table-subtle-card) *
-        (var(--_table-empty-subtle-from) - var(--_table-empty-card-from))
-    );
-    --_table-card-limit: min(
-      var(--_table-glass-limit, var(--_table-card-from)),
-      var(--_table-card-from)
-    );
-    --_table-field-from: var(--_table-card-limit, var(--_table-surface-from));
-    /* Preserve the backing wash when a transparent table nests in a painted row. */
-    --_table-backing: var(--_table-row-backing, 0);
-    --_table-row-paint: 0;
     --_table-input-align: var(--_if-ltr, left) var(--_if-rtl, right);
     --_table-row-height: 44px;
     --_table-control-inset-block: 3px;
@@ -34,6 +20,7 @@
     --_table-control-height: calc(
       var(--_table-row-height) - 2 * var(--_table-control-inset-block) - 1px
     );
+    --_table-square-min: 0px;
     --_table-cell-x: var(--size-m-padding-x);
     --_table-cell-y: 11px;
     --_table-font: var(--text-size-body-s);
@@ -49,7 +36,7 @@
     );
     --_table-head-ground: var(
       --_table-sticky-header-bg,
-      var(--_table-card-ground, var(--bg-canvas))
+      var(--_table-status-card-ground, var(--_table-card-ground, var(--bg-canvas)))
     );
     inline-size: 100%;
     border-collapse: separate;
@@ -83,22 +70,9 @@
     --_table-sort-icon: var(--size-l-icon);
     --_table-sort-radius: var(--size-l-radius);
   }
-  /* A newly painted surface owns the contrast budget of tables inside it. */
-  :where(.unica-card, .unica-overlay-surface) {
-    --_table-row-backing: 0;
-    --_table-cell-control-bg: initial;
-    --_table-cell-control-border: initial;
-    --_table-cell-control-hover-bg: initial;
-  }
-  /* Inherit the variant and resolve its surface color in the table's local theme. */
-  .unica-card:where([data-unica-card-variant='default']) {
-    --_table-subtle-card: 0;
-  }
-  .unica-card:where([data-unica-card-variant='subtle']) {
-    --_table-subtle-card: 1;
-  }
   .unica-overlay-surface {
     --_table-subtle-card: initial;
+    --_table-status-card-ground: initial;
   }
 
   .unica-table > :is(thead, tbody, tfoot) > tr > :is(th, td) {
@@ -163,20 +137,14 @@
   }
 
   .unica-table[data-unica-table-striped] > tbody > tr:where(:nth-child(even of :not([hidden]))) {
-    --_table-row-paint: var(--_table-empty-stripe);
-    --_table-row-backing: calc(var(--_table-backing) + var(--_table-empty-outer-stripe));
     background: color-mix(in srgb, var(--fg-primary) 3.5%, transparent);
   }
   .unica-table
     > tbody
     > tr[data-unica-context-menu-anchor='point']:not([data-unica-table-selected]) {
-    --_table-row-paint: var(--_table-empty-point);
-    --_table-row-backing: calc(var(--_table-backing) + var(--_table-row-paint));
     background: color-mix(in srgb, var(--fg-primary) 7%, transparent);
   }
   .unica-table > tbody > tr[data-unica-table-selected] {
-    --_table-row-paint: var(--_table-empty-selected);
-    --_table-row-backing: calc(var(--_table-backing) + var(--_table-row-paint));
     background: var(--table-row-selected-bg);
   }
   .unica-table-container[data-unica-table-sticky]
@@ -237,82 +205,6 @@
     outline-offset: 1px;
   }
 
-  /* Default form controls inside table cells rest quietly until hovered or focused.
-     Nested cards and overlays reset --_table-cell-control-* so their own controls stay framed. */
-  .unica-table > :is(thead, tbody, tfoot) > tr > td {
-    --_table-cell-control-bg: transparent;
-    --_table-cell-control-border: transparent;
-    --_table-cell-control-hover-bg: var(--_btn-ghost-neutral-bg-hover);
-  }
-
-  .unica-table
-    > :is(thead, tbody, tfoot)
-    > tr
-    > td
-    :where(
-      .unica-input[data-unica-input-variant='default'],
-      .unica-select-trigger[data-unica-select-variant='default'],
-      .unica-number-input[data-unica-number-input-variant='default'],
-      .unica-textarea[data-unica-textarea-variant='default'],
-      .unica-tags-input-shell[data-unica-tags-input-variant='default']
-    ) {
-    --control-bg: var(--_table-cell-control-bg, var(--_surface-control-bg));
-    --control-border: var(--_table-cell-control-border, var(--_surface-control-border));
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    .unica-table
-      > :is(thead, tbody, tfoot)
-      > tr
-      > td
-      :where(
-        .unica-input[data-unica-input-variant='default']:not(
-            :has(> .unica-input-native:disabled, > .unica-input-native[readonly])
-          ):hover,
-        .unica-select-trigger[data-unica-select-variant='default']:enabled:hover,
-        .unica-number-input[data-unica-number-input-variant='default']:not(
-            :has(.unica-number-input-native:disabled, .unica-number-input-native[readonly])
-          ):hover,
-        .unica-textarea[data-unica-textarea-variant='default']:not(
-            :has(> .unica-textarea-editor:disabled, > .unica-textarea-editor[readonly])
-          ):hover,
-        .unica-tags-input-shell[data-unica-tags-input-variant='default']:not(
-            [data-unica-tags-input-disabled],
-            [data-unica-tags-input-readonly]
-          ):hover
-      ) {
-      --control-bg: var(--_table-cell-control-hover-bg, var(--_surface-control-bg));
-    }
-  }
-
-  .unica-table
-    > :is(thead, tbody, tfoot)
-    > tr
-    > td
-    :where(
-      .unica-input[data-unica-input-variant='default']:has(
-          > .unica-input-native:focus:not([readonly])
-        ),
-      .unica-date-picker[data-unica-date-picker-open]
-        > .unica-input[data-unica-input-variant='default'],
-      .unica-select-trigger[data-unica-select-variant='default']:enabled:is(
-          [data-unica-select-open],
-          :focus-visible
-        ),
-      .unica-number-input[data-unica-number-input-variant='default']:has(
-          .unica-number-input-native:focus:not([readonly])
-        ),
-      .unica-textarea[data-unica-textarea-variant='default']:has(
-          > .unica-textarea-editor:focus:not(:disabled, [readonly])
-        ),
-      .unica-tags-input-shell[data-unica-tags-input-variant='default']:not(
-          [data-unica-tags-input-disabled],
-          [data-unica-tags-input-readonly]
-        ):focus-within
-    ) {
-    --control-bg: var(--_surface-control-bg);
-  }
-
   .unica-table > :is(thead, tbody, tfoot) > tr > td[data-unica-table-control] {
     padding: var(--_table-control-inset-block) var(--_table-control-inset-inline);
     line-height: 0;
@@ -335,37 +227,14 @@
     }
 
     > .unica-input:where([data-unica-input-variant='default'], [data-unica-input-variant='ghost']) {
+      --_height: var(--_table-control-height);
+      --_padding: calc(var(--_table-cell-x) - var(--_table-control-inset-inline) - 1px);
       > input {
         block-size: calc(var(--_table-control-height) - 2px);
         padding-block: 0;
       }
       > input[dir='ltr'] {
         text-align: var(--_table-input-align);
-      }
-    }
-
-    > .unica-input[data-unica-input-variant='ghost'] {
-      --control-border: color-mix(in srgb, var(--fg-muted) 66%, transparent);
-      --control-border-hover: var(--fg-muted);
-
-      /* Input supplies one blank space when it has no visible placeholder. The
-         surface budget and row wash weights are calibrated against rendered pixels. */
-      &[data-unica-input-status='neutral']:has(
-          > input:enabled:not([readonly])[placeholder=' ']:placeholder-shown
-        ) {
-        --_table-edge-boost: clamp(
-          0,
-          var(--_table-backing) + var(--_table-row-paint) - var(--_table-field-from) + 1,
-          1 + var(--_table-backing)
-        );
-        --control-border: color-mix(
-          in srgb,
-          var(--fg-muted) min(100%, 66% + 8% * var(--_table-edge-boost)),
-          transparent
-        );
-      }
-      &:has(> input[readonly]) {
-        --control-border: transparent;
       }
     }
 
@@ -381,6 +250,7 @@
       @media (forced-colors: none) {
         &[data-unica-select-status='neutral']:enabled {
           &[data-unica-select-open] {
+            border-color: transparent;
             background: var(--_btn-ghost-neutral-bg-hover);
           }
 
@@ -423,7 +293,11 @@
     > .unica-button[data-unica-button-variant='ghost']:not(
         [data-unica-button-width='full']
       ):nth-last-child(1 of :not([hidden], [popover])),
-    > .unica-flex:nth-last-child(1 of :not([hidden], [popover]))
+    > .unica-flex:not(
+        [data-unica-flex-direction='column'],
+        [data-unica-flex-direction='column-reverse'],
+        [data-unica-flex-direction='row-reverse']
+      ):nth-last-child(1 of :not([hidden], [popover]))
       > .unica-button[data-unica-button-variant='ghost']:not(
         [data-unica-button-width='full']
       ):nth-last-child(1 of :not([hidden], [popover])) {
@@ -459,20 +333,29 @@
       }
 
       &[data-unica-button-square] {
-        --_table-ghost-end-inset: calc((var(--size-m-height) - var(--size-m-icon)) / 2);
+        --_table-ghost-end-inset: calc(
+          (max(var(--_table-square-min), var(--size-m-height)) - var(--size-m-icon)) / 2
+        );
       }
 
       &[data-unica-button-square][data-unica-button-size='s'] {
-        --_table-ghost-end-inset: calc((var(--size-s-height) - var(--size-s-icon)) / 2);
+        --_table-ghost-end-inset: calc(
+          (max(var(--_table-square-min), var(--size-s-height)) - var(--size-s-icon)) / 2
+        );
       }
 
       &[data-unica-button-square][data-unica-button-size='l'] {
-        --_table-ghost-end-inset: calc((var(--size-l-height) - var(--size-l-icon)) / 2);
+        --_table-ghost-end-inset: calc(
+          (max(var(--_table-square-min), var(--size-l-height)) - var(--size-l-icon)) / 2
+        );
       }
     }
   }
 
   @media (pointer: coarse) {
+    .unica-table {
+      --_table-square-min: 44px;
+    }
     .unica-table:not([data-unica-table-size='l']) {
       --_table-row-height: var(--size-l-height);
       --_table-control-height: 46px;

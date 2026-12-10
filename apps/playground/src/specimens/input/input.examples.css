@@ -54,7 +54,8 @@ ul:has(> [data-wb-result-row] .input-study-subject) {
 }
 
 .input-study-subject[data-width='auto'] {
-  inline-size: min(100%, 20rem);
+  inline-size: fit-content;
+  max-inline-size: 100%;
 }
 
 .input-study-subject > span {

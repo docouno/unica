@@ -31,6 +31,8 @@ const EXTERNAL_CSS_HOOKS = new Set([
   '--chip-max-width',
   '--element-radius',
   '--form-field-label-width',
+  '--input-max-width',
+  '--input-min-width',
   '--kbd-bg',
   '--kbd-border',
   '--kbd-fg',

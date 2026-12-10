@@ -90,8 +90,8 @@ export default {
       await mount('scrollbar-owners', { theme, surface, direction, reducedMotion: 'reduce' });
       const code = page.getByRole('region', { name: 'Query log' });
       const codeParts = await nativeParts(code);
-      assert.equal(codeParts.inlineGutter, 14);
-      assert.equal(codeParts.blockGutter, 14);
+      assert.equal(codeParts.inlineGutter, 10);
+      assert.equal(codeParts.blockGutter, 10);
       assert.deepEqual(codeParts.thumb, {
         border: '3px',
         clip: 'padding-box',
@@ -216,6 +216,14 @@ export default {
     assert.equal(await stack.evaluate((node) => getComputedStyle(node).overflowY), 'visible');
     assert.equal(await stack.evaluate((node) => node.classList.contains('unica-scrollbar')), false);
     await page.getByLabel('Messages').selectOption('1');
+    assert.equal(await stack.evaluate((node) => getComputedStyle(node).overflowY), 'visible');
+    assert.equal(await stack.evaluate((node) => node.classList.contains('unica-scrollbar')), false);
+
+    // A short viewport that cannot fit the single toast enables overflow scrolling and the scrollbar.
+    await page.setViewportSize({ width: 1200, height: 110 });
+    await page.waitForFunction(() =>
+      document.querySelector('.unica-toast-stack')?.hasAttribute('data-unica-toast-oversized'),
+    );
     assert.equal(await stack.evaluate((node) => getComputedStyle(node).overflowY), 'auto');
     assert.equal(await stack.evaluate((node) => node.classList.contains('unica-scrollbar')), true);
   },

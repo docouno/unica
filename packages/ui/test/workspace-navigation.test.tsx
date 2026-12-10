@@ -128,44 +128,26 @@ it('keeps the first declaration and stable ARIA ownership in server markup', () 
   expect(warn).toHaveBeenCalledWith(expect.stringContaining('values must be unique'));
 });
 
-it('defaults selectionTone to neutral on NavList and TreeView and supports explicit accent opt-in', () => {
+it('keeps navigation selection neutral and ignores blank NavList labels', () => {
   render(
     <>
-      <NavList label="Default nav" value="a">
+      <NavList label="   " aria-label="Routes" value="a">
         <NavItem value="a" label="Overview" />
       </NavList>
-      <NavList label="Accent nav" value="a" selectionTone="accent">
-        <NavItem value="a" label="Overview" />
-      </NavList>
-      <TreeView label="Default tree" defaultValue="a">
-        <TreeItem value="a" label="Folder" />
-      </TreeView>
-      <TreeView label="Accent tree" defaultValue="a" selectionTone="accent">
+      <TreeView label="Files" defaultValue="a">
         <TreeItem value="a" label="Folder" />
       </TreeView>
     </>,
   );
 
+  const nav = screen.getByRole('navigation', { name: 'Routes' });
+  expect(nav.querySelector('.unica-navigation-heading')).toBeNull();
+  expect(nav.hasAttribute('data-unica-navigation-selection-tone')).toBe(false);
   expect(
     screen
-      .getByRole('navigation', { name: 'Default nav' })
-      .getAttribute('data-unica-navigation-selection-tone'),
-  ).toBe('neutral');
-  expect(
-    screen
-      .getByRole('navigation', { name: 'Accent nav' })
-      .getAttribute('data-unica-navigation-selection-tone'),
-  ).toBe('accent');
-  expect(
-    screen
-      .getByRole('tree', { name: 'Default tree' })
-      .getAttribute('data-unica-navigation-selection-tone'),
-  ).toBe('neutral');
-  expect(
-    screen
-      .getByRole('tree', { name: 'Accent tree' })
-      .getAttribute('data-unica-navigation-selection-tone'),
-  ).toBe('accent');
+      .getByRole('tree', { name: 'Files' })
+      .hasAttribute('data-unica-navigation-selection-tone'),
+  ).toBe(false);
 });
 
 it('supports single-line truncation, ReactNode heading labels, and wrapped heading actions on TreeView', () => {

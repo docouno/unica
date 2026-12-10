@@ -138,7 +138,7 @@ function MenuLevel({ panel, children, back }: LevelProps): ReactElement {
             </span>
           </button>
         )}
-        <div className="unica-menu-scroll unica-scrollbar unica-scrollbar--compact">{children}</div>
+        <div className="unica-menu-scroll unica-scrollbar">{children}</div>
       </div>
     </MenuLevelContext>
   );

@@ -21,6 +21,7 @@ export type {
   CommandPaletteMessages,
   CommandPaletteProps,
   CommandPaletteSelectDetail,
+  CommandPaletteSelectModifiers,
   CommandPaletteWidth,
   CommandTriggerProps,
   CommandTriggerSize,

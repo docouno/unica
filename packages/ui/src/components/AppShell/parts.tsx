@@ -35,10 +35,11 @@ export function AppShellAside({
   const [asideBodyEl, setAsideBodyEl] = useState<HTMLDivElement | null>(null);
   const assignAside = useMemo(() => mergeRefs<HTMLElement>(setAsideEl, ref), [ref]);
   const mode = panel?.presentation;
+  const hasDockControl = Boolean(panel?.control || panel?.hasDockControl);
   const hasHeader = Boolean(
-    (title !== undefined && title !== null) || leading || actions || panel?.control,
+    (title !== undefined && title !== null) || leading || actions || hasDockControl,
   );
-  const activeFloatingHeader = floatingHeader && hasHeader;
+  const activeFloatingHeader = floatingHeader && hasHeader && bodyLayout !== 'panes';
   const asideUsesWindowScroll = Boolean(frame && !frame.contained && mode !== 'drawer-open');
 
   useIsoLayoutEffect(() => {
@@ -75,6 +76,7 @@ export function AppShellAside({
           ref={setAsideHeaderEl}
           className="unica-app-shell-aside-header"
           data-unica-app-shell-floating-header={dataFlag(activeFloatingHeader)}
+          data-unica-app-shell-has-dock-control={dataFlag(hasDockControl)}
         >
           <div className="unica-app-shell-aside-title">
             {leading}
@@ -86,10 +88,7 @@ export function AppShellAside({
       )}
       <div
         ref={setAsideBodyEl}
-        className={cx(
-          'unica-app-shell-aside-body',
-          bodyLayout !== 'panes' && 'unica-scrollbar unica-scrollbar--compact',
-        )}
+        className={cx('unica-app-shell-aside-body', bodyLayout !== 'panes' && 'unica-scrollbar')}
       >
         {children}
       </div>

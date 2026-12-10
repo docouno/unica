@@ -698,22 +698,18 @@ it('prevents message fan-out across unrelated families and stabilizes inline roo
   expect(screen.getByText('No files')).toBeTruthy();
 });
 
-it('synchronizes auto-hide scrollbars via UnicaProvider and getUnicaRootProps with ref-counted cleanup', () => {
+it('synchronizes auto-hide scrollbars via UnicaProvider and getUnicaRootProps with ref-counted cleanup and zero idle rAF', () => {
+  vi.useFakeTimers();
+  const rafSpy = vi.spyOn(window, 'requestAnimationFrame');
+
   expect(getUnicaRootProps({ theme: 'frost-dark' })).toEqual({ 'data-theme': 'frost-dark' });
   expect(getUnicaRootProps({ theme: 'frost-dark', scrollbars: 'auto-hide' })).toEqual({
     'data-theme': 'frost-dark',
     'data-unica-scrollbars': 'auto-hide',
   });
-  expect(getUnicaRootProps({ theme: { preset: 'frost-dark', scrollbars: 'auto-hide' } })).toEqual({
+  expect(getUnicaRootProps({ theme: 'frost-dark', scrollbars: 'always' })).toEqual({
     'data-theme': 'frost-dark',
-    'data-unica-scrollbars': 'auto-hide',
   });
-  expect(
-    getUnicaRootProps({
-      theme: { preset: 'frost-dark', scrollbars: 'auto-hide' },
-      scrollbars: 'always',
-    }),
-  ).toEqual({ 'data-theme': 'frost-dark' });
 
   const { unmount } = render(
     <UnicaProvider scrollbars="auto-hide">
@@ -723,6 +719,9 @@ it('synchronizes auto-hide scrollbars via UnicaProvider and getUnicaRootProps wi
         data-unica-scrollbar="always"
         data-testid="pinned-scroller"
       />
+      <div data-unica-scrollbars="always">
+        <div className="unica-scrollbar" data-testid="subtree-pinned-scroller" />
+      </div>
     </UnicaProvider>,
   );
 
@@ -730,12 +729,32 @@ it('synchronizes auto-hide scrollbars via UnicaProvider and getUnicaRootProps wi
 
   const managed = screen.getByTestId('managed-scroller');
   const pinned = screen.getByTestId('pinned-scroller');
+  const subtreePinned = screen.getByTestId('subtree-pinned-scroller');
+
   fireEvent.scroll(managed);
   fireEvent.scroll(pinned);
+  fireEvent.scroll(subtreePinned);
   expect(managed.style.getPropertyValue('--_scrollbar-visibility')).toBe('1');
   expect(pinned.style.getPropertyValue('--_scrollbar-visibility')).toBe('');
+  expect(subtreePinned.style.getPropertyValue('--_scrollbar-visibility')).toBe('');
+
+  // During the 1.4s idle hold, zero rAF frames should be scheduled.
+  vi.advanceTimersByTime(1000);
+  expect(rafSpy).not.toHaveBeenCalled();
+
+  // After the idle hold (1.4s) + fade duration (360ms) complete, fade settles cleanly.
+  vi.advanceTimersByTime(1000);
+  const settledCalls = rafSpy.mock.calls.length;
+  expect(settledCalls).toBeGreaterThan(0);
+  expect(managed.style.getPropertyValue('--_scrollbar-visibility')).toBe('');
+
+  // Zero further rAF frames once idle and hidden.
+  vi.advanceTimersByTime(2000);
+  expect(rafSpy.mock.calls.length).toBe(settledCalls);
 
   unmount();
   expect(document.documentElement.hasAttribute('data-unica-scrollbars')).toBe(false);
   expect(managed.style.getPropertyValue('--_scrollbar-visibility')).toBe('');
+  rafSpy.mockRestore();
+  vi.useRealTimers();
 });

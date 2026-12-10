@@ -10,7 +10,6 @@
     --code-context-fg: var(--_mark-fg);
     --code-context-border: var(--_mark-border);
     --action-context-ink: var(--_mark-fg);
-    --_action-context-from-alert: var(--_mark-fg);
     min-inline-size: 0;
     border: var(--_alert-border-width) solid var(--_mark-border);
     border-inline-start-width: max(var(--_alert-border-width), var(--_alert-edge-width));

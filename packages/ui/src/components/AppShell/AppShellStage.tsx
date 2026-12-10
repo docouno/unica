@@ -1,4 +1,4 @@
-import { use, useId, useMemo, useRef, useState } from 'react';
+import { use, useId, useInsertionEffect, useMemo, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import { cx, dataFlag } from '../../core/cx.js';
 import { getDeepActiveElement, getLiveView, isInertElement } from '../../core/dom.js';
@@ -155,7 +155,6 @@ export function AppShellStage({
   navigationMinWidth = DEFAULT_NAVIGATION_MIN_WIDTH,
   navigationMaxWidth = DEFAULT_NAVIGATION_MAX_WIDTH,
   onNavigationWidthChange,
-  onNavigationResize,
   onNavigationResizeEnd,
   inspectorCollapsed,
   defaultInspectorCollapsed = false,
@@ -166,7 +165,6 @@ export function AppShellStage({
   inspectorMinWidth = DEFAULT_INSPECTOR_MIN_WIDTH,
   inspectorMaxWidth = DEFAULT_INSPECTOR_MAX_WIDTH,
   onInspectorWidthChange,
-  onInspectorResize,
   onInspectorResizeEnd,
   compactPanel,
   onCompactPanelChange,
@@ -226,8 +224,8 @@ export function AppShellStage({
   const [navWidthRaw, navWidthAuthority] = useStateAuthority<number>({
     value: navigationWidth,
     defaultValue: navDefault,
-    onChange: onNavigationWidthChange,
   });
+  const [navUserResized, setNavUserResized] = useState(false);
   const inspMin = Math.max(0, Math.round(inspectorMinWidth));
   const inspMax = Math.max(inspMin, Math.round(inspectorMaxWidth));
   const inspDefault = clampBetween(
@@ -238,7 +236,21 @@ export function AppShellStage({
   const [inspWidthRaw, inspWidthAuthority] = useStateAuthority<number>({
     value: inspectorWidth,
     defaultValue: inspDefault,
-    onChange: onInspectorWidthChange,
+  });
+  const [inspUserResized, setInspUserResized] = useState(false);
+  const resizeCallbacksRef = useRef({
+    onNavigationWidthChange,
+    onNavigationResizeEnd,
+    onInspectorWidthChange,
+    onInspectorResizeEnd,
+  });
+  useInsertionEffect(() => {
+    resizeCallbacksRef.current = {
+      onNavigationWidthChange,
+      onNavigationResizeEnd,
+      onInspectorWidthChange,
+      onInspectorResizeEnd,
+    };
   });
   const [request, propose] = useControllableState<AppShellPanel | null>({
     value: compactPanel,
@@ -433,64 +445,101 @@ export function AppShellStage({
     }
   });
 
-  const navButton = navPresent && navDocked && (
-    <PanelButton
-      side="navigation"
-      label={navHidden ? messages.showNavigation : messages.hideNavigation}
-      controls={navId}
-      expanded={!navHidden}
-      buttonRef={range ? navDock : null}
-      onClick={() => changeNavigation(!navHidden)}
-    />
+  const navButton = useMemo(
+    () =>
+      navPresent && navDocked ? (
+        <PanelButton
+          side="navigation"
+          label={navHidden ? messages.showNavigation : messages.hideNavigation}
+          controls={navId}
+          expanded={!navHidden}
+          buttonRef={range ? navDock : null}
+          onClick={() => changeNavigation(!navHidden)}
+        />
+      ) : null,
+    [
+      navPresent,
+      navDocked,
+      navHidden,
+      messages.showNavigation,
+      messages.hideNavigation,
+      navId,
+      range,
+      changeNavigation,
+    ],
   );
-  const inspectorButton = inspectorPresent && inspectorDocked && (
-    <PanelButton
-      side="inspector"
-      label={inspectorHidden ? messages.showInspector : messages.hideInspector}
-      controls={inspectorId}
-      expanded={!inspectorHidden}
-      buttonRef={range ? inspectorDock : null}
-      onClick={() => changeInspector(!inspectorHidden)}
-    />
+  const inspectorButton = useMemo(
+    () =>
+      inspectorPresent && inspectorDocked ? (
+        <PanelButton
+          side="inspector"
+          label={inspectorHidden ? messages.showInspector : messages.hideInspector}
+          controls={inspectorId}
+          expanded={!inspectorHidden}
+          buttonRef={range ? inspectorDock : null}
+          onClick={() => changeInspector(!inspectorHidden)}
+        />
+      ) : null,
+    [
+      inspectorPresent,
+      inspectorDocked,
+      inspectorHidden,
+      messages.showInspector,
+      messages.hideInspector,
+      inspectorId,
+      range,
+      changeInspector,
+    ],
   );
-  const inspectorControl = inspectorButton && (
-    <div className="unica-app-shell-inspector-control">
-      {inspectorHidden && (
-        <Divider className="unica-app-shell-inspector-divider" orientation="vertical" />
-      )}
-      {inspectorButton}
-    </div>
+  const inspectorControl = useMemo(
+    () =>
+      inspectorButton ? (
+        <div className="unica-app-shell-inspector-control">
+          {inspectorHidden && (
+            <Divider className="unica-app-shell-inspector-divider" orientation="vertical" />
+          )}
+          {inspectorButton}
+        </div>
+      ) : null,
+    [inspectorButton, inspectorHidden],
   );
   const showNavTrigger = navCompact || (range === null && (navPresent || frame.railPresent));
   const showInspectorTrigger = inspectorCompact || (range === null && inspectorPresent);
-  const navCompactButton = showNavTrigger && (
-    <PanelButton
-      compact
-      side="navigation"
-      label={messages.navigation}
-      controls={`${navId}-sheet`}
-      expanded={sheet === 'navigation'}
-      buttonRef={range ? navOpen : null}
-      onClick={() => propose('navigation')}
-    />
+  const navCompactButton = useMemo(
+    () =>
+      showNavTrigger ? (
+        <PanelButton
+          compact
+          side="navigation"
+          label={messages.navigation}
+          controls={`${navId}-sheet`}
+          expanded={sheet === 'navigation'}
+          buttonRef={range ? navOpen : null}
+          onClick={() => propose('navigation')}
+        />
+      ) : null,
+    [showNavTrigger, messages.navigation, navId, sheet, range, propose],
   );
-  const inspectorCompactButton = showInspectorTrigger && (
-    <PanelButton
-      compact
-      side="inspector"
-      label={messages.inspector}
-      controls={`${inspectorId}-sheet`}
-      expanded={sheet === 'inspector'}
-      buttonRef={range ? inspectorOpen : null}
-      onClick={() => propose('inspector')}
-    />
+  const inspectorCompactButton = useMemo(
+    () =>
+      showInspectorTrigger ? (
+        <PanelButton
+          compact
+          side="inspector"
+          label={messages.inspector}
+          controls={`${inspectorId}-sheet`}
+          expanded={sheet === 'inspector'}
+          buttonRef={range ? inspectorOpen : null}
+          onClick={() => propose('inspector')}
+        />
+      ) : null,
+    [showInspectorTrigger, messages.inspector, inspectorId, sheet, range, propose],
   );
 
   const hasUserHeader = headerPresent && (range === null || userHeaderEl !== null);
   const renderMobileBar =
     (showNavTrigger || showInspectorTrigger) && (!hasUserHeader || range === null);
   const mobileRail = range === 'small' ? leftRail : null;
-  const stageInspectorControl = range !== null && inspectorButton ? inspectorControl : null;
   const dockControls = {
     navigation: navButton,
     inspector: range === null ? inspectorHidden && inspectorControl : null,
@@ -508,44 +557,72 @@ export function AppShellStage({
       ? headerPresent || (!renderMobileBar && hasControlsHeader)
       : activeHeaderEl !== null;
   const activeFloatingHeader = floatingHeader && hasHeaderSurface;
+  const stageInspectorControl = range !== null && inspectorButton && (
+    <div
+      className="unica-app-shell-inspector-rail"
+      data-unica-app-shell-floating-inspector={dataFlag(activeFloatingHeader && !contained)}
+    >
+      {inspectorControl}
+    </div>
+  );
 
-  const userHeaderControls =
-    header !== undefined && header !== null && header !== false
-      ? {
-          navigation:
-            range === null ? (
-              navButton || navCompactButton ? (
-                <>
-                  {navButton}
-                  {navCompactButton}
-                </>
-              ) : null
-            ) : navDocked ? (
-              navButton
-            ) : (
-              navCompactButton
-            ),
-          inspector:
-            range === null ? (
-              (inspectorHidden && inspectorControl) || inspectorCompactButton ? (
-                <>
-                  {inspectorHidden && inspectorControl}
-                  {inspectorCompactButton}
-                </>
-              ) : null
-            ) : inspectorDocked ? null : (
-              inspectorCompactButton
-            ),
-          floating: activeFloatingHeader && hasUserHeader,
-          headerRef: setUserHeaderEl,
-        }
-      : null;
+  const hasHeaderProp = header !== undefined && header !== null && header !== false;
+  const userHeaderControls = useMemo(
+    () =>
+      hasHeaderProp
+        ? {
+            navigation:
+              range === null ? (
+                navButton || navCompactButton ? (
+                  <>
+                    {navButton}
+                    {navCompactButton}
+                  </>
+                ) : null
+              ) : navDocked ? (
+                navButton
+              ) : (
+                navCompactButton
+              ),
+            inspector:
+              range === null ? (
+                (inspectorHidden && inspectorControl) || inspectorCompactButton ? (
+                  <>
+                    {inspectorHidden && inspectorControl}
+                    {inspectorCompactButton}
+                  </>
+                ) : null
+              ) : inspectorDocked ? null : (
+                inspectorCompactButton
+              ),
+            floating: activeFloatingHeader && hasUserHeader,
+            headerRef: setUserHeaderEl,
+          }
+        : null,
+    [
+      hasHeaderProp,
+      range,
+      navButton,
+      navCompactButton,
+      navDocked,
+      inspectorHidden,
+      inspectorControl,
+      inspectorCompactButton,
+      inspectorDocked,
+      activeFloatingHeader,
+      hasUserHeader,
+    ],
+  );
 
-  const fallbackHeaderControls = {
-    ...dockControls,
-    floating: activeFloatingHeader && !hasUserHeader,
-    headerRef: setFallbackHeaderEl,
-  };
+  const fallbackHeaderControls = useMemo(
+    () => ({
+      navigation: navButton,
+      inspector: range === null ? inspectorHidden && inspectorControl : null,
+      floating: activeFloatingHeader && !hasUserHeader,
+      headerRef: setFallbackHeaderEl,
+    }),
+    [navButton, range, inspectorHidden, inspectorControl, activeFloatingHeader, hasUserHeader],
+  );
 
   useScrollLift({
     enabled: activeFloatingHeader,
@@ -561,12 +638,14 @@ export function AppShellStage({
   });
 
   const navCustomWidth =
-    navigationResizable || navigationWidth !== undefined || defaultNavigationWidth !== undefined;
+    navigationWidth !== undefined || defaultNavigationWidth !== undefined || navUserResized;
   const inspCustomWidth =
-    inspectorResizable || inspectorWidth !== undefined || defaultInspectorWidth !== undefined;
+    inspectorWidth !== undefined || defaultInspectorWidth !== undefined || inspUserResized;
+  const observeStage =
+    navigationResizable || inspectorResizable || navCustomWidth || inspCustomWidth;
 
   useIsoLayoutEffect(() => {
-    if (!stageEl || (!navCustomWidth && !inspCustomWidth)) {
+    if (!stageEl || !observeStage) {
       setStageWidth(0);
       return;
     }
@@ -586,7 +665,7 @@ export function AppShellStage({
     return () => {
       observer.disconnect();
     };
-  }, [stageEl, navCustomWidth, inspCustomWidth]);
+  }, [stageEl, observeStage]);
 
   const navDockOpen = navPresent && navDocked && !navHidden;
   const inspDockOpen = inspectorPresent && inspectorDocked && !inspectorHidden;
@@ -603,66 +682,121 @@ export function AppShellStage({
     navMax,
     inspMin,
     inspMax,
-    navDynamic: navCustomWidth,
-    inspDynamic: inspCustomWidth,
+    navDynamic: navCustomWidth || navigationResizable,
+    inspDynamic: inspCustomWidth || inspectorResizable,
   });
 
-  const readLiveGeometry = (): ReturnType<typeof resolveDockGeometry> => {
-    const liveStageWidth = stageRef.current
-      ? Math.round(stageRef.current.clientWidth || stageRef.current.getBoundingClientRect().width)
-      : 0;
-    return resolveDockGeometry({
-      stageWidth: liveStageWidth > 0 ? liveStageWidth : stageWidth,
-      navOpen: navDockOpen,
-      inspOpen: inspDockOpen,
-      navPreferred: clampBetween(navWidthAuthority.read(), navMin, navMax),
-      inspPreferred: clampBetween(inspWidthAuthority.read(), inspMin, inspMax),
+  const geometryInputRef = useRef({
+    stageWidth,
+    navDockOpen,
+    inspDockOpen,
+    navMin,
+    navMax,
+    inspMin,
+    inspMax,
+    navDynamic: navCustomWidth || navigationResizable,
+    inspDynamic: inspCustomWidth || inspectorResizable,
+    navWidthAuthority,
+    inspWidthAuthority,
+  });
+  useInsertionEffect(() => {
+    geometryInputRef.current = {
+      stageWidth,
+      navDockOpen,
+      inspDockOpen,
       navMin,
       navMax,
       inspMin,
       inspMax,
-      navDynamic: navCustomWidth,
-      inspDynamic: inspCustomWidth,
+      navDynamic: navCustomWidth || navigationResizable,
+      inspDynamic: inspCustomWidth || inspectorResizable,
+      navWidthAuthority,
+      inspWidthAuthority,
+    };
+  });
+
+  const readLiveGeometry = (): ReturnType<typeof resolveDockGeometry> => {
+    const input = geometryInputRef.current;
+    const liveStageWidth = stageRef.current
+      ? Math.round(stageRef.current.clientWidth || stageRef.current.getBoundingClientRect().width)
+      : 0;
+    return resolveDockGeometry({
+      stageWidth: liveStageWidth > 0 ? liveStageWidth : input.stageWidth,
+      navOpen: input.navDockOpen,
+      inspOpen: input.inspDockOpen,
+      navPreferred: clampBetween(input.navWidthAuthority.read(), input.navMin, input.navMax),
+      inspPreferred: clampBetween(input.inspWidthAuthority.read(), input.inspMin, input.inspMax),
+      navMin: input.navMin,
+      navMax: input.navMax,
+      inspMin: input.inspMin,
+      inspMax: input.inspMax,
+      navDynamic: input.navDynamic,
+      inspDynamic: input.inspDynamic,
     });
   };
 
-  const navEffectiveMax = (): number => readLiveGeometry().navEffectiveMax;
-  const inspEffectiveMax = (): number => readLiveGeometry().inspEffectiveMax;
-
-  const navResize: PanelResizeConfig = {
-    enabled: navigationResizable,
-    width: geometry.navWidth,
-    customWidth: navCustomWidth,
-    defaultWidth: navDefault,
-    minWidth: navMin,
-    maxWidth: navMax,
-    effectiveMaxWidth: geometry.navEffectiveMax,
-    effectiveMax: navEffectiveMax,
-    clamp: (value) => clampBetween(value, navMin, navEffectiveMax()),
-    readWidth: () => readLiveGeometry().navWidth,
-    onResize: (next, source) => {
-      onNavigationResize?.(next, source);
-      navWidthAuthority.propose(next);
-    },
-    onResizeEnd: onNavigationResizeEnd,
-  };
-  const inspResize: PanelResizeConfig = {
-    enabled: inspectorResizable,
-    width: geometry.inspWidth,
-    customWidth: inspCustomWidth,
-    defaultWidth: inspDefault,
-    minWidth: inspMin,
-    maxWidth: inspMax,
-    effectiveMaxWidth: geometry.inspEffectiveMax,
-    effectiveMax: inspEffectiveMax,
-    clamp: (value) => clampBetween(value, inspMin, inspEffectiveMax()),
-    readWidth: () => readLiveGeometry().inspWidth,
-    onResize: (next, source) => {
-      onInspectorResize?.(next, source);
-      inspWidthAuthority.propose(next);
-    },
-    onResizeEnd: onInspectorResizeEnd,
-  };
+  const navResize: PanelResizeConfig = useMemo(
+    () => ({
+      enabled: navigationResizable,
+      width: geometry.navWidth,
+      customWidth: navCustomWidth,
+      defaultWidth: navDefault,
+      minWidth: navMin,
+      maxWidth: navMax,
+      effectiveMaxWidth: geometry.navEffectiveMax,
+      effectiveMax: () => readLiveGeometry().navEffectiveMax,
+      clamp: (value) => clampBetween(value, navMin, readLiveGeometry().navEffectiveMax),
+      readWidth: () => readLiveGeometry().navWidth,
+      onResize: (next, detail) => {
+        setNavUserResized(true);
+        geometryInputRef.current.navWidthAuthority.propose(next);
+        resizeCallbacksRef.current.onNavigationWidthChange?.(next, detail);
+      },
+      onResizeEnd: (next, detail) => {
+        resizeCallbacksRef.current.onNavigationResizeEnd?.(next, detail);
+      },
+    }),
+    [
+      navigationResizable,
+      geometry.navWidth,
+      geometry.navEffectiveMax,
+      navCustomWidth,
+      navDefault,
+      navMin,
+      navMax,
+    ],
+  );
+  const inspResize: PanelResizeConfig = useMemo(
+    () => ({
+      enabled: inspectorResizable,
+      width: geometry.inspWidth,
+      customWidth: inspCustomWidth,
+      defaultWidth: inspDefault,
+      minWidth: inspMin,
+      maxWidth: inspMax,
+      effectiveMaxWidth: geometry.inspEffectiveMax,
+      effectiveMax: () => readLiveGeometry().inspEffectiveMax,
+      clamp: (value) => clampBetween(value, inspMin, readLiveGeometry().inspEffectiveMax),
+      readWidth: () => readLiveGeometry().inspWidth,
+      onResize: (next, detail) => {
+        setInspUserResized(true);
+        geometryInputRef.current.inspWidthAuthority.propose(next);
+        resizeCallbacksRef.current.onInspectorWidthChange?.(next, detail);
+      },
+      onResizeEnd: (next, detail) => {
+        resizeCallbacksRef.current.onInspectorResizeEnd?.(next, detail);
+      },
+    }),
+    [
+      inspectorResizable,
+      geometry.inspWidth,
+      geometry.inspEffectiveMax,
+      inspCustomWidth,
+      inspDefault,
+      inspMin,
+      inspMax,
+    ],
+  );
 
   return (
     <div
@@ -739,11 +873,12 @@ export function AppShellStage({
           ref={assignCanvas}
           tabIndex={-1}
           aria-label={canvasLabel ?? messages.canvas}
-          className="unica-app-shell-main unica-scrollbar unica-scrollbar--compact"
+          className="unica-app-shell-main unica-scrollbar"
         >
           <StickyCanvasContext value={scrollContext}>{children}</StickyCanvasContext>
         </Canvas>
       </div>
+      {stageInspectorControl}
       {inspector && (
         <Panel
           frame={frame}
@@ -753,6 +888,7 @@ export function AppShellStage({
           id={inspectorId}
           rail={null}
           control={range === null ? !inspectorHidden && inspectorControl : null}
+          hasDockControl={range !== null && Boolean(inspectorButton) && !inspectorHidden}
           mode={presentation(inspectorDocked, inspectorHidden, sheet === 'inspector')}
           resize={inspResize}
           trigger={inspectorOpen}
@@ -764,7 +900,6 @@ export function AppShellStage({
           {inspector}
         </Panel>
       )}
-      {stageInspectorControl}
     </div>
   );
 }

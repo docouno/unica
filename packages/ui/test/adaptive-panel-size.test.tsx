@@ -2,13 +2,16 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { JSX } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  estimateSnapPoint,
+  recordAdaptiveSample,
+  resolveBucketEntry,
+  viewportBucketKey,
+} from '../src/core/adaptivePanelSize.js';
+import {
   AppShell,
   AppShellAside,
   AppShellStage,
-  estimateSnapPoint,
-  recordAdaptiveSample,
   useAdaptivePanelSize,
-  viewportBucketKey,
   type AdaptivePanelSizeOptions,
   type AdaptivePanelSizeResult,
   type AdaptivePanelStorage,
@@ -33,7 +36,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe('adaptivePanelSize pure KDE estimator & bucketing', () => {
+describe('adaptivePanelSize internal estimator & nearest-viewport fallback', () => {
   it('quantizes viewport sizes into stable context buckets and supports global mode', () => {
     expect(viewportBucketKey(1920, 160)).toBe('vp-1920');
     expect(viewportBucketKey(1900, 160)).toBe('vp-1920');
@@ -41,7 +44,7 @@ describe('adaptivePanelSize pure KDE estimator & bucketing', () => {
     expect(viewportBucketKey(1280, 0)).toBe('global');
   });
 
-  it('activates a KDE snap point once clustered observations reach threshold weight 2.5', () => {
+  it('activates a learned snap point once clustered observations reach threshold weight 2.5', () => {
     expect(estimateSnapPoint([], null)).toBeNull();
     expect(estimateSnapPoint([300], null)).toBeNull();
     expect(estimateSnapPoint([300, 302], null)).toBeNull();
@@ -77,6 +80,37 @@ describe('adaptivePanelSize pure KDE estimator & bucketing', () => {
     const next = recordAdaptiveSample(merged, 302, 4400);
     expect(next.samples).toEqual([300, 302]);
   });
+
+  it('inherits from the nearest saved viewport bucket instead of resetting to default', () => {
+    const buckets = {
+      'vp-1920': {
+        size: 340,
+        samples: [340],
+        lastSampleAt: 1000,
+        updatedAt: 1000,
+        snapPoint: null,
+      },
+      'vp-1120': {
+        size: 220,
+        samples: [220],
+        lastSampleAt: 2000,
+        updatedAt: 2000,
+        snapPoint: null,
+      },
+    };
+    expect(resolveBucketEntry(buckets, 'vp-1920', 1920)).toEqual({
+      entry: buckets['vp-1920'],
+      exact: true,
+    });
+    expect(resolveBucketEntry(buckets, 'vp-1760', 1760)).toEqual({
+      entry: buckets['vp-1920'],
+      exact: false,
+    });
+    expect(resolveBucketEntry(buckets, 'vp-1280', 1280)).toEqual({
+      entry: buckets['vp-1120'],
+      exact: false,
+    });
+  });
 });
 
 describe('useAdaptivePanelSize hook', () => {
@@ -96,10 +130,9 @@ describe('useAdaptivePanelSize hook', () => {
     };
   }
 
-  it('persists separate panel sizes per viewport context bucket and restores on window resize', () => {
+  it('inherits comparable width on unvisited viewports and remembers distinct sizes once customized across viewports', () => {
     vi.useFakeTimers();
     const storage = createMemoryStorage();
-    let clock = 10_000;
     Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1920 });
 
     const first = mountHook({
@@ -108,32 +141,30 @@ describe('useAdaptivePanelSize hook', () => {
       min: 180,
       max: 420,
       storage,
-      now: () => clock,
     });
 
-    expect(first.current().bucket).toBe('vp-1920');
     expect(first.current().size).toBe(248);
 
     // Set preferred fullscreen width (320px).
     act(() => {
-      first.current().onResize(320, 'pointer');
-      first.current().onResizeEnd(320, 'pointer');
+      first.current().onResize(320, { source: 'pointer' });
+      first.current().onResizeEnd(320, { source: 'pointer' });
     });
     expect(first.current().size).toBe(320);
 
-    // Move window into a narrower FancyZones tile (1280px).
+    // Move window into an unvisited narrower viewport (1280px): inherits 320px instead of jumping back to 248px.
     Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1280 });
     act(() => {
       window.dispatchEvent(new Event('resize'));
       vi.advanceTimersByTime(32);
     });
-    expect(first.current().bucket).toBe('vp-1280');
-    expect(first.current().size).toBe(248);
+    expect(first.current().size).toBe(320);
 
-    clock += 5000;
+    // Explicitly customize narrow viewport to 210px.
+    vi.advanceTimersByTime(5000);
     act(() => {
-      first.current().onResize(210, 'pointer');
-      first.current().onResizeEnd(210, 'pointer');
+      first.current().onResize(210, { source: 'pointer' });
+      first.current().onResizeEnd(210, { source: 'pointer' });
     });
     expect(first.current().size).toBe(210);
 
@@ -143,7 +174,6 @@ describe('useAdaptivePanelSize hook', () => {
       window.dispatchEvent(new Event('resize'));
       vi.advanceTimersByTime(32);
     });
-    expect(first.current().bucket).toBe('vp-1920');
     expect(first.current().size).toBe(320);
     first.unmount();
 
@@ -154,7 +184,6 @@ describe('useAdaptivePanelSize hook', () => {
       min: 180,
       max: 420,
       storage,
-      now: () => clock + 5000,
     });
     expect(second.current().size).toBe(320);
     second.unmount();
@@ -163,7 +192,6 @@ describe('useAdaptivePanelSize hook', () => {
   it('snaps magnetically within ±10px, unlocks smoothly after 300ms dwell without jump, and keeps keyboard free', () => {
     vi.useFakeTimers();
     const storage = createMemoryStorage();
-    let clock = 50_000;
     Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1440 });
 
     const probe = mountHook({
@@ -172,15 +200,14 @@ describe('useAdaptivePanelSize hook', () => {
       min: 220,
       max: 480,
       storage,
-      now: () => clock,
     });
 
     // Train 3 distinct observations around 340px (spaced > 2s apart).
     for (const sample of [339, 341, 340]) {
-      clock += 5000;
+      vi.advanceTimersByTime(5000);
       act(() => {
-        probe.current().onResize(sample, 'pointer');
-        probe.current().onResizeEnd(sample, 'pointer');
+        probe.current().onResize(sample, { source: 'pointer' });
+        probe.current().onResizeEnd(sample, { source: 'pointer' });
       });
     }
     expect(probe.current().snapPoint).toBe(340);
@@ -188,7 +215,7 @@ describe('useAdaptivePanelSize hook', () => {
     // Dragging into ±10px snap zone pulls magnetically to 340.
     let applied = 0;
     act(() => {
-      applied = probe.current().onResize(334, 'pointer');
+      applied = probe.current().onResize(334, { source: 'pointer' });
     });
     expect(applied).toBe(340);
     expect(probe.current().snapped).toBe(true);
@@ -201,15 +228,15 @@ describe('useAdaptivePanelSize hook', () => {
 
     // Moving +2px from last raw (334 -> 336) moves smoothly from 340 -> 342 (zero jump!).
     act(() => {
-      applied = probe.current().onResize(336, 'pointer');
+      applied = probe.current().onResize(336, { source: 'pointer' });
     });
     expect(applied).toBe(342);
     expect(probe.current().snapped).toBe(false);
 
     // Keyboard nudges bypass snap completely.
     act(() => {
-      probe.current().onResizeEnd(342, 'pointer');
-      applied = probe.current().onResize(336, 'keyboard');
+      probe.current().onResizeEnd(342, { source: 'pointer' });
+      applied = probe.current().onResize(336, { source: 'keyboard' });
     });
     expect(applied).toBe(336);
     expect(probe.current().snapped).toBe(false);
@@ -222,7 +249,7 @@ describe('useAdaptivePanelSize hook', () => {
     expect(probe.current().snapPoint).toBe(340);
   });
 
-  it('integrates cleanly with AppShellStage resize handle keyboard and double-click events', () => {
+  it('plugs directly into AppShellStage onNavigationWidthChange and onNavigationResizeEnd', () => {
     const storage = createMemoryStorage();
     Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1440 });
 
@@ -240,7 +267,7 @@ describe('useAdaptivePanelSize hook', () => {
             navigationResizable
             navigationWidth={nav.size}
             defaultNavigationWidth={248}
-            onNavigationResize={nav.onResize}
+            onNavigationWidthChange={nav.onResize}
             onNavigationResizeEnd={nav.onResizeEnd}
             navigation={<AppShellAside title="Nav">Items</AppShellAside>}
           >

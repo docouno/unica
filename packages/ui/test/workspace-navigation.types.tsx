@@ -3,15 +3,10 @@ import { NavItem, NavList, TreeItem, TreeView } from '../src/index.js';
 import type {
   NavItemProps,
   NavListProps,
-  NavListSelectionTone,
   TreeItemProps,
   TreeViewMessages,
   TreeViewProps,
-  TreeViewSelectionTone,
 } from '../src/server.js';
-
-const navSelectionTone: NavListSelectionTone = 'accent';
-const treeSelectionTone: TreeViewSelectionTone = 'neutral';
 
 const route: NavItemProps = {
   value: 'route',
@@ -24,7 +19,6 @@ const route: NavItemProps = {
 const nav: NavListProps = {
   label: 'Routes',
   value: null,
-  selectionTone: navSelectionTone,
   ref: createRef<HTMLElement>(),
   defaultValue: undefined,
 };
@@ -46,7 +40,6 @@ const tree: TreeViewProps = {
   label: 'Files',
   messages,
   value: null,
-  selectionTone: treeSelectionTone,
   truncate: true,
   expandedValues: [],
   ref: createRef<HTMLDivElement>(),
@@ -84,7 +77,3 @@ const tree: TreeViewProps = {
 <TreeView label="Files" expandedValues="root" />;
 // @ts-expect-error The public NavItem ref targets the list item.
 <NavItem {...route} ref={createRef<HTMLAnchorElement>()} />;
-// @ts-expect-error selectionTone only accepts neutral or accent.
-<NavList label="Routes" selectionTone="danger" />;
-// @ts-expect-error selectionTone only accepts neutral or accent.
-<TreeView label="Files" selectionTone="danger" />;

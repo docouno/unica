@@ -198,3 +198,27 @@ it('keeps standalone cards passive with a localized name and state', () => {
     'button',
   );
 });
+
+it('mounts ToastViewport and Slider cleanly when ResizeObserver is unavailable', async () => {
+  const { Slider } = await import('../src/index.js');
+  const original = globalThis.ResizeObserver;
+  const originalWindow = window.ResizeObserver;
+  Object.defineProperty(globalThis, 'ResizeObserver', { configurable: true, value: undefined });
+  Object.defineProperty(window, 'ResizeObserver', { configurable: true, value: undefined });
+  try {
+    const view = render(
+      <ToastProvider>
+        <ToastViewport />
+        <Slider aria-label="Volume" defaultValue={50} />
+      </ToastProvider>,
+    );
+    expect(screen.getByRole('slider', { name: 'Volume' })).toBeTruthy();
+    view.unmount();
+  } finally {
+    Object.defineProperty(globalThis, 'ResizeObserver', { configurable: true, value: original });
+    Object.defineProperty(window, 'ResizeObserver', {
+      configurable: true,
+      value: originalWindow,
+    });
+  }
+});

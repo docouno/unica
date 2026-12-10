@@ -24,7 +24,7 @@ function colors(node) {
     text: getComputedStyle(native).color,
     glyph: glyph && getComputedStyle(glyph).color,
     background: getComputedStyle(field).backgroundColor,
-    edge: getComputedStyle(field, '::after').borderBottomColor,
+    edge: getComputedStyle(field).borderBottomColor,
     outline: getComputedStyle(field).outlineColor,
     outlineWidth: getComputedStyle(field).outlineWidth,
     outlineStyle: getComputedStyle(field).outlineStyle,
@@ -398,7 +398,7 @@ export default {
         assert.equal(actual.radius, theme.startsWith('pixel') ? '0px' : '8px');
         assert.equal(actual.background, 'rgba(0, 0, 0, 0)');
         assert.equal(actual.size, 40);
-        assert.equal(actual.action, 24);
+        assert.equal(actual.action, 28);
         assert.equal(actual.order, true);
         assert.equal(actual.hint, 'Enter a reference');
         assert.equal(actual.hintShown, true);
@@ -433,8 +433,8 @@ export default {
       assert.equal(await spinner.evaluate((node) => getComputedStyle(node).animationName), 'none');
       for (const [size, height, target] of [
         ['s', 30, 24],
-        ['m', 40, 24],
-        ['l', 48, 28],
+        ['m', 40, 28],
+        ['l', 48, 34],
       ]) {
         const field = page.getByTestId(`size-${size}`);
         const editor = input(page, `Field ${size}`);

@@ -293,24 +293,34 @@
   }
 
   .unica-tabs-count {
-    color: var(--fg-subtle);
-    font-size: var(--text-size-caption-l);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-inline-size: 18px;
+    padding: 2px 5px;
+    border-radius: var(--radius-xs);
+    background: color-mix(in srgb, var(--fg-primary) 6%, transparent);
+    color: var(--fg-muted);
+    font-size: var(--text-size-caption-m);
     font-weight: 500;
     font-variant-numeric: tabular-nums;
     line-height: 1;
-    transition: color var(--_tabs-feedback-duration) ease-out;
+    transition:
+      background-color var(--_tabs-feedback-duration) ease-out,
+      color var(--_tabs-feedback-duration) ease-out;
   }
 
   .unica-tabs-trigger[aria-selected='true'] .unica-tabs-count,
   .unica-tabs-trigger:not(:disabled):hover .unica-tabs-count {
-    color: var(--fg-muted);
+    background: color-mix(in srgb, var(--fg-primary) 10%, transparent);
+    color: var(--fg-primary);
   }
 
   .unica-tabs-frame[data-unica-tabs-flush] {
     display: flex;
     align-self: stretch;
     block-size: 100%;
-    margin-inline-start: calc(-1 * var(--_tabs-padding));
   }
 
   .unica-tabs-frame[data-unica-tabs-flush] > .unica-tabs-list {
@@ -451,6 +461,7 @@
     }
 
     .unica-tabs-count {
+      background: transparent;
       color: CanvasText;
     }
 

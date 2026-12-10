@@ -299,10 +299,7 @@ export function PopoverContent({
       aria-label={label}
       aria-labelledby={labelledBy}
       aria-describedby={describedBy}
-      className={cx(
-        'unica-popover unica-overlay-surface unica-scrollbar unica-scrollbar--compact',
-        className,
-      )}
+      className={cx('unica-popover unica-overlay-surface unica-scrollbar', className)}
       data-surface="overlay"
       data-unica-popover-size={size}
       id={id ?? fallbackId}
@@ -327,12 +324,7 @@ export function PopoverHeader({ className, ...props }: PopoverHeaderProps): Reac
 
 /** Scrollable content area between the panel's stationary header and footer. */
 export function PopoverBody({ className, ...props }: PopoverBodyProps): ReactElement {
-  return (
-    <div
-      {...props}
-      className={cx('unica-popover-body unica-scrollbar unica-scrollbar--compact', className)}
-    />
-  );
+  return <div {...props} className={cx('unica-popover-body unica-scrollbar', className)} />;
 }
 
 /** Wraps contextual actions in source order at the bottom of the panel. */

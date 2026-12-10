@@ -334,7 +334,7 @@ export const THEME_EDITOR_NEUTRAL_BASELINES: Readonly<Record<string, PresetNeutr
       '--_chip-bg': '#1b1c23',
       '--_kbd-cap-bg': '#191921',
       '--_kbd-cap-border': '#353642',
-      '--table-row-selected-bg': 'rgb(243 244 249 / 0.09)',
+      '--table-row-selected-bg': 'rgb(180 186 214 / 0.09)',
       '--_base-choice-card-bg': 'rgb(20 21 28 / 0.88)',
       '--_base-choice-card-bg-selected': '#1f202a',
       '--_base-choice-card-border': '#282933',

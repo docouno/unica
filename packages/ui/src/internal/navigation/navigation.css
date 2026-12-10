@@ -101,8 +101,8 @@
     text-decoration: none;
     cursor: pointer;
     transition:
-      background-color var(--_tabs-feedback-duration),
-      color var(--_tabs-feedback-duration);
+      background-color var(--_btn-state-duration),
+      color var(--_btn-state-duration);
   }
 
   .unica-navigation-icon,
@@ -150,18 +150,6 @@
       [aria-disabled='true']
     ) {
     background: color-mix(in srgb, var(--fg-primary) 13%, transparent);
-  }
-  :is(.unica-nav-list, .unica-navigation-list)[data-unica-navigation-selection-tone='accent']
-    .unica-navigation-row:is([aria-current='page'], [aria-selected='true']) {
-    color: var(--accent-soft-fg);
-    background: var(--accent-soft-bg);
-  }
-  :is(.unica-nav-list, .unica-navigation-list)[data-unica-navigation-selection-tone='accent']
-    .unica-navigation-row:is([aria-current='page'], [aria-selected='true']):hover:not(
-      :disabled,
-      [aria-disabled='true']
-    ) {
-    background: color-mix(in srgb, var(--accent-soft-fg) 6%, var(--accent-soft-bg));
   }
   .unica-navigation-row:is([aria-current='page'], [aria-selected='true'])
     :is(.unica-navigation-count, .unica-navigation-icon),
