@@ -114,6 +114,12 @@
     pointer-events: none;
   }
 
+  /* The intrinsic text sample tracks font changes while the email editor sets the track size. */
+  .unica-input-sizer > span {
+    display: inline-block;
+    inline-size: max-content;
+  }
+
   @supports (field-sizing: content) {
     .unica-input:where([data-unica-input-width='auto']) {
       --_input-affix-limit: 35%;

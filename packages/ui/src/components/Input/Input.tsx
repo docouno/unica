@@ -4,6 +4,7 @@ import { getDefaultView, getOwnerDocument } from '../../core/dom.js';
 import { FormInput } from '../../core/forms/carriers.js';
 import { fieldControlId, fieldDescription, useFormField } from '../../core/forms/field-context.js';
 import { observeFieldInput } from '../../core/forms/observeFieldInput.js';
+import { createFrameJob } from '../../core/frame-scheduler.js';
 import { mergeRefs } from '../../core/mergeRefs.js';
 import { useIsoLayoutEffect } from '../../core/useIsoLayoutEffect.js';
 import { CloseGlyph } from '../../internal/glyphs/index.js';
@@ -14,11 +15,26 @@ import { useInputValue } from './use-input-value.js';
 import { canFocusInput, InputFrame } from './InputFrame.js';
 import './input.css';
 
+let passwordGraphemes: Intl.Segmenter | undefined;
+
+function passwordMask(value: string): string {
+  let count = value.length;
+  if (/\P{ASCII}/u.test(value)) {
+    passwordGraphemes ??= new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+    const segments = passwordGraphemes.segment(value)[Symbol.iterator]();
+    count = 0;
+    while (!segments.next().done) {
+      count++;
+    }
+  }
+  return '•'.repeat(count);
+}
+
 function sizeText(value: string, type: string, placeholder: string): string {
   if (!value) {
     return placeholder.replace(/[\r\n]/g, '');
   }
-  return type === 'password' ? '•'.repeat(value.length) : value;
+  return type === 'password' ? passwordMask(value) : value;
 }
 
 // Before hydration there is no editor to read. Apply the single-line input sanitization rules.
@@ -40,18 +56,83 @@ function initialSizeText(
   return sizeText(text, type, placeholder);
 }
 
+function observeEmailWidth(editor: HTMLInputElement, text: HTMLSpanElement) {
+  const view = editor.ownerDocument.defaultView;
+  const track = text.parentElement;
+  if (!track || !view?.ResizeObserver) {
+    return;
+  }
+  const job = createFrameJob(editor.ownerDocument, {
+    prepare() {
+      editor.style.minInlineSize = '0';
+    },
+    measure() {
+      // Only the live editor exposes the width of displayed IDNs and unfinished whitespace.
+      const width = editor.matches(':placeholder-shown') ? 0 : editor.scrollWidth;
+      return () => {
+        editor.style.removeProperty('min-inline-size');
+        track.style.inlineSize = width ? width + 'px' : '';
+      };
+    },
+  });
+  // The text sample follows inherited typography independently of the measured track width.
+  const resize = new view.ResizeObserver(job.schedule);
+  resize.observe(text);
+  editor.addEventListener('input', job.schedule);
+  editor.ownerDocument.fonts?.addEventListener('loadingdone', job.schedule);
+  return {
+    schedule: job.schedule,
+    dispose() {
+      job.dispose();
+      resize.disconnect();
+      editor.removeEventListener('input', job.schedule);
+      editor.ownerDocument.fonts?.removeEventListener('loadingdone', job.schedule);
+    },
+  };
+}
+
 function InputSizer({
-  ref,
+  input,
+  syncRef,
   initialText,
+  email,
 }: {
-  readonly ref: RefObject<HTMLSpanElement | null>;
+  readonly input: RefObject<HTMLInputElement | null>;
+  readonly syncRef: RefObject<((node: HTMLInputElement) => void) | null>;
   readonly initialText: () => string;
+  readonly email: boolean;
 }): ReactElement {
   // React supplies the initial markup. The live editor supplies every subsequent snapshot.
   const [initial] = useState(initialText);
+  const label = useRef<HTMLSpanElement>(null);
+  useIsoLayoutEffect(() => {
+    const editor = input.current;
+    const text = label.current;
+    if (!editor || !text) {
+      return;
+    }
+    const view = editor.ownerDocument.defaultView;
+    if (view?.CSS?.supports('field-sizing', 'content')) {
+      text.textContent = '';
+      return;
+    }
+    const fit = email ? observeEmailWidth(editor, text) : undefined;
+    syncRef.current = (node) => {
+      const value = sizeText(node.value, node.type, node.placeholder);
+      if (text.textContent !== value) {
+        text.textContent = value;
+      }
+      fit?.schedule();
+    };
+    syncRef.current(editor);
+    return () => {
+      syncRef.current = null;
+      fit?.dispose();
+    };
+  }, [email, input, syncRef]);
   return (
-    <span ref={ref} aria-hidden="true" className="unica-input-sizer">
-      {initial}
+    <span ref={email ? undefined : label} aria-hidden="true" className="unica-input-sizer">
+      {email ? <span ref={label}>{initial}</span> : initial}
     </span>
   );
 }
@@ -102,16 +183,7 @@ export function Input({
   const generatedId = useId();
   const inputId = fieldControlId(field, id) || (clearable ? generatedId : id);
   const input = useRef<HTMLInputElement>(null);
-  const sizer = useRef<HTMLSpanElement>(null);
-  function syncSizer(node: HTMLInputElement): void {
-    if (sizer.current) {
-      const text = sizeText(node.value, node.type, node.placeholder);
-      if (sizer.current.textContent !== text) {
-        sizer.current.textContent = text;
-      }
-    }
-  }
-
+  const syncSizer = useRef<((node: HTMLInputElement) => void) | null>(null);
   const [nativeDisabled, setNativeDisabled] = useState(false);
   const observe = useCallback((node: HTMLInputElement | null) => {
     if (node) {
@@ -133,7 +205,7 @@ export function Input({
     handleBlur,
   } = useInputValue({
     input,
-    syncSizer,
+    syncSizer: (node) => syncSizer.current?.(node),
     value,
     defaultValue,
     type: resolvedType,
@@ -145,8 +217,8 @@ export function Input({
     onBlur,
   });
   useIsoLayoutEffect(() => {
-    if (sizer.current && input.current) {
-      syncSizer(input.current);
+    if (input.current) {
+      syncSizer.current?.(input.current);
     }
   }, [width, placeholder, resolvedType, multiple]);
   const unavailable = disabled || nativeDisabled;
@@ -265,7 +337,10 @@ export function Input({
       />
       {width === 'auto' && (
         <InputSizer
-          ref={sizer}
+          key={resolvedType === 'email' ? 'email' : 'text'}
+          email={resolvedType === 'email'}
+          input={input}
+          syncRef={syncSizer}
           initialText={() =>
             initialSizeText(value ?? defaultValue, resolvedType, multiple, nativePlaceholder)
           }

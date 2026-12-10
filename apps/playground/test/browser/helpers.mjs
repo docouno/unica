@@ -142,6 +142,11 @@ export async function textContrast(locator) {
 }
 
 export function disableFieldSizing() {
+  const supports = CSS.supports.bind(CSS);
+  if (supports('field-sizing', 'content')) {
+    CSS.supports = (...args) =>
+      args[0] === 'field-sizing' && args[1] === 'content' ? false : supports(...args);
+  }
   for (const sheet of document.styleSheets) {
     const remove = (owner) => {
       for (let i = owner.cssRules.length - 1; i >= 0; i--) {

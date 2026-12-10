@@ -33,6 +33,13 @@ export default function AutoInputFixture() {
           clearable
         />
       </div>
+      <Input
+        id="local-email"
+        aria-label="Local email"
+        width="auto"
+        type="email"
+        placeholder="Work email address for this workspace"
+      />
       <form data-testid="auto-form">
         <Input
           id="auto-width"

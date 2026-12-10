@@ -37,7 +37,7 @@ export default function ServerInputs() {
         aria-label="Server password"
         type="password"
         width="auto"
-        defaultValue={'sample\nsecret'}
+        defaultValue={'A💡e\u0301\n👨‍👩‍👧‍👦🇬🇧👍🏽語'}
       />
       <button type="reset">Reset SSR input</button>
       <output data-testid="ssr-events">{events}</output>

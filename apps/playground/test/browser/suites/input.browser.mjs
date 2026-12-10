@@ -16,6 +16,17 @@ const observations = async (page) =>
   JSON.parse(await page.getByTestId('observations').textContent());
 const frame = (locator) => locator.locator('..');
 
+async function mountAutoInput(page, mount, fallback, options) {
+  if (fallback) {
+    await page.addInitScript(disableFieldSizing);
+  }
+  await mount('input-auto', options);
+  if (fallback) {
+    await page.evaluate(disableFieldSizing);
+  }
+  await page.evaluate(() => document.fonts.ready);
+}
+
 async function expectValue(page, field, value) {
   await page.waitForFunction(({ id, value }) => document.getElementById(id)?.value === value, {
     id: await field.getAttribute('id'),
@@ -46,11 +57,7 @@ export default {
     mount,
   }) => {
     for (const fallback of [false, true]) {
-      await mount('input-auto', { direction: fallback ? 'rtl' : 'ltr' });
-      await page.evaluate(() => document.fonts.ready);
-      if (fallback) {
-        await page.evaluate(disableFieldSizing);
-      }
+      await mountAutoInput(page, mount, fallback, { direction: fallback ? 'rtl' : 'ltr' });
       const local = input(page, 'Auto width');
       const password = input(page, 'Auto password');
       const wrapper = frame(local);
@@ -97,26 +104,110 @@ export default {
     }
   },
 
+  'Fitted passwords use one mask glyph per grapheme at native and fallback widths': async ({
+    page,
+    mount,
+  }) => {
+    let nativeWidth;
+    for (const fallback of [false, true]) {
+      await mountAutoInput(page, mount, fallback);
+      const password = input(page, 'Auto password');
+      const sizer = frame(password).locator('.unica-input-sizer');
+      await sizer.evaluate((node) => {
+        new MutationObserver(() => {
+          node.dataset.changed = 'true';
+        }).observe(node, {
+          childList: true,
+          characterData: true,
+          subtree: true,
+        });
+      });
+      for (const cluster of ['a', '語', '💡', 'e\u0301', '👨‍👩‍👧‍👦', '🇬🇧', '👍🏽']) {
+        await password.fill(cluster.repeat(12));
+        await password.blur();
+        const width = (await getBox(frame(password))).width;
+        nativeWidth ??= width;
+        assert.ok(
+          Math.abs(width - nativeWidth) <= 1,
+          `fallback=${fallback}: ${width} vs ${nativeWidth}`,
+        );
+        assert.equal(await sizer.textContent(), fallback ? '•'.repeat(12) : '');
+      }
+      assert.equal(await sizer.getAttribute('data-changed'), fallback ? 'true' : null);
+    }
+  },
+
+  'Fitted email tracks the displayed address, unfinished spaces and inherited font': async ({
+    page,
+    mount,
+  }) => {
+    const widths = new Map();
+    for (const fallback of [false, true]) {
+      await mountAutoInput(page, mount, fallback);
+      const local = input(page, 'Local email');
+      const owned = input(page, 'Fitted owner');
+      async function compare(field, sample) {
+        if (fallback) {
+          const id = await field.getAttribute('id');
+          const expected = widths.get(sample);
+          await page.waitForFunction(
+            ({ id, expected }) => {
+              const frame = document.getElementById(id).parentElement;
+              return Math.abs(frame.getBoundingClientRect().width - expected) <= 1;
+            },
+            { id, expected },
+          );
+        } else {
+          widths.set(sample, (await getBox(frame(field))).width);
+        }
+      }
+      const address = 'foo@xn--bcher-kva.test';
+      await input(page, 'Owner text').fill(address);
+      await compare(owned, 'internationalized domain');
+      await owned.fill('refused@site.test');
+      await expectValue(page, owned, address);
+      await compare(owned, 'refused replacement');
+      await compare(local, 'placeholder');
+      await local.focus();
+      for (const [draft, value] of [
+        [' ', ''],
+        ['abc', 'abc'],
+        ['         ', 'abc'],
+      ]) {
+        await page.keyboard.insertText(draft);
+        assert.equal(await local.inputValue(), value);
+        await compare(local, draft);
+        await assertFocused(local);
+      }
+      await frame(local).evaluate((element) => {
+        element.style.font = '24px monospace';
+      });
+      await compare(local, 'font update');
+      await local.press('Home');
+      await page.keyboard.insertText('X');
+      assert.equal(await local.inputValue(), 'X abc');
+      await compare(local, 'insertion at the start');
+    }
+  },
+
   'Fitted Input follows native sanitization and the current IME draft until the owner settles':
     async ({ page, mount }) => {
       const cdp = await page.context().newCDPSession(page);
       const sizes = [];
       for (const fallback of [false, true]) {
-        await mount('input-auto');
-        if (fallback) {
-          await page.evaluate(disableFieldSizing);
-        }
-        await page.evaluate(() => document.fonts.ready);
+        await mountAutoInput(page, mount, fallback);
         const editor = input(page, 'Fitted owner');
         const owner = input(page, 'Owner text');
         const sizer = frame(editor).locator('.unica-input-sizer');
         const samples = [];
         async function sample(expected) {
           assert.equal(await editor.inputValue(), expected);
-          assert.equal(
-            await sizer.textContent(),
-            expected || (await editor.getAttribute('placeholder')),
-          );
+          if (fallback) {
+            assert.equal(
+              await sizer.textContent(),
+              expected || (await editor.getAttribute('placeholder')),
+            );
+          }
           const { width, height } = await getBox(frame(editor));
           samples.push({ width, height });
         }
@@ -463,6 +554,7 @@ export default {
     async ({ page, mount, renderFixture }) => {
       const html = await renderFixture('input-ssr');
       await mount('input-hydration');
+      await page.evaluate(disableFieldSizing);
       await page.getByTestId('input-ssr-root').evaluate((node, html) => {
         node.innerHTML = html;
       }, html);
@@ -474,25 +566,27 @@ export default {
         ['owner', 'user@site.test,next@site.test'],
       ]);
       const password = input(page, 'Server password');
-      assert.equal(
-        await frame(password).locator('.unica-input-sizer').textContent(),
-        '•'.repeat((await password.inputValue()).length),
-      );
+      const passwordSizer = frame(password).locator('.unica-input-sizer');
+      assert.equal(await passwordSizer.textContent(), '•'.repeat(7));
       const localSizer = frame(local).locator('.unica-input-sizer');
       const ownerSizer = frame(owned).locator('.unica-input-sizer');
       assert.equal(await localSizer.textContent(), 'initial');
       assert.equal(await ownerSizer.textContent(), 'user@site.test,next@site.test');
       await local.fill('draft before hydration');
       await owned.fill('uncommitted');
+      await password.fill('💡'.repeat(9));
       await button(page, 'Hydrate inputs').click();
       await page.locator('[data-input-hydrated]').waitFor();
       assert.deepEqual(await entries(form), [
         ['local', 'draft before hydration'],
         ['owner', 'user@site.test,next@site.test'],
       ]);
+      assert.equal(await passwordSizer.textContent(), '•'.repeat(9));
       assert.equal(await localSizer.textContent(), 'draft before hydration');
       assert.equal(await ownerSizer.textContent(), 'user@site.test,next@site.test');
       assert.equal(await page.getByTestId('ssr-events').textContent(), '0');
+      await password.fill('👍🏽'.repeat(11));
+      assert.equal(await passwordSizer.textContent(), '•'.repeat(11));
       await button(page, 'Reset SSR input').click();
       assert.deepEqual(await entries(form), [
         ['local', 'initial'],
@@ -502,6 +596,7 @@ export default {
       await page.waitForFunction(
         () => document.querySelector('#ssr-local + .unica-input-sizer')?.textContent === 'initial',
       );
+      assert.equal(await passwordSizer.textContent(), '•'.repeat(7));
       assert.equal(await ownerSizer.textContent(), 'user@site.test,next@site.test');
       await local.fill('draft before hydration');
       assert.equal(await page.getByTestId('ssr-events').textContent(), '1');
