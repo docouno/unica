@@ -47,9 +47,9 @@ async function checkTriggerInsets(page, coarse = false) {
   }
 }
 
-const contrastCases = {};
-for (const theme of THEMES) {
-  contrastCases[`CommandPalette distinguishes an active text-only option in ${theme}`] = async ({
+const themeCases = {};
+for (const [index, theme] of THEMES.entries()) {
+  themeCases[`CommandPalette distinguishes an active text-only option in ${theme}`] = async ({
     page,
     mount,
   }) => {
@@ -83,23 +83,24 @@ for (const theme of THEMES) {
     const signalContrast = await textContrast(meta);
     assert.ok(signalContrast >= 3, `${theme} active edge: ${signalContrast.toFixed(2)}:1`);
   };
+  const direction = index % 2 ? 'rtl' : 'ltr';
+  themeCases[`CommandTrigger aligns shortcut concentrically in ${theme} ${direction}`] = async ({
+    page,
+    mount,
+  }) => {
+    await mount('command-palette', { theme, direction, textScale: index % 3 === 2 ? 120 : 100 });
+    await checkTriggerInsets(page);
+  };
 }
 
 export default {
-  ...contrastCases,
-  'CommandTrigger aligns shortcut concentrically in LTR, RTL and on coarse pointers': async ({
+  ...themeCases,
+  'CommandTrigger aligns shortcut concentrically on coarse pointers': async ({
     page,
     mount,
     watchPage,
   }) => {
-    for (const [index, theme] of THEMES.entries()) {
-      await mount('command-palette', {
-        theme,
-        direction: index % 2 ? 'rtl' : 'ltr',
-        textScale: index % 3 === 2 ? 120 : 100,
-      });
-      await checkTriggerInsets(page);
-    }
+    await mount('command-palette', { theme: 'pixel-light', direction: 'rtl', textScale: 120 });
     const touch = watchPage(await page.context().browser().newPage({ hasTouch: true }));
     try {
       await touch.goto(page.url());

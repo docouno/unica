@@ -62,9 +62,10 @@ export default {
     }
   },
 
-  'Tabs counts follow the system palette across selection and pointer states in forced colors':
-    async ({ page, mount }) => {
-      for (const family of ['soft', 'frost', 'pixel']) {
+  ...Object.fromEntries(
+    ['soft', 'frost', 'pixel'].map((family) => [
+      `Tabs counts follow the system palette across selection and pointer states in forced colors for ${family}`,
+      async ({ page, mount }) => {
         for (const colorScheme of ['light', 'dark']) {
           const theme = family + (colorScheme === 'light' ? '-dark' : '-light');
           await mount('tabs', { theme, forcedColors: 'active', reducedMotion: 'reduce' });
@@ -111,8 +112,9 @@ export default {
           });
           assert.equal(disabled[0], disabled[1], `${theme} ${colorScheme} disabled count`);
         }
-      }
-    },
+      },
+    ]),
+  ),
 
   'Tabs navigates along its axis, wraps, and distinguishes focus from controlled selection':
     async ({ page, mount }) => {
