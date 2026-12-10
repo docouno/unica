@@ -1,5 +1,12 @@
 import assert from 'node:assert/strict';
-import { assertBox, assertFocused, getBox, pressKeys, resetForm } from '../helpers.mjs';
+import {
+  assertBox,
+  assertFocused,
+  disableFieldSizing,
+  getBox,
+  pressKeys,
+  resetForm,
+} from '../helpers.mjs';
 
 const button = (page, name) => page.getByRole('button', { name, exact: true });
 const field = (page, name) => page.getByRole('textbox', { name, exact: true });
@@ -46,22 +53,6 @@ async function hydrateDraft(page, mount, renderFixture, beforeHydration) {
   assert.equal(await editor.evaluate((node) => node === window.serverTextarea), true);
   assert.equal(await form.getAttribute('data-edits'), '[]');
   return { form, editor };
-}
-
-function disableFieldSizing() {
-  for (const sheet of document.styleSheets) {
-    const remove = (owner) => {
-      for (let i = owner.cssRules.length - 1; i >= 0; i--) {
-        const rule = owner.cssRules[i];
-        if (rule instanceof CSSSupportsRule && rule.conditionText === '(field-sizing: content)') {
-          owner.deleteRule(i);
-        } else if (rule.cssRules && !(rule instanceof CSSStyleRule)) {
-          remove(rule);
-        }
-      }
-    };
-    remove(sheet);
-  }
 }
 
 export default {
@@ -534,12 +525,11 @@ export default {
         getComputedStyle(node).contentVisibility,
         getComputedStyle(frame).backgroundColor,
         getComputedStyle(frame, '::before').display,
-        getComputedStyle(frame, '::after').display,
         getComputedStyle(frame.querySelector('svg')).display,
         getComputedStyle(node).resize,
       ];
     });
-    assert.deepEqual(hidden, ['hidden', 'rgba(0, 0, 0, 0)', 'none', 'none', 'none', 'none']);
+    assert.deepEqual(hidden, ['hidden', 'rgba(0, 0, 0, 0)', 'none', 'none', 'none']);
     await page.evaluate(() => {
       window.location.hash = '#availability-notes';
     });

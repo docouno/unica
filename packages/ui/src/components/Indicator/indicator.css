@@ -4,9 +4,9 @@
     --_indicator-font-size: var(--text-size-body-s);
     --_indicator-dot-size: 8px;
     --_indicator-inset: 0%;
-    --_indicator-solid: var(--accent-solid);
-    --_indicator-signal: var(--accent-signal);
-    --_indicator-ink: var(--fg-on-accent);
+    --_indicator-solid: var(--neutral-solid);
+    --_indicator-signal: var(--neutral-signal);
+    --_indicator-ink: var(--fg-on-neutral);
     position: relative;
     flex: none;
     align-items: center;
@@ -42,6 +42,12 @@
     --_indicator-solid: var(--neutral-solid);
     --_indicator-signal: var(--neutral-signal);
     --_indicator-ink: var(--fg-on-neutral);
+  }
+
+  .unica-indicator[data-unica-indicator-status='accent'] {
+    --_indicator-solid: var(--accent-solid);
+    --_indicator-signal: var(--accent-signal);
+    --_indicator-ink: var(--fg-on-accent);
   }
 
   .unica-indicator[data-unica-indicator-status='info'] {

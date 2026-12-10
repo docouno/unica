@@ -104,7 +104,6 @@ export function ContextNotice({
         <Button
           size="s"
           variant="secondary"
-          tone="neutral"
           style={{ minInlineSize: '8.25em' }}
           aria-expanded={details}
           aria-controls={detailId}
@@ -115,7 +114,6 @@ export function ContextNotice({
         <Button
           size="s"
           variant="ghost"
-          tone="neutral"
           disabled={acknowledged}
           onClick={(event) => {
             if (event.currentTarget.matches(':focus')) {

@@ -1,6 +1,15 @@
 export const CARD_VARIANT = {
   default: 'default',
   subtle: 'subtle',
+  outline: 'outline',
+} as const;
+
+export const CARD_STATUS = {
+  neutral: 'neutral',
+  info: 'info',
+  success: 'success',
+  warning: 'warning',
+  danger: 'danger',
 } as const;
 
 export const CARD_SIZE = {

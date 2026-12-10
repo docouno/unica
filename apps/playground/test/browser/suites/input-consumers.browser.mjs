@@ -127,7 +127,7 @@ export default {
             centers,
             centers.toSorted((a, b) => a - b),
           );
-          assert.equal((await actions(picker, clearName)).width, 24);
+          assert.equal((await actions(picker, clearName)).width, 28);
         }
 
         const status = dateEditor.locator('..').locator(':scope > svg').first();

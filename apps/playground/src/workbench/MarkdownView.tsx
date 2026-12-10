@@ -4,6 +4,7 @@ import { InspectorCode } from './InspectorCode.js';
 import {
   isExternalHref,
   isSafeHref,
+  markdownHeadingId,
   parseMarkdownBlocks,
   stripInlineSyntax,
 } from './markdownParser.js';
@@ -129,15 +130,6 @@ function shouldFollowInPlace(event: MouseEvent<HTMLAnchorElement>): boolean {
   );
 }
 
-function scrollToDocAnchor(targetId: string): void {
-  const target = document.getElementById(targetId);
-  if (!target) {
-    return;
-  }
-  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-  target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
-}
-
 function renderInline(
   text: string,
   resolveLink: MarkdownViewProps['resolveLink'],
@@ -237,19 +229,9 @@ function renderInline(
               </a>,
             );
           } else if (safe && href.startsWith('#') && href.length > 1) {
-            const rawSlug = href.slice(1).toLowerCase();
-            const targetId = rawSlug.startsWith('wb-doc-') ? rawSlug : `wb-doc-${rawSlug}`;
+            const targetId = markdownHeadingId(href.slice(1));
             output.push(
-              <a
-                key={linkKey}
-                href={`#${targetId}`}
-                onClick={(event) => {
-                  if (shouldFollowInPlace(event)) {
-                    event.preventDefault();
-                    scrollToDocAnchor(targetId);
-                  }
-                }}
-              >
+              <a key={linkKey} href={`#${targetId}`}>
                 {children}
               </a>,
             );
@@ -339,6 +321,8 @@ function renderInline(
   return output;
 }
 
+const headingTags = ['h2', 'h3', 'h4', 'h5', 'h6', 'h6'] as const;
+
 function renderBlocks(
   blocks: readonly BlockNode[],
   resolveLink: MarkdownViewProps['resolveLink'],
@@ -350,40 +334,11 @@ function renderBlocks(
     switch (block.type) {
       case 'heading': {
         // Shift heading levels by +1 so Markdown H1 sits under the Workbench page H1.
-        const level = Math.min(6, block.level + 1);
-        const content = renderInline(block.text, resolveLink, key);
-        if (level === 2) {
-          return (
-            <h2 key={key} id={block.id}>
-              {content}
-            </h2>
-          );
-        }
-        if (level === 3) {
-          return (
-            <h3 key={key} id={block.id}>
-              {content}
-            </h3>
-          );
-        }
-        if (level === 4) {
-          return (
-            <h4 key={key} id={block.id}>
-              {content}
-            </h4>
-          );
-        }
-        if (level === 5) {
-          return (
-            <h5 key={key} id={block.id}>
-              {content}
-            </h5>
-          );
-        }
+        const Heading = headingTags[block.level - 1]!;
         return (
-          <h6 key={key} id={block.id}>
-            {content}
-          </h6>
+          <Heading key={key} id={block.id} tabIndex={-1}>
+            {renderInline(block.text, resolveLink, key)}
+          </Heading>
         );
       }
       case 'paragraph':

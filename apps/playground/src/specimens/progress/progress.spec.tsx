@@ -35,7 +35,7 @@ export default defineComponent({
     status: {
       kind: 'enum',
       group: 'Role',
-      default: 'accent',
+      default: 'neutral',
       description: 'Semantic color of the phase.',
       choices: [
         { value: 'neutral' },
@@ -126,8 +126,9 @@ export default defineComponent({
     {
       kind: 'ignored',
       when: { determinate: false },
-      affects: ['value', 'max', 'active', 'aria-valuetext', 'status'],
-      reason: 'Waiting uses a fixed accent texture. Its value slot keeps its space when shown.',
+      affects: ['value', 'max', 'active', 'aria-valuetext'],
+      reason:
+        'Waiting uses the current status color with a striped texture. Its value slot keeps its space when shown.',
     },
     {
       kind: 'precedence',
@@ -190,7 +191,7 @@ export default defineComponent({
     }
     const attributes = previewProps(props, {
       size: 'm',
-      status: 'accent',
+      status: 'neutral',
       max: 100,
       showValue: true,
       paused: false,

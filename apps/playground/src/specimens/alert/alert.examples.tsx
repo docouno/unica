@@ -178,7 +178,7 @@ function DismissExample({
             <bdi>Enter the page title or paste a document link.</bdi>
           </AlertDescription>
           <AlertActions>
-            <Button size="s" variant="secondary" tone="neutral" onClick={dismiss}>
+            <Button size="s" variant="secondary" onClick={dismiss}>
               Got it
             </Button>
           </AlertActions>
@@ -216,7 +216,7 @@ export function ActionStateExamples({ ctx }: PreviewProps): ReactElement {
           </bdi>
         </AlertDescription>
         <AlertActions>
-          <Button size="s" variant="secondary" tone="neutral" disabled>
+          <Button size="s" variant="secondary" disabled>
             Publish document
           </Button>
         </AlertActions>
@@ -227,7 +227,7 @@ export function ActionStateExamples({ ctx }: PreviewProps): ReactElement {
           <bdi>Your local changes are safe. Discarding them cannot be undone.</bdi>
         </AlertDescription>
         <AlertActions>
-          <Button size="s" variant="secondary" tone="neutral">
+          <Button size="s" variant="secondary">
             Reconnect
           </Button>
           <Button size="s" variant="ghost" tone="danger">
@@ -292,7 +292,6 @@ export function RecoveryExample({ ctx }: PreviewProps): ReactElement {
             <Button
               size="s"
               variant="secondary"
-              tone="neutral"
               loading={phase === 'pending'}
               onClick={() => setRequest({ phase: 'pending', failures })}
             >
@@ -301,7 +300,6 @@ export function RecoveryExample({ ctx }: PreviewProps): ReactElement {
             <Button
               size="s"
               variant="ghost"
-              tone="neutral"
               aria-expanded={detail}
               aria-controls={detailsId}
               style={{ minInlineSize: '8.25em' }}
@@ -333,10 +331,10 @@ export function OverflowExamples({ ctx }: PreviewProps): ReactElement {
           </bdi>
         </AlertDescription>
         <AlertActions>
-          <Button size="s" variant="secondary" tone="neutral">
+          <Button size="s" variant="secondary">
             Review configuration
           </Button>
-          <Button size="s" variant="ghost" tone="neutral">
+          <Button size="s" variant="ghost">
             Keep current settings
           </Button>
         </AlertActions>
@@ -423,12 +421,7 @@ export function OverlayExample({ ctx }: PreviewProps): ReactElement {
               <bdi>An owner is required before this document can be published.</bdi>
             </AlertDescription>
             <AlertActions>
-              <Button
-                size="s"
-                variant="secondary"
-                tone="neutral"
-                onClick={() => field.current?.focus()}
-              >
+              <Button size="s" variant="secondary" onClick={() => field.current?.focus()}>
                 Choose owner
               </Button>
             </AlertActions>

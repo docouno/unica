@@ -4,6 +4,7 @@ import type {
   TabsDistribution,
   TabsMountStrategy,
   TabsOrientation,
+  TabsSize,
 } from '@docouno/unica';
 import { MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { useLayoutEffect, useRef, useState } from 'react';
@@ -22,6 +23,8 @@ interface Options {
   readonly direction?: 'ltr' | 'rtl';
   readonly orientation: TabsOrientation;
   readonly width: number;
+  readonly size?: TabsSize;
+  readonly flush?: boolean;
   readonly distribution?: TabsDistribution;
   readonly long: boolean;
   readonly fieldsetDisabled: boolean;
@@ -151,6 +154,7 @@ export default function TabsFixture(): JSX.Element {
   const strip = (
     <TabsList
       aria-label="Views"
+      flush={options.flush}
       messages={{ scrollBack: 'Previous views', scrollForward: 'More views' }}
       dir={options.direction}
       inert={options.listInert}
@@ -261,6 +265,7 @@ export default function TabsFixture(): JSX.Element {
           activationMode={options.activation}
           mountStrategy={options.mount}
           orientation={options.orientation}
+          size={options.size}
         >
           <fieldset
             disabled={options.fieldsetDisabled}

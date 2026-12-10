@@ -131,7 +131,7 @@ export function TooltipView({
           onPointerLeave={composeEventHandlers(onPointerLeave, preview.carrier.onPointerLeave)}
         >
           <span
-            className="unica-tooltip-body unica-scrollbar unica-scrollbar--compact"
+            className="unica-tooltip-body unica-scrollbar"
             data-unica-preview-scroll=""
             tabIndex={-1}
           >

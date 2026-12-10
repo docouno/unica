@@ -170,8 +170,8 @@
     background: color-mix(in srgb, var(--fg-primary) 11%, transparent);
   }
   .unica-document-tabs-choice[aria-current] {
-    color: var(--accent-soft-fg);
-    background: var(--accent-soft-bg);
+    color: var(--fg-primary);
+    background: color-mix(in srgb, var(--fg-primary) 10%, transparent);
   }
 
   .unica-document-tabs :focus-visible,

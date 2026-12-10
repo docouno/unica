@@ -11,47 +11,23 @@ import type {
   RefObject,
 } from 'react';
 import type { ControlSize, FieldStatus, FieldVariant } from '../../core/forms/fieldAxes.js';
+import type {
+  FileIntakeMessages,
+  FileIntakeResult,
+  FileListItemState,
+  FileListMessages,
+  MessageOverrides,
+} from '../../core/messages.js';
 import type { DataAttributeValue } from '../../core/passiveRoot.js';
 
-export type FileIntakeSource = 'picker' | 'drop' | 'paste';
-
-export interface FileRejection {
-  readonly code: 'too-many' | 'directory' | 'type' | 'too-large' | 'duplicate' | 'unreadable';
-  readonly name: string | null;
-  readonly file: File | null;
-}
-
-export interface FileIntakeResult {
-  readonly source: FileIntakeSource;
-  readonly accepted: readonly File[];
-  readonly rejected: readonly FileRejection[];
-}
-
-export interface FileIntakeMessages {
-  readonly chooseFile: string;
-  readonly addFiles: string;
-  readonly browse: string;
-  readonly dropFile: string;
-  readonly dropFiles: string;
-  readonly releaseToAdd: string;
-  readonly checking: string;
-  readonly readOnly: string;
-  readonly disabled: string;
-  readonly required: string;
-  readonly invitation: (multiple: boolean, browse: ReactNode) => ReactNode;
-  readonly selection: (files: readonly File[], showSize: boolean) => string;
-  readonly limits: (
-    accept: string,
-    maxSize: number | undefined,
-    maxFiles: number | undefined,
-  ) => string;
-  readonly attempt: (
-    result: FileIntakeResult,
-    limits: { readonly accept: string; readonly maxSize?: number; readonly maxFiles?: number },
-    committedCount: number,
-  ) => string;
-  readonly remove: (name: string) => string;
-}
+export type {
+  FileIntakeMessages,
+  FileIntakeResult,
+  FileIntakeSource,
+  FileListItemState,
+  FileListMessages,
+  FileRejection,
+} from '../../core/messages.js';
 
 type IntakeRootProps = Pick<
   HTMLAttributes<HTMLDivElement>,
@@ -77,8 +53,9 @@ interface IntakeProps<Target extends HTMLElement> extends IntakeRootProps {
   readonly readOnly?: boolean | undefined;
   readonly loading?: boolean | undefined;
   readonly required?: boolean | undefined;
+  readonly showLimits?: boolean | undefined;
   readonly announceIntake?: boolean | undefined;
-  readonly messages?: Partial<FileIntakeMessages> | undefined;
+  readonly messages?: MessageOverrides<FileIntakeMessages> | undefined;
   readonly ref?: Ref<HTMLInputElement> | undefined;
   readonly 'aria-label'?: string | undefined;
   readonly 'aria-labelledby'?: string | undefined;
@@ -110,38 +87,11 @@ export interface DropzoneProps extends IntakeProps<HTMLInputElement> {
   readonly description?: ReactNode | undefined;
 }
 
-export type FileListItemState =
-  | { readonly phase: 'selected' | 'queued' | 'success'; readonly label?: string | undefined }
-  | {
-      readonly phase: 'uploading' | 'verifying';
-      readonly label?: string | undefined;
-      readonly progress?: number | null | undefined;
-    }
-  | {
-      readonly phase: 'paused' | 'failed';
-      readonly reason: string;
-      readonly progress?: number | null | undefined;
-    };
-
-export interface FileListMessages {
-  readonly formatSize: (bytes: number) => string;
-  readonly phase: (state: FileListItemState, name: string) => string;
-  readonly removing: string;
-  readonly remove: (name: string) => string;
-  readonly retry: (name: string) => string;
-  readonly retryAction: string;
-  readonly progress: (
-    name: string,
-    phase: 'uploading' | 'verifying' | 'paused' | 'failed',
-  ) => string;
-  readonly removed: (names: readonly string[]) => string;
-}
-
 export interface FileListProps extends HTMLAttributes<HTMLUListElement> {
   readonly ref?: Ref<HTMLUListElement> | undefined;
   readonly size?: ControlSize | undefined;
   readonly emptyFocusRef?: RefObject<HTMLElement | null> | undefined;
-  readonly messages?: Partial<FileListMessages> | undefined;
+  readonly messages?: MessageOverrides<FileListMessages> | undefined;
 }
 
 export interface FileListItemProps extends Omit<HTMLAttributes<HTMLLIElement>, 'children'> {
@@ -158,5 +108,5 @@ export interface FileListItemProps extends Omit<HTMLAttributes<HTMLLIElement>, '
   readonly removeError?: string | undefined;
   readonly onRemove?: (() => void) | undefined;
   readonly onRetry?: (() => void) | undefined;
-  readonly messages?: Partial<FileListMessages> | undefined;
+  readonly messages?: MessageOverrides<FileListMessages> | undefined;
 }

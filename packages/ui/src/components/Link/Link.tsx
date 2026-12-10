@@ -26,7 +26,7 @@ function blockActivation(event: MouseEvent<HTMLAnchorElement>): void {
  */
 export function Link({
   asChild,
-  tone = 'accent',
+  tone = 'neutral',
   size,
   underline = 'always',
   iconLeft,

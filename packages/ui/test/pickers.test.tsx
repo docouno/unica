@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import postcss from 'postcss';
 import { createRef, StrictMode, useState } from 'react';
 import type { MouseEvent } from 'react';
 import { renderToString } from 'react-dom/server';
@@ -278,4 +281,28 @@ it('retains the label when a controlled owner accepts a choice and replaces the 
   expect(within(group).getByRole('option', { name: 'Analyst', selected: true })).toBeTruthy();
   const form = screen.getByRole<HTMLFormElement>('form', { name: 'Editor' });
   expect(new FormData(form).get('role')).toBe('a');
+});
+
+it('sizes the Select popup to at least anchor width, grows to max-content, and clamps to viewport width', () => {
+  const css = readFileSync(
+    resolve(import.meta.dirname, '../src/components/Select/select.css'),
+    'utf8',
+  );
+  const root = postcss.parse(css);
+  const decls = new Map<string, string>();
+  root.walkRules('.unica-select-content', (rule) => {
+    rule.walkDecls((decl) => {
+      decls.set(
+        decl.prop,
+        decl.value.replace(/\s+/gu, ' ').replace(/\(\s+/gu, '(').replace(/\s+\)/gu, ')').trim(),
+      );
+    });
+  });
+  expect(decls.get('inline-size')).toBe('max-content');
+  expect(decls.get('min-inline-size')).toContain('var(--anchor-width, 0px)');
+  expect(decls.get('min-inline-size')).toContain('var(--overlay-available-width');
+  expect(decls.get('min-inline-size')).not.toContain('264px');
+  expect(decls.get('max-inline-size')).toBe(
+    'min(max(var(--anchor-width, 0px), 26rem), var(--overlay-available-width, calc(100vw - 32px)))',
+  );
 });

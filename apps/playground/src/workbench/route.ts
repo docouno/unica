@@ -13,7 +13,7 @@ import type {
 
 export const DEFAULT_COMPONENT_TABS: readonly WorkbenchTabDefinition[] = [
   { id: 'playground', label: 'Playground', kind: 'playground' },
-  { id: 'states', label: 'States', kind: 'states', aliases: ['matrix', 'cases'] },
+  { id: 'states', label: 'States', kind: 'states' },
   { id: 'compositions', label: 'Compositions', kind: 'compositions' },
   { id: 'usage', label: 'Usage', kind: 'usage' },
 ];
@@ -29,16 +29,9 @@ export function resolveComponentTabs(config: WorkbenchConfig): readonly Workbenc
 
 export function findComponentTab(
   config: WorkbenchConfig,
-  idOrAlias: string | null | undefined,
+  id: string,
 ): WorkbenchTabDefinition | undefined {
-  if (!idOrAlias) {
-    return undefined;
-  }
-  const available = resolveComponentTabs(config);
-  return (
-    available.find((tab) => tab.id === idOrAlias) ??
-    available.find((tab) => tab.aliases?.includes(idOrAlias))
-  );
+  return resolveComponentTabs(config).find((tab) => tab.id === id);
 }
 
 export interface WorkbenchRoute {
@@ -46,10 +39,10 @@ export interface WorkbenchRoute {
   readonly tab: InspectorTab;
   readonly family: string;
   readonly scheme: (typeof schemes)[number];
-  readonly solo?: string | undefined;
-  readonly slice?: string | undefined;
+  readonly solo: string | undefined;
+  readonly slice: string | undefined;
   readonly mode: StatesMode;
-  readonly block?: string | undefined;
+  readonly block: string | undefined;
   readonly surface: SurfaceMode;
   readonly vp: ViewportSize;
   readonly scale: TextScale;
@@ -84,12 +77,9 @@ export function selectRouteThemes(
   return selectThemes(themes, route.family, route.scheme);
 }
 
-function parseStatesMode(modeParam: string | null): StatesMode {
+export function parseStatesMode(modeParam: string | null): StatesMode {
   if (modeParam === 'pairwise' || modeParam === 'full' || modeParam === 'slice') {
     return modeParam;
-  }
-  if (modeParam === 'combinator') {
-    return 'slice';
   }
   return 'overview';
 }
@@ -121,75 +111,42 @@ export function readRoute(search: string, config: WorkbenchConfig): WorkbenchRou
 
   const componentTabs = resolveComponentTabs(config);
   const defaultTab = componentTabs[0]!;
-  const statesTab = componentTabs.find((entry) => entry.kind === 'states');
-  const compositionsTab = componentTabs.find((entry) => entry.kind === 'compositions');
-
-  const rawTabParam = params.get('tab');
-  const modeParam = params.get('mode');
-  const requestedMode = parseStatesMode(modeParam);
-  const explicitTab = findComponentTab(config, rawTabParam);
-
-  let resolvedTab: WorkbenchTabDefinition = defaultTab;
+  const tabParam = params.get('tab');
+  const requestedMode = parseStatesMode(params.get('mode'));
+  const sliceParam = params.get('slice');
+  const requestedSlice =
+    component && sliceParam && componentStates(component).some((entry) => entry.id === sliceParam)
+      ? sliceParam
+      : undefined;
+  let resolvedTab = defaultTab;
   if (component) {
-    if (explicitTab) {
-      resolvedTab = explicitTab;
-    } else if (requestedMode !== 'overview' && statesTab) {
-      resolvedTab = statesTab;
-    } else if (params.get('slice') && statesTab) {
-      const slices = componentStates(component);
-      if (slices.some((entry) => entry.id === params.get('slice'))) {
-        resolvedTab = statesTab;
-      }
+    if (tabParam !== null) {
+      resolvedTab = findComponentTab(config, tabParam) ?? defaultTab;
+    } else if (requestedSlice || requestedMode !== 'overview') {
+      resolvedTab = componentTabs.find((entry) => entry.kind === 'states') ?? defaultTab;
     }
   }
 
-  // Backward-compatibility redirect: legacy v2 bookmarks targeting `?tab=usage&block=<compositionId>`.
   const blockParam = params.get('block');
-  if (
-    component &&
-    resolvedTab.kind === 'usage' &&
-    blockParam &&
-    compositionsTab &&
-    componentCompositions(component).some((entry) => entry.id === blockParam)
-  ) {
-    resolvedTab = compositionsTab;
-  }
-
-  const slices = component ? componentStates(component) : [];
-  const compositions = component ? componentCompositions(component) : [];
-
   const availableBlocks =
     resolvedTab.kind === 'states'
       ? component?.cases
-      : resolvedTab.kind === 'compositions'
-        ? compositions
+      : resolvedTab.kind === 'compositions' && component
+        ? componentCompositions(component)
         : undefined;
   const block = availableBlocks?.find((entry) => entry.id === blockParam)?.id;
-  const slice =
-    resolvedTab.kind === 'states'
-      ? slices.find((entry) => entry.id === params.get('slice'))?.id
-      : undefined;
-
-  // Legacy `?tab=matrix` without an explicit mode or slice still opens the interactive Combinator
-  // when there are slices/props; with an explicit `slice`, overview or slice both honor `slice`.
-  let mode: StatesMode = 'overview';
-  if (resolvedTab.kind === 'states') {
-    if (requestedMode !== 'overview') {
-      mode = requestedMode;
-    } else if (rawTabParam === 'matrix' && modeParam !== 'overview' && !block) {
-      mode = 'slice';
-    }
-  }
+  const slice = resolvedTab.kind === 'states' ? requestedSlice : undefined;
+  const mode = resolvedTab.kind === 'states' && component ? requestedMode : 'overview';
 
   return {
     item,
-    tab: component ? resolvedTab.id : defaultTab.id,
+    tab: resolvedTab.id,
     family,
     scheme,
     solo,
     slice,
     mode,
-    block: slice || (resolvedTab.kind === 'states' && mode !== 'overview') ? undefined : block,
+    block: slice || mode !== 'overview' ? undefined : block,
     surface: surfaces.find((surface) => surface === params.get('surface')) ?? 'auto',
     vp: viewports.find((vp) => String(vp) === params.get('vp')) ?? scene?.defaultViewport ?? 'auto',
     scale: params.get('scale') === '120' ? 120 : 100,
@@ -200,7 +157,11 @@ export function readRoute(search: string, config: WorkbenchConfig): WorkbenchRou
   };
 }
 
-export function routeSearch(route: WorkbenchRoute, config: WorkbenchConfig): string {
+export function routeSearch(
+  route: WorkbenchRoute,
+  config: WorkbenchConfig,
+  contentSearch?: string,
+): string {
   const params = new URLSearchParams();
   const componentTabs = resolveComponentTabs(config);
   const defaultTabId = componentTabs[0]!.id;
@@ -255,8 +216,55 @@ export function routeSearch(route: WorkbenchRoute, config: WorkbenchConfig): str
   if (route.freeze) {
     params.set('freeze', '1');
   }
+  if (contentSearch) {
+    for (const [key, value] of new URLSearchParams(contentSearch)) {
+      if (!Object.hasOwn(route, key)) {
+        params.append(key, value);
+      }
+    }
+  }
   const query = params.toString();
   return query ? `?${query}` : '';
+}
+
+export function routeHref(
+  current: WorkbenchRoute,
+  next: WorkbenchRoute,
+  config: WorkbenchConfig,
+  location: Pick<Location, 'pathname' | 'search' | 'hash'>,
+): string {
+  const sameContent =
+    current.item === next.item &&
+    current.tab === next.tab &&
+    current.block === next.block &&
+    current.slice === next.slice &&
+    current.mode === next.mode;
+  const search = routeSearch(next, config, sameContent ? location.search : undefined);
+  return `${location.pathname}${search}${sameContent ? location.hash : ''}`;
+}
+
+export function fragmentTarget(hash: string): HTMLElement | null {
+  if (!hash) {
+    return null;
+  }
+  let id = hash.slice(1);
+  try {
+    id = decodeURIComponent(id);
+  } catch {
+    // A literal percent is valid in an element ID.
+  }
+  return document.getElementById(id);
+}
+
+/** pushState updates the URL before React mounts the addressed view. */
+export function scrollToFragment(hash: string, behavior: ScrollBehavior = 'auto'): void {
+  const target = fragmentTarget(hash);
+  if (target) {
+    const reduced =
+      behavior === 'smooth' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView?.({ block: 'start', behavior: reduced ? 'auto' : behavior });
+  }
 }
 
 export function patchRoute(
@@ -267,9 +275,6 @@ export function patchRoute(
   const componentTabs = resolveComponentTabs(config);
   const defaultTabId = componentTabs[0]!.id;
   const statesTab = componentTabs.find((entry) => entry.kind === 'states');
-  const compositionsTab = componentTabs.find((entry) => entry.kind === 'compositions');
-  const targetItem = patch.item ?? current.item;
-  const targetComponent = config.components.find((entry) => entry.id === targetItem);
 
   let effectiveTab = patch.tab;
   if (
@@ -278,17 +283,6 @@ export function patchRoute(
     (patch.slice !== undefined || (patch.mode !== undefined && patch.mode !== 'overview'))
   ) {
     effectiveTab = statesTab.id;
-  } else if (effectiveTab === 'matrix' && patch.mode === 'overview' && statesTab) {
-    effectiveTab = statesTab.id;
-  } else if (
-    effectiveTab !== undefined &&
-    findComponentTab(config, effectiveTab)?.kind === 'usage' &&
-    patch.block &&
-    compositionsTab &&
-    targetComponent &&
-    componentCompositions(targetComponent).some((entry) => entry.id === patch.block)
-  ) {
-    effectiveTab = compositionsTab.id;
   }
 
   const clearsSolo =

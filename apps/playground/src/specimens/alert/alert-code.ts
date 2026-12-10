@@ -61,7 +61,7 @@ export function alertCode(values: AlertValues): string {
   if (action) {
     imports.push('AlertActions');
     body.push(
-      `<AlertActions><Button${closeName ? '' : ' id={focusId}'} variant="secondary" tone="neutral" size="s" onClick={(event) => toggleFrom(event.currentTarget)}><bdi>${previewText(values.actionLabel)}</bdi></Button></AlertActions>`,
+      `<AlertActions><Button${closeName ? '' : ' id={focusId}'} variant="secondary" size="s" onClick={(event) => toggleFrom(event.currentTarget)}><bdi>${previewText(values.actionLabel)}</bdi></Button></AlertActions>`,
     );
   }
   const message = `<Alert${dynamic ? ' key={publication}' : ''}${root}${role}${icon}${close}>\n${body.length ? body.join('\n') : '{null}'}\n</Alert>`;

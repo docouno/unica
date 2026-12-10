@@ -188,11 +188,7 @@
         :has(> :is(.unica-choice-card-hit, .unica-binary-native):hover),
         [data-unica-binary-external-hover]
       ) {
-      --_choice-edge: color-mix(
-        in srgb,
-        var(--choice-card-border-selected),
-        var(--accent-signal) 35%
-      );
+      --_choice-edge: color-mix(in srgb, var(--choice-card-border-selected), var(--fg-primary) 28%);
     }
   }
 
@@ -221,7 +217,7 @@
       [data-unica-binary-external-active]
     ) {
     --_choice-fill: var(--choice-card-bg-selected);
-    --_choice-edge: var(--accent-signal);
+    --_choice-edge: color-mix(in srgb, var(--choice-card-border-selected), var(--fg-primary) 40%);
   }
 
   .unica-choice-card:has(> .unica-binary-native:focus-visible) {

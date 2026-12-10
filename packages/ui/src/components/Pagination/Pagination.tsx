@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactElement, ReactNode } from 'react';
 import { cx } from '../../core/cx.js';
+import { useUnicaMessages } from '../../core/messages.js';
 import { nonBlank } from '../../core/passiveRoot.js';
 import { useStateAuthority } from '../../core/useControllableState.js';
 import { useIsoLayoutEffect } from '../../core/useIsoLayoutEffect.js';
@@ -50,6 +51,7 @@ export function Pagination({
   });
   const current = hasRange ? Math.min(pageCount, requested) : requested;
   const { track, targetRef } = usePaginationFocus(visible);
+  const providerMessages = useUnicaMessages('pagination');
 
   useIsoLayoutEffect(() => {
     if (!controlled && current !== requested) {
@@ -62,7 +64,7 @@ export function Pagination({
   }
 
   const pages = pageWindow(current, pageCount);
-  const strings = resolveMessages(messages);
+  const strings = resolveMessages(messages, providerMessages);
   const totalText = pageDigits(pageCount, strings.digits);
   const places = String(pageCount).length;
   const samples = strings.digits.map((digit) => digit.repeat(places));

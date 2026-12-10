@@ -18,7 +18,6 @@ import {
 import { CodeBlock } from '../../prototypes/code-block/code-block.proto.js';
 import type { PreviewProps } from '../../workbench/types.js';
 import {
-  densityClasses,
   guidePath,
   indexEntries,
   indexStyle,
@@ -71,12 +70,12 @@ const topicListCode = `<ol role="list" style={${JSON.stringify(listStyle)}}>
 
 export function ScrollbarPlayground({
   ctx,
-  values: { axis, density, height, longContent },
+  values: { axis, height, longContent },
 }: PreviewProps & { readonly values: PlaygroundValues }): ReactElement {
   return (
     <div
       {...ctx.subject}
-      className={`${densityClasses[density]} scrollbar-demo-body`}
+      className="unica-scrollbar scrollbar-demo-body"
       tabIndex={0}
       role="region"
       aria-label="Workspace guide"

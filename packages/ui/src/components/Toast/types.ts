@@ -1,15 +1,11 @@
 import type { CSSProperties, ReactNode, Ref, RefObject } from 'react';
-import type { STATUS } from '../../consts.js';
-import type { ExactAxisSubset } from '../../types.js';
-import type { TOAST_STATUS } from './consts.js';
+import type { MessageOverrides, ToastMessages, ToastStatus } from '../../core/messages.js';
+
+export type { ToastMessages, ToastStatus } from '../../core/messages.js';
 
 declare const toastId: unique symbol;
 
 export type ToastId = string & { readonly [toastId]: true };
-export type ToastStatus = ExactAxisSubset<
-  typeof STATUS,
-  typeof TOAST_STATUS
->[keyof typeof TOAST_STATUS];
 export type ToastPlacement =
   'bottom-start' | 'bottom-center' | 'bottom-end' | 'top-start' | 'top-center' | 'top-end';
 
@@ -47,19 +43,6 @@ export interface ToastStore {
   readonly dismissAll: () => void;
 }
 
-export interface ToastMessages {
-  readonly regionLabel: string;
-  readonly listLabel: string;
-  readonly actionsLabel: string;
-  readonly dismissAll: string;
-  readonly dismiss: (title: string) => string;
-  readonly dismissAllLabel: (count: number) => string;
-  readonly expand: (count: number) => string;
-  readonly collapse: (count: number) => string;
-  readonly summary: (count: number, hiddenIssues: number) => string;
-  readonly stateLabel: (status: ToastStatus, loading: boolean) => string;
-}
-
 interface ToastRootProps {
   readonly [attribute: `data-${string}`]: string | number | boolean | undefined;
   readonly id?: string | undefined;
@@ -81,7 +64,7 @@ export interface ToastProps
 
 export interface ToastProviderProps {
   readonly children?: ReactNode | undefined;
-  readonly messages?: Partial<ToastMessages> | undefined;
+  readonly messages?: MessageOverrides<ToastMessages> | undefined;
   readonly ref?: Ref<ToastStore> | undefined;
 }
 

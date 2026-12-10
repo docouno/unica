@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { assertFocused } from '../helpers.mjs';
+import { assertFocused, getBox } from '../helpers.mjs';
 
 const day = (root, iso) => root.locator(`[data-unica-calendar-date="${iso}"]`);
 const entries = (form) => form.evaluate((node) => [...new FormData(node)]);
@@ -27,6 +27,29 @@ const initialEntries = [
 ];
 
 export default {
+  'Date and range picker actions keep their touch targets at every field size': async ({
+    page,
+    mount,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 720 });
+    await mount('date-picker-sizes');
+    const device = await page.context().newCDPSession(page);
+    for (const coarse of [false, true]) {
+      await device.send('Emulation.setTouchEmulationEnabled', { enabled: coarse });
+      assert.equal(await page.evaluate(() => matchMedia('(pointer: coarse)').matches), coarse);
+      for (const [size, desktop] of Object.entries({ s: 24, m: 28, l: 34 })) {
+        const actions = page.getByTestId(size).getByRole('button');
+        assert.equal(await actions.count(), 4);
+        for (const action of await actions.all()) {
+          const box = await getBox(action);
+          const target = coarse ? 44 : desktop;
+          assert.deepEqual([box.width, box.height], [target, target], size);
+        }
+      }
+    }
+    await device.detach();
+  },
+
   'Date fields preserve pending confirmation and reset native text, validity and FormData synchronously':
     async ({ page, mount }) => {
       await mount('date-pickers');

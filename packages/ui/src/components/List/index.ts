@@ -4,6 +4,7 @@ export {
   ListItemActions,
   ListItemDescription,
   ListItemMedia,
+  ListItemMeta,
   ListItemTitle,
 } from './ListItem.js';
 export { ListItemContent } from './ListItemContent.js';
@@ -12,6 +13,7 @@ export type {
   ListItemContentProps,
   ListItemDescriptionProps,
   ListItemMediaProps,
+  ListItemMetaProps,
   ListItemProps,
   ListItemTitleProps,
   ListProps,

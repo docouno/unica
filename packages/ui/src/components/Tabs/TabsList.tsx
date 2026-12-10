@@ -10,6 +10,7 @@ import { observeControlPath } from '../../core/forms/observeControlPath.js';
 import { defineGlyph } from '../../core/glyph.js';
 import type { GlyphSvgProps } from '../../core/glyph.js';
 import { mergeRefs } from '../../core/mergeRefs.js';
+import { useUnicaMessages } from '../../core/messages.js';
 import { nonBlank } from '../../core/passiveRoot.js';
 import { useIsoLayoutEffect } from '../../core/useIsoLayoutEffect.js';
 import { CaretGlyph } from '../../internal/glyphs/index.js';
@@ -38,6 +39,7 @@ const layoutAttributes = ['dir', 'class', 'style'] as const;
 /** Names the tablist and provides roving focus and local horizontal scrolling. */
 export function TabsList({
   distribution,
+  flush = false,
   messages,
   children,
   className,
@@ -58,6 +60,7 @@ export function TabsList({
   ...props
 }: TabsListProps): JSX.Element {
   const tabs = useTabs();
+  const providerMessages = useUnicaMessages('tabsList');
   const { attachList, publish } = tabs.collection;
   const { items: committedItems, selected, size, orientation, activationMode, select } = tabs;
   const items = committedItems ?? emptyItems;
@@ -181,6 +184,7 @@ export function TabsList({
       aria-hidden={ariaHidden}
       data-unica-tabs-size={size}
       data-unica-tabs-orientation={orientation}
+      data-unica-tabs-flush={dataFlag(horizontal && flush)}
       data-unica-tabs-scroll-start={dataFlag(horizontal && start)}
       data-unica-tabs-scroll-end={dataFlag(horizontal && end)}
       data-unica-tabs-scroll-rtl={dataFlag(rtl)}
@@ -243,8 +247,12 @@ export function TabsList({
             icon={(edge === 'start') !== rtl ? leftCaret : rightCaret}
             aria-label={
               edge === 'start'
-                ? (nonBlank(messages?.scrollBack) ?? 'Scroll tabs back')
-                : (nonBlank(messages?.scrollForward) ?? 'Scroll tabs forward')
+                ? (nonBlank(messages?.scrollBack) ??
+                  nonBlank(providerMessages?.scrollBack) ??
+                  'Scroll tabs back')
+                : (nonBlank(messages?.scrollForward) ??
+                  nonBlank(providerMessages?.scrollForward) ??
+                  'Scroll tabs forward')
             }
             hidden={edge === 'start' ? !start : !end}
             size={size}

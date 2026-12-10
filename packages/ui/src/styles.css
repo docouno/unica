@@ -14,6 +14,13 @@
     font: inherit;
     color: inherit;
   }
+
+  /* Reset scrollbar end-cap insets per owner before component layers so nested
+     scrollers never inherit an ancestor floating header's inset. */
+  :where(.unica-scrollbar) {
+    --_scrollbar-inset-start: 0px;
+    --_scrollbar-inset-end: 0px;
+  }
 }
 
 @layer unica.tokens {
@@ -78,14 +85,23 @@
   :root,
   [data-theme='soft-dark'] {
     --_disclosure-duration: 180ms;
+    --_shell-dock-duration: 180ms;
+    --_shell-floating-header-bg: var(--bg-surface-subtle);
+    --_shell-floating-aside-header-bg: var(--bg-canvas);
+    --_shell-floating-header-border: var(--border-subtle);
+    --_shell-floating-header-blur: 0px;
+    --_shell-floating-header-saturate-delta: 0%;
+    --_shell-floating-header-shadow-y: 4px;
+    --_shell-floating-header-shadow-blur: 12px;
+    --_shell-floating-header-shadow-color: rgb(10 10 9 / 0.22);
     --_disclosure-divider-color: var(--border-subtle);
     --_tabs-feedback-duration: 110ms;
     --_tabs-overflow-fade: 12px;
     --_tabs-overflow-mask: initial;
     --_spinner-round-display: inline;
     --_spinner-pixel-display: none;
-    --_progress-wait-base: var(--accent-signal);
-    --_progress-wait-stripe: color-mix(in oklab, var(--accent-signal) 84%, var(--_base-control-bg));
+    --_progress-wait-base: currentColor;
+    --_progress-wait-stripe: color-mix(in oklab, currentColor 84%, var(--_base-control-bg));
     --_progress-tip-motion: none;
     --_progress-fill-light: none;
     --_progress-fill-shadow: none;
@@ -158,10 +174,10 @@
     --_btn-material-depth: 0;
     --_btn-state-duration: 120ms;
     --_btn-context-ink-strength: 80%;
-    --_btn-context-plate-tint: 8%;
-    --_btn-context-hover-tint: 12%;
-    --_btn-context-active-tint: 16%;
-    --_btn-context-border-tint: 28%;
+    --_btn-context-plate-tint: 12%;
+    --_btn-context-hover-tint: 18%;
+    --_btn-context-active-tint: 24%;
+    --_btn-context-border-tint: 34%;
     --_btn-primary-contact-shadow: none;
     --_btn-secondary-shadow-hover: none;
     --_btn-secondary-shadow-active: none;
@@ -170,9 +186,9 @@
     --_binary-border-hover: #9d9995;
     --_switch-track-off: #33312f;
     --_switch-track-off-hover: #3f3d3b;
-    --_switch-track-on: #b3682e;
-    --_switch-track-on-hover: #c47639;
-    --_switch-track-on-active: #9c5824;
+    --_switch-track-on: #66625d;
+    --_switch-track-on-hover: #75706a;
+    --_switch-track-on-active: #57534f;
     --_switch-thumb-bg: #fcfaf7;
     --_switch-travel-duration: 160ms;
     --_slider-fill: var(--accent-solid);
@@ -196,19 +212,8 @@
     --_kbd-cap-border: #413f3d;
     --_kbd-cap-shadow: inset 0 -1px 0 var(--_kbd-cap-border);
     --_table-overlay-header-bg: var(--bg-overlay);
-    /* Measured empty-field contrast budgets in row-wash units. Add the backing
-       and local wash weights. At the surface threshold, 66% muted needs a lift. */
-    --_table-empty-stripe: 1;
-    --_table-empty-point: 3;
-    --_table-empty-selected: 3;
-    --_table-empty-outer-stripe: 1;
-    --_table-empty-canvas-from: 5;
-    --_table-empty-card-from: 3;
-    --_table-empty-subtle-from: 4;
-    --_table-empty-overlay-from: 2;
-    --_table-glass-card-from: initial;
     --_table-row-rule: var(--border-subtle);
-    --table-row-selected-bg: rgb(222 144 85 / 0.12);
+    --table-row-selected-bg: rgb(241 238 236 / 0.1);
     --motif-canvas-grid: none;
     --_motif-corner-ticks: none;
     --accent-border: rgb(181 124 78 / 0.65);
@@ -236,12 +241,12 @@
     --_overlay-card-border-hover: var(--border-strong);
     --_base-choice-card-bg: #201e1d;
     --_overlay-choice-card-bg: #232220;
-    --_base-choice-card-bg-selected: #332820;
-    --_overlay-choice-card-bg-selected: #332820;
+    --_base-choice-card-bg-selected: #2d2b2a;
+    --_overlay-choice-card-bg-selected: #312f2d;
     --_base-choice-card-border: #3c3a38;
     --_overlay-choice-card-border: #2e2c2b;
-    --_base-choice-card-border-selected: rgb(240 188 144 / 0.52);
-    --_overlay-choice-card-border-selected: rgb(240 188 144 / 0.45);
+    --_base-choice-card-border-selected: #6d6965;
+    --_overlay-choice-card-border-selected: #66625e;
     --_base-control-bg: #141312;
     --_overlay-control-bg: #1e1d1c;
     --_base-control-border: #474442;
@@ -294,14 +299,23 @@
 
   [data-theme='soft-light'] {
     --_disclosure-duration: 180ms;
+    --_shell-dock-duration: 180ms;
+    --_shell-floating-header-bg: var(--bg-surface);
+    --_shell-floating-aside-header-bg: var(--bg-canvas);
+    --_shell-floating-header-border: var(--border-subtle);
+    --_shell-floating-header-blur: 0px;
+    --_shell-floating-header-saturate-delta: 0%;
+    --_shell-floating-header-shadow-y: 3px;
+    --_shell-floating-header-shadow-blur: 10px;
+    --_shell-floating-header-shadow-color: rgb(36 31 26 / 0.06);
     --_disclosure-divider-color: var(--border-subtle);
     --_tabs-feedback-duration: 110ms;
     --_tabs-overflow-fade: 12px;
     --_tabs-overflow-mask: initial;
     --_spinner-round-display: inline;
     --_spinner-pixel-display: none;
-    --_progress-wait-base: var(--accent-signal);
-    --_progress-wait-stripe: color-mix(in oklab, var(--accent-signal) 84%, var(--_base-control-bg));
+    --_progress-wait-base: currentColor;
+    --_progress-wait-stripe: color-mix(in oklab, currentColor 84%, var(--_base-control-bg));
     --_progress-tip-motion: none;
     --_progress-fill-light: none;
     --_progress-fill-shadow: none;
@@ -379,10 +393,10 @@
     --_btn-material-depth: 0;
     --_btn-state-duration: 120ms;
     --_btn-context-ink-strength: 80%;
-    --_btn-context-plate-tint: 8%;
-    --_btn-context-hover-tint: 12%;
-    --_btn-context-active-tint: 16%;
-    --_btn-context-border-tint: 28%;
+    --_btn-context-plate-tint: 12%;
+    --_btn-context-hover-tint: 18%;
+    --_btn-context-active-tint: 24%;
+    --_btn-context-border-tint: 34%;
     --_btn-primary-contact-shadow: none;
     --_btn-secondary-shadow-hover: none;
     --_btn-secondary-shadow-active: none;
@@ -391,9 +405,9 @@
     --_binary-border-hover: #544d43;
     --_switch-track-off: #999083;
     --_switch-track-off-hover: #8f8679;
-    --_switch-track-on: #a8531d;
-    --_switch-track-on-hover: #944717;
-    --_switch-track-on-active: #803c12;
+    --_switch-track-on: #3b3630;
+    --_switch-track-on-hover: #4d473f;
+    --_switch-track-on-active: #292521;
     --_switch-thumb-bg: #fffefb;
     --_switch-travel-duration: 160ms;
     --_slider-fill: var(--accent-solid);
@@ -417,17 +431,8 @@
     --_kbd-cap-border: #d5cdc1;
     --_kbd-cap-shadow: inset 0 -1px 0 var(--_kbd-cap-border);
     --_table-overlay-header-bg: var(--bg-overlay);
-    --_table-empty-stripe: 1;
-    --_table-empty-point: 2;
-    --_table-empty-selected: 3;
-    --_table-empty-outer-stripe: 1;
-    --_table-empty-canvas-from: 1;
-    --_table-empty-card-from: 2;
-    --_table-empty-subtle-from: 1;
-    --_table-empty-overlay-from: 3;
-    --_table-glass-card-from: initial;
     --_table-row-rule: var(--border-subtle);
-    --table-row-selected-bg: rgb(168 83 29 / 0.1);
+    --table-row-selected-bg: rgb(34 31 28 / 0.08);
     --motif-canvas-grid: none;
     --_motif-corner-ticks: none;
     --accent-border: rgb(150 90 52 / 0.46);
@@ -455,12 +460,12 @@
     --_overlay-card-border-hover: var(--border-strong);
     --_base-choice-card-bg: #fffefb;
     --_overlay-choice-card-bg: #f6f2eb;
-    --_base-choice-card-bg-selected: #f8ebe1;
-    --_overlay-choice-card-bg-selected: #f8ebe1;
+    --_base-choice-card-bg-selected: #f2ede5;
+    --_overlay-choice-card-bg-selected: #ebe5dc;
     --_base-choice-card-border: #d5cdc1;
     --_overlay-choice-card-border: #e5dfd5;
-    --_base-choice-card-border-selected: rgb(117 53 13 / 0.48);
-    --_overlay-choice-card-border-selected: rgb(117 53 13 / 0.4);
+    --_base-choice-card-border-selected: #8a8174;
+    --_overlay-choice-card-border-selected: #968d80;
     --_base-control-bg: #fffefb;
     --_overlay-control-bg: #f4f0e8;
     --_base-control-border: #c2b9ab;
@@ -513,14 +518,23 @@
 
   [data-theme='frost-dark'] {
     --_disclosure-duration: 140ms;
+    --_shell-dock-duration: 180ms;
+    --_shell-floating-header-bg: color-mix(in srgb, var(--bg-canvas) 72%, transparent);
+    --_shell-floating-aside-header-bg: color-mix(in srgb, var(--bg-aside) 76%, transparent);
+    --_shell-floating-header-border: rgb(255 255 255 / 0.09);
+    --_shell-floating-header-blur: 14px;
+    --_shell-floating-header-saturate-delta: 35%;
+    --_shell-floating-header-shadow-y: 6px;
+    --_shell-floating-header-shadow-blur: 16px;
+    --_shell-floating-header-shadow-color: rgb(2 6 20 / 0.3);
     --_disclosure-divider-color: color-mix(in srgb, var(--fg-primary) 12%, transparent);
     --_tabs-feedback-duration: 130ms;
     --_tabs-overflow-fade: 12px;
     --_tabs-overflow-mask: initial;
     --_spinner-round-display: inline;
     --_spinner-pixel-display: none;
-    --_progress-wait-base: var(--accent-signal);
-    --_progress-wait-stripe: color-mix(in oklab, var(--accent-signal) 84%, var(--_base-control-bg));
+    --_progress-wait-base: currentColor;
+    --_progress-wait-stripe: color-mix(in oklab, currentColor 84%, var(--_base-control-bg));
     --_progress-tip-motion: unica-progress-tip-breathe 2400ms ease-in-out infinite;
     --_progress-fill-light: linear-gradient(
       to bottom,
@@ -548,12 +562,12 @@
     --neutral-solid-active: #2d2d37;
     --neutral-soft-bg: #1e1f27;
     --neutral-soft-fg: #cecfda;
-    --neutral-border: #2e2f39;
+    --neutral-border: #282933;
     --neutral-signal: #cecfda;
     --fg-on-neutral: #f4f7ff;
     --fg-on-info: #ffffff;
     --fg-on-success: #ffffff;
-    --fg-on-warning: #ffffff;
+    --fg-on-warning: #1d1609;
     --fg-on-danger: #ffffff;
     --scrim-bg: rgb(4 6 12 / 0.478);
     --_overlay-border: transparent;
@@ -589,7 +603,7 @@
     --_btn-primary-neutral-selected-bg: #808196;
     --_btn-primary-neutral-selected-ink: var(--bg-canvas);
     --_btn-primary-neutral-toggle-fill-duration: 0ms;
-    --_btn-primary-danger-selected-bg: #d14351;
+    --_btn-primary-danger-selected-bg: #c54350;
     --_btn-primary-shadow:
       0 2px 0 rgb(38 27 94 / 0.9), 0 0 20px 2px rgb(73 49 209 / 0.45),
       0 0 44px 4px rgb(73 49 209 / 0.22);
@@ -608,10 +622,10 @@
     --_btn-material-depth: 1;
     --_btn-state-duration: 120ms;
     --_btn-context-ink-strength: 80%;
-    --_btn-context-plate-tint: 8%;
-    --_btn-context-hover-tint: 12%;
-    --_btn-context-active-tint: 16%;
-    --_btn-context-border-tint: 28%;
+    --_btn-context-plate-tint: 12%;
+    --_btn-context-hover-tint: 18%;
+    --_btn-context-active-tint: 24%;
+    --_btn-context-border-tint: 34%;
     --_btn-primary-contact-shadow: 0 2px 0 rgb(4 7 15 / 0.55), 0 4px 8px rgb(4 7 15 / 0.24);
     --_btn-secondary-shadow-hover: 0 1px 0 rgb(4 7 15 / 0.5), 0 3px 6px rgb(4 7 15 / 0.28);
     --_btn-secondary-shadow-active: none;
@@ -620,9 +634,9 @@
     --_binary-border-hover: #9596ab;
     --_switch-track-off: #21212a;
     --_switch-track-off-hover: #2d2e38;
-    --_switch-track-on: #5445e5;
-    --_switch-track-on-hover: #6e61e9;
-    --_switch-track-on-active: #3a29e1;
+    --_switch-track-on: #5d5f73;
+    --_switch-track-on-hover: #6d6f85;
+    --_switch-track-on-active: #4e5061;
     --_switch-thumb-bg: #f4f7ff;
     --_switch-travel-duration: 140ms;
     --_slider-fill: var(--accent-signal);
@@ -646,17 +660,8 @@
     --_kbd-cap-border: #353642;
     --_kbd-cap-shadow: inset 0 -1px 0 var(--_kbd-cap-border), inset 0 1px 0 rgb(255 255 255 / 0.08);
     --_table-overlay-header-bg: #121218;
-    --_table-empty-stripe: 1;
-    --_table-empty-point: 2;
-    --_table-empty-selected: 1;
-    --_table-empty-outer-stripe: 1;
-    --_table-empty-canvas-from: 5;
-    --_table-empty-card-from: 4;
-    --_table-empty-subtle-from: 5;
-    --_table-empty-overlay-from: 5;
-    --_table-glass-card-from: var(--_table-empty-overlay-from);
     --_table-row-rule: var(--border-subtle);
-    --table-row-selected-bg: rgb(84 69 229 / 0.18);
+    --table-row-selected-bg: rgb(180 186 214 / 0.09);
     --motif-canvas-grid: none;
     --_motif-corner-ticks: none;
     --accent-border: rgb(62 62 142 / 0.749);
@@ -666,16 +671,16 @@
     --accent-solid: #5445e5;
     --accent-solid-active: #3a29e1;
     --accent-solid-hover: #6e61e9;
-    --bg-aside: #0a0b0f;
+    --bg-aside: #0c0d12;
     --bg-canvas: #0f1015;
     --bg-overlay: rgb(27 28 37 / 0.6);
-    --bg-shell: #060609;
+    --bg-shell: #0a0b0f;
     --bg-surface: #181920;
     --bg-surface-raised: #21212a;
     --bg-surface-subtle: #14141b;
-    --border-default: #2e2f39;
+    --border-default: #282933;
     --border-strong: #3e3f4c;
-    --border-subtle: #21212a;
+    --border-subtle: #1d1e26;
     --_overlay-card-bg: rgb(255 255 255 / 0.045);
     --_overlay-card-bg-subtle: rgb(255 255 255 / 0.018);
     --_overlay-card-bg-hover: rgb(255 255 255 / 0.075);
@@ -684,12 +689,12 @@
     --_overlay-card-border-hover: rgb(255 255 255 / 0.18);
     --_base-choice-card-bg: rgb(20 21 28 / 0.88);
     --_overlay-choice-card-bg: rgb(255 255 255 / 0.031);
-    --_base-choice-card-bg-selected: rgb(84 69 229 / 0.161);
-    --_overlay-choice-card-bg-selected: rgb(84 69 229 / 0.2);
-    --_base-choice-card-border: #2e2f39;
+    --_base-choice-card-bg-selected: #1f202a;
+    --_overlay-choice-card-bg-selected: rgb(255 255 255 / 0.085);
+    --_base-choice-card-border: #282933;
     --_overlay-choice-card-border: rgb(255 255 255 / 0.09);
-    --_base-choice-card-border-selected: rgb(152 161 255 / 0.58);
-    --_overlay-choice-card-border-selected: rgb(152 161 255 / 0.459);
+    --_base-choice-card-border-selected: #5c5e70;
+    --_overlay-choice-card-border-selected: rgb(255 255 255 / 0.28);
     --_base-control-bg: rgb(10 10 15 / 0.92);
     --_overlay-control-bg: rgb(255 255 255 / 0.039);
     --_base-control-border: #3e3f4c;
@@ -705,26 +710,26 @@
     --control-border-focus: #767789;
     --focus-ring-color: #f3f4f9;
     --font-family-base: 'Inter Variable', 'Inter', system-ui, sans-serif;
-    --status-danger-border: rgb(126 41 43 / 0.749);
-    --status-danger-signal: #d62436;
-    --status-danger-soft-bg: #3f1d1c;
-    --status-danger-soft-fg: #f28884;
-    --status-danger-solid: #d62436;
-    --status-info-border: rgb(34 70 140 / 0.749);
+    --status-danger-border: rgb(132 62 68 / 0.64);
+    --status-danger-signal: #c9535f;
+    --status-danger-soft-bg: #2b191c;
+    --status-danger-soft-fg: #e49697;
+    --status-danger-solid: #b83b48;
+    --status-info-border: rgb(46 78 134 / 0.64);
     --status-info-signal: var(--status-info-soft-fg);
-    --status-info-soft-bg: #192844;
-    --status-info-soft-fg: #7baaff;
+    --status-info-soft-bg: #172338;
+    --status-info-soft-fg: #84aef5;
     --status-info-solid: #145ce6;
-    --status-success-border: rgb(39 86 57 / 0.749);
-    --status-success-signal: #0c7d47;
-    --status-success-soft-bg: #1b2d21;
-    --status-success-soft-fg: #83ba95;
-    --status-success-solid: #0c7d47;
-    --status-warning-border: rgb(101 65 32 / 0.749);
-    --status-warning-signal: #9e5800;
-    --status-warning-soft-bg: #342518;
-    --status-warning-soft-fg: #cfa079;
-    --status-warning-solid: #9e5800;
+    --status-success-border: rgb(56 96 72 / 0.64);
+    --status-success-signal: #3a8a63;
+    --status-success-soft-bg: #17251d;
+    --status-success-soft-fg: #8bb89b;
+    --status-success-solid: #26734e;
+    --status-warning-border: rgb(166 130 58 / 0.52);
+    --status-warning-signal: #cea44e;
+    --status-warning-soft-bg: #262015;
+    --status-warning-soft-fg: #deb868;
+    --status-warning-solid: #b88f3b;
     --_base-text-size-body-l: 18px;
     --_base-text-size-body-m: 16px;
     --_base-text-size-body-s: 14px;
@@ -742,14 +747,23 @@
 
   [data-theme='frost-light'] {
     --_disclosure-duration: 140ms;
+    --_shell-dock-duration: 180ms;
+    --_shell-floating-header-bg: color-mix(in srgb, var(--bg-canvas) 76%, transparent);
+    --_shell-floating-aside-header-bg: color-mix(in srgb, var(--bg-aside) 80%, transparent);
+    --_shell-floating-header-border: rgb(15 23 42 / 0.08);
+    --_shell-floating-header-blur: 14px;
+    --_shell-floating-header-saturate-delta: 35%;
+    --_shell-floating-header-shadow-y: 4px;
+    --_shell-floating-header-shadow-blur: 14px;
+    --_shell-floating-header-shadow-color: rgb(12 19 38 / 0.08);
     --_disclosure-divider-color: color-mix(in srgb, var(--fg-primary) 12%, transparent);
     --_tabs-feedback-duration: 130ms;
     --_tabs-overflow-fade: 12px;
     --_tabs-overflow-mask: initial;
     --_spinner-round-display: inline;
     --_spinner-pixel-display: none;
-    --_progress-wait-base: var(--accent-signal);
-    --_progress-wait-stripe: color-mix(in oklab, var(--accent-signal) 84%, var(--_base-control-bg));
+    --_progress-wait-base: currentColor;
+    --_progress-wait-stripe: color-mix(in oklab, currentColor 84%, var(--_base-control-bg));
     --_progress-tip-motion: unica-progress-tip-breathe 2400ms ease-in-out infinite;
     --_progress-fill-light: linear-gradient(
       to bottom,
@@ -840,10 +854,10 @@
     --_btn-material-depth: 1;
     --_btn-state-duration: 120ms;
     --_btn-context-ink-strength: 80%;
-    --_btn-context-plate-tint: 8%;
-    --_btn-context-hover-tint: 12%;
-    --_btn-context-active-tint: 16%;
-    --_btn-context-border-tint: 28%;
+    --_btn-context-plate-tint: 12%;
+    --_btn-context-hover-tint: 18%;
+    --_btn-context-active-tint: 24%;
+    --_btn-context-border-tint: 34%;
     --_btn-primary-contact-shadow: 0 2px 0 rgb(15 23 42 / 0.26), 0 4px 8px rgb(15 23 42 / 0.1);
     --_btn-secondary-shadow-hover: 0 1px 0 rgb(15 23 42 / 0.2), 0 3px 6px rgb(15 23 42 / 0.1);
     --_btn-secondary-shadow-active: none;
@@ -852,9 +866,9 @@
     --_binary-border-hover: #48536b;
     --_switch-track-off: #8792ac;
     --_switch-track-off-hover: #7b88a3;
-    --_switch-track-on: #4838d4;
-    --_switch-track-on-hover: #392ac2;
-    --_switch-track-on-active: #6053da;
+    --_switch-track-on: #1e2433;
+    --_switch-track-on-hover: #2c344a;
+    --_switch-track-on-active: #141926;
     --_switch-thumb-bg: #ffffff;
     --_switch-travel-duration: 140ms;
     --_slider-fill: var(--accent-solid);
@@ -878,17 +892,8 @@
     --_kbd-cap-border: #cdd5e5;
     --_kbd-cap-shadow: inset 0 -1px 0 var(--_kbd-cap-border), inset 0 1px 0 rgb(255 255 255 / 0.8);
     --_table-overlay-header-bg: #dfe3eb;
-    --_table-empty-stripe: 2;
-    --_table-empty-point: 3;
-    --_table-empty-selected: 3;
-    --_table-empty-outer-stripe: 2;
-    --_table-empty-canvas-from: 5;
-    --_table-empty-card-from: 6;
-    --_table-empty-subtle-from: 4;
-    --_table-empty-overlay-from: 3;
-    --_table-glass-card-from: var(--_table-empty-overlay-from);
     --_table-row-rule: var(--border-subtle);
-    --table-row-selected-bg: rgb(72 56 212 / 0.09);
+    --table-row-selected-bg: rgb(12 16 28 / 0.07);
     --motif-canvas-grid: none;
     --_motif-corner-ticks: none;
     --accent-border: rgb(92 98 178 / 0.502);
@@ -916,12 +921,12 @@
     --_overlay-card-border-hover: rgb(15 23 42 / 0.18);
     --_base-choice-card-bg: #ffffff;
     --_overlay-choice-card-bg: rgb(15 23 42 / 0.024);
-    --_base-choice-card-bg-selected: rgb(72 56 212 / 0.078);
-    --_overlay-choice-card-bg-selected: rgb(72 56 212 / 0.11);
+    --_base-choice-card-bg-selected: #edf1f9;
+    --_overlay-choice-card-bg-selected: rgb(15 23 42 / 0.065);
     --_base-choice-card-border: #cdd5e5;
     --_overlay-choice-card-border: rgb(15 23 42 / 0.078);
-    --_base-choice-card-border-selected: rgb(63 63 157 / 0.478);
-    --_overlay-choice-card-border-selected: rgb(63 63 157 / 0.361);
+    --_base-choice-card-border-selected: #7a87a3;
+    --_overlay-choice-card-border-selected: rgb(15 23 42 / 0.28);
     --_base-control-bg: #ffffff;
     --_overlay-control-bg: rgb(15 23 42 / 0.031);
     --_base-control-border: #b8c3d8;
@@ -937,26 +942,26 @@
     --control-border-focus: #626f8a;
     --focus-ring-color: #0c101c;
     --font-family-base: 'Inter Variable', 'Inter', system-ui, sans-serif;
-    --status-danger-border: rgb(162 79 76 / 0.502);
-    --status-danger-signal: #c91e2f;
-    --status-danger-soft-bg: #ffd9d6;
-    --status-danger-soft-fg: #892629;
-    --status-danger-solid: #c91e2f;
+    --status-danger-border: rgb(154 88 90 / 0.45);
+    --status-danger-signal: #b03643;
+    --status-danger-soft-bg: #f5e3e3;
+    --status-danger-soft-fg: #823137;
+    --status-danger-solid: #b03643;
     --status-info-border: rgb(70 106 174 / 0.502);
     --status-info-signal: #1053d4;
     --status-info-soft-bg: #d5e4ff;
     --status-info-soft-fg: #214998;
     --status-info-solid: #1053d4;
-    --status-success-border: rgb(76 119 91 / 0.502);
-    --status-success-signal: #0a7340;
-    --status-success-soft-bg: #d6e9db;
-    --status-success-soft-fg: #265b3b;
-    --status-success-solid: #0a7340;
-    --status-warning-border: rgb(135 99 69 / 0.502);
-    --status-warning-signal: #915000;
-    --status-warning-soft-bg: #f1e0d2;
-    --status-warning-soft-fg: #6d441e;
-    --status-warning-solid: #915000;
+    --status-success-border: rgb(84 118 96 / 0.45);
+    --status-success-signal: #246b48;
+    --status-success-soft-bg: #e0ece4;
+    --status-success-soft-fg: #2b593e;
+    --status-success-solid: #246b48;
+    --status-warning-border: rgb(158 118 32 / 0.44);
+    --status-warning-signal: #8f6a18;
+    --status-warning-soft-bg: #f6efdf;
+    --status-warning-soft-fg: #674d14;
+    --status-warning-solid: #8f6a18;
     --_base-text-size-body-l: 18px;
     --_base-text-size-body-m: 16px;
     --_base-text-size-body-s: 14px;
@@ -974,14 +979,23 @@
 
   [data-theme='pixel-dark'] {
     --_disclosure-duration: 0ms;
+    --_shell-dock-duration: 0ms;
+    --_shell-floating-header-bg: var(--bg-canvas);
+    --_shell-floating-aside-header-bg: var(--bg-aside);
+    --_shell-floating-header-border: var(--border-default);
+    --_shell-floating-header-blur: 0px;
+    --_shell-floating-header-saturate-delta: 0%;
+    --_shell-floating-header-shadow-y: 0px;
+    --_shell-floating-header-shadow-blur: 0px;
+    --_shell-floating-header-shadow-color: transparent;
     --_disclosure-divider-color: var(--border-default);
     --_tabs-feedback-duration: 0ms;
     --_tabs-overflow-fade: 0px;
     --_tabs-overflow-mask: none;
     --_spinner-round-display: none;
     --_spinner-pixel-display: inline;
-    --_progress-wait-base: var(--accent-signal);
-    --_progress-wait-stripe: color-mix(in oklab, var(--accent-signal) 84%, var(--_base-control-bg));
+    --_progress-wait-base: currentColor;
+    --_progress-wait-stripe: color-mix(in oklab, currentColor 84%, var(--_base-control-bg));
     --_progress-tip-motion: none;
     --_progress-fill-light: none;
     --_progress-fill-shadow: none;
@@ -1054,10 +1068,10 @@
     --_btn-material-depth: 0;
     --_btn-state-duration: 0ms;
     --_btn-context-ink-strength: 80%;
-    --_btn-context-plate-tint: 8%;
-    --_btn-context-hover-tint: 12%;
-    --_btn-context-active-tint: 16%;
-    --_btn-context-border-tint: 44%;
+    --_btn-context-plate-tint: 12%;
+    --_btn-context-hover-tint: 18%;
+    --_btn-context-active-tint: 24%;
+    --_btn-context-border-tint: 48%;
     --_btn-primary-contact-shadow: none;
     --_btn-secondary-shadow-hover: none;
     --_btn-secondary-shadow-active: none;
@@ -1066,9 +1080,9 @@
     --_binary-border-hover: #a099ad;
     --_switch-track-off: #27242e;
     --_switch-track-off-hover: #35313d;
-    --_switch-track-on: #ad4b69;
-    --_switch-track-on-hover: #bf5877;
-    --_switch-track-on-active: #963e59;
+    --_switch-track-on: #686175;
+    --_switch-track-on-hover: #787087;
+    --_switch-track-on-active: #575163;
     --_switch-thumb-bg: #fdf7f9;
     --_switch-travel-duration: 0ms;
     --_slider-fill: var(--accent-solid);
@@ -1092,17 +1106,8 @@
     --_kbd-cap-border: #524c5c;
     --_kbd-cap-shadow: inset 0 -2px 0 var(--_kbd-cap-border);
     --_table-overlay-header-bg: var(--bg-overlay);
-    --_table-empty-stripe: 3;
-    --_table-empty-point: 5;
-    --_table-empty-selected: 6;
-    --_table-empty-outer-stripe: 2;
-    --_table-empty-canvas-from: 12;
-    --_table-empty-card-from: 9;
-    --_table-empty-subtle-from: 10;
-    --_table-empty-overlay-from: 7;
-    --_table-glass-card-from: initial;
     --_table-row-rule: var(--border-default);
-    --table-row-selected-bg: rgb(232 135 163 / 0.12);
+    --table-row-selected-bg: rgb(243 239 234 / 0.1);
     --motif-canvas-grid: radial-gradient(circle, rgb(243 239 234 / 0.048) 1px, transparent 1px);
     --_motif-corner-ticks:
       linear-gradient(
@@ -1170,12 +1175,12 @@
     --_overlay-card-border-hover: var(--border-strong);
     --_base-choice-card-bg: #1a171f;
     --_overlay-choice-card-bg: #1d1a22;
-    --_base-choice-card-bg-selected: rgb(232 135 163 / 0.13);
-    --_overlay-choice-card-bg-selected: rgb(232 135 163 / 0.15);
+    --_base-choice-card-bg-selected: #282430;
+    --_overlay-choice-card-bg-selected: #2c2835;
     --_base-choice-card-border: #3d3845;
     --_overlay-choice-card-border: #3d3845;
-    --_base-choice-card-border-selected: #e887a3;
-    --_overlay-choice-card-border-selected: #e887a3;
+    --_base-choice-card-border-selected: #898196;
+    --_overlay-choice-card-border-selected: #898196;
     --_base-control-bg: #0f0d13;
     --_overlay-control-bg: #16131a;
     --_base-control-border: #524c5c;
@@ -1228,14 +1233,23 @@
 
   [data-theme='pixel-light'] {
     --_disclosure-duration: 0ms;
+    --_shell-dock-duration: 0ms;
+    --_shell-floating-header-bg: var(--bg-canvas);
+    --_shell-floating-aside-header-bg: var(--bg-aside);
+    --_shell-floating-header-border: var(--border-default);
+    --_shell-floating-header-blur: 0px;
+    --_shell-floating-header-saturate-delta: 0%;
+    --_shell-floating-header-shadow-y: 0px;
+    --_shell-floating-header-shadow-blur: 0px;
+    --_shell-floating-header-shadow-color: transparent;
     --_disclosure-divider-color: var(--border-default);
     --_tabs-feedback-duration: 0ms;
     --_tabs-overflow-fade: 0px;
     --_tabs-overflow-mask: none;
     --_spinner-round-display: none;
     --_spinner-pixel-display: inline;
-    --_progress-wait-base: var(--accent-signal);
-    --_progress-wait-stripe: color-mix(in oklab, var(--accent-signal) 84%, var(--_base-control-bg));
+    --_progress-wait-base: currentColor;
+    --_progress-wait-stripe: color-mix(in oklab, currentColor 84%, var(--_base-control-bg));
     --_progress-tip-motion: none;
     --_progress-fill-light: none;
     --_progress-fill-shadow: none;
@@ -1308,10 +1322,10 @@
     --_btn-material-depth: 0;
     --_btn-state-duration: 0ms;
     --_btn-context-ink-strength: 80%;
-    --_btn-context-plate-tint: 8%;
-    --_btn-context-hover-tint: 12%;
-    --_btn-context-active-tint: 16%;
-    --_btn-context-border-tint: 44%;
+    --_btn-context-plate-tint: 12%;
+    --_btn-context-hover-tint: 18%;
+    --_btn-context-active-tint: 24%;
+    --_btn-context-border-tint: 48%;
     --_btn-primary-contact-shadow: none;
     --_btn-secondary-shadow-hover: none;
     --_btn-secondary-shadow-active: none;
@@ -1320,9 +1334,9 @@
     --_binary-border-hover: #463d54;
     --_switch-track-off: #9187a1;
     --_switch-track-off-hover: #827891;
-    --_switch-track-on: #b33f64;
-    --_switch-track-on-hover: #9c3355;
-    --_switch-track-on-active: #872a48;
+    --_switch-track-on: #352e42;
+    --_switch-track-on-hover: #473e57;
+    --_switch-track-on-active: #262030;
     --_switch-thumb-bg: #ffffff;
     --_switch-travel-duration: 0ms;
     --_slider-fill: var(--accent-solid);
@@ -1346,17 +1360,8 @@
     --_kbd-cap-border: #9b90ab;
     --_kbd-cap-shadow: inset 0 -2px 0 var(--_kbd-cap-border);
     --_table-overlay-header-bg: var(--bg-overlay);
-    --_table-empty-stripe: 1;
-    --_table-empty-point: 2;
-    --_table-empty-selected: 2;
-    --_table-empty-outer-stripe: 1;
-    --_table-empty-canvas-from: 1;
-    --_table-empty-card-from: 2;
-    --_table-empty-subtle-from: 0;
-    --_table-empty-overlay-from: 2;
-    --_table-glass-card-from: initial;
     --_table-row-rule: var(--border-default);
-    --table-row-selected-bg: rgb(179 63 100 / 0.1);
+    --table-row-selected-bg: rgb(34 28 42 / 0.08);
     --motif-canvas-grid: radial-gradient(circle, rgb(34 26 42 / 0.06) 1px, transparent 1px);
     --_motif-corner-ticks:
       linear-gradient(
@@ -1424,12 +1429,12 @@
     --_overlay-card-border-hover: var(--border-strong);
     --_base-choice-card-bg: #ffffff;
     --_overlay-choice-card-bg: #f6f2f9;
-    --_base-choice-card-bg-selected: rgb(179 63 100 / 0.085);
-    --_overlay-choice-card-bg-selected: rgb(179 63 100 / 0.11);
+    --_base-choice-card-bg-selected: #ece6f2;
+    --_overlay-choice-card-bg-selected: #e7e0ee;
     --_base-choice-card-border: #c1b8cc;
     --_overlay-choice-card-border: #c1b8cc;
-    --_base-choice-card-border-selected: #b33f64;
-    --_overlay-choice-card-border-selected: #b33f64;
+    --_base-choice-card-border-selected: #5d526e;
+    --_overlay-choice-card-border-selected: #5d526e;
     --_base-control-bg: #ffffff;
     --_overlay-control-bg: #f5f1f8;
     --_base-control-border: #9b90ab;
@@ -1486,13 +1491,17 @@
   }
 
   :root,
+  [data-surface='base'] {
+    --_table-subtle-card: initial;
+  }
+
+  :root,
   [data-theme],
   [data-surface='base'] {
     --indicator-separator-color: initial;
     --_indicator-surface-separator: var(--bg-canvas);
-    --_table-surface-from: var(--_table-empty-canvas-from);
-    --_table-glass-limit: initial;
     --_table-sticky-header-bg: initial;
+    --_table-status-card-ground: initial;
     --action-context-ink: initial;
     --code-context-bg: initial;
     --code-context-fg: initial;
@@ -1516,8 +1525,8 @@
   [data-surface='overlay'] {
     --indicator-separator-color: initial;
     --_indicator-surface-separator: var(--bg-overlay);
-    --_table-surface-from: var(--_table-empty-overlay-from);
-    --_table-glass-limit: var(--_table-glass-card-from);
+    --_table-subtle-card: initial;
+    --_table-status-card-ground: initial;
     --_table-sticky-header-bg: var(--_table-overlay-header-bg);
     --action-context-ink: initial;
     --code-context-bg: color-mix(
@@ -1683,6 +1692,7 @@
     border-radius: var(--element-radius);
     background-color: var(--bg-overlay);
     box-shadow: var(--_overlay-shadow-popover);
+    -webkit-backdrop-filter: var(--_overlay-backdrop);
     backdrop-filter: var(--_overlay-backdrop);
   }
 
@@ -1736,18 +1746,21 @@
     pointer-events: none;
   }
 
-  /* Each scroll owner sets its own density, including inside a compact owner. */
+  /* Each scroll owner sets its own visibility and native geometry. */
   :where(.unica-scrollbar) {
-    --_scrollbar-size: 14px;
-    --_scrollbar-width: auto;
+    --_scrollbar-size: 10px;
+    --_scrollbar-width: thin;
+    --_scrollbar-activity: 0;
+    --_scrollbar-visibility: max(var(--_scrollbar-scope-rest, 1), var(--_scrollbar-activity));
     --_scrollbar-thumb: color-mix(
       in srgb,
-      var(--fg-primary) var(--_scrollbar-thumb-opacity),
+      var(--fg-primary) calc(var(--_scrollbar-thumb-opacity) * var(--_scrollbar-visibility, 1)),
       transparent
     );
     --_scrollbar-thumb-hover: color-mix(
       in srgb,
-      var(--fg-primary) var(--_scrollbar-thumb-hover-opacity),
+      var(--fg-primary)
+        calc(var(--_scrollbar-thumb-hover-opacity) * var(--_scrollbar-visibility, 1)),
       transparent
     );
     --_scrollbar-thumb-active: color-mix(
@@ -1757,9 +1770,20 @@
     );
   }
 
-  :where(.unica-scrollbar.unica-scrollbar--compact) {
-    --_scrollbar-size: 10px;
-    --_scrollbar-width: thin;
+  :where([data-unica-scrollbars='auto-hide']) {
+    --_scrollbar-scope-rest: 0;
+  }
+
+  :where([data-unica-scrollbars='always']) {
+    --_scrollbar-scope-rest: 1;
+  }
+
+  :where(.unica-scrollbar[data-unica-scrollbar='auto-hide']) {
+    --_scrollbar-visibility: var(--_scrollbar-activity);
+  }
+
+  :where(.unica-scrollbar[data-unica-scrollbar='always'], .unica-scrollbar:focus-visible) {
+    --_scrollbar-visibility: 1;
   }
 
   @supports (scrollbar-color: auto) {
@@ -1816,6 +1840,19 @@
         display: none;
       }
 
+      /* Transparent single-button end-caps keep the thumb flush below floating glass chrome. */
+      :where(.unica-scrollbar)::-webkit-scrollbar-button:vertical:start:decrement {
+        display: block;
+        height: var(--_scrollbar-inset-start, 0px);
+        background: transparent;
+      }
+
+      :where(.unica-scrollbar)::-webkit-scrollbar-button:vertical:end:increment {
+        display: block;
+        height: var(--_scrollbar-inset-end, 0px);
+        background: transparent;
+      }
+
       :where(.unica-scrollbar)::-webkit-scrollbar-thumb {
         min-width: 24px;
         min-height: 24px;
@@ -1833,6 +1870,12 @@
       :where(.unica-scrollbar)::-webkit-scrollbar-thumb:active {
         background-color: var(--_scrollbar-thumb-active);
       }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce), (prefers-contrast: more), (forced-colors: active) {
+    :where(.unica-scrollbar) {
+      --_scrollbar-visibility: 1;
     }
   }
 

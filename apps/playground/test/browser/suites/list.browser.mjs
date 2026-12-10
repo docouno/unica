@@ -252,22 +252,26 @@ const contracts = {
       const base = page.getByTestId('base');
       const list = base.getByRole('list', { name: 'Archives' });
       const link = list.getByRole('link', { name: /^regional-customer/ });
+      const rowPlate = link.locator('..');
       const trailing = list.getByRole('button', { name: 'Assign operations reviewer' });
       await page.setViewportSize({ width: 800, height: 900 });
-      assert.equal(await style(link, 'transition-duration'), '0.12s');
+      assert.equal(await style(rowPlate, 'transition-duration'), '0.12s');
       assert.equal(await style(link.locator('svg.unica-list-item-caret'), 'scale'), '-1 1');
       assert.equal(await style(link, 'inset-inline-start', '::before'), '4px');
       const layout = () =>
         list.evaluate((node) => {
           const action = node.querySelector('.unica-list-item-action');
+          const row = action.parentElement;
           const [label, staticLabel] = node.querySelectorAll('.unica-list-item-title');
           const button = node.querySelector('button');
           const range = document.createRange();
           range.selectNodeContents(label.querySelector('bdi'));
           const glyphs = [...range.getClientRects()];
           const box = action.getBoundingClientRect();
+          const plate = row.getBoundingClientRect();
           const tail = button.getBoundingClientRect();
           const bounds = node.getBoundingClientRect();
+          const padX = Number.parseFloat(getComputedStyle(action).paddingInlineStart);
           return {
             aligned:
               Math.abs(
@@ -276,7 +280,10 @@ const contracts = {
             wrapped: tail.top >= box.bottom,
             inside: glyphs.every((text) => text.left >= box.left && text.right <= box.right),
             lines: glyphs.length,
-            trailingAtEnd: Math.abs(bounds.left - tail.left) < 0.5,
+            noBleed:
+              Math.abs(bounds.right - box.right) < 0.5 &&
+              Math.abs(plate.width - bounds.width) < 0.5,
+            trailingAtEnd: Math.abs(tail.left - bounds.left - padX) < 0.5,
           };
         });
       for (const width of [768, 1280, 1440]) {
@@ -284,16 +291,23 @@ const contracts = {
         const wide = await layout();
         assert.equal(wide.wrapped, false, `Unexpected wrapping at ${width}px`);
         assert.equal(
-          wide.aligned && wide.inside && wide.trailingAtEnd,
+          wide.aligned && wide.inside && wide.noBleed && wide.trailingAtEnd,
           true,
-          `Expected aligned content at ${width}px`,
+          `Expected aligned symmetric content at ${width}px`,
         );
       }
       await page.setViewportSize({ width: 360, height: 900 });
       const tight = await layout();
       assert.deepEqual(
         { ...tight, lines: tight.lines > 1 },
-        { aligned: true, wrapped: true, inside: true, lines: true, trailingAtEnd: true },
+        {
+          aligned: true,
+          wrapped: true,
+          inside: true,
+          lines: true,
+          noBleed: true,
+          trailingAtEnd: true,
+        },
       );
       for (const control of [link, trailing]) {
         assert.equal(
@@ -313,7 +327,7 @@ const contracts = {
         await style(link, 'outline-color'),
         await style(link, 'background-color', '::before'),
       );
-      assert.equal(await style(link, 'transition-duration'), '0s');
+      assert.equal(await style(rowPlate, 'transition-duration'), '0s');
       assert.notEqual(
         await style(link, 'color'),
         await style(list.getByRole('link', { name: 'Archived export' }), 'color'),
@@ -405,6 +419,52 @@ const contracts = {
     }
   },
 
+  'List aligns far-right carets across ListItemMeta, mutes adjacent dividers on hover, and keeps symmetric Card inset':
+    async ({ page, mount }) => {
+      await mount('list-layout', { theme: 'soft-dark', reducedMotion: 'reduce' });
+      await page.setViewportSize({ width: 800, height: 900 });
+      const card = page.getByTestId('meta-card');
+      const geometry = await card.evaluate((cardNode) => {
+        const listNode = cardNode.querySelector('ul');
+        const cardBox = cardNode.getBoundingClientRect();
+        const listBox = listNode.getBoundingClientRect();
+        const carets = [...listNode.querySelectorAll('.unica-list-item-caret')].map((el) =>
+          el.getBoundingClientRect(),
+        );
+        const rows = [...listNode.querySelectorAll('.unica-list-item-layout')].map((el) =>
+          el.getBoundingClientRect(),
+        );
+        return {
+          leftInset: listBox.left - cardBox.left,
+          rightInset: cardBox.right - listBox.right,
+          caretsAligned: carets.every((c) => Math.abs(c.right - carets[0].right) < 0.5),
+          fullWidthPlates: rows.every((r) => Math.abs(r.width - listBox.width) < 0.5),
+        };
+      });
+      assert.ok(
+        Math.abs(geometry.leftInset - geometry.rightInset) < 0.5,
+        `Asymmetric Card inset: left=${geometry.leftInset}, right=${geometry.rightInset}`,
+      );
+      assert.equal(geometry.caretsAligned, true);
+      assert.equal(geometry.fullWidthPlates, true);
+
+      const row2 = page.getByTestId('meta-row-2');
+      const row3 = page.getByTestId('meta-row-3');
+      const restBorder2 = await style(row2, 'border-block-start-color');
+      const restBorder3 = await style(row3, 'border-block-start-color');
+      assert.notEqual(restBorder2, 'rgba(0, 0, 0, 0)');
+      assert.notEqual(restBorder3, 'rgba(0, 0, 0, 0)');
+
+      await row2.getByRole('link').hover();
+      assert.equal(await style(row2, 'border-block-start-color'), 'rgba(0, 0, 0, 0)');
+      assert.equal(await style(row3, 'border-block-start-color'), 'rgba(0, 0, 0, 0)');
+      assert.equal(await style(row2, 'border-block-start-width'), '1px');
+      assert.equal(await style(row3, 'border-block-start-width'), '1px');
+      await page.mouse.move(790, 0);
+      assert.equal(await style(row2, 'border-block-start-color'), restBorder2);
+      assert.equal(await style(row3, 'border-block-start-color'), restBorder3);
+    },
+
   'List Workbench Pairwise leaves room for markers, media and link copy': async ({
     page,
     origin,
@@ -415,27 +475,36 @@ const contracts = {
       origin,
     );
     await page.goto(url.href);
-    const marked = page.locator(
-      '.wb-matrix-combination [data-list-specimen][data-unica-list-size="l"][data-unica-list-markers]',
-    );
-    const link = marked
+    const markedLink = page
+      .locator(
+        '.wb-matrix-combination [data-list-specimen][data-unica-list-size="l"][data-unica-list-markers]',
+      )
+      .locator('a[href].unica-list-item-action')
+      .filter({ has: page.locator('.unica-list-item-caret') })
+      .first();
+    const mediaLink = page
+      .locator('.wb-matrix-combination [data-list-specimen][data-unica-list-size="l"]')
       .locator('a[href].unica-list-item-action')
       .filter({ has: page.locator('.unica-list-item-media') })
+      .filter({ has: page.locator('.unica-list-item-caret') })
       .first();
-    await link.waitFor({ timeout: 20_000 });
+    await markedLink.waitFor({ timeout: 20_000 });
+    await mediaLink.waitFor({ timeout: 20_000 });
     await page.evaluate(() => document.fonts.ready);
-    const geometry = await link.evaluate((node) => {
-      const plate = node.getBoundingClientRect();
-      const caret = node.querySelector('.unica-list-item-caret').getBoundingClientRect();
-      const title = node.querySelector('.unica-list-item-title bdi');
-      const range = document.createRange();
-      range.selectNodeContents(title);
-      return {
-        lines: range.getClientRects().length,
-        caretFits: caret.left >= plate.left && caret.right <= plate.right,
-      };
-    });
-    assert.deepEqual(geometry, { lines: 1, caretFits: true });
+    for (const link of [markedLink, mediaLink]) {
+      const geometry = await link.evaluate((node) => {
+        const plate = node.getBoundingClientRect();
+        const caret = node.querySelector('.unica-list-item-caret').getBoundingClientRect();
+        const title = node.querySelector('.unica-list-item-title bdi');
+        const range = document.createRange();
+        range.selectNodeContents(title);
+        return {
+          lines: range.getClientRects().length,
+          caretFits: caret.left >= plate.left && caret.right <= plate.right,
+        };
+      });
+      assert.deepEqual(geometry, { lines: 1, caretFits: true });
+    }
   },
 };
 
@@ -456,20 +525,21 @@ for (const theme of themes) {
         await owner.waitFor();
       }
       const link = owner.getByRole('link', { name: /^regional-customer/ });
+      const rowPlate = link.locator('..');
       const description = link.getByText('Reviewed yesterday.', { exact: false });
-      const rest = await style(link, 'background-color');
+      const rest = await style(rowPlate, 'background-color');
       const ratio = async (state) => {
         const value = await textContrast(description);
         assert.ok(value >= 4.5, `${theme}/${surface}/${state}: ${value.toFixed(2)}:1`);
       };
       await ratio('rest');
       await link.hover();
-      const hover = await style(link, 'background-color');
+      const hover = await style(rowPlate, 'background-color');
       assert.notEqual(hover, rest);
       await ratio('hover');
       await page.mouse.down();
       try {
-        assert.notEqual(await style(link, 'background-color'), hover);
+        assert.notEqual(await style(rowPlate, 'background-color'), hover);
         await ratio('press');
       } finally {
         await page.mouse.move(890, 0);

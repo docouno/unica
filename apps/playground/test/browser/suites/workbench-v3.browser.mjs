@@ -15,6 +15,23 @@ async function navigate(page, params) {
   }, params);
 }
 
+async function holdMarkdown(page, item) {
+  const gate = Promise.withResolvers();
+  const match = (url) => url.pathname.endsWith('/' + item + '.md');
+  await page.route(match, async (route) => {
+    await gate.promise;
+    await route.continue();
+  });
+  return async () => {
+    const finished = page.waitForEvent('requestfinished', (request) =>
+      match(new URL(request.url())),
+    );
+    gate.resolve();
+    await finished;
+    await page.unroute(match);
+  };
+}
+
 async function checkReferenceNames(page) {
   const table = page.getByRole('table', { name: 'Recovery references' });
   await table.waitFor({ timeout: 30_000 });
@@ -67,6 +84,422 @@ async function boundsLeavesTextVisible(locator) {
 }
 
 export default {
+  'Loading Usage documentation respects keyboard navigation and active search': async ({
+    page,
+    origin,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const loadInput = await holdMarkdown(page, 'input');
+    await page.goto(new URL('/?item=input&tab=usage#wb-usage-quick-start-heading', origin).href, {
+      waitUntil: 'commit',
+    });
+    const quickStart = page.locator('#wb-usage-quick-start-heading');
+    await quickStart.waitFor({ timeout: 30_000 });
+    await assertFocused(quickStart);
+    await page.keyboard.press('Tab');
+    const copy = page.getByRole('button', { name: 'Copy quick start snippet' });
+    await assertFocused(copy);
+    await loadInput();
+    await page.locator('#wb-doc-input').waitFor();
+    await assertFocused(copy);
+
+    const loadAutocomplete = await holdMarkdown(page, 'autocomplete');
+    await page.goto(
+      new URL('/?item=autocomplete&tab=usage#wb-doc-search-and-remote-results', origin).href,
+      {
+        waitUntil: 'commit',
+      },
+    );
+    await page.getByText('Loading documentation…').waitFor({ timeout: 30_000 });
+    await page.keyboard.press('Control+k');
+    await page.keyboard.type('in');
+    const search = page.getByRole('searchbox', { name: 'Search components and scenes' });
+    assert.equal(await search.inputValue(), 'in');
+    await loadAutocomplete();
+    await page.locator('#wb-doc-search-and-remote-results').waitFor();
+    await assertFocused(search);
+    await page.keyboard.type('put');
+    assert.equal(await search.inputValue(), 'input');
+  },
+
+  'Late Usage documents with a shared fragment obey the latest navigation': async ({
+    page,
+    origin,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const loadInput = await holdMarkdown(page, 'input');
+    const loadAutocomplete = await holdMarkdown(page, 'autocomplete');
+    await page.goto(new URL('/?item=input&tab=usage#wb-doc-props', origin).href, {
+      waitUntil: 'commit',
+    });
+    await page.getByText('Loading documentation…').waitFor({ timeout: 30_000 });
+    await navigate(page, { item: 'autocomplete', tab: 'usage' });
+    await page.locator('.wb-shell[data-wb-item="autocomplete"]').waitFor();
+    const search = page.getByRole('searchbox', { name: 'Search components and scenes' });
+    await search.focus();
+    await search.evaluate((node) => node.blur());
+    await loadAutocomplete();
+    await page.locator('#wb-doc-search-and-remote-results').waitFor();
+    await assertFocused(page.locator('body'));
+    await loadInput();
+    await page.goBack();
+    await page.locator('#wb-doc-editing-and-forms').waitFor();
+    await assertFocused(page.locator('#wb-doc-props'));
+    await page.goForward();
+    await page.locator('#wb-doc-search-and-remote-results').waitFor();
+    await assertFocused(page.locator('#wb-doc-props'));
+  },
+
+  'Back restores a Usage fragment from a focused tab': async ({ page, origin }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const heading = page.locator('#wb-doc-editing-and-forms');
+    await page.goto(new URL('/?item=input&tab=usage#wb-doc-editing-and-forms', origin).href, {
+      waitUntil: 'commit',
+    });
+    await heading.waitFor({ timeout: 30_000 });
+    await assertFocused(heading);
+    const playground = page
+      .getByRole('navigation', { name: 'Inspector tabs' })
+      .getByRole('link', { name: 'Playground', exact: true });
+    await playground.press('Enter');
+    await heading.waitFor({ state: 'detached' });
+    await assertFocused(playground);
+    await page.goBack();
+    await heading.waitFor();
+    await assertFocused(heading);
+    await page.keyboard.press('Tab');
+    await assertFocused(heading.locator('xpath=following::button[1]'));
+  },
+
+  'Input after Back to a loading Usage fragment stays in the focused search field': async ({
+    page,
+    origin,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const loadInput = await holdMarkdown(page, 'input');
+    const loading = page.getByText('Loading documentation…');
+    await page.goto(new URL('/?item=input&tab=usage#wb-doc-editing-and-forms', origin).href, {
+      waitUntil: 'commit',
+    });
+    await loading.waitFor({ timeout: 30_000 });
+    await page
+      .getByRole('navigation', { name: 'Inspector tabs' })
+      .getByRole('link', { name: 'Playground', exact: true })
+      .press('Enter');
+    await loading.waitFor({ state: 'detached' });
+    const search = page.getByRole('searchbox', { name: 'Search components and scenes' });
+    await search.focus();
+    await page.keyboard.insertText('in');
+    await page.goBack();
+    await loading.waitFor();
+    await assertFocused(search);
+    await page.keyboard.insertText('pu');
+    await loadInput();
+    await page.locator('#wb-doc-editing-and-forms').waitFor();
+    await assertFocused(search);
+    await page.keyboard.insertText('t');
+    assert.equal(await search.inputValue(), 'input');
+  },
+
+  'Wheel scrolling during a loading Usage fragment preserves the reading position': async ({
+    page,
+    origin,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 950 });
+    const loadInput = await holdMarkdown(page, 'input');
+    await page.goto(new URL('/?item=input&tab=usage#wb-doc-editing-and-forms', origin).href, {
+      waitUntil: 'commit',
+    });
+    const props = page.locator('#wb-usage-props');
+    await props.waitFor({ timeout: 30_000 });
+    await page.evaluate(() => document.fonts.ready);
+    await page.mouse.move(800, 650);
+    await page.mouse.wheel(0, 630);
+    await page.waitForFunction(() => window.scrollY > 100);
+    const before = await page.evaluate(() => window.scrollY);
+    await loadInput();
+    await page.locator('#wb-doc-editing-and-forms').waitFor();
+    await assertFocused(page.locator('body'));
+    assert.equal(await page.evaluate(() => window.scrollY), before);
+  },
+
+  'Usage preview settings retain focus while the addressed Markdown is loading': async ({
+    page,
+    origin,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const textScale = page.getByRole('button', { name: '120% Text', exact: true });
+    const light = page
+      .getByRole('group', { name: 'Scheme', exact: true })
+      .getByRole('link', { name: 'Light', exact: true });
+    for (const [setting, key, value] of [
+      [textScale, 'scale', '120'],
+      [light, 'scheme', 'light'],
+    ]) {
+      const loadInput = await holdMarkdown(page, 'input');
+      await page.goto(new URL('/?item=input&tab=usage#wb-doc-editing-and-forms', origin).href, {
+        waitUntil: 'commit',
+      });
+      await page.getByText('Loading documentation…').waitFor({ timeout: 30_000 });
+      await setting.press('Enter');
+      assert.equal(new URL(page.url()).searchParams.get(key), value);
+      await assertFocused(setting);
+      const before = await page.evaluate(() => window.scrollY);
+      await loadInput();
+      await page.locator('#wb-doc-editing-and-forms').waitFor();
+      await assertFocused(setting);
+      assert.equal(await page.evaluate(() => window.scrollY), before);
+    }
+  },
+
+  'Late Quick start formatting keeps the addressed section visible until the reader navigates':
+    async ({ page, origin }) => {
+      await page.setViewportSize({ width: 1280, height: 600 });
+      const address = new URL('/?item=scrollbar&tab=usage#wb-doc-native-geometry', origin);
+      const heading = page.getByRole('heading', { name: 'Native geometry', exact: true });
+      const preview = (url) => url.pathname.endsWith('/jsxPreview.tsx');
+      for (const move of [false, true]) {
+        const format = Promise.withResolvers();
+        await page.route(preview, async (route) => {
+          await format.promise;
+          await route.continue();
+        });
+        await page.goto(address.href, { waitUntil: 'commit' });
+        await heading.waitFor({ timeout: 30_000 });
+        await assertFocused(heading);
+        if (move) {
+          const search = page.getByRole('searchbox', { name: 'Search components and scenes' });
+          await page.keyboard.press('Control+k');
+          await page.keyboard.type('in');
+          await assertFocused(search);
+        }
+        format.resolve();
+        await page.locator('#wb-usage-quick-start pre:not([data-wb-pending])').waitFor();
+        if (move) {
+          const search = page.getByRole('searchbox', { name: 'Search components and scenes' });
+          await assertFocused(search);
+          await page.keyboard.type('put');
+          assert.equal(await search.inputValue(), 'input');
+        } else {
+          const box = await heading.boundingBox();
+          assert.ok(
+            box && box.y + box.height > 0 && box.y + box.height <= 600,
+            JSON.stringify(box),
+          );
+          await assertFocused(heading);
+          await page.keyboard.press('Tab');
+          await assertFocused(page.getByRole('region', { name: /^Class on the scroll owner/ }));
+        }
+        await page.unroute(preview);
+      }
+    },
+
+  'Late workbench fonts keep the addressed Usage heading in the viewport': async ({
+    page,
+    origin,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 950 });
+    const inter = Promise.withResolvers();
+    const mono = Promise.withResolvers();
+    await page.route(/\.woff2(?:\?|$)/, async (route) => {
+      await (route.request().url().includes('inter-latin') ? inter : mono).promise;
+      await route.continue();
+    });
+    const source = new URL('/?item=listbox&tab=usage&scale=120&dir=rtl', origin);
+    await page.goto(source.href, { waitUntil: 'commit' });
+    const link = page.getByRole('link', { name: 'native scrollbar treatment', exact: true });
+    await link.waitFor({ timeout: 30_000 });
+    await link.press('Enter');
+    const heading = page.getByRole('heading', { name: 'Native geometry', exact: true });
+    await heading.waitFor({ timeout: 30_000 });
+    await page.locator('#wb-usage-quick-start pre:not([data-wb-pending])').waitFor();
+    await assertFocused(heading);
+    assert.equal(await page.evaluate(() => document.fonts.status), 'loading');
+    inter.resolve();
+    await page.evaluate(async () => {
+      await document.fonts.load('14px "Inter Variable"');
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    });
+    assert.equal(await page.evaluate(() => document.fonts.status), 'loading');
+    const interim = await heading.boundingBox();
+    assert.ok(
+      interim && interim.y >= 0 && interim.y + interim.height <= 950,
+      JSON.stringify(interim),
+    );
+    mono.resolve();
+    await page.locator('html[data-wb-ready="1"]').waitFor();
+    const box = await heading.boundingBox();
+    assert.ok(box && box.y >= 0 && box.y + box.height <= 950, JSON.stringify(box));
+    await assertFocused(heading);
+    await page.keyboard.press('Tab');
+    await assertFocused(page.getByRole('region', { name: /^Class on the scroll owner/ }));
+  },
+
+  'Usage follows a Listbox Markdown link to the Scrollbar heading and restores the source on Back':
+    async ({ page, origin }) => {
+      await page.setViewportSize({ width: 1280, height: 600 });
+      const source = new URL(
+        '/?item=listbox&tab=usage&scheme=light#wb-doc-keyboard-and-availability',
+        origin,
+      );
+      await page.goto(source.href, { waitUntil: 'commit' });
+      const link = page.getByRole('link', { name: 'native scrollbar treatment', exact: true });
+      await link.waitFor({ timeout: 30_000 });
+      const href = '/?item=scrollbar&tab=usage&scheme=light#wb-doc-native-geometry';
+      assert.equal(await link.getAttribute('href'), href);
+      await link.press('Enter');
+      const heading = page.getByRole('heading', { name: 'Native geometry', exact: true });
+      await heading.waitFor();
+      assert.equal(page.url(), new URL(href, origin).href);
+      await page.locator('#wb-usage-quick-start pre:not([data-wb-pending])').waitFor();
+      const box = await heading.boundingBox();
+      assert.ok(box && box.y + box.height > 0 && box.y + box.height <= 600, JSON.stringify(box));
+      await assertFocused(heading);
+      await page.keyboard.press('Tab');
+      await assertFocused(page.getByRole('region', { name: /^Class on the scroll owner/ }));
+      await page.goBack();
+      await link.waitFor();
+      assert.equal(page.url(), source.href);
+      await assertFocused(page.getByRole('heading', { name: 'Keyboard and availability' }));
+    },
+
+  'Combobox Markdown links open the selected Autocomplete section in a new tab': async ({
+    page,
+    origin,
+    watchPage,
+  }) => {
+    const source = new URL('/?item=combobox&tab=usage', origin);
+    await page.goto(source.href, { waitUntil: 'commit' });
+    const reference = page.locator('#wb-usage-reference');
+    const link = reference.getByRole('link', { name: 'Search and remote results' });
+    await link.waitFor({ timeout: 30_000 });
+    const href = '/?item=autocomplete&tab=usage#wb-doc-search-and-remote-results';
+    assert.equal(await link.getAttribute('href'), href);
+    assert.equal(
+      await reference.getByRole('link', { name: 'Autocomplete', exact: true }).getAttribute('href'),
+      '/?item=autocomplete&tab=usage',
+    );
+    const [opened] = await Promise.all([
+      page.context().waitForEvent('page'),
+      link.click({ modifiers: ['Control'] }),
+    ]);
+    const tab = watchPage(opened);
+    const heading = tab.getByRole('heading', { name: 'Search and remote results' });
+    await heading.waitFor({ timeout: 30_000 });
+    assert.equal(page.url(), source.href);
+    assert.equal(tab.url(), new URL(href, origin).href);
+    await assertFocused(heading);
+    await tab.close();
+  },
+
+  'Usage Markdown fragment navigation continues at the addressed heading': async ({
+    page,
+    origin,
+  }) => {
+    const markdown = [
+      '[Open details](/?item=button&tab=usage#wb-doc-details)',
+      '[Earlier link](https://example.org/earlier)',
+      '[Local details](#details)',
+      '## Details',
+      '[Later link](https://example.org/later)',
+      '[Open notes](/?item=button&tab=usage#wb-doc-notes)',
+      '### Notes',
+      '[Final link](https://example.org/final)',
+    ].join('\n\n');
+    await page.context().route(/\/button\.md\?/, (route) =>
+      route.fulfill({
+        contentType: 'text/javascript',
+        body: 'export default ' + JSON.stringify(markdown),
+      }),
+    );
+    await page.goto(new URL('/?item=button&tab=usage', origin).href, { waitUntil: 'commit' });
+    const details = page.getByRole('heading', { name: 'Details', exact: true });
+    const notes = page.getByRole('heading', { name: 'Notes', exact: true });
+    const later = page.getByRole('link', { name: 'Later link' });
+    const open = page.getByRole('link', { name: 'Open details' });
+    await open.waitFor({ timeout: 30_000 });
+    assert.equal(await details.getAttribute('tabindex'), '-1');
+    await open.press('Enter');
+    await assertFocused(details);
+    await page.keyboard.press('Tab');
+    await assertFocused(later);
+    await page.getByRole('link', { name: 'Open notes' }).press('Enter');
+    await assertFocused(notes);
+    await page.goBack();
+    await page.waitForFunction(() => document.activeElement?.id === 'wb-doc-details');
+    await page.goForward();
+    await page.waitForFunction(() => document.activeElement?.id === 'wb-doc-notes');
+
+    await page.getByRole('link', { name: 'Local details' }).press('Enter');
+    assert.equal(new URL(page.url()).hash, '#wb-doc-details');
+    await assertFocused(details);
+    await page.keyboard.press('Tab');
+    await assertFocused(later);
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const launcher = page.getByRole('button', { name: 'Inspector', exact: true });
+    await launcher.click();
+    const inspector = page.getByRole('dialog', { name: 'Workbench inspector' });
+    await inspector.getByRole('button', { name: 'Details', exact: true }).press('Enter');
+    assert.equal(await inspector.count(), 0);
+    await assertFocused(details);
+    await page.keyboard.press('Tab');
+    await assertFocused(later);
+
+    await launcher.click();
+    await inspector.getByRole('button', { name: 'Quick start' }).press('Enter');
+    await assertFocused(page.getByRole('region', { name: 'Quick start' }));
+    await page.keyboard.press('Tab');
+    await assertFocused(page.getByRole('button', { name: 'Copy quick start snippet' }));
+  },
+
+  'Usage Markdown links in component documentation preserve the fragment through Copy Link and history':
+    async ({ page, origin, watchPage }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin });
+      await page.goto(new URL('/?item=autocomplete&tab=usage#wb-doc-props', origin).href, {
+        waitUntil: 'commit',
+      });
+      const search = page.getByRole('link', { name: 'Search and remote results' });
+      await search.waitFor({ timeout: 30_000 });
+      await search.press('Enter');
+      assert.equal(new URL(page.url()).hash, '#wb-doc-search-and-remote-results');
+      await assertFocused(page.locator('#wb-doc-search-and-remote-results'));
+      await page.getByRole('button', { name: 'Copy Link', exact: true }).click();
+      await page.getByRole('button', { name: 'Link copied' }).waitFor();
+      assert.equal(await page.evaluate(() => navigator.clipboard.readText()), page.url());
+      await page.goBack();
+      await page.waitForFunction(() => document.activeElement?.id === 'wb-doc-props');
+
+      await page.goto(new URL('/?item=checkbox-card&tab=usage#wb-doc-checkboxcard', origin).href, {
+        waitUntil: 'commit',
+      });
+      const radio = page
+        .locator('#wb-usage-reference')
+        .getByRole('link', { name: 'RadioCard', exact: true });
+      await radio.waitFor({ timeout: 30_000 });
+      const [opened] = await Promise.all([
+        page.context().waitForEvent('page'),
+        radio.click({ modifiers: ['Control'] }),
+      ]);
+      const tab = watchPage(opened);
+      const target = tab.locator('#wb-doc-radiocard');
+      await target.waitFor({ timeout: 30_000 });
+      assert.equal(new URL(tab.url()).hash, '#wb-doc-radiocard');
+      assert.equal(new URL(page.url()).hash, '#wb-doc-checkboxcard');
+      await assertFocused(target);
+
+      await tab.goto(new URL('/?item=input&tab=usage#wb-doc-editing-and-forms', origin).href, {
+        waitUntil: 'commit',
+      });
+      const editing = tab.getByRole('heading', { name: 'Editing and forms' });
+      await editing.waitFor({ timeout: 30_000 });
+      await assertFocused(editing);
+      await tab.keyboard.press('Tab');
+      await assertFocused(editing.locator('xpath=following::button[1]'));
+      await tab.close();
+    },
+
   'Open HoverCard previews survive changing the comparison surface': async ({ page, origin }) => {
     await page.goto(
       new URL(

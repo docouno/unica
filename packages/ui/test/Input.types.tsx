@@ -1,6 +1,12 @@
 import { createRef } from 'react';
 import { Input, defineGlyph } from '../src/index.js';
-import type { ControlSize, FieldStatus, FieldVariant, InputProps } from '../src/index.js';
+import type {
+  ControlSize,
+  FieldStatus,
+  FieldVariant,
+  InputProps,
+  InputVariant,
+} from '../src/index.js';
 import type * as Server from '../src/server.js';
 
 const control: {
@@ -8,6 +14,9 @@ const control: {
   readonly status: FieldStatus;
   readonly variant: FieldVariant;
 } = { size: 'l', status: 'warning', variant: 'ghost' };
+const plainVariant: InputVariant = 'plain';
+const serverPlainVariant: Server.InputVariant = plainVariant;
+void serverPlainVariant;
 const server: {
   size: Server.ControlSize;
   status: Server.FieldStatus;
@@ -30,6 +39,7 @@ const props: Server.InputProps = {
 } satisfies InputProps;
 
 export const field = <Input {...props} />;
+export const plainField = <Input variant="plain" aria-label="Inline search" />;
 export const callbackRef = (
   <Input
     ref={(node) => {
@@ -59,3 +69,5 @@ export const shorthand = <Input label="Contact" />;
 export const children = <Input>Content</Input>;
 // @ts-expect-error Production Input does not pin focus appearance.
 export const preview = <Input previewState="keyboard-focus" />;
+// @ts-expect-error Unsupported Input variants are rejected.
+export const unsupportedVariant = <Input variant="solid" />;

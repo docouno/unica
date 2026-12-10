@@ -8,6 +8,7 @@ import {
   overlayOriginPath,
 } from '../../core/dom.js';
 import { mergeRefs } from '../../core/mergeRefs.js';
+import { mergeFamilyMessages, useUnicaMessages } from '../../core/messages.js';
 import { PortalContext } from '../../core/portal-context.js';
 import { useIsoLayoutEffect } from '../../core/useIsoLayoutEffect.js';
 import { defaultMessages, FrameContext, RailContext } from './context.js';
@@ -42,7 +43,11 @@ export function AppShell({
   const range = useShellRange(root, panelDialogs);
   const focusOrigin = useRef<Element | null>(null);
   const focusPart = useRef<string | undefined>(undefined);
-  const labels = useMemo(() => ({ ...defaultMessages, ...messages }), [messages]);
+  const providerMessages = useUnicaMessages('appShell');
+  const labels = useMemo(
+    () => mergeFamilyMessages(defaultMessages, providerMessages, messages),
+    [providerMessages, messages],
+  );
   const contained = scrollMode === 'contained';
 
   useIsoLayoutEffect(() => {
@@ -160,7 +165,7 @@ export function AppShell({
               <div
                 ref={inspectRail}
                 hidden={!railPresent}
-                className="unica-app-shell-rail-region unica-scrollbar unica-scrollbar--compact"
+                className="unica-app-shell-rail-region unica-scrollbar"
               >
                 {leftRail}
               </div>

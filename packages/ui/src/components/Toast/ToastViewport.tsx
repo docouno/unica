@@ -257,7 +257,7 @@ function ToastCarrier({
           card && card.offsetHeight + plateHeight + dockHeight > node.clientHeight + 1,
         );
         stack.toggleAttribute('data-unica-toast-oversized', oversized);
-        stack.classList.toggle('unica-scrollbar', !dock || oversized);
+        stack.classList.toggle('unica-scrollbar', oversized);
       }
       queue.refreshReading();
       refreshAnnouncements.current?.();
@@ -273,26 +273,31 @@ function ToastCarrier({
     synchronize();
 
     let frame: number | undefined;
-    const observer = new view.ResizeObserver(() => {
-      if (frame === undefined) {
-        frame = view.requestAnimationFrame(() => {
-          frame = undefined;
-          synchronize();
-        });
+    const observer =
+      typeof view.ResizeObserver === 'function'
+        ? new view.ResizeObserver(() => {
+            if (frame === undefined) {
+              frame = view.requestAnimationFrame(() => {
+                frame = undefined;
+                synchronize();
+              });
+            }
+          })
+        : null;
+    if (observer) {
+      observer.observe(node);
+      observer.observe(scope);
+      if (scrollport) {
+        observer.observe(scrollport);
       }
-    });
-    observer.observe(node);
-    observer.observe(scope);
-    if (scrollport) {
-      observer.observe(scrollport);
-    }
-    for (const row of rows) {
-      observer.observe(row);
+      for (const row of rows) {
+        observer.observe(row);
+      }
     }
     return () => {
       measure.current = undefined;
       scrollport?.removeEventListener('scroll', onScroll);
-      observer.disconnect();
+      observer?.disconnect();
       if (frame !== undefined) {
         view.cancelAnimationFrame(frame);
       }

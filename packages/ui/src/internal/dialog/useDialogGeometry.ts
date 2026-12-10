@@ -168,7 +168,8 @@ function observePanel(surface: HTMLDivElement): () => void {
     const naturalBodyHeight = content?.offsetHeight ?? 0;
     const whole =
       availableReadingHeight < 96 &&
-      (naturalBodyHeight > Math.max(0, availableReadingHeight) || reserved > surface.clientHeight);
+      (naturalBodyHeight > Math.max(0, availableReadingHeight) ||
+        reserved > surface.clientHeight + 1);
     return () => {
       const changedOwner = whole !== surface.hasAttribute(wholeScrollAttribute);
       if (changedOwner) {

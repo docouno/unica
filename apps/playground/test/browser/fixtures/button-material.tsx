@@ -151,6 +151,19 @@ function Forced(): JSX.Element {
   );
 }
 
+function TogglePair({ id, variant }: { id: string; variant: 'secondary' | 'ghost' }): JSX.Element {
+  return (
+    <div data-testid={id} style={{ display: 'flex', gap: 12, padding: 8 }}>
+      <Button variant={variant} pressed={false} data-testid={id + '-off'}>
+        Pin
+      </Button>
+      <Button variant={variant} defaultPressed={false} data-testid={id + '-on'}>
+        Pin
+      </Button>
+    </div>
+  );
+}
+
 function ContextActions(): JSX.Element {
   return (
     <section aria-label="Supporting actions">
@@ -185,7 +198,11 @@ function ContextActions(): JSX.Element {
             </Button>
           </div>
         </div>
+        <TogglePair id="alert-ghost" variant="ghost" />
       </Alert>
+      <Card status="info">
+        <TogglePair id="card-secondary" variant="secondary" />
+      </Card>
     </section>
   );
 }

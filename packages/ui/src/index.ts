@@ -2,15 +2,32 @@ import './styles.css';
 
 export { THEME_PRESETS, getUnicaRootProps } from './core/themes.js';
 export type {
+  ScrollbarBehavior,
   ThemeConfig,
   ThemePreset,
   ThemePresetMeta,
   UnicaRootAttributes,
 } from './core/themes.js';
 export { UnicaProvider } from './core/UnicaProvider.js';
-export type { UnicaComponentDefaults, UnicaProviderProps } from './core/UnicaProvider.js';
+export type {
+  MessageOverrides,
+  UnicaComponentDefaults,
+  UnicaMessages,
+  UnicaProviderProps,
+} from './core/UnicaProvider.js';
 export { Portal, usePortalContainer } from './core/Portal.js';
 export type { PortalProps } from './core/Portal.js';
+export { useAdaptivePanelSize } from './core/useAdaptivePanelSize.js';
+export type {
+  AdaptivePanelAxis,
+  AdaptivePanelStorage,
+  PanelResizeDetail,
+  PanelResizeSource,
+} from './core/adaptivePanelSize.js';
+export type {
+  AdaptivePanelSizeOptions,
+  AdaptivePanelSizeResult,
+} from './core/useAdaptivePanelSize.js';
 export { defineGlyph } from './core/glyph.js';
 export type {
   BuiltinIconAdapterName,
@@ -55,11 +72,13 @@ export {
   AppShellAside,
   AppShellHeader,
   AppShellLeftRail,
+  AppShellRailItem,
   AppShellStage,
   AppShellSubbar,
   AppShellTopRail,
 } from './components/AppShell/index.js';
 export type {
+  AppShellAsideBodyLayout,
   AppShellAsideProps,
   AppShellHeaderProps,
   AppShellLeftRailProps,
@@ -67,6 +86,7 @@ export type {
   AppShellPanel,
   AppShellPresentation,
   AppShellProps,
+  AppShellRailItemProps,
   AppShellRailPresentation,
   AppShellStageProps,
   AppShellSubbarProps,
@@ -137,6 +157,7 @@ export type {
   CardSectionPlacement,
   CardSectionProps,
   CardSize,
+  CardStatus,
   CardTitleProps,
   CardVariant,
 } from './components/Card/index.js';
@@ -193,6 +214,35 @@ export type {
 } from './components/Collapsible/index.js';
 export { Combobox } from './components/Combobox/index.js';
 export type { ComboboxProps } from './components/Combobox/index.js';
+export {
+  CommandPalette,
+  CommandPaletteEmpty,
+  CommandPaletteFooter,
+  CommandPaletteGroup,
+  CommandPaletteHint,
+  CommandPaletteInput,
+  CommandPaletteItem,
+  CommandPaletteList,
+  CommandTrigger,
+} from './components/CommandPalette/index.js';
+export type {
+  CommandPaletteEmptyProps,
+  CommandPaletteFooterProps,
+  CommandPaletteGroupProps,
+  CommandPaletteHintAlign,
+  CommandPaletteHintProps,
+  CommandPaletteInputProps,
+  CommandPaletteItemProps,
+  CommandPaletteListProps,
+  CommandPaletteMessages,
+  CommandPaletteProps,
+  CommandPaletteSelectDetail,
+  CommandPaletteSelectModifiers,
+  CommandPaletteWidth,
+  CommandTriggerProps,
+  CommandTriggerSize,
+  CommandTriggerWidth,
+} from './components/CommandPalette/index.js';
 export { DatePicker } from './components/DatePicker/index.js';
 export type { DatePickerProps } from './components/DatePicker/index.js';
 export { DateRangePicker } from './components/DateRangePicker/index.js';
@@ -296,6 +346,7 @@ export type {
   FieldStatus,
   FieldVariant,
   InputProps,
+  InputVariant,
 } from './components/Input/index.js';
 export { Kbd, KbdGroup } from './components/Kbd/index.js';
 export type { KbdGroupProps, KbdProps, KbdSize } from './components/Kbd/index.js';
@@ -328,6 +379,7 @@ export {
   ListItemContent,
   ListItemDescription,
   ListItemMedia,
+  ListItemMeta,
   ListItemTitle,
 } from './components/List/index.js';
 export type {
@@ -335,6 +387,7 @@ export type {
   ListItemContentProps,
   ListItemDescriptionProps,
   ListItemMediaProps,
+  ListItemMetaProps,
   ListItemProps,
   ListItemTitleProps,
   ListProps,
@@ -411,6 +464,7 @@ export type {
   ModalDescriptionProps,
   ModalFooterProps,
   ModalHeaderProps,
+  ModalPlacement,
   ModalProps,
   ModalSize,
   ModalTitleProps,
@@ -567,7 +621,7 @@ export type {
   TagStatus,
 } from './components/Tag/index.js';
 export { TagsInput } from './components/TagsInput/index.js';
-export type { TagsInputProps } from './components/TagsInput/index.js';
+export type { TagsInputMessages, TagsInputProps } from './components/TagsInput/index.js';
 export { Text } from './components/Text/index.js';
 export type {
   TextAlign,

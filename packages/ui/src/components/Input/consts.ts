@@ -6,3 +6,9 @@ export const INPUT_TYPE = {
   tel: 'tel',
   password: 'password',
 } as const;
+
+export const INPUT_VARIANT = {
+  default: 'default',
+  ghost: 'ghost',
+  plain: 'plain',
+} as const;

@@ -161,6 +161,422 @@ async function assertServerSlots(archive) {
 }
 
 export default {
+  'Scaled AppShell dock handles follow the pointer in both reading directions': async ({
+    page,
+    mount,
+  }) => {
+    await page.setViewportSize({ width: 1800, height: 720 });
+    for (const direction of ['ltr', 'rtl']) {
+      for (const [property, scale] of [
+        ['zoom', 0.375],
+        ['scale', 1.5],
+      ]) {
+        await mount('app-shell-dock-geometry', { direction, reducedMotion: 'reduce' });
+        await page.locator('.unica-app-shell').evaluate(
+          (node, { property, scale, direction }) => {
+            node.style.transformOrigin = direction === 'rtl' ? 'right top' : 'left top';
+            node.style.setProperty(property, String(scale));
+          },
+          { property, scale, direction },
+        );
+        for (const side of ['navigation', 'inspector']) {
+          const handle = page.getByRole('separator', { name: 'Resize ' + side });
+          const before = await getBox(handle);
+          const width = Number(await handle.getAttribute('aria-valuenow'));
+          const x = before.x + before.width / 2;
+          const y = before.y + before.height / 2;
+          const delta = (side === 'navigation') === (direction === 'ltr') ? 24 : -24;
+          await page.mouse.move(x, y);
+          await page.mouse.down();
+          await page.mouse.move(x + delta, y);
+          await page.mouse.up();
+
+          const expected = String(width + Math.round(24 / scale));
+          await assertBox(handle, { x: before.x + delta }, { tolerance: 1 });
+          assert.equal(await handle.getAttribute('aria-valuenow'), expected);
+          assert.equal(await page.getByTestId('proposal').textContent(), expected);
+          assert.equal(await page.getByTestId('commit').textContent(), expected);
+        }
+      }
+    }
+  },
+
+  'AppShell dock geometry shares CSS defaults, gesture bounds and the remaining canvas budget':
+    async ({ page, mount }) => {
+      await page.setViewportSize({ width: 1280, height: 720 });
+      await mount('app-shell-dock-geometry');
+      const stage = page.getByTestId('stage');
+      const inspector = stage.locator(
+        '[data-unica-app-shell-side="inspector"] > .unica-app-shell-dock',
+      );
+      const inspectorHandle = page.getByRole('separator', { name: 'Resize inspector' });
+      const navHandle = page.getByRole('separator', { name: 'Resize navigation' });
+      const canvas = stage.locator('.unica-app-shell-canvas');
+      const setCssWidth = async (value) => {
+        await stage.evaluate((element, width) => {
+          element.style.setProperty('--app-shell-inspector-width', width);
+        }, value);
+      };
+      const expectInspector = async (width) => {
+        await page.waitForFunction(
+          (width) =>
+            document
+              .querySelector('[data-unica-app-shell-side="inspector"] > .unica-app-shell-dock')
+              ?.getBoundingClientRect().width === width,
+          width,
+        );
+        assert.equal(await inspectorHandle.getAttribute('aria-valuenow'), String(width));
+      };
+
+      // The factory 296px and a CSS length are both subject to the 360px minimum.
+      await expectInspector(360);
+      await stage.evaluate((node) => {
+        node.style.fontSize = '20px';
+      });
+      await setCssWidth('calc(20em + 12px)');
+      await expectInspector(412);
+      await inspectorHandle.press('ArrowLeft');
+      await expectInspector(428);
+      await setCssWidth('40%');
+      await inspectorHandle.dblclick();
+      await expectInspector(440);
+
+      // A fixed neighbor still consumes space. End and a pointer drag use its actual CSS width.
+      await page.getByRole('button', { name: 'Toggle inspector resizing' }).click();
+      await inspectorHandle.waitFor({ state: 'detached' });
+      await setCssWidth('calc(40% + 40px)');
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector('[aria-label="Resize navigation"]')
+            ?.getAttribute('aria-valuemax') === '380',
+      );
+      await navHandle.press('End');
+      assert.equal(await navHandle.getAttribute('aria-valuenow'), '380');
+      assert.equal((await getBox(inspector)).width, 480);
+      assert.equal((await getBox(canvas)).width, 240);
+
+      await navHandle.press('Home');
+      const handle = await getBox(navHandle);
+      await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(handle.x + 450, handle.y + handle.height / 2);
+      await page.mouse.up();
+      assert.equal(await navHandle.getAttribute('aria-valuenow'), '380');
+      assert.equal((await getBox(canvas)).width, 240);
+
+      // The shell remains wide at 1100px, but both preferred dock widths no longer fit.
+      await page.getByRole('button', { name: 'Toggle inspector resizing' }).click();
+      const shell = page.locator('.unica-app-shell');
+      await shell.evaluate((el) => {
+        el.style.inlineSize = '1500px';
+      });
+      await setCssWidth('480px');
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector('[aria-label="Resize navigation"]')
+            ?.getAttribute('aria-valuemax') === '550',
+      );
+      await navHandle.press('End');
+      assert.equal(await navHandle.getAttribute('aria-valuenow'), '550');
+      await shell.evaluate((el) => {
+        el.style.inlineSize = '1100px';
+      });
+      await page.waitForFunction(() => {
+        const handle = document.querySelector('[aria-label="Resize navigation"]');
+        return (
+          handle &&
+          Number(handle.getAttribute('aria-valuenow')) < 550 &&
+          handle.getAttribute('aria-valuenow') === handle.getAttribute('aria-valuemax')
+        );
+      });
+      const clamped = await navHandle.getAttribute('aria-valuenow');
+      await navHandle.press('End');
+      assert.equal(await navHandle.getAttribute('aria-valuenow'), clamped);
+    },
+
+  'Adaptive docks honor the physical limits of the separator and persist the accepted width':
+    async ({ page, mount }) => {
+      await page.setViewportSize({ width: 1440, height: 800 });
+      await page.addInitScript(() => {
+        for (const [side, learned] of [
+          ['navigation', 432],
+          ['inspector', 468],
+        ]) {
+          const bucket = {
+            size: 320,
+            samples: Array(4).fill(learned),
+            snapPoint: learned,
+            lastSampleAt: Date.now(),
+            updatedAt: Date.now(),
+          };
+          localStorage.setItem(
+            'unica:panel:' + side,
+            JSON.stringify({ version: 1, buckets: { 'vp-1440': bucket } }),
+          );
+        }
+      });
+      for (const [side, direction, edge, snap] of [
+        ['navigation', 'ltr', 440, 432],
+        ['inspector', 'rtl', 460, 460],
+      ]) {
+        await mount('app-shell-adaptive-dock', { direction, reducedMotion: 'reduce' });
+        if (side === 'inspector') {
+          await page.getByRole('button', { name: 'Use Inspector only' }).click();
+        }
+        const handle = page.getByRole('separator', { name: 'Resize ' + side });
+        const dock = page.locator(`[data-unica-app-shell-side="${side}"] > .unica-app-shell-dock`);
+        await page.waitForFunction(
+          ([selector, size]) =>
+            document.querySelector(selector)?.getAttribute('aria-valuemax') === String(size),
+          [`[data-unica-app-shell-resize-side="${side}"]`, edge],
+        );
+        const box = await getBox(handle);
+        const x = box.x + box.width / 2;
+        const y = box.y + box.height / 2;
+        const start = Number(await handle.getAttribute('aria-valuenow'));
+        // Navigation in LTR and Inspector in RTL both grow towards the right.
+        async function move(width, expected) {
+          await page.mouse.move(x + width - start, y);
+          await page.waitForFunction(
+            ([selector, size]) =>
+              document.querySelector(selector)?.getAttribute('aria-valuenow') === String(size),
+            [`[data-unica-app-shell-resize-side="${side}"]`, expected],
+          );
+          assert.equal((await getBox(dock)).width, expected);
+        }
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await move(edge - 1, snap);
+        await move(edge, edge);
+        await move(edge - 1, edge - 1);
+        await move(edge - 24, edge - 24);
+        await move(edge - 1, snap);
+        await move(edge + 20, edge);
+        await page.mouse.up();
+        assert.equal(await page.getByTestId('commit').textContent(), `${edge}/240/${edge}`);
+        const saved = await page.evaluate(
+          (side) => JSON.parse(localStorage.getItem('unica:panel:' + side)).buckets['vp-1440'].size,
+          side,
+        );
+        assert.equal(saved, edge);
+      }
+    },
+
+  'Adaptive dock commits the published width when pointermove and pointerup share a task': async ({
+    page,
+    mount,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 800 });
+    await mount('app-shell-adaptive-dock');
+    await page.getByRole('button', { name: 'Round width' }).click();
+    const handle = page.getByRole('separator', { name: 'Resize navigation' });
+    await handle.evaluate((el) => {
+      for (const type of ['pointerdown', 'pointermove', 'pointerup']) {
+        el.dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            button: 0,
+            pointerId: 5,
+            clientX: type === 'pointerdown' ? 320 : 363,
+          }),
+        );
+      }
+    });
+    await page.waitForFunction(
+      () => !!document.querySelector('[data-testid="commit"]')?.textContent,
+    );
+    assert.equal(await handle.getAttribute('aria-valuenow'), '360');
+    assert.equal(await page.getByTestId('commit').textContent(), '360/240/440');
+    const saved = await page.evaluate(
+      () => JSON.parse(localStorage.getItem('unica:panel:navigation')).buckets['vp-1440'].size,
+    );
+    assert.equal(saved, 360);
+  },
+
+  'AppShell resizes from the fitted dock widths on both sides and honors controlled decisions':
+    async ({ page, mount }) => {
+      await page.setViewportSize({ width: 1550, height: 720 });
+      await mount('app-shell-dock-geometry');
+      const stage = page.getByTestId('stage');
+      const shell = page.locator('.unica-app-shell');
+      const nav = page.getByRole('separator', { name: 'Resize navigation' });
+      const inspector = page.getByRole('separator', { name: 'Resize inspector' });
+      const widths = async () => [
+        Number(await nav.getAttribute('aria-valuenow')),
+        Number(await inspector.getAttribute('aria-valuenow')),
+      ];
+      async function resizeFrame(width) {
+        await shell.evaluate(async (el, size) => {
+          el.style.inlineSize = size + 'px';
+          await new Promise((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(resolve)),
+          );
+        }, width);
+      }
+      async function drag(handle, delta) {
+        const { x, y, width, height } = await getBox(handle);
+        const start = x + width / 2;
+        await page.mouse.move(start, y + height / 2);
+        await page.mouse.down();
+        await page.mouse.move(start + delta, y + height / 2);
+        await page.mouse.up();
+      }
+      async function constrainDocks() {
+        await resizeFrame(1500);
+        await stage.evaluate((el) => el.style.setProperty('--app-shell-inspector-width', '480px'));
+        await inspector.dblclick();
+        await nav.press('End');
+        await resizeFrame(1100);
+        assert.deepEqual(await widths(), [423, 437]);
+      }
+
+      await constrainDocks();
+      await nav.press('ArrowLeft');
+      assert.deepEqual(await widths(), [407, 437]);
+      assert.equal(await page.getByTestId('proposal').textContent(), '407');
+      assert.equal(await page.getByTestId('commit').textContent(), '407');
+      await resizeFrame(1500);
+      assert.deepEqual(await widths(), [407, 480]);
+
+      await constrainDocks();
+      await drag(nav, -1);
+      assert.deepEqual(await widths(), [422, 437]);
+      assert.equal(await page.getByTestId('commit').textContent(), '422');
+
+      await constrainDocks();
+      await drag(inspector, 1);
+      assert.deepEqual(await widths(), [423, 436]);
+      await inspector.press('ArrowRight');
+      assert.deepEqual(await widths(), [423, 420]);
+      await resizeFrame(1500);
+      assert.deepEqual(await widths(), [550, 420]);
+
+      // The untouched preference is reconsidered when the peer or the presentation changes.
+      await constrainDocks();
+      await nav.press('ArrowLeft');
+      await stage.evaluate((el) => el.style.setProperty('--app-shell-inspector-width', '400px'));
+      await resizeFrame(1100);
+      assert.deepEqual(await widths(), [407, 400]);
+      await stage.evaluate((el) => el.style.setProperty('--app-shell-inspector-width', '480px'));
+      await resizeFrame(1100);
+      assert.deepEqual(await widths(), [390, 470]);
+      await constrainDocks();
+      await nav.press('ArrowLeft');
+      await page.getByRole('button', { name: 'Hide inspector' }).click();
+      await page.getByRole('button', { name: 'Show inspector' }).click();
+      assert.deepEqual(await widths(), [390, 470]);
+
+      await page.getByRole('button', { name: 'Control navigation' }).click();
+      await constrainDocks();
+      await nav.press('ArrowLeft');
+      assert.equal(await page.getByTestId('proposal').textContent(), '407');
+      assert.equal(await page.getByTestId('commit').textContent(), '407');
+      assert.deepEqual(await widths(), [423, 437]);
+      await page.getByRole('button', { name: 'Round navigation widths' }).click();
+      await nav.press('ArrowLeft');
+      assert.deepEqual(await widths(), [400, 437]);
+      await drag(nav, 13);
+      assert.equal(await page.getByTestId('proposal').textContent(), '413');
+      assert.equal(await page.getByTestId('commit').textContent(), '410');
+      assert.deepEqual(await widths(), [410, 437]);
+    },
+
+  'AppShell resets either dock against its displayed peer and restores the preferred default when space returns':
+    async ({ page, mount }) => {
+      await page.setViewportSize({ width: 1550, height: 720 });
+      await mount('app-shell-dock-geometry');
+      const stage = page.getByTestId('stage');
+      const shell = page.locator('.unica-app-shell');
+      const nav = page.getByRole('separator', { name: 'Resize navigation' });
+      const inspector = page.getByRole('separator', { name: 'Resize inspector' });
+      async function setLength(element, property, value) {
+        await element.evaluate(
+          async (el, [property, value]) => {
+            el.style.setProperty(property, value);
+            await new Promise((resolve) =>
+              requestAnimationFrame(() => requestAnimationFrame(resolve)),
+            );
+          },
+          [property, value],
+        );
+      }
+      async function expectWidths(navigationWidth, inspectorWidth) {
+        for (const [side, handle, width] of [
+          ['navigation', nav, navigationWidth],
+          ['inspector', inspector, inspectorWidth],
+        ]) {
+          const dock = stage.locator(
+            `[data-unica-app-shell-side="${side}"] > .unica-app-shell-dock`,
+          );
+          assert.equal((await getBox(dock)).width, width, side);
+          assert.equal(await handle.getAttribute('aria-valuenow'), String(width), side);
+        }
+      }
+      async function reset(handle, expected) {
+        await handle.dblclick();
+        assert.equal(await page.getByTestId('proposal').textContent(), String(expected));
+        assert.equal(await page.getByTestId('commit').textContent(), String(expected));
+      }
+      async function drag(handle, delta) {
+        const { x, y, width, height } = await getBox(handle);
+        const start = x + width / 2;
+        await page.mouse.move(start, y + height / 2);
+        await page.mouse.down();
+        await page.mouse.move(start + delta, y + height / 2);
+        await page.mouse.up();
+      }
+
+      // CSS defaults above the effective max: both an already-full canvas and partial headroom.
+      await setLength(stage, '--app-shell-inspector-width', '480px');
+      await inspector.press('Home');
+      await nav.press('End');
+      await expectWidths(500, 360);
+      await reset(inspector, 360);
+      await expectWidths(500, 360);
+      await drag(nav, -46);
+      await expectWidths(454, 360);
+      await reset(inspector, 406);
+      await expectWidths(454, 406);
+      await reset(inspector, 406);
+      await expectWidths(454, 406);
+      await setLength(shell, 'inline-size', '1500px');
+      await expectWidths(454, 480);
+      await setLength(stage, '--app-shell-inspector-width', '405px');
+      await expectWidths(454, 405);
+      await inspector.press('End');
+      await reset(inspector, 405);
+      await expectWidths(454, 405);
+
+      // Explicit defaults are fitted by the same budget, on either side of the canvas.
+      await page.getByRole('button', { name: 'Use explicit dock defaults' }).click();
+      await nav.press('Home');
+      await inspector.press('End');
+      await setLength(shell, 'inline-size', '1100px');
+      await reset(nav, 380);
+      await expectWidths(380, 480);
+      await reset(nav, 380);
+      await setLength(shell, 'inline-size', '1500px');
+      await expectWidths(550, 480);
+      await reset(inspector, 420);
+      await expectWidths(550, 420);
+
+      // A controlled owner sees the same bounded request and may decline or transform it.
+      await page.getByRole('button', { name: 'Control navigation' }).click();
+      await page.getByRole('button', { name: 'Round navigation widths' }).click();
+      await nav.press('Home');
+      await inspector.press('End');
+      await drag(inspector, 7);
+      await setLength(shell, 'inline-size', '1100px');
+      await page.getByRole('button', { name: 'Keep navigation widths' }).click();
+      await reset(nav, 387);
+      await expectWidths(200, 473);
+      await page.getByRole('button', { name: 'Round navigation widths' }).click();
+      await reset(nav, 387);
+      await expectWidths(380, 473);
+    },
+
   'Preferences keeps its desktop shortcut cue and its labelled mobile destination': async ({
     page,
     mount,
@@ -308,9 +724,25 @@ export default {
         const open = await stageCorner(page, stage, direction);
         assert.equal(open.painted, square ? open.aside : open.shell);
         await page.getByRole('button', { name: 'Hide navigation' }).click();
+        await page.waitForFunction(() => {
+          const dock = document.querySelector(
+            '[data-unica-app-shell-side="navigation"] > .unica-app-shell-dock',
+          );
+          return dock && dock.getBoundingClientRect().width === 0;
+        });
         const closed = await stageCorner(page, stage, direction);
         assert.equal(closed.painted, square ? closed.canvas : closed.shell);
         await page.getByRole('button', { name: 'Show navigation' }).click();
+        await page.waitForFunction(() => {
+          const dock = document.querySelector(
+            '[data-unica-app-shell-side="navigation"] > .unica-app-shell-dock',
+          );
+          return (
+            dock &&
+            dock.getBoundingClientRect().width >= 240 &&
+            getComputedStyle(dock).opacity === '1'
+          );
+        });
         assert.deepEqual(await stageCorner(page, stage, direction), open);
       }
     },
@@ -772,6 +1204,196 @@ export default {
           assert.equal(new URL(page.url()).searchParams.get(key), value);
         }
       }
+    },
+
+  'Aside navigation keeps its optical gutter and respects explicit body padding in LTR and RTL':
+    async ({ page, mount }) => {
+      await page.setViewportSize({ width: 1440, height: 720 });
+      for (const direction of ['ltr', 'rtl']) {
+        await mount('app-shell-aside-padding', { direction });
+        const aside = page.getByTestId('scroll');
+        const panes = page.getByTestId('panes');
+        const paneMargin = await panes
+          .locator('.unica-nav-list')
+          .evaluate((node) => getComputedStyle(node).marginInlineStart);
+        assert.equal(paneMargin, '0px');
+        for (const [padding, top, left, right] of [
+          ['', 12, 16, 16],
+          ['0px', 0, 0, 0],
+          ['3px', 3, 3, 3],
+          ['3px 7px', 3, 7, 7],
+          ['3px 7px 5px', 3, 7, 7],
+          ['3px 5px 7px 11px', 3, 11, 5],
+        ]) {
+          const metrics = await aside.evaluate((root, value) => {
+            root.style.setProperty('--app-shell-aside-body-padding', value);
+            const body = root.querySelector('.unica-app-shell-aside-body');
+            const bounds = body.getBoundingClientRect();
+            const start = bounds.left + body.clientLeft;
+            const end = start + body.clientWidth;
+            const header = root
+              .querySelector('.unica-app-shell-aside-header')
+              .getBoundingClientRect();
+            const [nav, tree, section] = body.children;
+            function insets(node) {
+              const box = node.getBoundingClientRect();
+              return [Math.round(box.left - start), Math.round(end - box.right)];
+            }
+            return {
+              overflow: body.scrollWidth - body.clientWidth,
+              top: Math.round(nav.getBoundingClientRect().top - header.bottom),
+              nav: insets(nav),
+              tree: insets(tree),
+              section: insets(section),
+            };
+          }, padding);
+          const navInsets = padding ? [left, right] : [8, 8];
+          assert.deepEqual(
+            metrics,
+            { overflow: 0, top, nav: navInsets, tree: navInsets, section: [left, right] },
+            direction + ' ' + padding,
+          );
+          if (padding === '0px') {
+            await page.keyboard.press('Tab');
+            for (const row of [aside.getByRole('link'), aside.getByRole('treeitem')]) {
+              await row.focus();
+              assert.ok(
+                await row.evaluate((node) => {
+                  const style = getComputedStyle(node);
+                  return (
+                    node.matches(':focus-visible') &&
+                    parseFloat(style.outlineWidth) > 0 &&
+                    parseFloat(style.outlineOffset) <= -parseFloat(style.outlineWidth)
+                  );
+                }),
+              );
+            }
+          }
+        }
+      }
+    },
+
+  'Document floating headers lift only when the stage passes the viewport edge': async ({
+    page,
+    mount,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 640 });
+    await mount('app-shell-scroll-lift', { theme: 'frost-dark' });
+    await page.getByRole('button', { name: 'Use document scrolling' }).click();
+    const stage = page.locator('.unica-app-shell-stage');
+    await stage.evaluate((node) => {
+      document.documentElement.style.overflowAnchor = 'none';
+      const banner = document.createElement('header');
+      banner.id = 'workspace-banner';
+      banner.style.blockSize = '160px';
+      node.closest('.unica-app-shell').before(banner);
+    });
+    const check = async (scrollY, expected, filtered = expected > 0) => {
+      const actual = await stage.evaluate(async (node, destination) => {
+        window.scrollTo(0, destination);
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const headers = node.querySelectorAll(
+          '.unica-app-shell-header, .unica-app-shell-aside-header',
+        );
+        return Array.from(headers, (header) => [
+          Number(getComputedStyle(header).getPropertyValue('--_shell-scroll-lift')),
+          getComputedStyle(header).backdropFilter !== 'none',
+        ]);
+      }, scrollY);
+      assert.equal(actual.length, 3);
+      for (const header of actual) {
+        assert.deepEqual(header, [expected, filtered]);
+      }
+    };
+
+    await check(40, 0);
+    for (const height of [160, 240]) {
+      const start = await stage.evaluate((node, nextHeight) => {
+        document.querySelector('#workspace-banner').style.blockSize = nextHeight + 'px';
+        return window.scrollY + node.getBoundingClientRect().top;
+      }, height);
+      await check(start, 0);
+      await check(start + 14, 0.5);
+      await check(start + 42, 1);
+      await page.emulateMedia({ forcedColors: 'active' });
+      await check(start + 42, 1, false);
+      await page.emulateMedia({ forcedColors: 'none' });
+      await check(start + 42, 1);
+      await check(start + 7, 0.25);
+      await check(start - 20, 0);
+    }
+  },
+
+  'Floating aside headers follow the active scroll owner when compact sheets change height':
+    async ({ page, mount }) => {
+      await page.setViewportSize({ width: 768, height: 640 });
+      await mount('app-shell-scroll-lift');
+      for (const name of ['Inspector', 'Navigation']) {
+        await page.getByRole('button', { name, exact: true }).click();
+        const sheet = page.getByRole('dialog', { name });
+        const surface = sheet.locator('.unica-app-shell-sheet-surface');
+        const body = sheet.locator('.unica-app-shell-aside-body');
+        const header = sheet.locator('.unica-app-shell-aside-header');
+        const liftedHeader = sheet.locator(
+          '.unica-app-shell-aside-header[data-unica-app-shell-lifted]',
+        );
+        const regular = name === 'Inspector';
+        const scroll = async (owner, top) => {
+          assert.equal(
+            await owner.evaluate((node, value) => {
+              node.scrollTop = value;
+              return node.scrollTop;
+            }, top),
+            top,
+          );
+        };
+        if (regular) {
+          await scroll(body, 36);
+          await liftedHeader.waitFor();
+          await scroll(body, 0);
+          await liftedHeader.waitFor({ state: 'detached' });
+        } else {
+          await scroll(sheet.getByTestId('pane'), 36);
+          assert.equal(
+            await header.evaluate((node) => getComputedStyle(node).position),
+            'relative',
+          );
+        }
+
+        await page.setViewportSize({ width: 768, height: 150 });
+        await sheet.locator('[data-unica-dialog-whole-scroll]').waitFor();
+        await scroll(surface, 36);
+        await liftedHeader.waitFor();
+        assert.equal(await header.evaluate((node) => getComputedStyle(node).position), 'sticky');
+
+        await page.setViewportSize({ width: 768, height: 640 });
+        await sheet.locator('[data-unica-dialog-whole-scroll]').waitFor({ state: 'detached' });
+        await liftedHeader.waitFor({ state: 'detached' });
+        if (regular) {
+          await scroll(body, 36);
+          await liftedHeader.waitFor();
+        } else {
+          assert.equal(
+            await header.evaluate((node) => getComputedStyle(node).position),
+            'relative',
+          );
+        }
+        await page.keyboard.press('Escape');
+        await sheet.waitFor({ state: 'hidden' });
+      }
+
+      await page.setViewportSize({ width: 1440, height: 640 });
+      await page.getByRole('button', { name: 'Use document scrolling' }).click();
+      const paneHeader = page.locator(
+        '.unica-app-shell-aside[data-unica-app-shell-aside-layout="panes"] > .unica-app-shell-aside-header',
+      );
+      await page.evaluate(() => window.scrollTo(0, 180));
+      await page
+        .locator(
+          '.unica-app-shell-aside[data-unica-app-shell-aside-layout="panes"] > [data-unica-app-shell-lifted]',
+        )
+        .waitFor();
+      assert.equal(await paneHeader.evaluate((node) => getComputedStyle(node).position), 'sticky');
     },
 
   'Compact sheets keep their close target accessible on touch and scroll as one surface at low heights':

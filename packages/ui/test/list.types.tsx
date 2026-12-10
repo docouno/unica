@@ -6,9 +6,15 @@ import {
   ListItemContent,
   ListItemDescription,
   ListItemMedia,
+  ListItemMeta,
   ListItemTitle,
 } from '../src/index.js';
-import type { ListItemContentProps, ListProps, ListSize } from '../src/server.js';
+import type {
+  ListItemContentProps,
+  ListItemMetaProps,
+  ListProps,
+  ListSize,
+} from '../src/server.js';
 
 const size: ListSize = 's';
 const ordered: ListProps = {
@@ -26,12 +32,15 @@ const command: ListItemContentProps = {
   },
 };
 
+const metaProps: ListItemMetaProps = { ref: createRef<HTMLSpanElement>(), children: '2h ago' };
+
 <List {...ordered} size={size}>
   <ListItem value={2} ref={createRef<HTMLLIElement>()} title="Native tooltip">
-    <ListItemContent {...command}>
+    <ListItemContent {...command} disclosure>
       <ListItemMedia ref={createRef<HTMLSpanElement>()}>M</ListItemMedia>
       <ListItemTitle ref={createRef<HTMLSpanElement>()}>Archive</ListItemTitle>
       <ListItemDescription ref={createRef<HTMLSpanElement>()}>Expired</ListItemDescription>
+      <ListItemMeta {...metaProps} />
     </ListItemContent>
     <ListItemActions ref={createRef<HTMLDivElement>()}>Queued</ListItemActions>
   </ListItem>
@@ -42,9 +51,10 @@ const command: ListItemContentProps = {
   as="a"
   href="/runbook"
   aria-current="location"
+  disclosure={false}
   ref={createRef<HTMLAnchorElement>()}
 />;
-<ListItemContent asChild disabled ref={createRef<HTMLAnchorElement>()}>
+<ListItemContent asChild disabled disclosure={undefined} ref={createRef<HTMLAnchorElement>()}>
   <a href="/runbook">Runbook</a>
 </ListItemContent>;
 
@@ -68,6 +78,8 @@ const command: ListItemContentProps = {
 <ListItemContent as="button" aria-current="page" onClick={() => undefined} />;
 // @ts-expect-error Static content cannot be disabled.
 <ListItemContent disabled />;
+// @ts-expect-error Static content has no disclosure caret.
+<ListItemContent disclosure />;
 // @ts-expect-error A command ref must accept a native button.
 <ListItemContent as="button" ref={createRef<HTMLAnchorElement>()} onClick={() => undefined} />;
 // @ts-expect-error Row selection is not part of List.

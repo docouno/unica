@@ -44,7 +44,7 @@ export function ProjectFiles() {
 
 ## Dropzone API
 
-Dropzone uses the [FileInput admission, callback and native form contract](file-input.md). It defaults to multiple selection and accepts `status="neutral" | "danger"`. The well has one structural role with `s`, `m`, and `l` sizes. Its `description` holds additional guidance alongside automatically formatted admission limits. Both stay visible during file drag. The file input receives the ID, labeling, focus and keyboard events, form attributes, and public ref.
+Dropzone uses the [FileInput admission, callback and native form contract](file-input.md). It defaults to multiple selection and accepts `status="neutral" | "danger"`. The well has one structural role with `s`, `m`, and `l` sizes. Its `description` holds additional guidance alongside automatically formatted admission limits (`showLimits` defaults to `true`; pass `showLimits={false}` when your own `description` communicates the constraints). Both stay visible during file drag. The file input receives the ID, labeling, focus and keyboard events, form attributes, and public ref.
 
 For a single replacement target, set `multiple={false}`. Place removal actions in a separate `FileList` and make the intake controlled. Use `FormField` for a visible field label, or name the input with `aria-label` or `aria-labelledby`. Unavailable states and feedback stay accessible through the well and its description.
 

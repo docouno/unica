@@ -375,6 +375,7 @@ export function DialogClose(props: DialogCloseProps): ReactElement {
 interface ContentOptions extends DialogContentProps {
   readonly role: 'dialog' | 'alertdialog';
   readonly side: 'center' | DialogSide | ResponsiveDialogSide;
+  readonly placement?: 'center' | 'top' | undefined;
   readonly swipeToClose?: boolean | undefined;
 }
 
@@ -390,6 +391,7 @@ function DialogCarrier({
   id,
   role,
   side,
+  placement = 'center',
   size = 'm',
   width = 'm',
   className,
@@ -475,6 +477,7 @@ function DialogCarrier({
       className={cx('unica-dialog', className)}
       data-surface="overlay"
       data-unica-dialog={root.kind}
+      data-unica-dialog-placement={root.kind === 'modal' ? placement : undefined}
       data-unica-dialog-side={edge}
       data-unica-dialog-size={size}
       data-unica-dialog-width={width}
@@ -486,11 +489,7 @@ function DialogCarrier({
         <PortalContext value={dialog}>
           <AncestorDialog value={ancestry}>
             <DialogLabelContext value={labels}>
-              <div
-                className="unica-dialog-surface unica-scrollbar unica-scrollbar--compact"
-                ref={setSurface}
-                tabIndex={-1}
-              >
+              <div className="unica-dialog-surface unica-scrollbar" ref={setSurface} tabIndex={-1}>
                 {edge === 'bottom' && swipeToClose && (
                   <DrawerGrip dialog={dialog} surface={surface} onDismiss={requestClose} />
                 )}
@@ -561,7 +560,7 @@ export function DialogBody({
   return (
     <div
       {...props}
-      className={cx('unica-dialog-body unica-scrollbar unica-scrollbar--compact', className)}
+      className={cx('unica-dialog-body unica-scrollbar', className)}
       data-unica-dialog-body-tabindex={tabIndex === undefined ? undefined : ''}
       tabIndex={tabIndex}
     >

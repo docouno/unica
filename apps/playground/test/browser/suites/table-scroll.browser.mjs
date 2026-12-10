@@ -320,9 +320,9 @@ export default {
     await assertFocused(button(page, 'Name'));
     await page.keyboard.press('Tab');
     for (const [height, sticky] of [
-      [159, false],
-      [160, true],
-      [161, true],
+      [163, false],
+      [164, true],
+      [165, true],
       [91, false],
     ]) {
       await style(container, { height: `${height}px` });

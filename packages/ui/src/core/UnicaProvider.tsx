@@ -8,11 +8,15 @@ import type {
 } from './defaults.js';
 import type { BuiltinIconAdapterName, IconAdapter } from './glyph.js';
 import { IconAdapterContext } from './icon-adapter.js';
+import { LocaleContext, UnicaMessagesProvider } from './messages.js';
+import type { UnicaMessages } from './messages.js';
 import { PortalContext } from './portal-context.js';
-import type { ThemeConfig, ThemePreset } from './themes.js';
+import type { ScrollbarBehavior, ThemeConfig, ThemePreset } from './themes.js';
+import { useAutoHideScrollbars } from './useAutoHideScrollbars.js';
 
 export type { ComponentDefaultAxes, UnicaComponentDefaults } from './defaults.js';
-export type { ThemeConfig } from './themes.js';
+export type { MessageOverrides, UnicaMessages } from './messages.js';
+export type { ScrollbarBehavior, ThemeConfig } from './themes.js';
 
 export interface UnicaProviderProps {
   readonly children: ReactNode;
@@ -20,6 +24,9 @@ export interface UnicaProviderProps {
   readonly overrides?: UnicaComponentDefaults | undefined;
   readonly portalContainer?: HTMLElement | null | undefined;
   readonly iconAdapter?: BuiltinIconAdapterName | IconAdapter | undefined;
+  readonly locale?: string | undefined;
+  readonly messages?: UnicaMessages | undefined;
+  readonly scrollbars?: ScrollbarBehavior | undefined;
 }
 
 interface UnicaInternalScope {
@@ -39,14 +46,14 @@ const DEFAULT_SCOPE: UnicaInternalScope = /* @__PURE__ */ Object.freeze({
 });
 
 // Read only by nested UnicaProvider instances so leaf components never subscribe to unrelated scopes.
-const UnicaInternalScopeContext = /* @__PURE__ */ createContext<UnicaInternalScope>(DEFAULT_SCOPE);
+const UnicaInternalScopeContext = /* @__PURE__ */ createContext<UnicaInternalScope | null>(null);
 const ThemePresetContext = /* @__PURE__ */ createContext<ThemePreset>('soft-dark');
 const IconDefaultsContext = /* @__PURE__ */ createContext<IconSize | undefined>(undefined);
 const LinkDefaultsContext = /* @__PURE__ */ createContext<LinkSize | undefined>(undefined);
 
 /**
  * Wrapper-less root and scope provider for Unica structural defaults, portal containers,
- * and icon adapters. Renders `children` directly without emitting DOM nodes.
+ * icon adapters, locale, and localized messages. Renders `children` directly without emitting DOM nodes.
  */
 export function UnicaProvider({
   children,
@@ -54,10 +61,15 @@ export function UnicaProvider({
   overrides,
   portalContainer,
   iconAdapter,
+  locale,
+  messages,
+  scrollbars,
 }: UnicaProviderProps): JSX.Element {
-  const parentScope = use(UnicaInternalScopeContext);
+  const inheritedScope = use(UnicaInternalScopeContext);
+  const parentScope = inheritedScope ?? DEFAULT_SCOPE;
   const parentPortal = use(PortalContext);
   const parentIconAdapter = use(IconAdapterContext);
+  const parentLocale = use(LocaleContext);
 
   const preset: ThemePreset =
     theme === undefined ? parentScope.preset : typeof theme === 'string' ? theme : theme.preset;
@@ -73,7 +85,6 @@ export function UnicaProvider({
       : typeof theme === 'string'
         ? undefined
         : theme.defaults?.Link?.size;
-
   const overrideIconSize: IconSize | undefined =
     overrides?.Icon?.size ?? parentScope.overrideIconSize;
   const overrideLinkSize: LinkSize | undefined =
@@ -102,6 +113,9 @@ export function UnicaProvider({
   const resolvedLinkSize = overrideLinkSize ?? themeLinkSize;
   const resolvedPortal = portalContainer === undefined ? parentPortal : portalContainer;
   const resolvedAdapter = iconAdapter === undefined ? parentIconAdapter : iconAdapter;
+  const resolvedLocale = locale === undefined ? parentLocale : locale;
+
+  useAutoHideScrollbars(scrollbars, inheritedScope === null);
 
   // Always render split contexts in a fixed order so toggling optional props never remounts children.
   return (
@@ -110,7 +124,11 @@ export function UnicaProvider({
         <IconDefaultsContext value={resolvedIconSize}>
           <LinkDefaultsContext value={resolvedLinkSize}>
             <PortalContext value={resolvedPortal}>
-              <IconAdapterContext value={resolvedAdapter}>{children}</IconAdapterContext>
+              <IconAdapterContext value={resolvedAdapter}>
+                <LocaleContext value={resolvedLocale}>
+                  <UnicaMessagesProvider messages={messages}>{children}</UnicaMessagesProvider>
+                </LocaleContext>
+              </IconAdapterContext>
             </PortalContext>
           </LinkDefaultsContext>
         </IconDefaultsContext>

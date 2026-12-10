@@ -5,7 +5,7 @@ import type { IndicatorValues } from './indicator.spec.js';
 const defaults = {
   width: 'auto',
   size: 'm',
-  status: 'accent',
+  status: 'neutral',
   withBorder: true,
   visible: true,
   position: 'top-end',

@@ -8,7 +8,10 @@ import type {
 } from 'react';
 import type { MARK_STATUS, SIZE } from '../../consts.js';
 import type { GlyphSource } from '../../core/glyph.js';
+import type { MessageOverrides, TagGroupMessages } from '../../core/messages.js';
 import type { ExactAxisSubset } from '../../types.js';
+
+export type { TagGroupMessages } from '../../core/messages.js';
 import type { TAG_DESCRIPTION_ATTRIBUTES, TAG_SIZE, TAG_STATUS } from './consts.js';
 
 export type TagSize = ExactAxisSubset<typeof SIZE, typeof TAG_SIZE>[keyof typeof TAG_SIZE];
@@ -85,15 +88,6 @@ export type TagGroupItem = TagPresentation &
     readonly id: string;
   };
 
-export interface TagGroupMessages {
-  readonly empty: string;
-  readonly more: (hiddenCount: number) => string;
-  readonly less: string;
-  readonly moreLabel: (hiddenCount: number) => string;
-  readonly lessLabel: string;
-  readonly removed: (labels: readonly string[]) => string;
-}
-
 export type TagGroupProps = Omit<
   TagRoot<HTMLDivElement>,
   'aria-label' | 'aria-labelledby' | 'onChange'
@@ -114,5 +108,5 @@ export type TagGroupProps = Omit<
     readonly defaultExpanded?: boolean | undefined;
     readonly onExpandedChange?: ((expanded: boolean) => void) | undefined;
     readonly emptyFocusRef?: RefObject<HTMLElement | null> | undefined;
-    readonly messages?: Partial<TagGroupMessages> | undefined;
+    readonly messages?: MessageOverrides<TagGroupMessages> | undefined;
   };

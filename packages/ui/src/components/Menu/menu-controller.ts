@@ -123,13 +123,18 @@ function visibleBranchRow(row: HTMLButtonElement): boolean {
     return visibleForFocus(row);
   }
   // Sample the row's author styles without the previous level's owned frame.
+  const hadInertAttr = frame.hasAttribute('inert');
   frame.hidden = false;
   frame.inert = false;
+  frame.removeAttribute('inert');
   try {
     return visibleForFocus(row);
   } finally {
     frame.hidden = true;
     frame.inert = true;
+    if (hadInertAttr) {
+      frame.setAttribute('inert', '');
+    }
   }
 }
 
@@ -240,19 +245,35 @@ function rows(panel: MenuPanel): MenuRow[] {
     }));
 }
 
+function hiddenWithinLevel(row: HTMLElement, level: HTMLElement): boolean {
+  const hidden = row.closest('[hidden]:not(.unica-menu-row-frame)');
+  return Boolean(hidden && hidden !== level && level.contains(hidden));
+}
+
 function syncColumns(panel: MenuPanel): void {
   const level = panel.level;
   const scroll = level?.querySelector(':scope > .unica-menu-scroll');
-  if (!level || !scroll) {
+  if (!level || !scroll || level.hasAttribute('data-unica-menu-inactive')) {
     return;
   }
-  for (const part of ['mark', 'icon']) {
-    const members = scroll.querySelectorAll(`[data-unica-menu-${part}]`);
-    scroll.toggleAttribute(
-      `data-unica-menu-${part}s`,
-      Array.from(members).some((node) => nearestLevel(node) === level && !node.closest('[hidden]')),
-    );
+  let hasLeading = false;
+  let hasDualLeading = false;
+  for (const row of scroll.querySelectorAll<HTMLElement>(rowSelector)) {
+    if (nearestLevel(row) !== level || hiddenWithinLevel(row, level)) {
+      continue;
+    }
+    const hasMark = row.querySelector(':scope > [data-unica-menu-mark]') !== null;
+    const hasIcon = row.querySelector(':scope > [data-unica-menu-icon]') !== null;
+    if (hasMark || hasIcon) {
+      hasLeading = true;
+    }
+    if (hasMark && hasIcon) {
+      hasDualLeading = true;
+      break;
+    }
   }
+  scroll.toggleAttribute('data-unica-menu-leading', hasLeading);
+  scroll.toggleAttribute('data-unica-menu-dual-leading', hasDualLeading);
 }
 
 function measureBlockSize(host: HTMLElement): number {
@@ -495,6 +516,10 @@ export class MenuController {
           this.placeRoot(this.origin);
         }
         this.syncPath();
+        syncColumns(this.root);
+        for (const { branch } of this.path) {
+          syncColumns(branch.panel);
+        }
         this.recoverFocus();
       }
       return;
@@ -1193,7 +1218,11 @@ export class MenuController {
 
   back(panel: MenuPanel): void {
     const index = this.path.findIndex(({ branch }) => branch.panel === panel);
+    const parent = this.path[index]?.branch.parent;
     this.closeBranch(index, true);
+    if (parent) {
+      syncColumns(parent);
+    }
   }
 
   private flushFocus(panel: MenuPanel): void {

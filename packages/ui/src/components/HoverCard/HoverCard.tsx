@@ -150,7 +150,7 @@ export function HoverCardContent({
       onPointerLeave={composeEventHandlers(onPointerLeave, carrier.onPointerLeave)}
     >
       <div
-        className="unica-hover-card-reading-area unica-scrollbar unica-scrollbar--compact"
+        className="unica-hover-card-reading-area unica-scrollbar"
         data-unica-preview-scroll=""
         tabIndex={-1}
       >

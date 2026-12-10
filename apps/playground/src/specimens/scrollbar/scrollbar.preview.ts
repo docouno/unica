@@ -1,12 +1,6 @@
 import type { CSSProperties } from 'react';
 
-export const densityClasses = {
-  ordinary: 'unica-scrollbar',
-  compact: 'unica-scrollbar unica-scrollbar--compact',
-};
-
 export interface PlaygroundValues {
-  readonly density: keyof typeof densityClasses;
   readonly axis: 'vertical' | 'horizontal' | 'both';
   readonly height: number;
   readonly longContent: boolean;
@@ -53,12 +47,7 @@ export const indexStyle = {
   paddingInlineStart: '2em',
 };
 
-export function scrollbarPlaygroundCode({
-  axis,
-  density,
-  height,
-  longContent,
-}: PlaygroundValues): string {
+export function scrollbarPlaygroundCode({ axis, height, longContent }: PlaygroundValues): string {
   const content =
     longContent && axis !== 'horizontal'
       ? `<ol style={${JSON.stringify(indexStyle)}}>
@@ -72,7 +61,7 @@ export function scrollbarPlaygroundCode({
   return `import '@docouno/unica/styles.css';
 
 <div
-  className="${densityClasses[density]}"
+  className="unica-scrollbar"
   tabIndex={0}
   role="region"
   aria-label="Workspace guide"

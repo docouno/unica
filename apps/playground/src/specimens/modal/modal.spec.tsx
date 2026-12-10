@@ -116,6 +116,12 @@ export default defineComponent({
       sizes,
       'm',
     ),
+    placement: choice(
+      'Geometry',
+      'ModalContent vertical placement in the viewport.',
+      ['center', 'top'],
+      'center',
+    ),
     ...dialogRootControls,
     dismissOnBackdrop: toggle(
       'Interaction',
@@ -135,6 +141,7 @@ export default defineComponent({
         contentProps={{
           size: values.size,
           width: values.width,
+          placement: values.placement,
           dismissOnBackdrop: values.dismissOnBackdrop,
         }}
         rootProps={{ ...dialogRootProps(values), onOpenChange: ctx.action('onOpenChange') }}
@@ -142,7 +149,7 @@ export default defineComponent({
       />
     </DialogStudy>
   ),
-  code: ({ size, width, dismissOnBackdrop, open, defaultOpen }) =>
+  code: ({ size, width, placement, dismissOnBackdrop, open, defaultOpen }) =>
     `import { useRef } from 'react';
 import { Button, Modal, ModalClose, ModalContent, ModalDescription, ModalHeader, ModalTitle, ModalTrigger } from '@docouno/unica';
 import '@docouno/unica/styles.css';
@@ -152,7 +159,7 @@ export function PreviewRelease() {
   return (
     <Modal {...${JSON.stringify(dialogRootProps({ open, defaultOpen }))}}>
       <ModalTrigger asChild ref={opener}><Button variant="secondary">Review release</Button></ModalTrigger>
-      <ModalContent {...${JSON.stringify({ size, width, dismissOnBackdrop })}} returnFocus={opener}>
+      <ModalContent {...${JSON.stringify({ size, width, placement, dismissOnBackdrop })}} returnFocus={opener}>
         <ModalHeader>
           <div>
             <ModalTitle>Release summary</ModalTitle>

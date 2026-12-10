@@ -373,16 +373,10 @@ export function validateCatalog(config: WorkbenchConfig): void {
   if (config.componentTabs) {
     assert(config.componentTabs.length > 0, 'componentTabs must contain at least one tab.');
     ids(config.componentTabs, 'tab');
-    const seenTokens = new Set<string>(config.componentTabs.map(({ id }) => id));
     for (const tab of config.componentTabs) {
       assert(tab.label.trim().length > 0, `tab "${tab.id}" needs a label.`);
       if (tab.kind === 'custom') {
         assert(typeof tab.render === 'function', `custom tab "${tab.id}" needs a render function.`);
-      }
-      for (const alias of tab.aliases ?? []) {
-        assert(/^[a-z0-9][a-z0-9-]*$/.test(alias), `invalid tab alias "${alias}".`);
-        assert(!seenTokens.has(alias), `tab alias "${alias}" collides with another tab or alias.`);
-        seenTokens.add(alias);
       }
     }
   }

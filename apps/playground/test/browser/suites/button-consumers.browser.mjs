@@ -348,8 +348,8 @@ export default {
 
     for (const [density, expectedHeight] of [
       ['S', 25],
-      ['M', 33],
-      ['L', 41],
+      ['M', 37],
+      ['L', 49],
     ]) {
       const size = board.getByRole('table', { name: `Route policies ${density}`, exact: true });
       const fields = size.getByRole('button', { name: /^Policy for / });

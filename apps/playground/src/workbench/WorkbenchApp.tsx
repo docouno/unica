@@ -37,8 +37,10 @@ import {
   patchRoute,
   readRoute,
   resolveComponentTabs,
+  routeHref,
   routeSearch,
   schemes,
+  scrollToFragment,
   selectRouteThemes,
   selectThemes,
   surfaces,
@@ -446,12 +448,9 @@ function hasOpenLightDismissPopover(): boolean {
   }
 }
 
-type Update = (
-  patch: Partial<WorkbenchRoute>,
-  behavior?: 'push' | 'replace',
-  historyState?: unknown,
-) => void;
-type Href = (patch: Partial<WorkbenchRoute>) => string;
+type RouteTarget = Partial<WorkbenchRoute> | URL;
+type Update = (target: RouteTarget, behavior?: 'push' | 'replace', historyState?: unknown) => void;
+type Href = (target: RouteTarget) => string;
 
 function Environment({
   route,
@@ -598,9 +597,15 @@ function Environment({
   );
 }
 
-function CopyLink({ url }: { readonly url: string }): ReactElement {
+function CopyLink({ config }: { readonly config: WorkbenchConfig }): ReactElement {
   const [copyResult, setCopyResult] = useState<{ status: string; url: string }>();
+  function getUrl(): string {
+    const { location } = window;
+    const current = readRoute(location.search, config);
+    return new URL(routeHref(current, current, config, location), location.href).href;
+  }
   function copyLink(): void {
+    const url = getUrl();
     const unavailable = (): void => {
       setCopyResult({ status: 'Copy unavailable', url });
     };
@@ -614,7 +619,7 @@ function CopyLink({ url }: { readonly url: string }): ReactElement {
   }
   return (
     <button className="wb-action-btn" type="button" onClick={copyLink}>
-      {copyResult?.url === url ? copyResult.status : 'Copy Link'}
+      {copyResult && copyResult.url === getUrl() ? copyResult.status : 'Copy Link'}
     </button>
   );
 }
@@ -664,10 +669,10 @@ function Artboard({
   );
 }
 
-function destinationPatch(
-  destination: RouteDestination,
-  config: WorkbenchConfig,
-): Partial<WorkbenchRoute> {
+function destinationTarget(destination: RouteDestination, config: WorkbenchConfig): RouteTarget {
+  if (destination.address) {
+    return destination.address;
+  }
   const componentTabs = resolveComponentTabs(config);
   const defaultTabId = componentTabs[0]!.id;
   const statesTabId = componentTabs.find((entry) => entry.kind === 'states')?.id;
@@ -681,12 +686,30 @@ function destinationPatch(
     tab,
     slice: destination.slice,
     block: destination.block,
-    ...(destination.mode !== undefined
-      ? { mode: destination.mode }
-      : tab !== 'matrix'
-        ? { mode: 'overview' as const }
-        : {}),
+    mode: destination.mode ?? 'overview',
   };
+}
+
+function resolveTarget(
+  current: WorkbenchRoute,
+  target: RouteTarget,
+  config: WorkbenchConfig,
+  location: Location,
+): { route: WorkbenchRoute; href: string } {
+  if (target instanceof URL) {
+    const requested = readRoute(target.search, config);
+    const { item, tab, mode, slice, block } = requested;
+    const overrides = Object.fromEntries(
+      Object.entries(requested).filter(([key]) => target.searchParams.has(key)),
+    );
+    const route = patchRoute(current, { ...overrides, item, tab, mode, slice, block }, config);
+    return {
+      route,
+      href: location.pathname + routeSearch(route, config, target.search) + target.hash,
+    };
+  }
+  const route = patchRoute(current, target, config);
+  return { route, href: routeHref(current, route, config, location) };
 }
 
 function ExpandIcon(): ReactElement {
@@ -840,7 +863,7 @@ const WorkbenchView = memo(function WorkbenchView({
       scenes={sceneIndex.get(component.id) ?? []}
       docsConfig={config.docs}
       update={update}
-      itemHref={(destination) => createHref(destinationPatch(destination, config))}
+      itemHref={(destination) => createHref(destinationTarget(destination, config))}
       navigateItem={navigateFromUsage}
       renderArtboards={renderArtboards}
       renderStage={config.renderStage}
@@ -908,6 +931,7 @@ export function WorkbenchApp({ config }: WorkbenchAppProps): ReactElement {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const catalogId = useId();
   const inspectorId = useId();
+  const pendingFragment = useRef(window.location.hash);
   const inspectorDialogRef = useRef<HTMLDialogElement>(null);
   const inspectorLaunchRef = useRef<HTMLButtonElement>(null);
   const restoreInspectorFocus = useRef(false);
@@ -980,6 +1004,7 @@ export function WorkbenchApp({ config }: WorkbenchAppProps): ReactElement {
         hydratedThemeStorageRef.current = true;
         setThemeOverrides(loadThemeOverrides(config.themeEditor));
       }
+      pendingFragment.current = window.location.hash;
       setRoute(next);
     };
     window.addEventListener('popstate', restore);
@@ -1031,20 +1056,28 @@ export function WorkbenchApp({ config }: WorkbenchAppProps): ReactElement {
     }
   }, [searchRequest]);
 
+  useLayoutEffect(() => {
+    if (pendingFragment.current) {
+      scrollToFragment(pendingFragment.current);
+      pendingFragment.current = '';
+    }
+  }, [route]);
+
   const createHref = useCallback<Href>(
-    (patch) =>
-      `${window.location.pathname}${routeSearch(patchRoute(route, patch, config), config)}${window.location.hash}`,
+    (target) => resolveTarget(route, target, config, window.location).href,
     [route, config],
   );
   const update = useCallback<Update>(
-    (patch, behavior = 'replace', historyState) => {
-      const current = readRoute(window.location.search, config);
-      const next = patchRoute(current, patch, config);
-      const search = routeSearch(next, config);
-      if (search === routeSearch(current, config)) {
+    (target, behavior = 'replace', historyState) => {
+      const { location } = window;
+      const current = readRoute(location.search, config);
+      const { route: next, href } = resolveTarget(current, target, config, location);
+      const fragment = target instanceof URL ? target.hash : '';
+      if (href === `${location.pathname}${location.search}${location.hash}`) {
+        scrollToFragment(fragment);
         return;
       }
-      const href = `${window.location.pathname}${search}${window.location.hash}`;
+      pendingFragment.current = fragment;
       if (behavior === 'push') {
         window.history.pushState(historyState ?? null, '', href);
       } else {
@@ -1072,9 +1105,9 @@ export function WorkbenchApp({ config }: WorkbenchAppProps): ReactElement {
   }, [route.item]);
 
   const visitItem = useCallback(
-    (item: string, focusDestination = true, patch?: Partial<WorkbenchRoute>): void => {
+    (item: string, focusDestination = true, target: RouteTarget = { item }): void => {
       focusHeading.current = focusDestination && item !== route.item;
-      update({ item, ...patch }, 'push');
+      update(target, 'push');
       setCatalogOpen(false);
       if (focusDestination && item === route.item) {
         headingRef.current?.focus();
@@ -1084,7 +1117,8 @@ export function WorkbenchApp({ config }: WorkbenchAppProps): ReactElement {
   );
   const navigateFromUsage = useCallback(
     (destination: RouteDestination): void => {
-      visitItem(destination.item, true, destinationPatch(destination, config));
+      const target = destinationTarget(destination, config);
+      visitItem(destination.item, !destination.address?.hash, target);
     },
     [config, visitItem],
   );
@@ -1468,7 +1502,7 @@ export function WorkbenchApp({ config }: WorkbenchAppProps): ReactElement {
               Reset scene
             </button>
           )}
-          <CopyLink url={new URL(createHref({}), window.location.href).href} />
+          <CopyLink config={config} />
           {compact && (
             <button
               type="button"

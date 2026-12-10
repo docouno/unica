@@ -1,33 +1,14 @@
+import type { FieldVariant } from '../../core/forms/fieldAxes.js';
 import type { GlyphSource } from '../../core/glyph.js';
+import type { EditablePickerMessages, MessageOverrides } from '../../core/messages.js';
 import type { InputProps } from '../Input/types.js';
 import type { ListboxItem } from '../Listbox/types.js';
+
+export type { EditablePickerMessages } from '../../core/messages.js';
 
 export interface EditablePickerGroup<TOption extends ListboxItem> {
   readonly label: string;
   readonly options: readonly TOption[];
-}
-
-export interface EditablePickerMessages {
-  readonly clear: string;
-  readonly showOptions: string;
-  readonly hideOptions: string;
-  readonly listLabel: string;
-  readonly loading: string;
-  readonly loadingHint: string;
-  readonly searchError: string;
-  readonly retry: string;
-  readonly searchErrorHint: string;
-  readonly typeToSearch: string;
-  readonly minimumQuery: (length: number) => string;
-  readonly empty: string;
-  readonly noMatches: string;
-  readonly noMatchesHint: string;
-  readonly unavailable: string;
-  readonly unavailableOption: string;
-  readonly pendingSelection: string;
-  readonly chooseResult: string;
-  readonly restore: string;
-  readonly resultCount: (count: number) => string;
 }
 
 export interface EditablePickerSearchProps<TOption extends ListboxItem> {
@@ -36,7 +17,7 @@ export interface EditablePickerSearchProps<TOption extends ListboxItem> {
   readonly loading?: boolean | undefined;
   readonly searchError?: string | undefined;
   readonly onRetry?: (() => void) | undefined;
-  readonly messages?: Partial<EditablePickerMessages> | undefined;
+  readonly messages?: MessageOverrides<EditablePickerMessages> | undefined;
 }
 
 type Owned =
@@ -63,6 +44,7 @@ export type EditablePickerFieldProps = Omit<
   | Owned
   | 'defaultValue'
   | 'value'
+  | 'variant'
   | 'iconLeft'
   | 'iconRight'
   | 'prefix'
@@ -74,4 +56,5 @@ export type EditablePickerFieldProps = Omit<
 > &
   Readonly<Partial<Record<Owned, never>>> & {
     readonly iconLeft?: GlyphSource | null | undefined;
+    readonly variant?: FieldVariant | undefined;
   };

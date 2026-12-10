@@ -361,7 +361,7 @@ export function Action({
   iconLeft,
   iconRight,
   variant = square ? 'secondary' : 'primary',
-  tone = variant === 'primary' ? 'accent' : 'neutral',
+  tone: toneProp,
   size = 'm',
   width = 'auto',
   disabled = false,
@@ -375,6 +375,7 @@ export function Action({
   dangerouslySetInnerHTML,
   ...host
 }: ActionProps): ReactElement {
+  const tone = toneProp ?? (variant === 'primary' ? 'accent' : 'neutral');
   const root = useRef<HTMLElement | null>(null);
   const pending = loading && !disabled;
   const toggle =

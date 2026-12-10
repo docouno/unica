@@ -1,6 +1,6 @@
 import { createRef } from 'react';
-import { Toast, ToastProvider, ToastViewport, useToast } from '../src/index.js';
-import type { ToastAction, ToastId, ToastStore, ToastUpdate } from '../src/index.js';
+import { Toast, ToastProvider, ToastViewport, UnicaProvider, useToast } from '../src/index.js';
+import type { ToastAction, ToastId, ToastStatus, ToastStore, ToastUpdate } from '../src/index.js';
 import type { ToastCommandOptions } from '../src/server.js';
 
 const storeRef = createRef<ToastStore>();
@@ -8,6 +8,7 @@ const viewportRef = createRef<HTMLDivElement>();
 const fallbackFocusRef = createRef<HTMLButtonElement>();
 const props: ToastUpdate = { description: undefined, action: undefined };
 const command: ToastCommandOptions = { announce: false };
+const messages = { stateLabel: (status: ToastStatus) => status };
 
 export function Consumer() {
   const store = useToast();
@@ -37,7 +38,9 @@ void [
   untitled,
   incomplete,
   invented,
-  <ToastProvider ref={storeRef}>
-    <Consumer />
-  </ToastProvider>,
+  <UnicaProvider messages={{ toast: messages }}>
+    <ToastProvider ref={storeRef} messages={messages}>
+      <Consumer />
+    </ToastProvider>
+  </UnicaProvider>,
 ];

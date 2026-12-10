@@ -1,13 +1,14 @@
 import { useId, useMemo, useRef, useState } from 'react';
-import type { KeyboardEvent, ReactElement } from 'react';
+import type { KeyboardEvent, ReactElement, ReactNode } from 'react';
 import { recoverRovingKey } from '../../core/collections/navigation.js';
 import type { CollectionItem } from '../../core/collections/navigation.js';
 import { useRovingFocus } from '../../core/collections/useRovingFocus.js';
-import { cx } from '../../core/cx.js';
+import { cx, dataFlag } from '../../core/cx.js';
 import { getComputedStyleSafe } from '../../core/dom.js';
 import { markKeyboardNavigation } from '../../core/focus-origin.js';
 import { observeFocusTransfer } from '../../core/focus-transfer.js';
 import { mergeRefs } from '../../core/mergeRefs.js';
+import { useUnicaMessages } from '../../core/messages.js';
 import { useControllableState } from '../../core/useControllableState.js';
 import { useIsoLayoutEffect } from '../../core/useIsoLayoutEffect.js';
 import { readNavigation } from '../../internal/navigation/collection.js';
@@ -19,6 +20,16 @@ import './tree-view.css';
 
 type Node = NavigationNode<TreeItemProps>;
 const noExpansion: readonly string[] = [];
+
+function hasRenderableNode(node: ReactNode): boolean {
+  if (node === undefined || node === null || typeof node === 'boolean') {
+    return false;
+  }
+  if (typeof node === 'string') {
+    return node.trim().length > 0;
+  }
+  return true;
+}
 
 function visibleNodes(nodes: readonly Node[], expanded: ReadonlySet<string>): Node[] {
   return nodes.flatMap((node) =>
@@ -58,6 +69,7 @@ export function TreeView({
   defaultExpandedValues = noExpansion,
   onExpandedValuesChange,
   formatCount = countLabel,
+  truncate = false,
   'aria-label': ariaLabel,
   'aria-labelledby': labelledBy,
   className,
@@ -181,6 +193,13 @@ export function TreeView({
     }
   }
 
+  const providerMessages = useUnicaMessages('treeView');
+  const emptyBranchText = messages?.emptyBranch ?? providerMessages?.emptyBranch ?? 'Empty folder';
+  const emptyTreeText = messages?.emptyTree ?? providerMessages?.emptyTree ?? 'No documents yet';
+
+  const hasLabel = hasRenderableNode(label);
+  const hasActions = hasRenderableNode(actions);
+
   function rows(items: readonly Node[]): ReactElement[] {
     return items.map((item) => (
       <TreeRow
@@ -191,7 +210,8 @@ export function TreeView({
         formatCount={formatCount}
         selected={item.key === current}
         expanded={expanded.has(item.key)}
-        emptyBranch={messages?.emptyBranch ?? 'Empty folder'}
+        truncate={truncate}
+        emptyBranch={emptyBranchText}
         onKeyDown={(event) => keyDown(event, item)}
         onToggle={() => toggle(item.key)}
         onSelect={() => activate(item.key)}
@@ -202,18 +222,30 @@ export function TreeView({
   }
 
   return (
-    <div className="unica-tree-view" hidden={hidden} dir={dir} lang={lang}>
-      <div className="unica-navigation-heading">
-        <span id={id}>{label}</span>
-        {actions}
-      </div>
+    <div
+      className="unica-tree-view"
+      data-unica-tree-truncate={dataFlag(truncate)}
+      hidden={hidden}
+      dir={dir}
+      lang={lang}
+    >
+      {(hasLabel || hasActions) && (
+        <div className="unica-navigation-heading">
+          {hasLabel && (
+            <div className="unica-navigation-heading-label" id={id}>
+              {label}
+            </div>
+          )}
+          {hasActions && <div className="unica-navigation-actions">{actions}</div>}
+        </div>
+      )}
       <div
         {...attrs}
         ref={rootRef}
         className={cx('unica-navigation-list', className)}
         role={nodes.length ? 'tree' : 'group'}
         aria-label={ariaLabel}
-        aria-labelledby={labelledBy ?? (ariaLabel ? undefined : id)}
+        aria-labelledby={labelledBy ?? (ariaLabel || !hasLabel ? undefined : id)}
         tabIndex={-1}
         onFocus={(event) => {
           onFocus?.(event);
@@ -230,9 +262,7 @@ export function TreeView({
         {nodes.length ? (
           rows(nodes)
         ) : (
-          <div className="unica-tree-empty">
-            {emptyContent ?? messages?.emptyTree ?? 'No documents yet'}
-          </div>
+          <div className="unica-tree-empty">{emptyContent ?? emptyTreeText}</div>
         )}
       </div>
     </div>

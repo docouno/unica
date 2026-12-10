@@ -3,16 +3,20 @@
     --_height: var(--size-m-height);
     --_radius: var(--size-m-radius);
     --_padding: var(--size-m-padding-x);
+    --_icon-padding: max(var(--space-8), calc(var(--_padding) - var(--space-4)));
     --_gap: var(--size-m-gap);
     --_font: var(--text-size-body-s);
     --_edge: var(--control-border);
     --_focus: var(--focus-ring-color);
+    --_input-outline-offset: 2px;
     --_status: var(--fg-secondary);
     --_affix: var(--fg-secondary);
-    --_clear-size: 24px;
+    --_clear-size: 28px;
     --_icon-size: var(--size-m-icon);
     --_clear-inset: calc((var(--_clear-size) - var(--_icon-size)) / 2);
     --_clear-bleed: min(var(--_clear-inset), calc(var(--_gap) - 2px));
+    --_action-edge-inset: max(0px, calc((var(--_height) - 2px - var(--_clear-size)) / 2));
+    --_action-end-bleed: max(0px, calc(var(--_padding) - var(--_action-edge-inset)));
     position: relative;
     box-sizing: border-box;
     display: inline-flex;
@@ -41,6 +45,7 @@
     --_gap: var(--size-s-gap);
     --_font: var(--size-s-control-font);
     --_icon-size: var(--size-s-icon);
+    --_clear-size: 24px;
   }
 
   .unica-input[data-unica-input-size='l'] {
@@ -50,25 +55,136 @@
     --_gap: var(--size-l-gap);
     --_font: var(--text-size-body-m);
     --_icon-size: var(--size-l-icon);
-    --_clear-size: 28px;
+    --_clear-size: 34px;
+  }
+
+  .unica-input:not([data-unica-input-variant='plain']):has(> .unica-input-icon:first-child) {
+    padding-inline-start: var(--_icon-padding);
+  }
+
+  .unica-input:not([data-unica-input-variant='plain']):has(
+      > :is(
+          .unica-input-icon,
+          .unica-input-status,
+          .unica-input-spinner,
+          .unica-editable-picker-lock
+        ):last-child
+    ) {
+    padding-inline-end: var(--_icon-padding);
   }
 
   .unica-input[data-unica-input-width='auto'] {
-    inline-size: min(100%, 20rem);
+    inline-size: fit-content;
+    min-inline-size: min(100%, var(--input-min-width, 8ch));
+    max-inline-size: min(100%, var(--input-max-width, 20rem));
+  }
+
+  /* On engines without field-sizing the text measure and editor share one grid track. */
+  .unica-input:where([data-unica-input-width='auto']) {
+    --_input-affix-limit: 100%;
+    display: inline-grid;
+    grid-auto-flow: column;
+    grid-auto-columns: fit-content(35%);
+    grid-template-columns: var(--_input-leading-tracks,) [editor] minmax(0, max-content);
+    grid-template-rows: auto;
+  }
+
+  .unica-input[data-unica-input-width='auto']:has(> .unica-input-native:nth-child(2)) {
+    --_input-leading-tracks: fit-content(35%);
+  }
+
+  .unica-input[data-unica-input-width='auto']:has(> .unica-input-native:nth-child(3)) {
+    --_input-leading-tracks: repeat(2, fit-content(35%));
+  }
+
+  .unica-input[data-unica-input-width='auto'] > :is(.unica-input-native, .unica-input-sizer) {
+    grid-area: 1 / editor;
+  }
+
+  .unica-input[data-unica-input-width='auto'] > .unica-input-native {
+    inline-size: 0;
+    min-inline-size: 100%;
+  }
+
+  .unica-input-sizer {
+    min-inline-size: 4ch;
+    max-inline-size: 100%;
+    overflow: hidden;
+    visibility: hidden;
+    white-space: pre;
+    pointer-events: none;
+  }
+
+  /* The intrinsic sample tracks font changes while the native editor sets the track size. */
+  .unica-input-sizer > span {
+    display: inline-block;
+    inline-size: max-content;
+  }
+
+  @supports (field-sizing: content) {
+    .unica-input:where([data-unica-input-width='auto']) {
+      --_input-affix-limit: 35%;
+      display: inline-flex;
+    }
+
+    .unica-input-sizer {
+      display: none;
+    }
+
+    .unica-input[data-unica-input-width='auto'] > .unica-input-native {
+      flex: 1 1 auto;
+      inline-size: auto;
+      min-inline-size: 4ch;
+      field-sizing: content;
+    }
   }
 
   .unica-input[data-unica-input-variant='ghost'] {
     border-color: transparent;
     background: transparent;
+    transition:
+      background-color var(--_btn-state-duration) ease,
+      border-color var(--_btn-state-duration) ease;
   }
 
-  .unica-input[data-unica-input-variant='ghost']::after {
-    position: absolute;
-    inset-inline: -1px;
-    inset-block-end: -1px;
-    border-block-end: 1px solid var(--_edge);
-    content: '';
-    pointer-events: none;
+  .unica-input[data-unica-input-variant='ghost']:not([data-unica-input-status='neutral']):not(
+      :has(> .unica-input-native:disabled)
+    ) {
+    border-color: var(--_edge);
+  }
+
+  @media (forced-colors: none) {
+    @media (hover: hover) {
+      .unica-input[data-unica-input-variant='ghost']:where(
+          :hover:not(:has(> .unica-input-native:disabled, > .unica-input-native[readonly]))
+        ) {
+        background: var(--neutral-soft-bg);
+      }
+    }
+
+    .unica-input[data-unica-input-variant='ghost']:has(
+        > .unica-input-native:focus:not([readonly])
+      ) {
+      background: var(--control-bg);
+      border-color: var(--_edge);
+      transition-duration: 0s;
+    }
+  }
+
+  .unica-input[data-unica-input-variant='plain'] {
+    --_padding: 0px;
+    --_icon-padding: 0px;
+    --_clear-inset: 0px;
+    --_clear-bleed: 0px;
+    --_action-end-bleed: 0px;
+    padding-inline: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .unica-input[data-unica-input-variant='plain'] > .unica-input-native {
+    block-size: var(--_height);
   }
 
   .unica-input[data-unica-input-status='neutral']:where(
@@ -107,9 +223,11 @@
     --_status: var(--status-danger-soft-fg);
   }
 
-  .unica-input:has(> .unica-input-native:focus:not([data-unica-input-focus='pointer'])) {
+  .unica-input:not([data-unica-input-variant='plain']):has(
+      > .unica-input-native:focus:not([data-unica-input-focus='pointer'])
+    ) {
     outline: 2px solid var(--_focus);
-    outline-offset: 2px;
+    outline-offset: var(--_input-outline-offset, 2px);
   }
 
   .unica-input-native {
@@ -152,7 +270,7 @@
   .unica-input-affix {
     flex: 0 1 auto;
     min-inline-size: 0;
-    max-inline-size: 35%;
+    max-inline-size: var(--_input-affix-limit, 35%);
     overflow: hidden;
     color: var(--_affix);
     text-overflow: ellipsis;
@@ -190,7 +308,7 @@
     block-size: var(--_clear-size);
     padding: 0;
     border: 1px solid transparent;
-    border-radius: max(0px, calc(var(--_radius) - 3px));
+    border-radius: var(--radius-xs);
     background: transparent;
     color: var(--fg-muted);
     cursor: pointer;
@@ -202,7 +320,7 @@
   }
 
   .unica-input > :is(.unica-input-clear, .unica-input-action):last-child {
-    margin-inline-end: calc(-1 * var(--_clear-inset));
+    margin-inline-end: calc(-1 * var(--_action-end-bleed));
   }
 
   .unica-input-actions {
@@ -211,11 +329,11 @@
     align-items: center;
     gap: var(--space-4);
     margin-inline-start: calc(-1 * var(--_clear-bleed));
-    margin-inline-end: calc(-1 * var(--_clear-inset));
+    margin-inline-end: calc(-1 * var(--_clear-bleed));
   }
 
-  .unica-input-actions > .unica-input-action {
-    border-radius: var(--radius-xs);
+  .unica-input > .unica-input-actions:last-child {
+    margin-inline-end: calc(-1 * var(--_action-end-bleed));
   }
 
   .unica-input-actions > .unica-input-action:disabled {
@@ -227,7 +345,7 @@
       :hover,
       [aria-expanded='true']
     ) {
-    background: var(--bg-surface-subtle);
+    background: var(--_btn-ghost-neutral-bg-hover);
     color: var(--fg-primary);
   }
 
@@ -260,8 +378,11 @@
     cursor: not-allowed;
   }
 
-  .unica-input[data-unica-input-variant='ghost']:has(> .unica-input-native:disabled) {
+  .unica-input:is([data-unica-input-variant='ghost'], [data-unica-input-variant='plain']):has(
+      > .unica-input-native:disabled
+    ) {
     background: transparent;
+    border-color: transparent;
   }
 
   .unica-input-native:disabled {
@@ -289,6 +410,12 @@
     }
   }
 
+  @media (prefers-reduced-motion: reduce) {
+    .unica-input[data-unica-input-variant='ghost'] {
+      transition: none;
+    }
+  }
+
   @media (forced-colors: active) {
     .unica-input.unica-input {
       --_edge: ButtonText;
@@ -300,9 +427,19 @@
 
     .unica-input[data-unica-input-variant='ghost'] {
       background: transparent;
+      border-color: var(--_edge);
     }
 
-    .unica-input:has(> .unica-input-native:focus) {
+    .unica-input[data-unica-input-variant='plain'] {
+      background: transparent;
+    }
+
+    .unica-input:not([data-unica-input-variant='plain']):has(> .unica-input-native:focus) {
+      outline: 2px solid Highlight;
+      outline-offset: 2px;
+    }
+
+    .unica-input[data-unica-input-variant='plain']:has(> .unica-input-native:focus-visible) {
       outline: 2px solid Highlight;
       outline-offset: 2px;
     }

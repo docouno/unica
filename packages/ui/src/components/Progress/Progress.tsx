@@ -30,7 +30,7 @@ export function Progress({
   valueLabel,
   showValue = true,
   size = 'm',
-  status = 'accent',
+  status = 'neutral',
   active = false,
   paused = false,
   'aria-label': ariaLabel,

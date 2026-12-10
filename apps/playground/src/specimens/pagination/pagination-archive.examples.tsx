@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { Pagination, Stack, Text, Title } from '@docouno/unica';
+import { Pagination, Stack, Text, THEME_PRESETS, Title } from '@docouno/unica';
 import type { PreviewProps } from '../../workbench/types.js';
 import { ExampleSurface } from '../shared/example-surface.js';
 import { focusLinkedFragment, specimenBlockPage } from '../shared/specimen-fragment.js';
@@ -16,25 +16,21 @@ const fieldNotes = [
 
 export function ArchivePages({ ctx }: PreviewProps): ReactElement {
   const archiveId = `archive-${ctx.theme.id}`;
-  const search = typeof window === 'undefined' ? '' : window.location.search;
-  const route = new URLSearchParams(search);
-  const block =
-    route.get('block') === 'links'
-      ? ''
-      : specimenBlockPage('pagination', 'states', 'links', ctx.theme.id);
-  const pages = new URLSearchParams(block || search);
-  pages.set('tab', 'states');
-  const hash = typeof window === 'undefined' ? '' : window.location.hash;
-  const legacy = /^#pagination-page-([1-7])$/u.exec(hash)?.[1];
-  // Older bookmarks opened every artboard on the same page.
-  if (legacy) {
-    pages.set('archivePage', legacy);
+  const location = typeof window === 'undefined' ? undefined : window.location;
+  const block = specimenBlockPage('pagination', 'states', 'links', ctx.theme.id);
+  const pages = new URLSearchParams(block || location?.search);
+  const [, themeId, fragmentPage] = /^#archive-(.+)-([1-9]\d*)$/u.exec(location?.hash ?? '') ?? [];
+  if (
+    fragmentPage &&
+    Number(fragmentPage) <= fieldNotes.length &&
+    THEME_PRESETS.some(({ id }) => id === themeId)
+  ) {
+    const key = `archive-${themeId}`;
+    if (!pages.has(key)) {
+      pages.set(key, fragmentPage);
+    }
   }
-  const prefix = `#${archiveId}-`;
-  const requested = Number(
-    pages.get(archiveId) ??
-      (hash.startsWith(prefix) ? hash.slice(prefix.length) : pages.get('archivePage')),
-  );
+  const requested = Number(pages.get(archiveId));
   const page =
     Number.isInteger(requested) && requested >= 1 && requested <= fieldNotes.length ? requested : 1;
   const [title, note] = fieldNotes[page - 1]!;
@@ -42,7 +38,7 @@ export function ArchivePages({ ctx }: PreviewProps): ReactElement {
   function pageHref(number: number): string {
     const next = new URLSearchParams(pages);
     next.set(archiveId, String(number));
-    return `?${next}${prefix}${number}`;
+    return `?${next}#${archiveId}-${number}`;
   }
 
   return (

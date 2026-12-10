@@ -47,6 +47,10 @@ const autocomplete: AutocompleteProps = {
 <Combobox {...combo} ref={input} aria-label="Team" filter={false} />;
 <Autocomplete {...autocomplete} {...remote} ref={input} name="command" form="settings" required />;
 <Autocomplete options={[]} value="" pattern="/.*" minLength={3} maxLength={12} />;
+// @ts-expect-error The frameless plain variant belongs to Input.
+<Combobox options={teams} variant="plain" />;
+// @ts-expect-error Editable suggestions use the shared default or ghost field frame.
+<Autocomplete options={commands} variant="plain" />;
 
 // @ts-expect-error A catalog picker accepts one string ID or null.
 <Combobox options={teams} value={['']} />;

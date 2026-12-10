@@ -51,7 +51,7 @@ Import `Textarea` and `type TextareaProps` from `@docouno/unica`.
 
 | Prop | Values and default |
 | --- | --- |
-| `variant` | `default` gives a framed form slot. `ghost` keeps a quiet baseline for editing in an already labeled context. |
+| `variant` | `default` gives a framed form slot. `ghost` stays borderless and transparent at rest (retaining a subtle status border when `status !== 'neutral'`), shows a soft hover plate, and frames on focus for inline editing in an already labeled context. |
 | `size` | `s`, `m` (default), or `l`. A three-row field is 78, 86, or 106px at 100% text. |
 | `status` | `neutral` (default), `info`, `success`, `warning`, or `danger`. Enabled danger supplies `aria-invalid="true"`. |
 | `width` | `full` (default) or `auto`, which caps the framed control at 28rem within its container. |

@@ -12,6 +12,10 @@
     --_select-trigger-height: var(--size-m-height);
     --_select-trigger-radius: var(--size-m-radius);
     --_select-trigger-padding: var(--size-m-padding-x);
+    --_select-trigger-icon-padding: max(
+      var(--space-8),
+      calc(var(--_select-trigger-padding) - var(--space-4))
+    );
     --_select-trigger-gap: var(--size-m-gap);
     --_select-trigger-font: var(--text-size-body-s);
     --_select-trigger-edge: var(--control-border);
@@ -28,7 +32,7 @@
     block-size: var(--_select-trigger-height);
     min-block-size: var(--_select-trigger-height);
     padding-block: 0;
-    padding-inline: var(--_select-trigger-padding);
+    padding-inline: var(--_select-trigger-padding) var(--_select-trigger-icon-padding);
     border: 1px solid var(--_select-trigger-edge);
     border-radius: var(--_select-trigger-radius);
     background: var(--control-bg);
@@ -58,9 +62,22 @@
     --_select-trigger-icon-size: var(--size-l-icon);
   }
 
+  .unica-select-trigger:has(> .unica-icon:first-child) {
+    padding-inline-start: var(--_select-trigger-icon-padding);
+  }
+
   .unica-select-trigger[data-unica-select-variant='ghost'] {
     border-color: transparent;
     background: transparent;
+    transition:
+      background-color var(--_btn-state-duration) ease,
+      border-color var(--_btn-state-duration) ease;
+  }
+
+  .unica-select-trigger[data-unica-select-variant='ghost']:not(
+      [data-unica-select-status='neutral']
+    ):not(:disabled) {
+    border-color: var(--_select-trigger-edge);
   }
   .unica-select-trigger[data-unica-select-status='info'] {
     --_select-trigger-edge: var(--status-info-border);
@@ -86,12 +103,23 @@
     --_select-trigger-status: var(--status-danger-soft-fg);
   }
 
-  .unica-select-trigger[data-unica-select-variant='ghost']:not(:disabled):is(
-      :hover,
-      [data-unica-select-open],
-      :focus-visible
-    ) {
-    background: var(--neutral-soft-bg);
+  @media (forced-colors: none) {
+    @media (hover: hover) {
+      .unica-select-trigger[data-unica-select-variant='ghost']:where(:not(:disabled):hover) {
+        background: var(--neutral-soft-bg);
+      }
+    }
+    .unica-select-trigger[data-unica-select-variant='ghost']:not(:disabled):focus-visible {
+      background: var(--neutral-soft-bg);
+      transition-duration: 0s;
+    }
+    .unica-select-trigger[data-unica-select-variant='ghost'][data-unica-select-open]:not(
+        :disabled
+      ) {
+      background: var(--control-bg);
+      border-color: var(--_select-trigger-edge);
+      transition-duration: 0s;
+    }
   }
   .unica-select-trigger[data-unica-select-status='neutral']:not(:disabled):hover {
     --_select-trigger-edge: var(--control-border-hover);
@@ -177,12 +205,16 @@
     inset: auto;
     margin: 0;
     flex-direction: column;
-    inline-size: min(
-      max(var(--anchor-width, 0px), 264px),
+    inline-size: max-content;
+    min-inline-size: min(
+      var(--anchor-width, 0px),
+      var(--overlay-available-width, calc(100vw - 32px))
+    );
+    max-inline-size: min(
+      max(var(--anchor-width, 0px), 26rem),
       var(--overlay-available-width, calc(100vw - 32px))
     );
     max-block-size: var(--overlay-available-height, calc(100dvh - 32px));
-    min-inline-size: 0;
     padding: var(--space-4);
     color: var(--fg-primary);
     font-family: var(--font-family-base);
@@ -267,6 +299,11 @@
     font-size: var(--text-size-body-s);
     line-height: 1.5;
     color: var(--fg-muted);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .unica-select-trigger[data-unica-select-variant='ghost'] {
+      transition: none;
+    }
   }
   @media (pointer: coarse) {
     .unica-select-clear {

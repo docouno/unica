@@ -21,6 +21,7 @@ import {
   CardSection,
   CardTitle,
   Checkbox,
+  Code,
   Flex,
   Icon,
   IconButton,
@@ -892,6 +893,93 @@ export function Overlay({ ctx }: PreviewProps): ReactElement {
           </Card>
         </>
       )}
+    </div>
+  );
+}
+
+export function Status({ ctx }: PreviewProps): ReactElement {
+  const variant =
+    ctx.story?.controls.variant === 'subtle' || ctx.story?.controls.variant === 'outline'
+      ? ctx.story.controls.variant
+      : 'default';
+  return (
+    <div className="card-example-stack">
+      <div className="card-example-grid">
+        <Card {...ctx.subject} variant={variant} status="info">
+          <CardHeader>
+            <CardTitle>
+              <bdi>Indexing queued</bdi>
+            </CardTitle>
+            <CardDescription>
+              <bdi>
+                Rebuilding search index for <Code>archive-2026</Code>.
+              </bdi>
+            </CardDescription>
+          </CardHeader>
+          <CardFooter justify="end">
+            <Button size="s" variant="secondary">
+              View queue
+            </Button>
+          </CardFooter>
+        </Card>
+        <Card {...ctx.subject} variant={variant} status="success">
+          <CardHeader>
+            <CardTitle>
+              <bdi>Snapshot verified</bdi>
+            </CardTitle>
+            <CardDescription>
+              <bdi>
+                All checksums matched <Code>sha256:9f3a</Code>.
+              </bdi>
+            </CardDescription>
+          </CardHeader>
+          <CardFooter justify="end">
+            <Button size="s" variant="secondary">
+              Download report
+            </Button>
+          </CardFooter>
+        </Card>
+        <Card {...ctx.subject} variant={variant} status="warning">
+          <CardHeader>
+            <CardTitle>
+              <bdi>Storage limit approaching</bdi>
+            </CardTitle>
+            <CardDescription>
+              <bdi>
+                Volume <Code>media-01</Code> is at 88% capacity.
+              </bdi>
+            </CardDescription>
+          </CardHeader>
+          <CardFooter justify="end">
+            <Button size="s" variant="ghost">
+              Review usage
+            </Button>
+            <Button size="s" variant="secondary">
+              Archive old files
+            </Button>
+          </CardFooter>
+        </Card>
+        <Card {...ctx.subject} variant={variant} status="danger">
+          <CardHeader>
+            <CardTitle>
+              <bdi>Delete workspace</bdi>
+            </CardTitle>
+            <CardDescription>
+              <bdi>
+                Permanently removes <Code>studio-drafts</Code> and all revisions.
+              </bdi>
+            </CardDescription>
+          </CardHeader>
+          <CardFooter justify="end">
+            <Button size="s" variant="ghost">
+              Keep workspace
+            </Button>
+            <Button size="s" variant="secondary">
+              Delete workspace
+            </Button>
+          </CardFooter>
+        </Card>
+      </div>
     </div>
   );
 }

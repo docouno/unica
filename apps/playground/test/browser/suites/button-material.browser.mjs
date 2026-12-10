@@ -122,14 +122,14 @@ async function waitForFacePosition(page, action, y) {
   await page.evaluate(() => new Promise(requestAnimationFrame));
 }
 
-async function selectedContrast(palette) {
+async function selectedContrast(palette, selector = '[aria-pressed="true"]') {
   const snapshot = await palette.screenshot({
     animations: 'disabled',
     scale: 'css',
     style: `${content} { opacity: 0 !important; }`,
   });
   return palette.evaluate(
-    async (element, { png, face }) => {
+    async (element, { png, face, selector }) => {
       const image = new Image();
       image.src = 'data:image/png;base64,' + png;
       await image.decode();
@@ -159,7 +159,7 @@ async function selectedContrast(palette) {
         const secondLum = luminance(second);
         return (Math.max(firstLum, secondLum) + 0.05) / (Math.min(firstLum, secondLum) + 0.05);
       };
-      return [...element.querySelectorAll('[aria-pressed="true"]')].map((action) => {
+      return [...element.querySelectorAll(selector)].map((action) => {
         const id = action.getAttribute('data-testid');
         const rect = action.querySelector(face).getBoundingClientRect();
         const other = element.querySelector(`[data-testid="${id.replace(/-(on|icon)$/, '-off')}"]`);
@@ -170,7 +170,7 @@ async function selectedContrast(palette) {
         let fillDifference;
         let textContrast;
         if (id.startsWith('primary')) {
-          const background = pixel(rect.x + rect.width / 2, rect.top - 4);
+          const background = pixel(rect.x + rect.width / 2, rect.top - 6);
           const paint = [0.2, 0.5, 0.8].map((position) =>
             pixel(rect.x + rect.width / 2, rect.y + position * rect.height),
           );
@@ -185,24 +185,34 @@ async function selectedContrast(palette) {
           textContrast = Math.min(...paint.map((color) => ratio(color, ink)));
         } else {
           const interior = pixel(rect.x + 8, y);
-          const outside = pixel(rect.x - 4, y);
+          const offInterior = pixel(otherRect.x + 8, y);
+          const outside = pixel(rect.x - 6, y);
           // The one-pixel contour may start at a fractional CSS x coordinate.
           const sampleEdge = (left) =>
             [0, 1, 2].map((offset) => pixel(Math.floor(left) + offset, y));
           const strokes = sampleEdge(rect.x);
+          const oldStrokes = sampleEdge(otherRect.x);
           contrast = Math.max(
             1,
             ...strokes
-              .filter((stroke) => String(stroke) !== String(outside))
-              .map((stroke) => ratio(stroke, interior)),
+              .filter(
+                (stroke) =>
+                  String(stroke) !== String(outside) && String(stroke) !== String(interior),
+              )
+              .map((stroke) => Math.max(ratio(stroke, interior), ratio(stroke, outside))),
           );
-          const oldStrokes = sampleEdge(otherRect.x);
-          changed = String(strokes) !== String(oldStrokes);
+          changed =
+            String(interior) !== String(offInterior) || String(strokes) !== String(oldStrokes);
+          inkPixel.clearRect(0, 0, 1, 1);
+          inkPixel.fillStyle = getComputedStyle(action).color;
+          inkPixel.fillRect(0, 0, 1, 1);
+          const ink = [...inkPixel.getImageData(0, 0, 1, 1).data].slice(0, 3);
+          textContrast = ratio(interior, ink);
         }
         return { id, contrast, changed, fillDifference, textContrast };
       });
     },
-    { png: snapshot.toString('base64'), face },
+    { png: snapshot.toString('base64'), face, selector },
   );
 }
 
@@ -430,77 +440,120 @@ export default {
       `Button preserves distinguishable selected paint and Alert action context in ${theme}`,
       async ({ page, mount }) => {
         await page.setViewportSize({ width: 1100, height: 750 });
-        await mount('button-material', { theme, reducedMotion: 'reduce' });
-        const selected = page.getByTestId('selected-palette');
-        const states = await selected.evaluate((element) =>
-          [...element.querySelectorAll('button')].map((action) => [
-            action.dataset.testid,
-            action.getAttribute('aria-pressed'),
-          ]),
-        );
-        const expected = variants.flatMap((variant) =>
-          tones.flatMap((tone) => [
-            [variant + '-' + tone + '-off', 'false'],
-            [variant + '-' + tone + '-on', 'true'],
-            [variant + '-' + tone + '-icon', 'true'],
-          ]),
-        );
-        assert.deepEqual(states, expected);
-        for (const {
-          id,
-          contrast,
-          changed,
-          fillDifference,
-          textContrast,
-        } of await selectedContrast(selected)) {
-          assert.equal(changed, true, id + ': selected paint differs');
-          assert.ok(contrast >= 3, `${id}: selected cue contrast ${contrast.toFixed(2)}:1`);
-          if (textContrast !== undefined) {
+        for (const surface of ['base', 'overlay']) {
+          await mount('button-material', { theme, surface, reducedMotion: 'reduce' });
+          const selected = page.getByTestId('selected-palette');
+          const states = await selected.evaluate((element) =>
+            [...element.querySelectorAll('button')].map((action) => [
+              action.dataset.testid,
+              action.getAttribute('aria-pressed'),
+            ]),
+          );
+          const expected = variants.flatMap((variant) =>
+            tones.flatMap((tone) => [
+              [variant + '-' + tone + '-off', 'false'],
+              [variant + '-' + tone + '-on', 'true'],
+              [variant + '-' + tone + '-icon', 'true'],
+            ]),
+          );
+          assert.deepEqual(states, expected);
+          for (const {
+            id,
+            contrast,
+            changed,
+            fillDifference,
+            textContrast,
+          } of await selectedContrast(selected)) {
+            assert.equal(changed, true, id + ': selected paint differs');
             assert.ok(
-              textContrast >= 4.5,
-              `${id}: selected text contrast ${textContrast.toFixed(2)}:1`,
+              contrast >= 3,
+              `${surface} ${id}: selected cue contrast ${contrast.toFixed(2)}:1`,
             );
-          }
-          if (theme === 'soft-light' && id.startsWith('primary-accent')) {
-            // The original 1.01:1 fill shift changed pixels without a visible selected cue.
+            const minimumInk = id.endsWith('-icon') ? 3 : 4.5;
             assert.ok(
-              fillDifference >= 1.2,
-              `${id}: selected vs resting fill ${fillDifference.toFixed(2)}:1`,
+              textContrast >= minimumInk,
+              `${surface} ${id}: selected ink contrast ${textContrast.toFixed(2)}:1`,
+            );
+            if (theme === 'soft-light' && id.startsWith('primary-accent')) {
+              // The original 1.01:1 fill shift changed pixels without a visible selected cue.
+              assert.ok(
+                fillDifference >= 1.2,
+                `${id}: selected vs resting fill ${fillDifference.toFixed(2)}:1`,
+              );
+            }
+          }
+
+          const held = page.getByTestId('primary-neutral-on');
+          await held.hover();
+          await page.mouse.down();
+          try {
+            const [state] = await selectedContrast(selected, '[data-testid="primary-neutral-on"]');
+            assert.ok(
+              state.textContrast >= 4.5,
+              `${surface}: held selected primary neutral text contrast ${state.textContrast.toFixed(2)}:1`,
+            );
+          } finally {
+            await page.mouse.up();
+          }
+
+          const contextual = page.getByTestId('context-neutral');
+          const standalone = page.getByTestId('outside-neutral');
+          const [outsideInk] = await computed(standalone, 'color');
+          const [ink] = await computed(contextual, 'color');
+          const contextInk = await systemColor(
+            contextual,
+            'color-mix(in srgb, var(--action-context-ink) 80%, var(--fg-primary))',
+          );
+          assert.equal(ink, contextInk);
+          assert.notEqual(ink, outsideInk);
+          assert.deepEqual(await computed(page.getByTestId('card-neutral'), 'color'), [outsideInk]);
+          assert.deepEqual(await computed(page.getByTestId('overlay-neutral'), 'color'), [
+            outsideInk,
+          ]);
+          assert.notDeepEqual(await computed(page.getByTestId('context-accent'), 'color'), [ink]);
+          assert.notDeepEqual(await computed(page.getByTestId('context-danger'), 'color'), [ink]);
+          assert.notDeepEqual(await computed(page.getByTestId('context-disabled'), 'color'), [ink]);
+
+          await page.keyboard.press('Tab');
+          await contextual.focus();
+          assert.deepEqual(await computed(contextual, 'outline-color'), [
+            await systemColor(contextual, 'var(--action-context-ink)'),
+          ]);
+          for (const id of ['alert-ghost', 'card-secondary']) {
+            const pair = page.getByTestId(id);
+            const action = page.getByTestId(id + '-on');
+            const selector = '[data-testid$="-on"]';
+            await action.hover();
+            const before = (await selectedContrast(pair, selector))[0];
+            await action.click();
+            assert.equal(await action.getAttribute('aria-pressed'), 'true');
+            assert.equal(await action.evaluate((el) => el.matches(':hover')), true);
+            const [hovered] = await selectedContrast(pair);
+            assert.ok(
+              hovered.contrast >= 3,
+              `${id}: hovered selected cue ${hovered.contrast.toFixed(2)}:1`,
+            );
+            assert.ok(
+              hovered.textContrast >= 4.5,
+              `${id}: hovered ink ${hovered.textContrast.toFixed(2)}:1`,
+            );
+            assert.notEqual(
+              hovered.contrast,
+              before.contrast,
+              id + ': click visibly selects under the pointer',
+            );
+
+            await page.mouse.move(0, 0);
+            await page.keyboard.press('Shift+Tab');
+            await page.keyboard.press('Tab');
+            assert.equal(await action.evaluate((el) => el.matches(':focus-visible')), true);
+            const [focused] = await selectedContrast(pair);
+            assert.ok(
+              focused.contrast >= 3,
+              `${id}: focused selected cue ${focused.contrast.toFixed(2)}:1`,
             );
           }
         }
-
-        const contextual = page.getByTestId('context-neutral');
-        const standalone = page.getByTestId('outside-neutral');
-        const [outsideInk] = await computed(standalone, 'color');
-        const [ink] = await computed(contextual, 'color');
-        const contextInk = await systemColor(
-          contextual,
-          'color-mix(in srgb, var(--action-context-ink) 80%, var(--fg-primary))',
-        );
-        assert.equal(ink, contextInk);
-        assert.notEqual(ink, outsideInk);
-        assert.deepEqual(await computed(page.getByTestId('card-neutral'), 'color'), [outsideInk]);
-        assert.deepEqual(await computed(page.getByTestId('overlay-neutral'), 'color'), [
-          outsideInk,
-        ]);
-        assert.notDeepEqual(await computed(page.getByTestId('context-accent'), 'color'), [ink]);
-        assert.notDeepEqual(await computed(page.getByTestId('context-danger'), 'color'), [ink]);
-        assert.notDeepEqual(await computed(page.getByTestId('context-disabled'), 'color'), [ink]);
-
-        await page.keyboard.press('Tab');
-        await contextual.focus();
-        assert.deepEqual(await computed(contextual, 'outline-color'), [
-          await systemColor(contextual, 'var(--action-context-ink)'),
-        ]);
-        await mount('button-material', { theme, surface: 'overlay', reducedMotion: 'reduce' });
-        const overlay = page.getByTestId('context-neutral');
-        assert.deepEqual(await computed(overlay, 'color'), [
-          await systemColor(
-            overlay,
-            'color-mix(in srgb, var(--action-context-ink) 80%, var(--fg-primary))',
-          ),
-        ]);
       },
     ]),
   ),

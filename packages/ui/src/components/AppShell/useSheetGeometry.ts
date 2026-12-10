@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { getLiveView } from '../../core/dom.js';
 import { createFrameJob } from '../../core/frame-scheduler.js';
 import { useIsoLayoutEffect } from '../../core/useIsoLayoutEffect.js';
@@ -8,7 +9,8 @@ export function useSheetGeometry(
   dialog: HTMLDialogElement | null,
   surface: HTMLDivElement | null,
   open: boolean,
-): void {
+): boolean {
+  const [wholeScroll, setWholeScroll] = useState(false);
   useIsoLayoutEffect(() => {
     if (!open || !root || !dialog || !surface) {
       return;
@@ -47,23 +49,23 @@ export function useSheetGeometry(
         [...chrome].reduce((sum, node) => sum + node.offsetHeight, 0) +
         (parseFloat(style.paddingBlockStart) || 0) +
         (parseFloat(style.paddingBlockEnd) || 0);
-      surface.toggleAttribute(
-        'data-unica-dialog-whole-scroll',
-        surface.clientHeight - chromeHeight < 96,
-      );
+      setWholeScroll(surface.clientHeight - chromeHeight < 96);
     };
     const job = createFrameJob(root.ownerDocument, { measure });
-    const observer = new view.ResizeObserver(job.schedule);
+    const observer =
+      typeof view.ResizeObserver === 'function' ? new view.ResizeObserver(job.schedule) : undefined;
     const observe = (): void => {
-      observer.disconnect();
-      for (const node of [
-        root,
-        surface,
-        ...surface.querySelectorAll(
-          '.unica-app-shell-sheet-header, .unica-app-shell-sheet-rail, .unica-app-shell-aside-header, .unica-app-shell-aside-footer',
-        ),
-      ]) {
-        observer.observe(node);
+      if (observer) {
+        observer.disconnect();
+        for (const node of [
+          root,
+          surface,
+          ...surface.querySelectorAll(
+            '.unica-app-shell-sheet-header, .unica-app-shell-sheet-rail, .unica-app-shell-aside-header, .unica-app-shell-aside-footer',
+          ),
+        ]) {
+          observer.observe(node);
+        }
       }
       job.schedule();
     };
@@ -76,7 +78,7 @@ export function useSheetGeometry(
     viewport?.addEventListener('scroll', job.schedule);
     viewport?.addEventListener('resize', job.schedule);
     return () => {
-      observer.disconnect();
+      observer?.disconnect();
       changes.disconnect();
       job.dispose();
       view.removeEventListener('scroll', job.schedule, true);
@@ -85,4 +87,5 @@ export function useSheetGeometry(
       viewport?.removeEventListener('resize', job.schedule);
     };
   }, [root, dialog, surface, open]);
+  return open && wholeScroll;
 }

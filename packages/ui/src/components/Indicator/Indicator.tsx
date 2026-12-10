@@ -47,7 +47,7 @@ export function Indicator({
   max = 99,
   showZero = false,
   position = 'top-end',
-  status = 'accent',
+  status = 'neutral',
   size = 'm',
   overlap = 'rectangular',
   width = 'auto',

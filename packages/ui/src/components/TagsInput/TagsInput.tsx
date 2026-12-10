@@ -1,4 +1,4 @@
-import { useContext, useId, useRef, useState } from 'react';
+import { useContext, useId, useMemo, useRef, useState } from 'react';
 import type {
   ClipboardEvent,
   InputEvent as ReactInputEvent,
@@ -14,6 +14,7 @@ import {
   idRefs,
   useFormField,
 } from '../../core/forms/field-context.js';
+import { mergeFamilyMessages, useUnicaMessages } from '../../core/messages.js';
 import { pickConsumerDataAttributes } from '../../core/passiveRoot.js';
 import { useIsoLayoutEffect } from '../../core/useIsoLayoutEffect.js';
 import { FormFieldFeedback } from '../FormField/parts.js';
@@ -109,9 +110,17 @@ export function TagsInput({
     maxTags !== undefined && Number.isFinite(maxTags)
       ? Math.max(0, Math.floor(maxTags))
       : undefined;
-  const messages = { ...defaultTagsInputMessages, ...messageOverrides };
+  const providerMessages = useUnicaMessages('tagsInput');
+  const messages = useMemo(
+    () => mergeFamilyMessages(defaultTagsInputMessages, providerMessages, messageOverrides),
+    [providerMessages, messageOverrides],
+  );
   const addLabel =
-    messageOverrides?.addLabel?.trim() || (messageOverrides?.add ?? messages.addLabel);
+    messageOverrides?.addLabel?.trim() ||
+    messageOverrides?.add?.trim() ||
+    providerMessages?.addLabel?.trim() ||
+    providerMessages?.add?.trim() ||
+    messages.addLabel;
   const generated = useId();
   const editorId = fieldControlId(field, id) ?? generated;
   const errorId = `${generated}-error`;
@@ -490,7 +499,7 @@ export function TagsInput({
         >
           <textarea
             {...editorProps}
-            className="unica-tags-input-editor unica-scrollbar unica-scrollbar--compact"
+            className="unica-tags-input-editor unica-scrollbar"
             ref={editorRef}
             id={editorId}
             form={form}

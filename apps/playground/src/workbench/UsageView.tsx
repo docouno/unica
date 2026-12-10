@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { MouseEvent, ReactElement } from 'react';
 import { InspectorCode } from './InspectorCode.js';
 import { MarkdownView } from './MarkdownView.js';
 import type { ResolvedMarkdownLink } from './MarkdownView.js';
-import { extractMarkdownHeadings } from './markdownParser.js';
+import { extractMarkdownHeadings, markdownHeadingId } from './markdownParser.js';
+import { fragmentTarget, scrollToFragment } from './route.js';
 import { ViewSettings } from './ViewSettings.js';
 import { componentCode, defaultValues } from './schema.js';
 import type {
@@ -19,6 +20,7 @@ import './toc.css';
 import './usage.css';
 
 export interface RouteDestination {
+  readonly address?: URL;
   readonly item: string;
   readonly tab?: InspectorTab | undefined;
   readonly slice?: string | undefined;
@@ -192,12 +194,7 @@ const constraintKindLabels: Record<Constraint['kind'], string> = {
 
 function scrollToSection(id: string, trigger: HTMLElement | null): void {
   trigger?.closest<HTMLDialogElement>('dialog[open]')?.close();
-  const target = document.getElementById(id);
-  if (!target) {
-    return;
-  }
-  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-  target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+  scrollToFragment(`#${id}`, 'smooth');
 }
 
 function PropsTable({
@@ -307,6 +304,83 @@ export function UsageView({
       ? `import { ${importNames.join(', ')} } from '${importFrom}';\n\n${quickStartJsx}`
       : quickStartJsx;
 
+  const [formattedSource, setFormattedSource] = useState<string>();
+  const onFormatted = useCallback((_: string, source: string) => setFormattedSource(source), []);
+  const contentReady = !loadingMarkdown && formattedSource === quickStartCode;
+  const usage = useRef<HTMLDivElement>(null);
+  const pending = useRef<{ listeners: AbortController; needsFocus: boolean } | null>(null);
+  const hash = window.location.hash;
+
+  useLayoutEffect(() => {
+    if (!hash) {
+      return;
+    }
+    const listeners = new AbortController();
+    // The shell delivers fragments that already exist in the first layout.
+    pending.current = { listeners, needsFocus: !fragmentTarget(hash) };
+    const cancel = (event: Event): void => {
+      if (event.type !== 'focusin' || event.target !== fragmentTarget(hash)) {
+        listeners.abort();
+      }
+    };
+    const options = { capture: true, passive: true, signal: listeners.signal };
+    for (const event of ['focusin', 'keydown', 'input', 'pointerdown', 'wheel']) {
+      document.addEventListener(event, cancel, options);
+    }
+    return () => listeners.abort();
+  }, [component, hash, markdownSource]);
+
+  useLayoutEffect(() => {
+    const request = pending.current;
+    if (!request || request.listeners.signal.aborted) {
+      return;
+    }
+    const fonts = document.fonts;
+    const target = fragmentTarget(hash);
+    const align = (): void => {
+      if (target && usage.current?.contains(target)) {
+        if (request.needsFocus) {
+          scrollToFragment(hash);
+          request.needsFocus = false;
+        } else if (target === document.activeElement) {
+          target.scrollIntoView?.({ block: 'start', behavior: 'instant' });
+        }
+      }
+      if (contentReady && fonts?.status !== 'loading') {
+        request.listeners.abort();
+      }
+    };
+    align();
+    if (request.listeners.signal.aborted) {
+      return;
+    }
+    // A heading can leave the viewport between independent resource completions.
+    const visibility =
+      target && typeof IntersectionObserver === 'function'
+        ? new IntersectionObserver(
+            ([entry]) => {
+              if (entry && entry.intersectionRatio < 1 && !request.listeners.signal.aborted) {
+                align();
+              }
+            },
+            { threshold: 1 },
+          )
+        : undefined;
+    if (target) {
+      visibility?.observe(target);
+    }
+    const stop = (): void => {
+      visibility?.disconnect();
+      fonts?.removeEventListener('loadingdone', align);
+    };
+    fonts?.addEventListener('loadingdone', align);
+    request.listeners.signal.addEventListener('abort', stop, { once: true });
+    return () => {
+      stop();
+      request.listeners.signal.removeEventListener('abort', stop);
+    };
+  }, [component, hash, contentReady, loadingMarkdown, markdownSource]);
+
   const propEntries = Object.entries(component.props);
   const publicProps = propEntries.filter(([, prop]) => !prop.demo);
   const demoProps = propEntries.filter(([, prop]) => prop.demo);
@@ -320,27 +394,10 @@ export function UsageView({
     () =>
       (href: string): ResolvedMarkdownLink | null => {
         if (href.startsWith('/?')) {
-          const [queryPart] = href.slice(2).split('#');
-          const params = new URLSearchParams(queryPart ?? '');
-          const targetItem = params.get('item');
-          if (targetItem) {
-            const rawMode = params.get('mode');
-            const parsedMode: StatesMode | undefined =
-              rawMode === 'overview' ||
-              rawMode === 'slice' ||
-              rawMode === 'pairwise' ||
-              rawMode === 'full'
-                ? rawMode
-                : rawMode === 'combinator'
-                  ? 'slice'
-                  : undefined;
-            const destination: RouteDestination = {
-              item: targetItem,
-              tab: params.get('tab') ?? undefined,
-              slice: params.get('slice') ?? undefined,
-              block: params.get('block') ?? undefined,
-              mode: parsedMode,
-            };
+          const address = new URL(href, window.location.href);
+          const item = address.searchParams.get('item');
+          if (item) {
+            const destination = { item, address };
             return {
               href: itemHref(destination),
               onNavigate: () => navigateItem(destination),
@@ -349,8 +406,18 @@ export function UsageView({
         }
         const resolved = docsConfig?.resolveDocLink?.(href, component);
         if (resolved) {
+          const route = itemHref(resolved);
+          const section = /^[^:?#]+\.md#(.+)$/i.exec(href)?.[1];
+          if (section) {
+            const address = new URL(route, window.location.href);
+            address.hash = markdownHeadingId(section);
+            return {
+              href: address.pathname + address.search + address.hash,
+              onNavigate: () => navigateItem({ ...resolved, address }),
+            };
+          }
           return {
-            href: itemHref(resolved),
+            href: route,
             onNavigate: () => navigateItem(resolved),
           };
         }
@@ -375,7 +442,7 @@ export function UsageView({
   };
 
   return (
-    <div className="wb-inspector wb-usage-view">
+    <div ref={usage} className="wb-inspector wb-usage-view">
       {!raw && (
         <ViewSettings>
           <nav className="wb-toc" aria-label="On this page">
@@ -437,10 +504,13 @@ export function UsageView({
 
       <section
         id="wb-usage-quick-start"
+        tabIndex={-1}
         className="wb-usage-section"
         aria-labelledby="wb-usage-quick-start-heading"
       >
-        <h2 id="wb-usage-quick-start-heading">Quick start</h2>
+        <h2 id="wb-usage-quick-start-heading" tabIndex={-1}>
+          Quick start
+        </h2>
         {!importFrom && component.status === 'Proto' && (
           <p className="wb-inspector-note">
             Design prototype — not yet exported as a production package API.
@@ -448,6 +518,7 @@ export function UsageView({
         )}
         <InspectorCode
           code={quickStartCode}
+          onFormatted={onFormatted}
           language="tsx"
           format
           copyable={!raw}
@@ -459,10 +530,13 @@ export function UsageView({
 
       <section
         id="wb-usage-props"
+        tabIndex={-1}
         className="wb-usage-section"
         aria-labelledby="wb-usage-props-heading"
       >
-        <h2 id="wb-usage-props-heading">Props &amp; constraints</h2>
+        <h2 id="wb-usage-props-heading" tabIndex={-1}>
+          Props &amp; constraints
+        </h2>
         {publicProps.length > 0 ? (
           <PropsTable label="Public props" entries={publicProps} />
         ) : (
@@ -506,6 +580,7 @@ export function UsageView({
       {markdown && markdown.trim().length > 0 && (
         <section
           id="wb-usage-reference"
+          tabIndex={-1}
           className="wb-usage-section wb-usage-docs"
           aria-label="Reference documentation"
         >
@@ -515,6 +590,7 @@ export function UsageView({
 
       <nav
         id="wb-usage-scenes"
+        tabIndex={-1}
         className="wb-inspector-panel wb-scene-usage"
         aria-label="Consuming scenes"
       >

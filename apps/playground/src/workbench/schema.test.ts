@@ -375,8 +375,8 @@ it('validates StoryFrame controls/actions, combined states/compositions IDs, and
       scenes: [],
       componentTabs: [
         { id: 'playground', label: 'Playground', kind: 'playground' },
-        { id: 'states', label: 'States', kind: 'states', aliases: ['playground'] },
+        { id: 'playground', label: 'States', kind: 'states' },
       ],
     }),
-  ).toThrow(/collides/);
+  ).toThrow(/tab IDs must be unique/);
 });

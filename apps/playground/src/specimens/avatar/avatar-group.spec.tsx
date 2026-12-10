@@ -105,7 +105,7 @@ export default defineComponent({
       group
     ) : (
       <div
-        className="unica-scrollbar unica-scrollbar--compact"
+        className="unica-scrollbar"
         role="region"
         aria-label="Scrollable avatars"
         tabIndex={0}

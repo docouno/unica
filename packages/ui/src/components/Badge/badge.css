@@ -55,7 +55,13 @@
     gap: 6px;
   }
   .unica-badge[data-unica-badge-numeric] {
+    align-items: center;
+    min-block-size: max(var(--_badge-height), calc(var(--_badge-line-height) + 4px));
     padding-inline: 5px;
+    line-height: 1;
+  }
+  .unica-badge[data-unica-badge-numeric] > .unica-badge-label {
+    align-items: center;
   }
   .unica-badge-dot {
     flex: none;

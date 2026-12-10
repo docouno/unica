@@ -105,17 +105,18 @@ export default {
     await pager.waitFor();
   },
 
-  'Pagination archive links preserve the pages and boundaries of independent artboards': async ({
+  'Pagination archive keeps both artboards across Copy Link, Bounds and history': async ({
     page,
-    mount,
+    origin,
+    watchPage,
   }) => {
-    await mount('native');
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin });
     await page.setViewportSize({ width: 1920, height: 960 });
     const url = new URL(
       '/?item=pagination&tab=states&block=links&family=all&scheme=both&vp=1280',
-      page.url(),
+      origin,
     );
-    await page.goto(url.href);
+    await page.goto(url.href, { waitUntil: 'commit' });
     const frost = archive(page, 'frost-light');
     const pixel = archive(page, 'pixel-dark');
     await expectEntry(frost, 'First frost', 1);
@@ -132,6 +133,46 @@ export default {
     await assertFocused(pixel.getByRole('heading', { name: 'Open pools' }));
     assert.equal(await pixel.getByRole('link', { name: 'Next page' }).getAttribute('href'), null);
     await expectEntry(frost, 'Reed beds', 2);
+
+    await page.getByRole('button', { name: 'Copy Link', exact: true }).click();
+    await page.getByRole('button', { name: 'Link copied', exact: true }).waitFor();
+    const copied = new URL(await page.evaluate(() => navigator.clipboard.readText()));
+    assert.equal(copied.searchParams.has('family'), false);
+    assert.equal(copied.searchParams.has('scheme'), false);
+    assert.equal(copied.searchParams.get('archive-frost-light'), '2');
+    assert.equal(copied.searchParams.get('archive-pixel-dark'), '7');
+    assert.equal(copied.hash, '#archive-pixel-dark-7');
+    const other = watchPage(await page.context().newPage());
+    await other.goto(copied.href, { waitUntil: 'commit' });
+    await expectEntry(archive(other, 'frost-light'), 'Reed beds', 2);
+    await expectEntry(archive(other, 'pixel-dark'), 'Open pools', 7);
+    await other.close();
+
+    await page.getByRole('button', { name: 'Bounds', exact: true }).click();
+    await expectEntry(frost, 'Reed beds', 2);
+    await expectEntry(pixel, 'Open pools', 7);
+    const withBounds = new URL(copied);
+    withBounds.searchParams.set('bounds', '1');
+    const actual = new URL(page.url());
+    actual.searchParams.sort();
+    withBounds.searchParams.sort();
+    assert.equal(actual.href, withBounds.href);
+
+    const usage = page
+      .getByRole('navigation', { name: 'Inspector tabs' })
+      .getByRole('link', { name: 'Usage' });
+    const destination = new URL(await usage.getAttribute('href'), page.url());
+    assert.equal(destination.searchParams.get('tab'), 'usage');
+    assert.equal(destination.searchParams.has('archive-frost-light'), false);
+    assert.equal(destination.searchParams.has('archive-pixel-dark'), false);
+    assert.equal(destination.hash, '');
+    await usage.click();
+    assert.equal(page.url(), destination.href);
+    await page.goBack();
+    await expectEntry(frost, 'Reed beds', 2);
+    await expectEntry(pixel, 'Open pools', 7);
+    await page.goForward();
+    assert.equal(page.url(), destination.href);
   },
 
   'Pagination archive opens a dated page directly from the States overview': async ({
@@ -166,26 +207,76 @@ export default {
     await expectEntry(source, 'First frost', 1);
   },
 
-  'Pagination archive preserves browser history across existing and current page addresses':
-    async ({ page, mount }) => {
-      await mount('native');
-      await page.goto(
-        new URL(
-          '/?item=pagination&tab=cases&block=links&family=all&scheme=both#pagination-page-7',
-          page.url(),
-        ).href,
-      );
-      const board = archive(page, 'frost-light');
-      const neighbor = archive(page, 'pixel-dark');
-      await expectEntry(board, 'Open pools', 7);
-      await expectEntry(neighbor, 'Open pools', 7);
-      await board.getByRole('link', { name: 'Previous page' }).press('Enter');
-      await expectEntry(board, 'Otter trail', 6);
-      await assertFocused(board.getByRole('heading', { name: 'Otter trail' }));
-      await expectEntry(neighbor, 'Open pools', 7);
-      await page.goBack();
-      await expectEntry(board, 'Open pools', 7);
-      await page.goForward();
-      await expectEntry(board, 'Otter trail', 6);
-    },
+  'Pagination archive ignores page addresses without an artboard owner': async ({
+    page,
+    origin,
+  }) => {
+    await page.goto(
+      new URL('/?item=pagination&tab=states&block=links&archivePage=3#pagination-page-7', origin)
+        .href,
+      { waitUntil: 'commit' },
+    );
+    await expectEntry(archive(page, 'frost-light'), 'First frost', 1);
+    await expectEntry(archive(page, 'pixel-dark'), 'First frost', 1);
+  },
+
+  'Pagination archive carries a fragment-only page into links from another artboard': async ({
+    page,
+    origin,
+  }) => {
+    const url = new URL('/?item=pagination&tab=states&block=links#archive-frost-light-2', origin);
+    await page.goto(url.href, { waitUntil: 'commit' });
+    const frost = archive(page, 'frost-light');
+    const pixel = archive(page, 'pixel-dark');
+    await expectEntry(frost, 'Reed beds', 2);
+    await expectEntry(pixel, 'First frost', 1);
+    const last = pixel.getByRole('link', { name: 'Page 7', exact: true });
+    const target = new URL(await last.getAttribute('href'), url);
+    assert.equal(target.searchParams.get('archive-frost-light'), '2');
+    assert.equal(target.searchParams.get('archive-pixel-dark'), '7');
+    await last.press('Enter');
+    await expectEntry(frost, 'Reed beds', 2);
+    await expectEntry(pixel, 'Open pools', 7);
+    await assertFocused(pixel.getByRole('heading', { name: 'Open pools' }));
+    await page.goBack();
+    await expectEntry(frost, 'Reed beds', 2);
+    await expectEntry(pixel, 'First frost', 1);
+    url.searchParams.set('archive-frost-light', '3');
+    await page.goto(url.href, { waitUntil: 'commit' });
+    await expectEntry(frost, 'Heron tracks', 3);
+    assert.equal(
+      new URL(
+        await pixel.getByRole('link', { name: 'Next page' }).getAttribute('href'),
+        url,
+      ).searchParams.get('archive-frost-light'),
+      '3',
+    );
+  },
+
+  'Pagination archive preserves each artboard page across back and forward navigation': async ({
+    page,
+    origin,
+  }) => {
+    const board = archive(page, 'frost-light');
+    const neighbor = archive(page, 'pixel-dark');
+    await page.goto(
+      new URL(
+        '/?item=pagination&tab=states&block=links&archive-frost-light=7#archive-frost-light-7',
+        origin,
+      ).href,
+      { waitUntil: 'commit' },
+    );
+    await expectEntry(board, 'Open pools', 7);
+    await expectEntry(neighbor, 'First frost', 1);
+    await board.getByRole('link', { name: 'Previous page' }).press('Enter');
+    await expectEntry(board, 'Otter trail', 6);
+    await assertFocused(board.getByRole('heading', { name: 'Otter trail' }));
+    await expectEntry(neighbor, 'First frost', 1);
+    await page.goBack();
+    await expectEntry(board, 'Open pools', 7);
+    await expectEntry(neighbor, 'First frost', 1);
+    await page.goForward();
+    await expectEntry(board, 'Otter trail', 6);
+    await expectEntry(neighbor, 'First frost', 1);
+  },
 };

@@ -20,7 +20,7 @@ export type GlyphSvgProps = {
 
 export type GlyphComponent = (props: GlyphSvgProps) => ReactNode | Promise<ReactNode>;
 
-export type BuiltinIconAdapterName = 'native' | 'phosphor';
+export type BuiltinIconAdapterName = 'native' | 'phosphor' | 'lucide';
 
 export interface IconAdapterRenderContext {
   readonly inputProps: Readonly<Record<string, unknown>>;
@@ -89,12 +89,55 @@ const phosphorAdapter: IconAdapter = (source, { inputProps, svgProps, usage }) =
   return createElement(source, props as GlyphSvgProps);
 };
 
+function isNumericSize(value: string | number | undefined): boolean {
+  if (typeof value === 'number') {
+    return Number.isFinite(value) && value > 0;
+  }
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (trimmed.length === 0) {
+      return false;
+    }
+    const parsed = Number(trimmed);
+    return Number.isFinite(parsed) && parsed > 0;
+  }
+  return false;
+}
+
+const lucideAdapter: IconAdapter = (source, { inputProps, svgProps }) => {
+  const absoluteStrokeWidth =
+    inputProps.absoluteStrokeWidth && !isNumericSize(svgProps.width)
+      ? undefined
+      : inputProps.absoluteStrokeWidth;
+  const props = {
+    ...inputProps,
+    role: undefined,
+    tabIndex: undefined,
+    'aria-hidden': undefined,
+    'aria-label': undefined,
+    'aria-labelledby': undefined,
+    style: undefined,
+    'data-unica-icon-size': undefined,
+    'data-unica-icon-color': undefined,
+    'data-unica-icon-directional': undefined,
+    ...svgProps,
+    size: svgProps.width,
+    strokeWidth: inputProps.strokeWidth ?? 1.75,
+    ...(Object.hasOwn(inputProps, 'absoluteStrokeWidth') ? { absoluteStrokeWidth } : {}),
+    color: 'currentColor',
+  };
+  return createElement(source, props as GlyphSvgProps);
+};
+
 function resolveAdapter(adapter: BuiltinIconAdapterName | IconAdapter): IconAdapter {
   if (typeof adapter === 'function') {
     return adapter;
   }
   if (adapter === 'phosphor') {
     return phosphorAdapter;
+  }
+  if (adapter === 'lucide') {
+    return lucideAdapter;
   }
   if (adapter === 'native') {
     return nativeAdapter;

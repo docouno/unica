@@ -65,6 +65,7 @@ type StaticContent = Omit<
   NonLinkOptions & {
     readonly as?: 'div' | undefined;
     readonly disabled?: never;
+    readonly disclosure?: never;
   };
 
 type CommandContent = Omit<
@@ -74,12 +75,14 @@ type CommandContent = Omit<
   NonLinkOptions & {
     readonly as: 'button';
     readonly disabled?: boolean | undefined;
+    readonly disclosure?: boolean | undefined;
     readonly onClick: MouseEventHandler<HTMLButtonElement>;
     readonly type?: never;
   };
 
 type LinkContent = Omit<AnchorProps, ContentOwnedAttributes | 'href' | 'children'> & {
   readonly disabled?: boolean | undefined;
+  readonly disclosure?: boolean | undefined;
 } & (
     | {
         readonly as: 'a';
@@ -100,4 +103,5 @@ export type ListItemContentProps = ContentOptions & (StaticContent | CommandCont
 export type ListItemMediaProps = ComponentPropsWithRef<'span'>;
 export type ListItemTitleProps = ComponentPropsWithRef<'span'>;
 export type ListItemDescriptionProps = ComponentPropsWithRef<'span'>;
+export type ListItemMetaProps = ComponentPropsWithRef<'span'>;
 export type ListItemActionsProps = ComponentPropsWithRef<'div'>;

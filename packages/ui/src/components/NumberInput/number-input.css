@@ -50,16 +50,35 @@
   .unica-number-input[data-unica-number-input-variant='ghost'] {
     border-color: transparent;
     background: transparent;
+    transition:
+      background-color var(--_btn-state-duration) ease,
+      border-color var(--_btn-state-duration) ease;
   }
 
-  /* Keep the baseline straight without changing the full focus contour's radius. */
-  .unica-number-input[data-unica-number-input-variant='ghost']::after {
-    position: absolute;
-    inset-inline: -1px;
-    inset-block-end: -1px;
-    border-block-end: 1px solid var(--_edge);
-    content: '';
-    pointer-events: none;
+  .unica-number-input[data-unica-number-input-variant='ghost']:not(
+      [data-unica-number-input-status='neutral']
+    ):not(:has(.unica-number-input-native:disabled)) {
+    border-color: var(--_edge);
+  }
+
+  @media (forced-colors: none) {
+    @media (hover: hover) {
+      .unica-number-input[data-unica-number-input-variant='ghost']:where(
+          :hover:not(
+            :has(.unica-number-input-native:disabled, .unica-number-input-native[readonly])
+          )
+        ) {
+        background: var(--neutral-soft-bg);
+      }
+    }
+
+    .unica-number-input[data-unica-number-input-variant='ghost']:has(
+        .unica-number-input-native:focus:not([readonly])
+      ) {
+      background: var(--control-bg);
+      border-color: var(--_edge);
+      transition-duration: 0s;
+    }
   }
 
   .unica-number-input[data-unica-number-input-status='neutral']:where(
@@ -273,11 +292,6 @@
     border-start-end-radius: max(0px, calc(var(--_radius) - 1px));
     border-end-end-radius: max(0px, calc(var(--_radius) - 1px));
   }
-  .unica-number-input[data-unica-number-input-variant='ghost'] .unica-number-input-action {
-    border-radius: 0;
-    border-start-start-radius: max(0px, calc(var(--_radius) - 3px));
-    border-start-end-radius: max(0px, calc(var(--_radius) - 3px));
-  }
   .unica-number-input-action:enabled:hover {
     background: var(--neutral-soft-bg);
     color: var(--fg-primary);
@@ -300,17 +314,23 @@
     cursor: not-allowed;
   }
 
+  @media (prefers-reduced-motion: reduce) {
+    .unica-number-input[data-unica-number-input-variant='ghost'] {
+      transition: none;
+    }
+  }
+
   /* The field stays still in every material. Only the activated segment changes tone. */
   @media (forced-colors: active) {
     .unica-number-input.unica-number-input {
       --_edge: ButtonText;
       background: Canvas;
       color: CanvasText;
-      /* Preserve the transparent Ghost border, which keeps both roles the same size. */
       forced-color-adjust: none;
     }
     .unica-number-input[data-unica-number-input-variant='ghost'] {
       background: transparent;
+      border-color: var(--_edge);
     }
     .unica-number-input.unica-number-input:has(.unica-number-input-native:disabled) {
       --_edge: GrayText;

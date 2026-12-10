@@ -588,11 +588,13 @@ export default {
       await expectValue(input, '11');
       await configure(page, { min: 10, max: 12, loading: true, danger: true, variant: 'ghost' });
       const edges = await shell(input).evaluate((node) => ({
-        outline: getComputedStyle(node).borderTopColor,
-        baseline: getComputedStyle(node, '::after').borderBottomColor,
+        border: getComputedStyle(node).borderTopColor,
+        bg: getComputedStyle(node).backgroundColor,
+        afterContent: getComputedStyle(node, '::after').content,
       }));
-      assert.equal(edges.outline, 'rgba(0, 0, 0, 0)');
-      assert.notEqual(edges.baseline, 'rgba(0, 0, 0, 0)');
+      assert.notEqual(edges.border, 'rgba(0, 0, 0, 0)');
+      assert.equal(edges.bg, 'rgba(0, 0, 0, 0)');
+      assert.equal(edges.afterContent, 'none');
     },
 
   'NumberInput press cadence and canceled contacts do not leak a release click': async ({

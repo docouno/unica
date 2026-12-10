@@ -100,7 +100,6 @@ export function ContextStateExamples({ ctx }: PreviewProps): ReactElement {
                   key={variant}
                   size="s"
                   variant={variant}
-                  tone="neutral"
                   loading={state === 'pending'}
                   disabled={state === 'disabled'}
                   aria-expanded={state === 'open' ? true : undefined}
@@ -113,7 +112,6 @@ export function ContextStateExamples({ ctx }: PreviewProps): ReactElement {
               <IconButton
                 size="s"
                 variant="ghost"
-                tone="neutral"
                 icon={actions.icon}
                 aria-label={actions.name}
                 loading={state === 'pending'}
@@ -162,10 +160,10 @@ export function ContextBoundaryExamples({ ctx }: PreviewProps): ReactElement {
             </bdi>
           </Text>
           <Flex gap={8} wrap="wrap">
-            <Button size="s" variant="secondary" tone="neutral">
+            <Button size="s" variant="secondary">
               Inspect source
             </Button>
-            <Button size="s" variant="ghost" tone="neutral">
+            <Button size="s" variant="ghost">
               Details
             </Button>
           </Flex>
@@ -176,10 +174,10 @@ export function ContextBoundaryExamples({ ctx }: PreviewProps): ReactElement {
           </bdi>
         </AlertDescription>
         <AlertActions>
-          <Button size="s" variant="secondary" tone="neutral">
+          <Button size="s" variant="secondary">
             Try again
           </Button>
-          <Button size="s" variant="ghost" tone="neutral">
+          <Button size="s" variant="ghost">
             Keep draft
           </Button>
         </AlertActions>
@@ -201,16 +199,16 @@ export function ContextBoundaryExamples({ ctx }: PreviewProps): ReactElement {
             </bdi>
           </Text>
           <Flex gap={8} wrap="wrap">
-            <Button size="s" variant="secondary" tone="neutral">
+            <Button size="s" variant="secondary">
               Inspect owner
             </Button>
-            <Button size="s" variant="ghost" tone="neutral">
+            <Button size="s" variant="ghost">
               Close details
             </Button>
           </Flex>
         </ExampleSurface>
         <AlertActions>
-          <Button size="s" variant="secondary" tone="neutral">
+          <Button size="s" variant="secondary">
             Review owner
           </Button>
         </AlertActions>
@@ -242,7 +240,7 @@ export function ContextBoundaryExamples({ ctx }: PreviewProps): ReactElement {
             <Code>danger</Code>
           </Flex>
           <Flex>
-            <Button size="s" variant="secondary" tone="neutral">
+            <Button size="s" variant="secondary">
               Inspect <Code plate={false}>draft_id</Code>
             </Button>
           </Flex>

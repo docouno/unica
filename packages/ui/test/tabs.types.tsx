@@ -20,12 +20,15 @@ const orientation: TabsOrientation = 'vertical';
 const strategy: TabsMountStrategy = 'unmount';
 const activationMode: TabsActivationMode = 'manual';
 const distribution: TabsDistribution = 'equal';
-const messages: TabsListMessages = { scrollBack: 'Earlier views', scrollForward: undefined };
+const messages: TabsListMessages = {
+  scrollBack: 'Earlier views',
+  scrollForward: 'Later views',
+};
 const list: TabsListProps = {
   'aria-labelledby': 'list-title',
   ref: div,
   distribution: { tablet: distribution },
-  messages,
+  messages: { scrollBack: messages.scrollBack, scrollForward: undefined },
 };
 const root: TabsProps = {
   value: undefined,

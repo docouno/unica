@@ -21,6 +21,8 @@ export const defaultMessages: AppShellMessages = {
   hideInspector: 'Hide inspector',
   closeNavigation: 'Close navigation',
   closeInspector: 'Close inspector',
+  resizeNavigation: 'Resize navigation',
+  resizeInspector: 'Resize inspector',
 };
 
 export interface DockFocusTransfer {
@@ -52,6 +54,8 @@ export const RailContext: Context<AppShellRailPresentation> =
 interface HeaderControls {
   readonly navigation: ReactNode;
   readonly inspector: ReactNode;
+  readonly floating?: boolean | undefined;
+  readonly headerRef?: RefCallback<HTMLDivElement> | undefined;
 }
 
 export const HeaderContext: Context<HeaderControls | null> = createContext<HeaderControls | null>(
@@ -59,7 +63,9 @@ export const HeaderContext: Context<HeaderControls | null> = createContext<Heade
 );
 
 interface PanelContextValue {
+  readonly sheetScroller: HTMLElement | null;
   readonly control: ReactNode;
+  readonly hasDockControl?: boolean | undefined;
   readonly name: string;
   readonly presentation: AppShellPresentation | null;
 }

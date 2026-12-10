@@ -451,7 +451,7 @@ export function DatePickerField({
       <div
         ref={panel}
         id={panelId}
-        className="unica-date-picker-panel unica-overlay-surface unica-scrollbar unica-scrollbar--compact"
+        className="unica-date-picker-panel unica-overlay-surface unica-scrollbar"
         role="dialog"
         aria-label={panelLabel}
         tabIndex={-1}

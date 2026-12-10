@@ -232,19 +232,24 @@ Live URLs and `make visual` share the following controls.
 | Parameter | Values |
 | --- | --- |
 | `item` | A component or scene ID. Omit to open the first registered item. |
-| `tab` | `playground`, `states`, `compositions`, `usage`. Scenes have a single view. Legacy `matrix` and `cases` resolve to `states`; legacy `usage&block=<id>` resolves to `compositions`. |
+| `tab` | `playground` (default), `states`, `compositions`, or `usage`. An unrecognized tab opens the default view. Scenes have a single view. |
 | `family`, `scheme` | A registered family key (`soft`, `frost`, `pixel`) or `all`, and `dark`, `light`, or `both`. Defaults are `all` and `both`. |
 | `solo` | A single registered theme ID (e.g., `frost-light`) for expanded solo inspection. Overrides `family` and `scheme`. |
-| `slice`, `mode` | A named slice on `states` and `overview` (default), `slice` (or `combinator`), `pairwise`, or `full`. Explicit combinator modes imply `states` when the URL has no tab. |
+| `slice`, `mode` | A named slice on `states`. Use `mode=overview` (default) for state grids and cases, or `mode=slice`, `mode=pairwise`, or `mode=full` for the Combinator. A registered slice or a Combinator mode selects `states` when the URL omits `tab`. |
 | `block` | A named case on `states` or a named composition on `compositions`. Omit to see the whole tab. |
 | `bounds`, `surface` | Use `bounds=1` to show measurements. Set `surface=auto\|base\|overlay`. Auto uses the example's declared context. |
 | `vp`, `scale`, `dir` | Width `auto\|360\|768\|1280\|1440`, scale `100\|120`, and direction `ltr\|rtl`. An omitted scene width uses its declared default. |
 | `raw` | `1` for the artboards (hiding shell chrome and frame toolbars), `0` for Workbench controls as well. Captures default to `1`. |
 
-Open `/?item=table&tab=states&block=editors` for editable rows, `/?item=text&tab=compositions&block=reader` for the text reading composition, or `/?item=button&tab=usage` for the auto-generated API reference and documentation. Previous bookmarks retain their item ID and resolve legacy tab aliases cleanly.
+Open `/?item=table&tab=states&block=editors` for editable rows, `/?item=text&tab=compositions&block=reader` for the text reading composition, or `/?item=button&tab=usage` for the auto-generated API reference and documentation.
+
+A relative link such as `scrollbar.md#native-geometry` in a component document opens that heading on the destination component’s Usage tab.
+
+An example can use its own query parameters and fragment to address content inside an artboard. **Copy Link** and preview settings preserve them while the item, tab, block, slice and mode stay the same. Navigating to a different item or section clears the previous example’s parameters and fragment. Workbench writes its own settings in canonical form and omits defaults. A Usage Markdown link such as `/?item=pagination&tab=states&block=links&archive-frost-light=2#archive-frost-light-2` opens the address it specifies, including the example’s query parameters and fragment. Omitted preview settings follow normal Workbench navigation, including the current `family` and `scheme`. An explicit setting in the link overrides the inherited value.
 
 ```sh
 make visual item=button tab=states slice=roles family=all scheme=both out=button-roles.png
+make visual item=button tab=states mode=slice slice=roles solo=frost-light out=button-combinator.png
 make visual item=table tab=states block=editors family=frost scheme=dark bounds=1 raw=0 out=table-editors.png
 make visual item=date-picker tab=states block=live family=frost scheme=light surface=overlay vp=360 scale=120 dir=rtl out=date-picker-live.png
 make visual item=title tab=states mode=pairwise family=soft scheme=dark bounds=1 out=title-pairs.png

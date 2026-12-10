@@ -1,22 +1,14 @@
-import type { ComponentPropsWithRef, ReactNode, Ref } from 'react';
+import type { ComponentPropsWithRef, ReactElement, ReactNode, Ref } from 'react';
+import type { PanelResizeDetail } from '../../core/adaptivePanelSize.js';
+import type { GlyphSource } from '../../core/glyph.js';
+import type { AppShellMessages, MessageOverrides } from '../../core/messages.js';
+
+export type { AppShellMessages } from '../../core/messages.js';
 
 export type AppShellPanel = 'navigation' | 'inspector';
 export type AppShellPresentation = 'dock-open' | 'dock-collapsed' | 'drawer-open' | 'drawer-closed';
 export type AppShellRailPresentation = 'rail' | 'navigation';
-
-export interface AppShellMessages {
-  readonly skipToContent: string;
-  readonly canvas: string;
-  readonly navigation: string;
-  readonly inspector: string;
-  readonly workspaceSections: string;
-  readonly showNavigation: string;
-  readonly hideNavigation: string;
-  readonly showInspector: string;
-  readonly hideInspector: string;
-  readonly closeNavigation: string;
-  readonly closeInspector: string;
-}
+export type AppShellAsideBodyLayout = 'scroll' | 'panes';
 
 export interface AppShellProps extends Omit<
   ComponentPropsWithRef<'div'>,
@@ -25,7 +17,7 @@ export interface AppShellProps extends Omit<
   readonly topRail?: ReactNode | undefined;
   readonly leftRail?: ReactNode | undefined;
   readonly scrollMode?: 'document' | 'contained' | undefined;
-  readonly messages?: Partial<AppShellMessages> | undefined;
+  readonly messages?: MessageOverrides<AppShellMessages> | undefined;
   readonly children: ReactNode;
 }
 
@@ -49,6 +41,33 @@ export type AppShellLeftRailProps = Omit<
     readonly footer?: RailSlot | undefined;
   };
 
+interface AppShellRailItemOptions {
+  readonly icon: GlyphSource;
+  readonly label: string;
+  readonly shortcut?: string | undefined;
+  readonly active?: boolean | undefined;
+  readonly badge?: ReactNode | undefined;
+  readonly disabled?: boolean | undefined;
+  readonly mode?: AppShellRailPresentation | undefined;
+  readonly tooltipSide?: 'start' | 'end' | undefined;
+}
+
+type RailItemNativeHost = Omit<
+  ComponentPropsWithRef<'button'>,
+  'children' | 'disabled' | 'dangerouslySetInnerHTML'
+> & {
+  readonly asChild?: false | undefined;
+  readonly children?: never;
+};
+
+type RailItemSlotHost = Omit<ComponentPropsWithRef<'a'>, 'children' | 'dangerouslySetInnerHTML'> & {
+  readonly asChild: true;
+  readonly children: ReactElement;
+};
+
+export type AppShellRailItemProps = AppShellRailItemOptions &
+  (RailItemNativeHost | RailItemSlotHost);
+
 export interface AppShellStageProps extends Omit<
   ComponentPropsWithRef<'div'>,
   'dangerouslySetInnerHTML'
@@ -57,6 +76,7 @@ export interface AppShellStageProps extends Omit<
   readonly inspector?: ReactNode | undefined;
   readonly header?: ReactNode | undefined;
   readonly subbar?: ReactNode | undefined;
+  readonly floatingHeader?: boolean | undefined;
   readonly canvasAs?: 'main' | 'section' | undefined;
   readonly canvasLabel?: string | undefined;
   readonly canvasRef?: Ref<HTMLElement> | undefined;
@@ -64,9 +84,25 @@ export interface AppShellStageProps extends Omit<
   readonly navigationCollapsed?: boolean | undefined;
   readonly defaultNavigationCollapsed?: boolean | undefined;
   readonly onNavigationCollapsedChange?: ((collapsed: boolean) => void) | undefined;
+  readonly navigationResizable?: boolean | undefined;
+  readonly navigationWidth?: number | undefined;
+  readonly defaultNavigationWidth?: number | undefined;
+  readonly navigationMinWidth?: number | undefined;
+  readonly navigationMaxWidth?: number | undefined;
+  readonly onNavigationWidthChange?:
+    ((width: number, detail: PanelResizeDetail) => void) | undefined;
+  readonly onNavigationResizeEnd?: ((width: number, detail: PanelResizeDetail) => void) | undefined;
   readonly inspectorCollapsed?: boolean | undefined;
   readonly defaultInspectorCollapsed?: boolean | undefined;
   readonly onInspectorCollapsedChange?: ((collapsed: boolean) => void) | undefined;
+  readonly inspectorResizable?: boolean | undefined;
+  readonly inspectorWidth?: number | undefined;
+  readonly defaultInspectorWidth?: number | undefined;
+  readonly inspectorMinWidth?: number | undefined;
+  readonly inspectorMaxWidth?: number | undefined;
+  readonly onInspectorWidthChange?:
+    ((width: number, detail: PanelResizeDetail) => void) | undefined;
+  readonly onInspectorResizeEnd?: ((width: number, detail: PanelResizeDetail) => void) | undefined;
   readonly compactPanel?: AppShellPanel | null | undefined;
   readonly onCompactPanelChange?: ((panel: AppShellPanel | null) => void) | undefined;
 }
@@ -79,6 +115,8 @@ export interface AppShellAsideProps extends Omit<
   readonly leading?: ReactNode | undefined;
   readonly actions?: ReactNode | undefined;
   readonly footer?: ReactNode | undefined;
+  readonly floatingHeader?: boolean | undefined;
+  readonly bodyLayout?: AppShellAsideBodyLayout | undefined;
   readonly onPresentationChange?: ((mode: AppShellPresentation) => void) | undefined;
 }
 

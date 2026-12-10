@@ -1,13 +1,8 @@
 import type { ComponentPropsWithRef, ReactElement, ReactNode } from 'react';
 import type { ControlSize } from '../../core/forms/fieldAxes.js';
+import type { MessageOverrides, PaginationMessages } from '../../core/messages.js';
 
-export interface PaginationMessages {
-  readonly previousPage: string;
-  readonly nextPage: string;
-  readonly pageLabel: string;
-  readonly position: string;
-  readonly digits: string;
-}
+export type { PaginationMessages } from '../../core/messages.js';
 
 export type PaginationLinkProps = ComponentPropsWithRef<'a'> & {
   readonly href: string;
@@ -28,7 +23,7 @@ type PaginationRootProps = Omit<
   readonly pageCount: number;
   readonly size?: ControlSize | undefined;
   readonly format?: 'auto' | 'pages' | 'compact' | undefined;
-  readonly messages?: Partial<PaginationMessages> | undefined;
+  readonly messages?: MessageOverrides<PaginationMessages> | undefined;
   readonly [data: `data-${string}`]: string | number | boolean | undefined;
 };
 

@@ -7,7 +7,11 @@
     --_switch-rest-fill: var(--_switch-track-off);
     --_switch-rest-edge: var(--_binary-border);
     --_switch-selected-fill: var(--_switch-track-on);
-    --_switch-selected-edge: var(--accent-signal);
+    --_switch-selected-edge: color-mix(
+      in srgb,
+      var(--_switch-selected-fill) 82%,
+      var(--fg-primary)
+    );
     position: relative;
     display: inline-flex;
     flex: none;

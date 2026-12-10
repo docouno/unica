@@ -40,10 +40,11 @@ For open documents with their own URLs, close commands, or unsaved changes, use 
 | `Tabs`, `TabsPanel` | `mountStrategy` | `eager` (root default), `lazy`, or `unmount`. A panel can override the root. |
 | `TabsList` | `aria-label` or `aria-labelledby` | Required accessible name for the tablist. |
 | `TabsList` | `distribution` | `Responsive<TabsDistribution>`, with `content` as the default. Applies to horizontal lists. |
+| `TabsList` | `flush` | Removes outer strip padding so horizontal tabs align directly against an enclosing header or aside edge without bleeding outside their container. |
 | `TabsList` | `messages` | Optional `scrollBack` and `scrollForward` labels for the overflow buttons. Defaults to “Scroll tabs back” and “Scroll tabs forward”. |
 | `TabsTrigger` | `value`, `children`, `disabled` | Pairing key, visible text label, and native button availability. Conditionally render both parts to remove a view. |
 | `TabsTrigger` | `iconLeft` | Decorative leading `GlyphSource`. An icon-only trigger requires a meaningful `aria-label`, also shown in its tooltip. |
-| `TabsTrigger` | `count`, `countLabel` | Passive badge with a number or display string, including zero. Give meaningful counts an accessible phrase, including the exact quantity for capped counts. Include it yourself when supplying a full name with `aria-labelledby` or `aria-label`. |
+| `TabsTrigger` | `count`, `countLabel` | Quiet inline micro-counter with a number or display string, including zero, visually separated from the tab label. Give meaningful counts an accessible phrase, including the exact quantity for capped counts. Include it yourself when supplying a full name with `aria-labelledby` or `aria-label`. |
 | `TabsPanel` | `value`, `children`, `tabIndex` | Pairing key, panel content, and sequential focus behavior. Defaults to `0`. Use `-1` when its first meaningful content is a focusable control. |
 
 All four parts accept a React 19 `ref`. `TabsList` forwards its `ref`, ID, ARIA attributes and handlers to the scroll owner with `role="tablist"`. Its `className`, `style` and `dir` apply to the outer layout frame that includes the two overflow buttons. The library generates stable trigger and panel IDs from the root and the pairing key. Its `hidden`, `inert` and `aria-hidden` states also apply to the frame and its overflow buttons. Call `preventDefault()` in a trigger’s `onClick` to cancel activation, or in `onKeyDown` on the list or trigger to cancel keyboard navigation.

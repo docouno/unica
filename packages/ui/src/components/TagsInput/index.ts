@@ -1,2 +1,2 @@
 export { TagsInput } from './TagsInput.js';
-export type { TagsInputProps } from './types.js';
+export type { TagsInputMessages, TagsInputProps } from './types.js';

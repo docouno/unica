@@ -1,15 +1,22 @@
 @layer unica.components {
   .unica-menu {
-    --_menu-width: 15rem;
-    --_menu-row-height: var(--size-m-height);
-    --_menu-icon-size: var(--size-m-icon);
+    --_menu-width: 14rem;
+    --_menu-row-height: 32px;
+    --_menu-icon-size: var(--size-s-icon);
     --_menu-row-gap: var(--space-8);
     --_menu-row-pad: 10px;
+    --_menu-row-pad-y: 5px;
     --_menu-row-radius: max(0px, calc(var(--surface-s-radius) - var(--space-4) - 1px));
     --_menu-label-size: var(--text-size-body-s);
     --_menu-label-lh: var(--text-size-body-s-lh);
     --_menu-highlight: color-mix(in srgb, var(--fg-primary) 10%, transparent);
     --_menu-pressed: color-mix(in srgb, var(--fg-primary) 17%, transparent);
+    --_menu-danger-highlight: var(--status-danger-soft-bg);
+    --_menu-danger-pressed: color-mix(
+      in oklab,
+      var(--status-danger-soft-bg) 82%,
+      var(--status-danger-solid)
+    );
     --_menu-disabled-ink: color-mix(in srgb, var(--fg-disabled) 72%, var(--fg-primary));
 
     min-inline-size: 0;
@@ -23,21 +30,23 @@
   }
 
   .unica-menu[data-unica-menu-size='s'] {
-    --_menu-width: 13.5rem;
-    --_menu-row-height: var(--size-s-height);
+    --_menu-width: 13rem;
+    --_menu-row-height: 28px;
     --_menu-icon-size: var(--size-s-icon);
     --_menu-row-gap: var(--size-s-gap);
-    --_menu-row-pad: var(--space-8);
+    --_menu-row-pad: 8px;
+    --_menu-row-pad-y: 4px;
     --_menu-label-size: var(--text-size-body-xs);
     --_menu-label-lh: var(--text-size-body-xs-lh);
   }
 
   .unica-menu[data-unica-menu-size='l'] {
-    --_menu-width: 17rem;
-    --_menu-row-height: var(--size-l-height);
-    --_menu-icon-size: var(--size-l-icon);
+    --_menu-width: 16.5rem;
+    --_menu-row-height: 38px;
+    --_menu-icon-size: var(--size-m-icon);
     --_menu-row-gap: var(--size-l-gap);
     --_menu-row-pad: var(--space-12);
+    --_menu-row-pad-y: 6px;
     --_menu-label-size: var(--text-size-body-m);
     --_menu-label-lh: var(--text-size-body-m-lh);
   }
@@ -47,7 +56,7 @@
     min-block-size: 0;
     margin: var(--space-4);
     /* The last row's spacing supplies part of the bottom inset. */
-    margin-block-end: calc(var(--space-4) - var(--space-2));
+    margin-block-end: var(--space-2);
     overflow: hidden auto;
     overscroll-behavior: contain;
     border-radius: var(--_menu-row-radius);
@@ -63,7 +72,7 @@
     min-block-size: var(--_menu-row-height);
     box-sizing: border-box;
     margin-block-end: var(--space-2);
-    padding: var(--space-4) var(--_menu-row-pad);
+    padding: var(--_menu-row-pad-y) var(--_menu-row-pad);
     border: 0;
     border-radius: var(--_menu-row-radius);
     background: transparent;
@@ -94,20 +103,26 @@
     overflow-wrap: anywhere;
   }
 
-  .unica-menu-description,
-  .unica-menu-group-label {
+  .unica-menu-description {
     color: var(--fg-secondary);
     font-size: var(--text-size-caption-l);
     line-height: var(--text-size-caption-l-lh);
-  }
-
-  .unica-menu-description {
     font-weight: 400;
   }
 
   .unica-menu-group-label {
-    padding: var(--space-4) var(--_menu-row-pad);
+    padding: var(--space-8) var(--_menu-row-pad) var(--space-4);
+    color: var(--fg-muted);
+    font-size: var(--text-size-caption-m);
+    line-height: var(--text-size-caption-m-lh);
     font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    user-select: none;
+  }
+
+  .unica-menu-group-label:not(:first-child) {
+    padding-block-start: var(--space-8);
   }
 
   .unica-menu-mark,
@@ -119,7 +134,7 @@
 
   .unica-menu-mark {
     align-items: center;
-    color: var(--accent-soft-fg);
+    color: var(--fg-primary);
   }
 
   .unica-menu-dot {
@@ -132,24 +147,40 @@
   }
 
   .unica-menu-scroll {
-    --_menu-mark-display: none;
-    --_menu-icon-display: none;
+    --_menu-slot-display: none;
+    --_menu-plain-spacer-display: none;
+    --_menu-dual-spacer-display: none;
   }
 
-  .unica-menu-scroll[data-unica-menu-marks] {
-    --_menu-mark-display: flex;
+  .unica-menu-scroll[data-unica-menu-leading] {
+    --_menu-slot-display: flex;
+    --_menu-plain-spacer-display: flex;
   }
 
-  .unica-menu-scroll[data-unica-menu-icons] {
-    --_menu-icon-display: flex;
+  .unica-menu-scroll[data-unica-menu-dual-leading] {
+    --_menu-slot-display: flex;
+    --_menu-plain-spacer-display: flex;
+    --_menu-dual-spacer-display: flex;
   }
 
   .unica-menu-mark {
-    display: var(--_menu-mark-display);
+    display: var(--_menu-dual-spacer-display);
+  }
+
+  .unica-menu-mark[data-unica-menu-mark] {
+    display: var(--_menu-slot-display);
   }
 
   .unica-menu-icon {
-    display: var(--_menu-icon-display);
+    display: var(--_menu-dual-spacer-display);
+  }
+
+  .unica-menu-icon[data-unica-menu-icon] {
+    display: var(--_menu-slot-display);
+  }
+
+  .unica-menu-icon[data-unica-menu-spacer] {
+    display: var(--_menu-plain-spacer-display);
   }
 
   .unica-menu-glyph {
@@ -236,10 +267,18 @@
     .unica-menu-row:is(button, a):hover:not([aria-disabled='true']) {
       background: var(--_menu-highlight);
     }
+
+    .unica-menu-row[data-unica-menu-tone='danger']:is(button, a):hover:not([aria-disabled='true']) {
+      background: var(--_menu-danger-highlight);
+    }
   }
 
   .unica-menu-row:active:not([aria-disabled='true']) {
     background: var(--_menu-pressed);
+  }
+
+  .unica-menu-row[data-unica-menu-tone='danger']:active:not([aria-disabled='true']) {
+    background: var(--_menu-danger-pressed);
   }
 
   .unica-menu-row:focus-visible {

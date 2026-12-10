@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import postcss from 'postcss';
 import { createRef, Fragment } from 'react';
 import type { ComponentPropsWithRef, ReactElement, RefCallback } from 'react';
 import { renderToString } from 'react-dom/server';
@@ -201,4 +204,83 @@ it('emits safe cold HTML while preserving submitter position, type and label', (
   expect(invoker?.disabled).toBe(true);
   expect(command?.disabled).toBe(false);
   expect(command?.getAttribute('aria-busy')).toBe('true');
+});
+
+it('distinguishes implicit contextual tone from explicit tone="neutral" and tints standalone secondary danger buttons', () => {
+  render(
+    <>
+      <Button variant="secondary">Contextual</Button>
+      <Button variant="secondary" tone="neutral">
+        Explicit neutral
+      </Button>
+      <Button variant="secondary" tone="danger">
+        Delete
+      </Button>
+    </>,
+  );
+
+  const contextual = screen.getByRole('button', { name: 'Contextual' });
+  const explicitNeutral = screen.getByRole('button', { name: 'Explicit neutral' });
+  const secondaryDanger = screen.getByRole('button', { name: 'Delete' });
+
+  expect(contextual.dataset.unicaButtonTone).toBe('neutral');
+  expect(explicitNeutral.dataset.unicaButtonTone).toBe('neutral');
+  expect(secondaryDanger.dataset.unicaButtonTone).toBe('danger');
+  expect(contextual.hasAttribute('data-unica-button-explicit-tone')).toBe(false);
+  expect(explicitNeutral.hasAttribute('data-unica-button-explicit-tone')).toBe(false);
+
+  const css = readFileSync(
+    resolve(import.meta.dirname, '../src/components/Button/button.css'),
+    'utf8',
+  );
+  const root = postcss.parse(css);
+  let usesUnifiedContext = false;
+  let tintsSecondaryAccent = false;
+  let tintsSecondaryDanger = false;
+  let usesContextualFocusRing = false;
+  root.walkRules((rule) => {
+    const sel = rule.selector.replace(/\s+/g, ' ').trim();
+    if (
+      sel.includes("[data-unica-button-tone='neutral']:not([data-unica-button-variant='primary'])")
+    ) {
+      rule.walkDecls((decl) => {
+        if (decl.prop === '--_button-context-ink' && decl.value.includes('--action-context-ink')) {
+          usesUnifiedContext = true;
+        }
+      });
+    }
+    if (
+      sel ===
+      ".unica-button:where([data-unica-button-variant='secondary'][data-unica-button-tone='accent'])"
+    ) {
+      rule.walkDecls((decl) => {
+        if (decl.prop === '--_button-bg' && decl.value.includes('--accent-soft-fg')) {
+          tintsSecondaryAccent = true;
+        }
+      });
+    }
+    if (
+      sel ===
+      ".unica-button:where([data-unica-button-variant='secondary'][data-unica-button-tone='danger'])"
+    ) {
+      rule.walkDecls((decl) => {
+        if (decl.prop === '--_button-bg' && decl.value.includes('--status-danger-soft-fg')) {
+          tintsSecondaryDanger = true;
+        }
+      });
+    }
+    if (
+      sel === '.unica-button:where(:focus-visible:not(:disabled, [data-unica-button-disabled]))'
+    ) {
+      rule.walkDecls('outline', (decl) => {
+        if (decl.value.includes('var(--action-context-ink, var(--focus-ring-color))')) {
+          usesContextualFocusRing = true;
+        }
+      });
+    }
+  });
+  expect(usesUnifiedContext).toBe(true);
+  expect(tintsSecondaryAccent).toBe(true);
+  expect(tintsSecondaryDanger).toBe(true);
+  expect(usesContextualFocusRing).toBe(true);
 });

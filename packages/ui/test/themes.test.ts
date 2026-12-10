@@ -122,3 +122,128 @@ it('exports all 6 canonical theme presets with symmetric, self-contained CSS tok
   );
   expect(css).toMatch(/:root,\s*\[data-theme\],\s*\[data-text-scale\] \{/);
 });
+
+interface RgbColor {
+  readonly r: number;
+  readonly g: number;
+  readonly b: number;
+  readonly a: number;
+}
+
+function parseColor(raw: string): RgbColor {
+  const value = raw.trim();
+  if (value.startsWith('#')) {
+    const hex = value.slice(1);
+    if (hex.length === 6) {
+      return {
+        r: Number.parseInt(hex.slice(0, 2), 16),
+        g: Number.parseInt(hex.slice(2, 4), 16),
+        b: Number.parseInt(hex.slice(4, 6), 16),
+        a: 1,
+      };
+    }
+  }
+  const rgbMatch = /^rgb\(\s*(\d+)\s+(\d+)\s+(\d+)\s*(?:\/\s*([0-9.]+)\s*)?\)$/.exec(value);
+  if (rgbMatch) {
+    return {
+      r: Number(rgbMatch[1]),
+      g: Number(rgbMatch[2]),
+      b: Number(rgbMatch[3]),
+      a: rgbMatch[4] === undefined ? 1 : Number(rgbMatch[4]),
+    };
+  }
+  throw new Error(`Unsupported color literal: ${raw}`);
+}
+
+function compositeOver(fg: RgbColor, bg: RgbColor): RgbColor {
+  return {
+    r: fg.r * fg.a + bg.r * (1 - fg.a),
+    g: fg.g * fg.a + bg.g * (1 - fg.a),
+    b: fg.b * fg.a + bg.b * (1 - fg.a),
+    a: 1,
+  };
+}
+
+function luminance(color: RgbColor): number {
+  const channel = (value: number): number => {
+    const s = value / 255;
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * channel(color.r) + 0.7152 * channel(color.g) + 0.0722 * channel(color.b);
+}
+
+function contrast(a: RgbColor, b: RgbColor): number {
+  const l1 = luminance(a);
+  const l2 = luminance(b);
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
+
+function resolveColorToken(props: ReadonlyMap<string, string>, token: string): RgbColor {
+  let current = props.get(token);
+  let guard = 0;
+  while (current !== undefined && current.startsWith('var(') && guard < 8) {
+    const ref = /^var\(\s*(--[a-zA-Z0-9_-]+)/.exec(current)?.[1];
+    current = ref ? props.get(ref) : undefined;
+    guard += 1;
+  }
+  if (current === undefined) {
+    throw new Error(`Missing color token ${token}`);
+  }
+  return parseColor(current);
+}
+
+it('preserves monotonic surface elevation and WCAG 2.1 contrast across all 6 presets', async () => {
+  const css = await readFile(resolve(import.meta.dirname, '../src/styles.css'), 'utf8');
+
+  const pairs: readonly [string, string, number, string?][] = [
+    ['--fg-primary', '--bg-canvas', 7],
+    ['--fg-secondary', '--bg-surface', 4.5],
+    ['--fg-muted', '--bg-surface', 4.5],
+    ['--fg-on-accent', '--accent-solid', 4.5],
+    ['--fg-on-neutral', '--neutral-solid', 4.5],
+    ['--fg-on-info', '--status-info-solid', 4.5],
+    ['--fg-on-success', '--status-success-solid', 4.5],
+    ['--fg-on-warning', '--status-warning-solid', 4.5],
+    ['--fg-on-danger', '--status-danger-solid', 4.5],
+    ['--accent-soft-fg', '--accent-soft-bg', 4.5, '--bg-surface'],
+    ['--status-info-soft-fg', '--status-info-soft-bg', 4.5, '--bg-surface'],
+    ['--status-success-soft-fg', '--status-success-soft-bg', 4.5, '--bg-surface'],
+    ['--status-warning-soft-fg', '--status-warning-soft-bg', 4.5, '--bg-surface'],
+    ['--status-danger-soft-fg', '--status-danger-soft-bg', 4.5, '--bg-surface'],
+    ['--_switch-thumb-bg', '--_switch-track-on', 3],
+  ];
+
+  for (const preset of THEME_PRESETS) {
+    const props = parsePresetBlock(css, preset.id);
+    for (const [fgToken, bgToken, minRatio, backdropToken] of pairs) {
+      const fg = resolveColorToken(props, fgToken);
+      const rawBg = resolveColorToken(props, bgToken);
+      const bg =
+        rawBg.a < 1 && backdropToken
+          ? compositeOver(rawBg, resolveColorToken(props, backdropToken))
+          : rawBg;
+      const ratio = contrast(fg.a < 1 ? compositeOver(fg, bg) : fg, bg);
+      expect(
+        ratio,
+        `${preset.id}: ${fgToken} over ${bgToken} contrast ${ratio.toFixed(2)} < ${minRatio}`,
+      ).toBeGreaterThanOrEqual(minRatio);
+    }
+
+    if (preset.colorScheme === 'dark') {
+      const ladder = [
+        '--bg-shell',
+        '--bg-aside',
+        '--bg-canvas',
+        '--bg-surface-subtle',
+        '--bg-surface',
+        '--bg-surface-raised',
+      ].map((token) => luminance(resolveColorToken(props, token)));
+      for (let i = 1; i < ladder.length; i += 1) {
+        expect(
+          ladder[i],
+          `${preset.id}: dark surface ladder must increase monotonically at step ${i}`,
+        ).toBeGreaterThan(ladder[i - 1]!);
+      }
+    }
+  }
+});

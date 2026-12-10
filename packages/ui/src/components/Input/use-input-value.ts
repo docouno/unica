@@ -7,6 +7,7 @@ import type { InputProps } from './types.js';
 
 interface InputValueOptions {
   readonly input: RefObject<HTMLInputElement | null>;
+  readonly syncSizer: (node: HTMLInputElement) => void;
   readonly value: string | undefined;
   readonly defaultValue: string;
   readonly type: string;
@@ -29,6 +30,7 @@ interface InputValueEvents {
 
 export function useInputValue({
   input,
+  syncSizer,
   value,
   defaultValue,
   type,
@@ -60,6 +62,7 @@ export function useInputValue({
     write(next, { controlled, force }) {
       if (input.current) {
         writeInputValue(input.current, next, { syncDefault: controlled, force });
+        syncSizer(input.current);
       }
     },
   });
@@ -78,6 +81,7 @@ export function useInputValue({
     handleChange(event) {
       const target = event.currentTarget;
       form.propose(target.value, target);
+      syncSizer(target);
       onChange?.(event);
     },
     handleCompositionStart(event) {

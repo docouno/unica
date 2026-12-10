@@ -68,9 +68,9 @@ for (const theme of themes) {
       const radius = theme.startsWith('pixel') ? '0px' : '4px';
       for (const [id, clearName, targetSize] of [
         ['catalog-s', clearLabels.catalog, 24],
-        ['catalog-m', clearLabels.catalog, 24],
-        ['catalog-l', clearLabels.catalog, 28],
-        ['suggestions', clearLabels.suggestions, 24],
+        ['catalog-m', clearLabels.catalog, 28],
+        ['catalog-l', clearLabels.catalog, 34],
+        ['suggestions', clearLabels.suggestions, 28],
       ]) {
         const field = page.getByTestId(id);
         const editor = field.getByRole('combobox');

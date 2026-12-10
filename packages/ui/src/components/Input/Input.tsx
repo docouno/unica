@@ -7,8 +7,9 @@ import { observeFieldInput } from '../../core/forms/observeFieldInput.js';
 import { mergeRefs } from '../../core/mergeRefs.js';
 import { CloseGlyph } from '../../internal/glyphs/index.js';
 import { Spinner } from '../Progress/index.js';
-import { INPUT_TYPE } from './consts.js';
+import { INPUT_TYPE, INPUT_VARIANT } from './consts.js';
 import type { InputProps } from './types.js';
+import { useInputSizer } from './InputSizer.js';
 import { useInputValue } from './use-input-value.js';
 import { canFocusInput, InputFrame } from './InputFrame.js';
 import './input.css';
@@ -70,6 +71,17 @@ export function Input({
   }, []);
   const mergedRef = useMemo(() => mergeRefs(input, observe, ref), [observe, ref]);
   const resolvedType = Object.hasOwn(INPUT_TYPE, type) ? type : 'text';
+  const resolvedVariant = Object.hasOwn(INPUT_VARIANT, variant) ? variant : 'default';
+  // A nonempty placeholder keeps :placeholder-shown working in older WebKit.
+  const nativePlaceholder = placeholder || ' ';
+  const { sizer, syncSizer } = useInputSizer({
+    input,
+    width,
+    type: resolvedType,
+    multiple,
+    value: value ?? defaultValue,
+    placeholder: nativePlaceholder,
+  });
   const {
     controlled,
     isComposing,
@@ -79,6 +91,7 @@ export function Input({
     handleBlur,
   } = useInputValue({
     input,
+    syncSizer,
     value,
     defaultValue,
     type: resolvedType,
@@ -92,8 +105,6 @@ export function Input({
   const unavailable = disabled || nativeDisabled;
   const busy = Boolean(loading && !unavailable);
   const effectiveStatus = unavailable ? 'neutral' : status;
-  // A nonempty placeholder keeps :placeholder-shown working in older WebKit.
-  const nativePlaceholder = placeholder || ' ';
 
   for (const key of Object.keys(native)) {
     if (
@@ -143,7 +154,7 @@ export function Input({
       className={className}
       feedbackId={field?.status === effectiveStatus ? field.controlId : undefined}
       size={size}
-      variant={variant}
+      variant={resolvedVariant}
       status={effectiveStatus}
       width={width}
       dir={dir}
@@ -203,6 +214,7 @@ export function Input({
         onCompositionEnd={handleCompositionEnd}
         onBlur={handleBlur}
       />
+      {sizer}
     </InputFrame>
   );
 }

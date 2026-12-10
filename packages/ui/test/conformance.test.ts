@@ -31,6 +31,8 @@ const EXTERNAL_CSS_HOOKS = new Set([
   '--chip-max-width',
   '--element-radius',
   '--form-field-label-width',
+  '--input-max-width',
+  '--input-min-width',
   '--kbd-bg',
   '--kbd-border',
   '--kbd-fg',
@@ -406,6 +408,7 @@ describe('Unica package conformance gate', () => {
         Blockquote,
         Box,
         Button,
+        Card,
         IconButton,
         defineGlyph,
         Code,
@@ -422,6 +425,7 @@ describe('Unica package conformance gate', () => {
       import type {
         BlockquoteStatus,
         ButtonProps,
+        CardStatus,
         IconButtonProps,
         CodeStatus,
         IconSize,
@@ -435,6 +439,7 @@ describe('Unica package conformance gate', () => {
       const s12: Spacing = 12;
       const s64: Spacing = 64;
       const bStatus: BlockquoteStatus = 'warning';
+      const cardStatus: CardStatus = 'danger';
       const cStatus: CodeStatus = 'danger';
       const iSize: IconSize = 'm';
       const lSize: LinkSize = 'body-s';
@@ -460,6 +465,7 @@ describe('Unica package conformance gate', () => {
                   <Grid columns={2} gap={16}>
                     <GridItem span={1}>
                       <Badge style={{ '--badge-max-width': undefined }}>Ok</Badge>
+                      <Card status={cardStatus}>Danger zone</Card>
                       <Blockquote status={bStatus}>Quote</Blockquote>
                       <Code status={cStatus} plate={false}>code</Code>
                       <Divider data-owner={true} />
@@ -486,6 +492,7 @@ describe('Unica package conformance gate', () => {
         ButtonSize,
         ButtonTone,
         ButtonVariant,
+        CardStatus,
         CodeStatus,
         IconSize,
         LinkSize,
@@ -501,6 +508,7 @@ describe('Unica package conformance gate', () => {
         spacing: 12 satisfies Spacing,
         b: 'info' satisfies BlockquoteStatus,
         action: ['s' satisfies ButtonSize, 'danger' satisfies ButtonTone, 'ghost' satisfies ButtonVariant],
+        card: 'danger' satisfies CardStatus,
         c: 'success' satisfies CodeStatus,
         i: 's' satisfies IconSize,
         l: 'inherit' satisfies LinkSize,

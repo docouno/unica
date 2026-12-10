@@ -39,7 +39,7 @@ export function DocumentActions({
 | Prop | Values and defaults |
 | --- | --- |
 | `variant` | `primary` for the main action, `secondary` for a visible alternative, or `ghost` for quiet tools and row actions. Defaults to `primary` on Button and `secondary` on IconButton. |
-| `tone` | `accent` for forward or branded actions, `neutral` for ordinary actions, or `danger` for destructive actions. Omit it to use `accent` with `primary` and `neutral` with `secondary` or `ghost`. An explicit tone takes precedence. |
+| `tone` | `accent` for forward or branded actions, `neutral` for ordinary actions, or `danger` for destructive actions. Omit it to use `accent` with `primary` and `neutral` with `secondary` or `ghost`. Neutral secondary and ghost actions automatically adapt inside painted status surfaces (`Alert` and non-neutral `Card`), while `tone="accent"` and `tone="danger"` retain their own palettes. |
 | `size` | `s`, `m` (default), or `l`. |
 | `children` | Button's label. With `asChild`, use one anchor or router element and put Button's visible label inside that element. |
 | `iconLeft`, `iconRight` | Button's optional decorative [glyph sources](icon.md) at logical start and end. |
@@ -133,6 +133,8 @@ The coarse-pointer minimum is 44×44px and participates in layout. Text scaling 
 
 Soft and Pixel use flat plates. Frost gives primary and secondary actions a contact edge and moves the painted face down on press while the hit area and focus ring stay in place. Ghost and selected actions stay stationary. An available Frost primary accent can respond to a fine pointer approaching a visible edge before hover. The effect recedes at the pointer's last sampled position on departure. Selection, loading, disabling, holding the button down, occlusion, reduced motion, and forced colors suppress this light. The keyboard focus ring is independent of pointer light. Reduced motion uses a still Spinner. Forced colors mode uses system paint for edges, focus, open triggers, selection, and availability.
 
-A painted surface can provide `--action-context-ink`. Neutral secondary and ghost actions inherit a local palette, including their disabled feedback. Primary actions and explicit accent and danger actions keep their own plate palette. Context ink can still inform focus. Theme, surface, and Card boundaries clear the surrounding action context. [Themes and roles](../concepts/themes-and-roles.md)
+Selected secondary and ghost actions keep a quiet tonal fill. A single contour identifies selection and stays visible on hover, press, and keyboard focus. Ghost and neutral secondary actions draw this contour in their foreground tone. Accent and danger secondary actions strengthen their existing tinted rim. Keyboard focus adds an offset ring outside the button.
+
+A painted status surface (`Alert` or a non-neutral `Card`) can provide `--action-context-ink`. Neutral secondary and ghost actions inherit the local ink for their plate, selection contour, and disabled feedback. Primary actions and explicit `accent` or `danger` tones keep their own palettes. Contextual ink also supplies the focus ring inside painted surfaces. Theme, surface, and neutral Card boundaries clear the surrounding action context. [Themes and roles](../concepts/themes-and-roles.md)
 
 Open `/?item=button` in the playground to compare roles, sizes, and interactive cases, or follow the Usage view to consuming scenes. [Workbench and inspection](../workbench.md) · [Support and accessibility](../concepts/support-and-accessibility.md)

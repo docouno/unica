@@ -6,15 +6,36 @@
   }
 
   .unica-date-picker-field {
-    --_date-picker-action: 24px;
+    --_date-picker-height: var(--size-m-height);
+    --_date-picker-padding: var(--size-m-padding-x);
+    --_date-picker-gap: var(--size-m-gap);
+    --_date-picker-action: 28px;
     --_date-picker-icon: var(--size-m-icon);
+    --_date-picker-icon-inset: calc((var(--_date-picker-action) - var(--_date-picker-icon)) / 2);
+    --_date-picker-bleed: min(var(--_date-picker-icon-inset), calc(var(--_date-picker-gap) - 2px));
+    --_date-picker-edge-inset: max(
+      0px,
+      calc((var(--_date-picker-height) - 2px - var(--_date-picker-action)) / 2)
+    );
+    --_date-picker-end-bleed: max(
+      0px,
+      calc(var(--_date-picker-padding) - var(--_date-picker-edge-inset))
+    );
   }
 
-  .unica-date-picker-field[data-unica-input-size='s'] {
+  .unica-date-picker-field:where([data-unica-input-size='s']) {
+    --_date-picker-height: var(--size-s-height);
+    --_date-picker-padding: var(--size-s-padding-x);
+    --_date-picker-gap: var(--size-s-gap);
+    --_date-picker-action: 24px;
     --_date-picker-icon: var(--size-s-icon);
   }
 
-  .unica-date-picker-field[data-unica-input-size='l'] {
+  .unica-date-picker-field:where([data-unica-input-size='l']) {
+    --_date-picker-height: var(--size-l-height);
+    --_date-picker-padding: var(--size-l-padding-x);
+    --_date-picker-gap: var(--size-l-gap);
+    --_date-picker-action: 34px;
     --_date-picker-icon: var(--size-l-icon);
   }
 
@@ -28,6 +49,12 @@
     flex: none;
     align-items: center;
     gap: var(--space-2);
+    margin-inline-start: calc(-1 * var(--_date-picker-bleed));
+    margin-inline-end: calc(-1 * var(--_date-picker-bleed));
+  }
+
+  .unica-date-picker-field > .unica-date-picker-actions:last-child {
+    margin-inline-end: calc(-1 * var(--_date-picker-end-bleed));
   }
 
   .unica-date-picker-action {
@@ -39,7 +66,7 @@
     block-size: var(--_date-picker-action);
     padding: 0;
     border: 1px solid transparent;
-    border-radius: var(--size-s-radius);
+    border-radius: var(--radius-xs);
     background: transparent;
     color: var(--fg-muted);
     cursor: pointer;
@@ -70,16 +97,16 @@
   }
 
   .unica-date-picker-action[aria-expanded='true'] {
-    background-color: var(--accent-soft-bg);
-    color: var(--accent-soft-fg);
+    background-color: var(--neutral-soft-bg);
+    color: var(--fg-primary);
   }
 
   .unica-date-picker-action[aria-expanded='true']:enabled:hover {
-    background-color: color-mix(in oklab, var(--accent-soft-bg) 88%, var(--accent-solid));
+    background-color: color-mix(in oklab, var(--neutral-soft-bg) 88%, var(--fg-primary));
   }
 
   .unica-date-picker-action[aria-expanded='true']:enabled:active {
-    background-color: color-mix(in oklab, var(--accent-soft-bg) 78%, var(--accent-solid));
+    background-color: color-mix(in oklab, var(--neutral-soft-bg) 78%, var(--fg-primary));
   }
 
   .unica-date-picker[data-unica-date-picker-open]
@@ -88,9 +115,17 @@
     --control-border-hover: var(--control-border-focus);
   }
 
-  .unica-date-picker[data-unica-date-picker-open]
-    > .unica-date-picker-field[data-unica-input-variant='ghost'] {
-    background: var(--control-bg);
+  @media (forced-colors: none) {
+    .unica-date-picker[data-unica-date-picker-open]
+      > .unica-date-picker-field[data-unica-input-variant='ghost'] {
+      background: var(--control-bg);
+      transition-duration: 0s;
+    }
+
+    .unica-date-picker[data-unica-date-picker-open]
+      > .unica-date-picker-field[data-unica-input-variant='ghost'][data-unica-input-status='neutral'] {
+      border-color: var(--control-border-focus);
+    }
   }
 
   .unica-date-picker-panel {
@@ -132,6 +167,7 @@
 
   @media (pointer: coarse) {
     .unica-date-picker-field {
+      --_date-picker-height: 46px;
       --_date-picker-action: 44px;
       min-block-size: 46px;
     }
@@ -156,6 +192,11 @@
   }
 
   @media (forced-colors: active) {
+    .unica-date-picker-field[data-unica-input-variant='ghost'] {
+      background: transparent;
+      border-color: ButtonText;
+    }
+
     .unica-date-picker-action[aria-expanded='true'] {
       forced-color-adjust: none;
       border-color: Highlight;

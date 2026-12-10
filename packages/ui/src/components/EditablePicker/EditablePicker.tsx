@@ -13,6 +13,7 @@ import {
   idRefs,
   useFormField,
 } from '../../core/forms/field-context.js';
+import { mergeFamilyMessages, useUnicaMessages } from '../../core/messages.js';
 import { useIsoLayoutEffect } from '../../core/useIsoLayoutEffect.js';
 import { CaretGlyph, CloseGlyph, LockGlyph, SearchGlyph } from '../../internal/glyphs/index.js';
 import { canFocusInput, InputFrame } from '../Input/InputFrame.js';
@@ -154,7 +155,12 @@ export function EditablePicker<TOption extends EditablePickerOption>({
   const disabled = disabledProp ?? field?.disabled;
   const readOnly = readOnlyProp ?? field?.readOnly;
   const required = requiredProp ?? field?.required;
-  const copy = { ...(mode === 'selection' ? selectionMessages : completionMessages), ...messages };
+  const providerMessages = useUnicaMessages('editablePicker');
+  const defaultCopy = mode === 'selection' ? selectionMessages : completionMessages;
+  const copy = useMemo(
+    () => mergeFamilyMessages(defaultCopy, providerMessages, messages),
+    [defaultCopy, providerMessages, messages],
+  );
   const rootData = takeRootData(native);
   const root = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -477,7 +483,7 @@ export function EditablePicker<TOption extends EditablePickerOption>({
             : (iconLeft ?? (mode === 'selection' ? SearchGlyph : undefined))
         }
         size={size}
-        variant={variant}
+        variant={variant === 'ghost' ? 'ghost' : 'default'}
         status={effectiveStatus}
         width="full"
         beforeStatus={busy && <Spinner className="unica-input-spinner" size={size} tone="muted" />}
@@ -598,10 +604,7 @@ export function EditablePicker<TOption extends EditablePickerOption>({
             )}
           </div>
         )}
-        <div
-          ref={rail}
-          className="unica-scrollbar unica-scrollbar--compact unica-editable-picker-rail"
-        >
+        <div ref={rail} className="unica-scrollbar unica-editable-picker-rail">
           {opened && notice && (
             <PickerNotice
               notice={notice}

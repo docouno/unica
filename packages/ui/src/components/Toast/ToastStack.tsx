@@ -62,11 +62,7 @@ export function ToastList({
     ).length;
     const plates = Math.min(2, entries.length - 1);
     return (
-      <div
-        id={id}
-        className={plates ? 'unica-toast-stack' : 'unica-toast-stack unica-scrollbar'}
-        data-unica-toast-plates={plates}
-      >
+      <div id={id} className="unica-toast-stack" data-unica-toast-plates={plates}>
         {plates === 2 && <Plate depth={2} />}
         {plates >= 1 && <Plate depth={1} />}
         <div data-unica-toast-item={front.id} key={front.id}>
@@ -87,7 +83,7 @@ export function ToastList({
   return (
     <div className="unica-toast-reading">
       <div
-        className="unica-toast-list unica-scrollbar unica-scrollbar--compact"
+        className="unica-toast-list unica-scrollbar"
         id={id}
         role="group"
         aria-label={messages.listLabel}

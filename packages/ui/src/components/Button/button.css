@@ -128,7 +128,7 @@
     --_button-edge: var(--border-strong);
   }
 
-  /* These context colors resolve only inside a painted status surface. */
+  /* These context colors resolve uniformly inside any painted status surface (Alert or status Card). */
   .unica-button:where(
     [data-unica-button-tone='neutral']:not([data-unica-button-variant='primary'])
   ) {
@@ -228,6 +228,56 @@
     color: var(--_button-ink);
   }
 
+  .unica-button:where([data-unica-button-variant='secondary'][data-unica-button-tone='accent']) {
+    --_button-bg: color-mix(
+      in srgb,
+      var(--accent-soft-fg) var(--_btn-context-plate-tint),
+      transparent
+    );
+    --_button-rim: var(--accent-border);
+    --_button-hover-bg: color-mix(
+      in srgb,
+      var(--accent-soft-fg) var(--_btn-context-hover-tint),
+      transparent
+    );
+    --_button-hover-rim: color-mix(in srgb, var(--accent-soft-fg) 56%, var(--accent-border));
+    --_button-active-bg: color-mix(
+      in srgb,
+      var(--accent-soft-fg) var(--_btn-context-active-tint),
+      transparent
+    );
+    --_button-active-rim: color-mix(in srgb, var(--accent-soft-fg) 68%, var(--accent-border));
+  }
+
+  .unica-button:where([data-unica-button-variant='secondary'][data-unica-button-tone='danger']) {
+    --_button-bg: color-mix(
+      in srgb,
+      var(--status-danger-soft-fg) var(--_btn-context-plate-tint),
+      transparent
+    );
+    --_button-rim: var(--status-danger-border);
+    --_button-hover-bg: color-mix(
+      in srgb,
+      var(--status-danger-soft-fg) var(--_btn-context-hover-tint),
+      transparent
+    );
+    --_button-hover-rim: color-mix(
+      in srgb,
+      var(--status-danger-soft-fg) 56%,
+      var(--status-danger-border)
+    );
+    --_button-active-bg: color-mix(
+      in srgb,
+      var(--status-danger-soft-fg) var(--_btn-context-active-tint),
+      transparent
+    );
+    --_button-active-rim: color-mix(
+      in srgb,
+      var(--status-danger-soft-fg) 68%,
+      var(--status-danger-border)
+    );
+  }
+
   .unica-button:where([data-unica-button-variant='ghost']) {
     --_button-bg: transparent;
     --_button-fill: none;
@@ -263,6 +313,42 @@
     );
   }
 
+  .unica-button:where(
+    [aria-expanded='true'][data-unica-button-variant='secondary'][data-unica-button-tone='accent']
+  ) {
+    --_button-bg: color-mix(
+      in srgb,
+      var(--accent-soft-fg) var(--_btn-context-hover-tint),
+      transparent
+    );
+    --_button-rim: color-mix(in srgb, var(--accent-soft-fg) 56%, var(--accent-border));
+    --_button-hover-bg: color-mix(
+      in srgb,
+      var(--accent-soft-fg) var(--_btn-context-active-tint),
+      transparent
+    );
+  }
+
+  .unica-button:where(
+    [aria-expanded='true'][data-unica-button-variant='secondary'][data-unica-button-tone='danger']
+  ) {
+    --_button-bg: color-mix(
+      in srgb,
+      var(--status-danger-soft-fg) var(--_btn-context-hover-tint),
+      transparent
+    );
+    --_button-rim: color-mix(
+      in srgb,
+      var(--status-danger-soft-fg) 56%,
+      var(--status-danger-border)
+    );
+    --_button-hover-bg: color-mix(
+      in srgb,
+      var(--status-danger-soft-fg) var(--_btn-context-active-tint),
+      transparent
+    );
+  }
+
   .unica-button:where([aria-expanded='true'][data-unica-button-variant='ghost']) {
     --_button-bg: var(--_button-tint);
     --_button-hover-bg: var(
@@ -282,7 +368,7 @@
       calc(3px * var(--_btn-material-depth)) var(--border-strong);
     --_button-active-bg: color-mix(
       in oklab,
-      var(--_button-selected-bg) 96%,
+      var(--_button-selected-bg) 97%,
       var(--_button-solid-active)
     );
     --_button-active-fill: var(--_button-selected-fill);
@@ -294,26 +380,93 @@
   }
 
   .unica-button:where([aria-pressed='true']:not([data-unica-button-variant='primary'])) {
-    --_button-selected-rim: color-mix(in srgb, var(--_button-edge) 30%, var(--_button-ink));
-    --_button-bg: var(--_button-tint);
-    --_button-rim: var(--_button-selected-rim);
-    --_button-shadow:
-      inset 0 0 0 1px var(--_button-selected-rim),
-      inset 0 calc(2px * var(--_btn-material-depth)) calc(2px * var(--_btn-material-depth))
-        var(--border-subtle);
+    --_button-rim: color-mix(in srgb, currentColor 65%, transparent);
+    --_button-hover-rim: var(--_button-rim);
+    --_button-active-rim: var(--_button-rim);
+  }
+
+  .unica-button:where([aria-pressed='true'][data-unica-button-variant='secondary']) {
+    --_button-bg: var(--_button-context-hover, var(--_btn-secondary-bg-hover));
+    --_button-border-width: 1px;
+    --_button-shadow: none;
     --_button-hover-bg: var(
-      --_button-context-hover,
-      color-mix(in oklab, var(--_button-tint) 95%, var(--_button-ink))
+      --_button-context-active,
+      color-mix(in oklab, var(--_btn-secondary-bg-hover) 94%, var(--_button-ink))
     );
-    --_button-hover-rim: var(--_button-selected-rim);
-    --_button-hover-shadow: var(--_button-shadow);
+    --_button-hover-shadow: none;
     --_button-active-bg: var(
       --_button-context-active,
-      color-mix(in oklab, var(--_button-tint) 94%, var(--_button-ink))
+      color-mix(in oklab, var(--_btn-secondary-bg-hover) 90%, var(--_button-ink))
     );
-    --_button-active-rim: var(--_button-selected-rim);
-    --_button-active-shadow: var(--_button-shadow);
+    --_button-active-shadow: none;
     --_button-press: none;
+  }
+
+  .unica-button:where(
+    [aria-pressed='true'][data-unica-button-variant='secondary'][data-unica-button-tone='accent']
+  ) {
+    --_button-bg: var(--accent-soft-bg);
+    --_button-rim: color-mix(in srgb, var(--accent-soft-fg) 42%, var(--accent-border));
+    --_button-hover-bg: color-mix(in oklab, var(--accent-soft-bg) 90%, var(--accent-soft-fg));
+    --_button-hover-rim: color-mix(in srgb, var(--accent-soft-fg) 56%, var(--accent-border));
+    --_button-active-bg: color-mix(in oklab, var(--accent-soft-bg) 82%, var(--accent-soft-fg));
+    --_button-active-rim: color-mix(in srgb, var(--accent-soft-fg) 68%, var(--accent-border));
+  }
+
+  .unica-button:where(
+    [aria-pressed='true'][data-unica-button-variant='secondary'][data-unica-button-tone='danger']
+  ) {
+    --_button-bg: var(--status-danger-soft-bg);
+    --_button-rim: color-mix(
+      in srgb,
+      var(--status-danger-soft-fg) 56%,
+      var(--status-danger-border)
+    );
+    --_button-hover-bg: color-mix(
+      in oklab,
+      var(--status-danger-soft-bg) 90%,
+      var(--status-danger-soft-fg)
+    );
+    --_button-hover-rim: color-mix(
+      in srgb,
+      var(--status-danger-soft-fg) 68%,
+      var(--status-danger-border)
+    );
+    --_button-active-bg: color-mix(
+      in oklab,
+      var(--status-danger-soft-bg) 82%,
+      var(--status-danger-soft-fg)
+    );
+    --_button-active-rim: color-mix(
+      in srgb,
+      var(--status-danger-soft-fg) 76%,
+      var(--status-danger-border)
+    );
+  }
+
+  .unica-button:where([aria-pressed='true'][data-unica-button-variant='ghost']) {
+    --_button-bg: var(--_button-tint);
+    --_button-shadow: none;
+    --_button-hover-bg: var(
+      --_button-context-hover,
+      color-mix(in oklab, var(--_button-tint) 92%, var(--_button-ink))
+    );
+    --_button-hover-shadow: none;
+    --_button-active-bg: var(
+      --_button-context-active,
+      color-mix(in oklab, var(--_button-tint) 86%, var(--_button-ink))
+    );
+    --_button-active-shadow: none;
+    --_button-press: none;
+  }
+
+  .unica-button:where(
+    [aria-pressed='true'][data-unica-button-variant='ghost'][data-unica-button-tone='neutral']
+  ) {
+    --_button-tint: var(
+      --_button-context-bg,
+      color-mix(in srgb, var(--fg-primary) 11%, transparent)
+    );
   }
 
   /* Only the plate and its painted content travel. The root owns the stable focus and hit boxes. */

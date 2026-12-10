@@ -1,7 +1,6 @@
 @layer unica.components {
   .unica-code {
     --_code-size: 1em;
-    --_code-line-height: 0;
     --_code-soft-bg: var(--neutral-soft-bg);
     --_code-ink: var(--neutral-soft-fg);
     --_code-edge: var(--neutral-border);
@@ -13,8 +12,8 @@
     font-family: var(--font-family-mono);
     font-size: calc(var(--_code-size) * var(--_code-font-scale));
     font-weight: inherit;
-    /* The surrounding text sets the line box, including in tight captions. */
-    line-height: var(--_code-line-height);
+    /* Keep parent heading/caption line boxes exact inline while staying legible when blockified in flex/grid. */
+    line-height: 1;
     letter-spacing: normal;
     color: var(--_code-ink);
     unicode-bidi: isolate;
@@ -26,17 +25,17 @@
 
   .unica-code[data-unica-code-size='s'] {
     --_code-size: var(--text-size-body-s);
-    --_code-line-height: var(--text-size-body-s-lh);
+    line-height: var(--text-size-body-s-lh);
   }
 
   .unica-code[data-unica-code-size='m'] {
     --_code-size: var(--text-size-body-m);
-    --_code-line-height: var(--text-size-body-m-lh);
+    line-height: var(--text-size-body-m-lh);
   }
 
   .unica-code[data-unica-code-size='l'] {
     --_code-size: var(--text-size-body-l);
-    --_code-line-height: var(--text-size-body-l-lh);
+    line-height: var(--text-size-body-l-lh);
   }
 
   .unica-code[data-unica-code-status='info'] {

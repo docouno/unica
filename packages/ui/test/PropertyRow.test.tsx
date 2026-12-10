@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { cleanup, render, screen } from '@testing-library/react';
+import postcss from 'postcss';
 import { createRef } from 'react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, expect, it } from 'vitest';
@@ -97,4 +100,19 @@ it('exposes an independently named action region and delegates notifications and
   );
   expect(ref.current?.getAttribute('data-unica-sticky-action-bar-state')).toBe('error');
   expect(screen.getByRole('status').textContent).toBe('Could not save');
+});
+
+it('aligns StickyActionBar flush with its containing column', () => {
+  const css = readFileSync(
+    resolve(import.meta.dirname, '../src/components/StickyActionBar/sticky-action-bar.css'),
+    'utf8',
+  );
+  const root = postcss.parse(css);
+  const decls = new Map<string, string>();
+  root.walkRules('.unica-sticky-action-bar', (rule) => {
+    rule.walkDecls((decl) => {
+      decls.set(decl.prop, decl.value.trim());
+    });
+  });
+  expect(decls.get('margin-inline')).toBe('0');
 });

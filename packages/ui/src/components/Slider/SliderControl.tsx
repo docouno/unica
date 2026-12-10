@@ -204,7 +204,7 @@ export function SliderControl({
   useIsoLayoutEffect(() => {
     const node = rail.current;
     const view = node?.ownerDocument.defaultView;
-    if (!node || !view || !group) {
+    if (!node || !view || !group || typeof view.ResizeObserver !== 'function') {
       return;
     }
     const observer = new view.ResizeObserver(() => close.current());

@@ -268,6 +268,8 @@ function LiveWorkspace({
         canvasLabel="Research workspace"
         canvasRef={canvas}
         navigationKey={workspace.revision}
+        navigationResizable
+        inspectorResizable
         compactPanel={panel}
         onCompactPanelChange={setPanel}
         navigation={<ExampleNavigation onActivate={workspace.openDocument} />}

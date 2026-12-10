@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { assertBox, getBox } from '../helpers.mjs';
+import { assertBox, getBox, textContrast } from '../helpers.mjs';
 
 const presets = [
   'soft-dark',
@@ -27,156 +27,45 @@ async function sample(page, screenshot, points) {
   );
 }
 
-function contrast(first, second) {
-  function luminance(rgb) {
-    return rgb.reduce((sum, channel, index) => {
-      const c = channel / 255;
-      return (
-        sum +
-        [0.2126, 0.7152, 0.0722][index] * (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
-      );
-    }, 0);
-  }
-  const [a, b] = [luminance(first), luminance(second)].sort((a, b) => a - b);
-  return (b + 0.05) / (a + 0.05);
-}
-
-async function inspectEmptyFields({ page, mount }, schemes) {
-  await mount('table-material');
-  await page.setViewportSize({ width: 1250, height: 940 });
-  const selector = page.getByRole('combobox', { name: 'Outer row' });
-  const weak = [];
-  const overcorrected = [];
-  for (const theme of schemes) {
-    await page.evaluate((theme) => {
-      document.documentElement.dataset.theme = theme;
-    }, theme);
-    for (const wash of ['plain', 'stripe', 'point', 'selected']) {
-      await selector.selectOption(wash);
-      await page.mouse.move(1249, 939);
-      const points = await page
-        .getByTestId('paints')
-        .getByRole('textbox')
-        .evaluateAll((fields) =>
-          fields.map((field) => {
-            const { x, bottom, width } = field.parentElement.getBoundingClientRect();
-            const surface = field.closest('table').getAttribute('aria-label');
-            return {
-              x: Math.floor(x + width / 2),
-              y: Math.round(bottom) - 1,
-              surface,
-              state: field.getAttribute('aria-label'),
-            };
-          }),
-        );
-      assert.equal(points.length, 40);
-      const coordinates = points.flatMap(({ x, y }) => [
-        [x, y],
-        [x, y - 1],
-      ]);
-      const snapshot = async () =>
-        sample(page, await page.screenshot({ scale: 'css' }), coordinates);
-      const painted = await snapshot();
-      const override = await page.addStyleTag({
-        content:
-          '[data-testid="paints"] .unica-input { --control-border: color-mix(in srgb, var(--fg-muted) 66%, transparent); }',
-      });
-      const baseline = await snapshot();
-      await override.evaluate((style) => style.remove());
-      const results = points.map(({ surface, state }, index) => {
-        const key = surface.replace('Modal overlay', 'Overlay') + '/' + state;
-        const i = index * 2;
-        const ratio = contrast(painted[i], painted[i + 1]);
-        const original = contrast(baseline[i], baseline[i + 1]);
-        if (ratio < 3) {
-          weak.push(`${theme}/${wash}/${surface}/${state}: ${ratio.toFixed(3)}`);
-        }
-        return { key, original, ink: painted[i], baseline: baseline[i] };
-      });
-      // A glass surface can stand above plain canvas or a modal scrim. Its weakest
-      // sampled backing determines whether the original line can be retained.
-      for (const result of results) {
-        if (
-          results.every((other) => other.key !== result.key || other.original >= 3) &&
-          result.ink.some((v, i) => v !== result.baseline[i])
-        ) {
-          overcorrected.push(`${theme}/${wash}/${result.key} (${result.original.toFixed(3)})`);
-        }
-      }
-    }
-  }
-  assert.deepEqual({ weak, overcorrected }, { weak: [], overcorrected: [] });
-}
-
 export default {
-  ...Object.fromEntries(
-    ['soft', 'frost', 'pixel'].map((family) => [
-      'Table material keeps the original empty-field ink on passing ' + family + ' surfaces',
-      (context) =>
-        inspectEmptyFields(
-          context,
-          presets.filter((theme) => theme.startsWith(family)),
-        ),
-    ]),
-  ),
-  'Table material restarts the field contrast budget on a freshly painted surface': async ({
-    page,
-    mount,
-  }) => {
-    await mount('table-material', { theme: 'pixel-dark' });
-    for (const surface of ['Card', 'Overlay']) {
-      const field = page
-        .getByRole('table', { name: surface, exact: true })
-        .getByRole('textbox', { name: 'selected' });
-      const edge = (input) => getComputedStyle(input.parentElement, '::after').borderBlockEndColor;
-      const before = await field.evaluate(edge);
-      await field.evaluate((input) => {
-        const surface = input.closest('table').parentElement;
-        const under = document.querySelector(
-          'table[aria-label="Canvas groups"] tr[data-unica-table-selected] > td',
-        );
-        under.append(surface);
-      });
-      assert.equal(await field.evaluate(edge), before);
-    }
-  },
+  'Table material keeps neutral ghost fields borderless at rest and frames them on focus across all six presets':
+    async ({ page, mount }) => {
+      await mount('table-material', { reducedMotion: 'reduce' });
+      const input = page.getByTestId('m').getByRole('textbox', { name: 'Path' });
+      const invalid = page.getByTestId('m').getByRole('textbox', { name: 'Invalid' });
+      for (const theme of presets) {
+        await page.evaluate((theme) => {
+          document.documentElement.dataset.theme = theme;
+        }, theme);
+        await page.mouse.move(0, 0);
+        await input.blur();
+        const resting = await input.evaluate((node) => {
+          const shell = node.parentElement;
+          const style = getComputedStyle(shell);
+          return {
+            bg: style.backgroundColor,
+            border: style.borderTopColor,
+            after: getComputedStyle(shell, '::after').content,
+          };
+        });
+        assert.equal(resting.bg, 'rgba(0, 0, 0, 0)', theme);
+        assert.equal(resting.border, 'rgba(0, 0, 0, 0)', theme);
+        assert.equal(resting.after, 'none', theme);
 
-  'Table material uses the card ground when an overlay card remains opaque': async ({
-    page,
-    mount,
-  }) => {
-    await mount('table-material');
-    await page.getByRole('combobox', { name: 'Outer row' }).selectOption('stripe');
-    for (const [theme, wash] of [
-      ['soft-dark', 'stripe'],
-      ['pixel-dark', 'point'],
-    ]) {
-      await page.evaluate((theme) => {
-        document.documentElement.dataset.theme = theme;
-      }, theme);
-      const shell = page
-        .getByRole('table', { name: 'Card nested', exact: true })
-        .getByRole('textbox', { name: wash })
-        .locator('..');
-      const cell = page.getByRole('table', { name: 'Card', exact: true });
-      const before = await shell.screenshot({ scale: 'css' });
-      await cell.evaluate((table) =>
-        document.querySelector('table[aria-label="Overlay"]').before(table.parentElement),
-      );
-      const after = await shell.screenshot({ scale: 'css' });
-      const rgb = async (png) =>
-        sample(page, png, [
-          [40, 32],
-          [40, 31],
-        ]);
-      const initial = await rgb(before);
-      const moved = await rgb(after);
-      assert.deepEqual(moved, initial, theme);
-      await cell.evaluate((table) =>
-        document.querySelector('[data-testid="paints"]').prepend(table.parentElement),
-      );
-    }
-  },
+        const invalidBorder = await invalid.evaluate(
+          (node) => getComputedStyle(node.parentElement).borderTopColor,
+        );
+        assert.notEqual(invalidBorder, 'rgba(0, 0, 0, 0)', theme);
+
+        await input.focus();
+        const focused = await input.evaluate((node) => {
+          const style = getComputedStyle(node.parentElement);
+          return { bg: style.backgroundColor, border: style.borderTopColor };
+        });
+        assert.notEqual(focused.bg, 'rgba(0, 0, 0, 0)', theme);
+        assert.notEqual(focused.border, 'rgba(0, 0, 0, 0)', theme);
+      }
+    },
 
   'Table material keeps one header and footer seam with empty or hidden records': async ({
     page,
@@ -276,14 +165,15 @@ export default {
       await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: coarse, maxTouchPoints: 1 });
       for (const [size, height] of [
         ['s', 32],
-        ['m', 40],
-        ['l', 48],
+        ['m', 44],
+        ['l', 56],
       ]) {
         const table = page.getByTestId(size);
         const row = table.getByRole('row').nth(1);
-        const controlHeight = coarse ? 46 : height - 7;
+        const rowHeight = coarse ? Math.max(48, height) : height;
+        const controlHeight = coarse ? Math.max(46, height - 7) : height - 7;
         await assertBox(row, { height: controlHeight + 7 });
-        await assertBox(table.getByRole('row').nth(2), { height: coarse ? 48 : height });
+        await assertBox(table.getByRole('row').nth(2), { height: rowHeight });
         await assertBox(table.getByRole('textbox', { name: 'Path' }).locator('..'), {
           height: controlHeight,
         });
@@ -333,7 +223,7 @@ export default {
       probe.style.color = 'var(--status-danger-border)';
       const expected = getComputedStyle(probe).color;
       probe.remove();
-      return [getComputedStyle(shell, '::after').borderBlockEndColor, expected];
+      return [getComputedStyle(shell).borderBlockEndColor, expected];
     });
     assert.equal(edge[0], edge[1]);
     assert.equal(await table.getByRole('button', { name: 'Locked' }).isDisabled(), true);
@@ -379,4 +269,188 @@ export default {
       assert.notEqual(await outside.evaluate(paint), fills[0][0]);
     }
   },
+
+  'Table compensates only the trailing ghost in a forward responsive Flex row': async ({
+    page,
+    mount,
+  }) => {
+    await mount('table-material');
+    const group = page
+      .getByTestId('trailing-actions')
+      .getByRole('row', { name: /Responsive actions/ });
+    for (const dir of ['ltr', 'rtl']) {
+      await page.evaluate((dir) => {
+        document.documentElement.dir = dir;
+      }, dir);
+      for (const [width, direction] of [
+        [360, 'column'],
+        [768, 'row'],
+        [1024, 'row-reverse'],
+        [1440, 'column-reverse'],
+      ]) {
+        await page.setViewportSize({ width, height: 640 });
+        const [flow, first, last] = await group.evaluate((row) => {
+          const [first, last] = row.querySelectorAll('button');
+          return [
+            getComputedStyle(last.parentElement).flexDirection,
+            parseFloat(getComputedStyle(first).marginInlineEnd),
+            parseFloat(getComputedStyle(last).marginInlineEnd),
+          ];
+        });
+        assert.equal(flow, direction);
+        assert.equal(first, 0);
+        if (direction === 'row') {
+          assert.ok(last < 0, `${dir}/${width}: forward row margin ${last}`);
+        } else {
+          assert.equal(last, 0, `${dir}/${width}: ${direction} margin`);
+        }
+      }
+    }
+  },
+
+  'Table sticky paint follows the nearest status Card and covers scrolling rows on overlays':
+    async ({ page, mount }) => {
+      await mount('table-material', { reducedMotion: 'reduce' });
+      for (const theme of presets) {
+        await page.evaluate((theme) => {
+          document.documentElement.dataset.theme = theme;
+        }, theme);
+        for (const label of [
+          'Status default in overlay',
+          'Status subtle in overlay',
+          'Status outline in overlay',
+          'Overlay in status Card',
+        ]) {
+          const port = page.getByRole('region', { name: label, exact: true });
+          await port.scrollIntoViewIfNeeded();
+          const header = port.locator('thead');
+          const expected = await port.evaluate((node) => {
+            node.scrollTop = 55;
+            const header = node.querySelector('thead');
+            const cell = node.querySelector('tbody td');
+            cell.style.backgroundColor = 'magenta';
+            const a = cell.getBoundingClientRect();
+            const b = header.getBoundingClientRect();
+            if (
+              getComputedStyle(header).position !== 'sticky' ||
+              a.top >= b.bottom ||
+              a.bottom <= b.top
+            ) {
+              throw new Error('Expected the colored row beneath a stuck header');
+            }
+            const surface = node.closest('[data-surface="overlay"]');
+            const card = node.closest('.unica-card');
+            const ctx = new OffscreenCanvas(1, 1).getContext('2d');
+            ctx.fillStyle = getComputedStyle(surface).getPropertyValue(
+              '--_table-overlay-header-bg',
+            );
+            ctx.fillRect(0, 0, 1, 1);
+            if (surface.contains(card)) {
+              ctx.fillStyle = getComputedStyle(card).backgroundColor;
+              ctx.fillRect(0, 0, 1, 1);
+            }
+            return Array.from(ctx.getImageData(0, 0, 1, 1).data).slice(0, 3);
+          });
+          const [actual] = await sample(page, await header.screenshot({ scale: 'css' }), [[4, 8]]);
+          assert.ok(
+            actual.every((channel, i) => Math.abs(channel - expected[i]) <= 1),
+            `${theme}/${label}: expected ${expected}, painted ${actual}`,
+          );
+        }
+      }
+    },
+
+  'Table sticky paint and label contrast follow a local theme or Base inside a status Card':
+    async ({ page, mount }) => {
+      await mount('table-material', { reducedMotion: 'reduce' });
+      const boundary = page.getByTestId('local-table-surface');
+      const port = page.getByRole('region', { name: 'Local table surface' });
+      const head = port.locator('thead');
+      const scopes = presets.map((theme) => ({
+        outer: theme.endsWith('dark') ? 'pixel-light' : 'pixel-dark',
+        theme,
+        base: true,
+      }));
+      scopes.push(
+        { outer: 'pixel-light', theme: 'pixel-dark', base: false },
+        { outer: 'pixel-light', theme: null, base: true },
+      );
+
+      for (const scope of scopes) {
+        const expected = await boundary.evaluate((node, { outer, theme, base }) => {
+          document.documentElement.dataset.theme = outer;
+          if (theme) {
+            node.dataset.theme = theme;
+          } else {
+            delete node.dataset.theme;
+          }
+          if (base) {
+            node.dataset.surface = 'base';
+          } else {
+            delete node.dataset.surface;
+          }
+          const ctx = new OffscreenCanvas(1, 1).getContext('2d');
+          const token = base ? '--bg-canvas' : '--card-bg';
+          ctx.fillStyle = getComputedStyle(node).getPropertyValue(token);
+          ctx.fillRect(0, 0, 1, 1);
+          return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3);
+        }, scope);
+        await port.evaluate((node) => {
+          node.scrollTop = 55;
+          node.querySelector('tbody td').style.background = 'magenta';
+        });
+        const [paint] = await sample(page, await head.screenshot({ scale: 'css' }), [[4, 8]]);
+        assert.deepEqual(paint, expected, JSON.stringify(scope));
+        const contrast = await textContrast(head.getByText('Value', { exact: true }));
+        assert.ok(contrast >= 4.5, `${JSON.stringify(scope)}: label contrast ${contrast}`);
+      }
+    },
+
+  'Table optically aligns trailing ghost buttons and icon buttons with end-aligned column headings in LTR and RTL':
+    async ({ page, mount }) => {
+      for (const direction of ['ltr', 'rtl']) {
+        await mount('table-material', { direction, theme: 'soft-dark' });
+        const table = page.getByTestId('trailing-actions');
+        const geometry = await table.evaluate((node) => {
+          const isRtl = getComputedStyle(node).direction === 'rtl';
+          const endEdge = (rect) => (isRtl ? rect.left : rect.right);
+          const heading = node.querySelector('thead th[data-unica-table-align="end"]');
+          const headingRange = new Range();
+          headingRange.selectNodeContents(heading);
+          const headingEnd = endEdge(headingRange.getBoundingClientRect());
+
+          const textBtn = node.querySelector('tbody tr:nth-child(1) button');
+          const textRange = new Range();
+          textRange.selectNodeContents(textBtn.querySelector('.unica-button-label'));
+          const textEnd = endEdge(textRange.getBoundingClientRect());
+
+          const iconBtn = node.querySelector('tbody tr:nth-child(2) button');
+          const iconEnd = endEdge(iconBtn.querySelector('svg').getBoundingClientRect());
+
+          const tableBox = node.getBoundingClientRect();
+          const textBtnBox = textBtn.getBoundingClientRect();
+          const iconBtnBox = iconBtn.getBoundingClientRect();
+          const clearance = (box) =>
+            isRtl ? box.left - tableBox.left : tableBox.right - box.right;
+          return {
+            textDelta: Math.abs(textEnd - headingEnd),
+            iconDelta: Math.abs(iconEnd - headingEnd),
+            textClearance: clearance(textBtnBox),
+            iconClearance: clearance(iconBtnBox),
+          };
+        });
+        assert.ok(
+          geometry.textDelta <= 1.5,
+          `${direction}: ghost button label drifted ${geometry.textDelta}px from heading`,
+        );
+        assert.ok(
+          geometry.iconDelta <= 1.5,
+          `${direction}: ghost icon button drifted ${geometry.iconDelta}px from heading`,
+        );
+        assert.ok(
+          geometry.textClearance >= 3.5 && geometry.iconClearance >= 3.5,
+          `${direction}: insufficient focus-ring clearance (${geometry.textClearance}, ${geometry.iconClearance})`,
+        );
+      }
+    },
 };

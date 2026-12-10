@@ -8,7 +8,7 @@ Components never mix these three axes:
 
 | Axis | Meaning | Components |
 | --- | --- | --- |
-| **`status`** | System state, severity, or validation (`info \| success \| warning \| danger` + `neutral`, plus `accent` on markers/progress and `inherit` on `Code`) | `Badge`, `Indicator`, `Progress`, `Blockquote`, `Code`, `Tag`, `Alert`, `Toast`, `FormField`, framed fields, and binary/range controls |
+| **`status`** | System state, severity, or validation (`info \| success \| warning \| danger` + `neutral`, plus `accent` on markers/progress and `inherit` on `Code`) | `Badge`, `Indicator`, `Progress`, `Blockquote`, `Code`, `Tag`, `Alert`, `Toast`, `Card`, `FormField`, framed fields, and binary/range controls |
 | **`tone`** | Non-status action intent or chrome emphasis (**never** accepts `info \| success \| warning`) | `Button`, `IconButton` (`accent \| neutral \| danger`), `Link` (`accent \| neutral \| inherit`), `Spinner`, `ProgressCircle` (`inherit \| neutral \| muted \| accent`) |
 | **`color`** | Direct typographic or glyph foreground (`primary \| secondary \| muted \| subtle \| disabled \| inherit` + semantic hues) | `Text`, `Title`, `Icon`, `EmptyMedia` |
 

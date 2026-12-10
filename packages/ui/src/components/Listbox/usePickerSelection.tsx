@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import type { JSX } from 'react';
 import { isInertElement, matchesSafe } from '../../core/dom.js';
 import { FormSelect, writeSelectValue } from '../../core/forms/carriers.js';
@@ -6,6 +6,7 @@ import type { SelectValue } from '../../core/forms/carriers.js';
 import { observeControlPath } from '../../core/forms/observeControlPath.js';
 import { useFormValue } from '../../core/forms/useFormValue.js';
 import { warnOnce } from '../../core/devWarning.js';
+import { mergeFamilyMessages, useUnicaMessages } from '../../core/messages.js';
 import type { Catalog, CollectionEntry, Row } from './collection.js';
 import { defaultPickerMessages } from './messages.js';
 import type { PickerMessages, PickerProps, PickerValueProps } from './types.js';
@@ -83,7 +84,11 @@ export function usePickerSelection({
   if (originalMultiple !== multiple) {
     warnOnce('picker-multiple-change', 'Remount the picker with a new key when changing multiple.');
   }
-  const messages = { ...defaultPickerMessages, ...overrides };
+  const providerMessages = useUnicaMessages('picker');
+  const messages = useMemo(
+    () => mergeFamilyMessages(defaultPickerMessages, providerMessages, overrides),
+    [providerMessages, overrides],
+  );
   const control = useRef<HTMLSelectElement | null>(null);
   const [nativeDisabled, setNativeDisabled] = useState(false);
   const attach = useCallback((node: HTMLSelectElement | null) => {

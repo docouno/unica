@@ -87,3 +87,28 @@ it('keeps the dock control when conditional JSX omits the header', () => {
   );
   expect(html).toContain('aria-label="Hide navigation"');
 });
+
+it('renders floating header markers and resizable separator attributes cleanly during SSR', () => {
+  const html = renderToString(
+    <AppShell scrollMode="contained">
+      <AppShellStage
+        floatingHeader
+        navigationResizable
+        defaultNavigationWidth={280}
+        header={<AppShellHeader>Document</AppShellHeader>}
+        navigation={
+          <AppShellAside floatingHeader title="Explorer">
+            Items
+          </AppShellAside>
+        }
+      >
+        Content
+      </AppShellStage>
+    </AppShell>,
+  );
+
+  expect(html).toContain('data-unica-app-shell-floating-header=""');
+  expect(html).toContain('role="separator"');
+  expect(html).toContain('aria-label="Resize navigation"');
+  expect(html).toContain('aria-valuenow="280"');
+});

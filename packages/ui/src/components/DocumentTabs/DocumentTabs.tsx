@@ -4,6 +4,7 @@ import { cx, dataFlag } from '../../core/cx.js';
 import { composedContains, getDeepActiveElement, getLiveView } from '../../core/dom.js';
 import { defineGlyph } from '../../core/glyph.js';
 import { mergeRefs } from '../../core/mergeRefs.js';
+import { useUnicaMessages } from '../../core/messages.js';
 import { useIsoLayoutEffect } from '../../core/useIsoLayoutEffect.js';
 import { CloseGlyph, IncreaseGlyph } from '../../internal/glyphs/index.js';
 import { IconButton } from '../Button/IconButton.js';
@@ -32,13 +33,14 @@ export function DocumentTabs(props: DocumentTabsProps): ReactElement {
     'aria-label': label,
     ...attributes
   } = props;
+  const providerMessages = useUnicaMessages('documentTabs');
   const messages = {
-    label: overrides?.label?.trim() || defaultMessages.label,
-    add: overrides?.add?.trim() || defaultMessages.add,
-    all: overrides?.all?.trim() || defaultMessages.all,
-    pinned: overrides?.pinned?.trim() || defaultMessages.pinned,
-    dirty: overrides?.dirty?.trim() || defaultMessages.dirty,
-    close: overrides?.close ?? defaultMessages.close,
+    label: overrides?.label?.trim() || providerMessages?.label?.trim() || defaultMessages.label,
+    add: overrides?.add?.trim() || providerMessages?.add?.trim() || defaultMessages.add,
+    all: overrides?.all?.trim() || providerMessages?.all?.trim() || defaultMessages.all,
+    pinned: overrides?.pinned?.trim() || providerMessages?.pinned?.trim() || defaultMessages.pinned,
+    dirty: overrides?.dirty?.trim() || providerMessages?.dirty?.trim() || defaultMessages.dirty,
+    close: overrides?.close ?? providerMessages?.close ?? defaultMessages.close,
   };
   const documents = useMemo(() => orderedDocuments(items), [items]);
   const root = useRef<HTMLElement>(null);

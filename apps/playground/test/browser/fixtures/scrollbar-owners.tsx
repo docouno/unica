@@ -50,7 +50,7 @@ export default function ScrollbarOwnersFixture(): JSX.Element {
       </Menu>
       <div
         data-testid="nested-compact"
-        className="unica-scrollbar unica-scrollbar--compact"
+        className="unica-scrollbar"
         style={{ inlineSize: 240, blockSize: 140, overflow: 'auto' }}
       >
         <CodeBlock tabIndex={0} role="region" aria-label="Query log" style={{ maxBlockSize: 90 }}>
@@ -72,7 +72,7 @@ export default function ScrollbarOwnersFixture(): JSX.Element {
       </TableContainer>
       <Textarea aria-label="Document list" defaultValue={rows.join('\n')} />
       <section
-        className="unica-scrollbar unica-scrollbar--compact"
+        className="unica-scrollbar"
         aria-label="A single entry"
         tabIndex={0}
         style={{ blockSize: 80, overflow: 'auto' }}

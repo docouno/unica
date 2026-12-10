@@ -136,7 +136,7 @@ interface PresetNeutralBaseline {
 }
 
 // Measured baseline tokens from packages/ui/src/styles.css so macro deltas start smoothly at 0 jump.
-const NEUTRAL_BASELINES: Readonly<Record<string, PresetNeutralBaseline>> = {
+export const THEME_EDITOR_NEUTRAL_BASELINES: Readonly<Record<string, PresetNeutralBaseline>> = {
   'soft-dark': {
     hue: 68,
     chroma: 0.002,
@@ -181,15 +181,23 @@ const NEUTRAL_BASELINES: Readonly<Record<string, PresetNeutralBaseline>> = {
       '--_btn-secondary-bg-hover': '#3b3937',
       '--_switch-track-off': '#33312f',
       '--_switch-track-off-hover': '#3f3d3b',
+      '--_switch-track-on': '#66625d',
+      '--_switch-track-on-hover': '#75706a',
+      '--_switch-track-on-active': '#57534f',
       '--_segmented-rail-bg': '#121111',
       '--_segmented-thumb-bg': '#343230',
       '--_chip-bg': '#32302f',
       '--_kbd-cap-bg': '#1f1e1d',
       '--_kbd-cap-border': '#413f3d',
+      '--table-row-selected-bg': 'rgb(241 238 236 / 0.1)',
       '--_base-choice-card-bg': '#201e1d',
       '--_overlay-choice-card-bg': '#232220',
+      '--_base-choice-card-bg-selected': '#2d2b2a',
+      '--_overlay-choice-card-bg-selected': '#312f2d',
       '--_base-choice-card-border': '#3c3a38',
       '--_overlay-choice-card-border': '#2e2c2b',
+      '--_base-choice-card-border-selected': '#6d6965',
+      '--_overlay-choice-card-border-selected': '#66625e',
       '--_base-control-bg': '#141312',
       '--_overlay-control-bg': '#1e1d1c',
       '--_base-control-border': '#474442',
@@ -244,15 +252,23 @@ const NEUTRAL_BASELINES: Readonly<Record<string, PresetNeutralBaseline>> = {
       '--_btn-secondary-bg-hover': '#e3ddd2',
       '--_switch-track-off': '#999083',
       '--_switch-track-off-hover': '#8f8679',
+      '--_switch-track-on': '#3b3630',
+      '--_switch-track-on-hover': '#4d473f',
+      '--_switch-track-on-active': '#292521',
       '--_segmented-rail-bg': '#ece7de',
       '--_segmented-thumb-bg': '#fffefb',
       '--_chip-bg': '#e7e1d7',
       '--_kbd-cap-bg': '#f2ede5',
       '--_kbd-cap-border': '#d5cdc1',
+      '--table-row-selected-bg': 'rgb(34 31 28 / 0.08)',
       '--_base-choice-card-bg': '#fffefb',
       '--_overlay-choice-card-bg': '#f6f2eb',
+      '--_base-choice-card-bg-selected': '#f2ede5',
+      '--_overlay-choice-card-bg-selected': '#ebe5dc',
       '--_base-choice-card-border': '#d5cdc1',
       '--_overlay-choice-card-border': '#e5dfd5',
+      '--_base-choice-card-border-selected': '#8a8174',
+      '--_overlay-choice-card-border-selected': '#968d80',
       '--_base-control-bg': '#fffefb',
       '--_overlay-control-bg': '#f4f0e8',
       '--_base-control-border': '#c2b9ab',
@@ -268,8 +284,8 @@ const NEUTRAL_BASELINES: Readonly<Record<string, PresetNeutralBaseline>> = {
     chroma: 0.01,
     canvasL: 0.174,
     surfaces: {
-      '--bg-shell': '#060609',
-      '--bg-aside': '#0a0b0f',
+      '--bg-shell': '#0a0b0f',
+      '--bg-aside': '#0c0d12',
       '--bg-canvas': '#0f1015',
       '--bg-surface-subtle': '#14141b',
       '--bg-surface': '#181920',
@@ -277,13 +293,13 @@ const NEUTRAL_BASELINES: Readonly<Record<string, PresetNeutralBaseline>> = {
       '--bg-overlay': 'rgb(27 28 37 / 0.6)',
     },
     borders: {
-      '--border-subtle': '#21212a',
-      '--border-default': '#2e2f39',
+      '--border-subtle': '#1d1e26',
+      '--border-default': '#282933',
       '--border-strong': '#3e3f4c',
       '--control-border-focus': '#767789',
       '--_binary-border': '#767789',
       '--_binary-border-hover': '#9596ab',
-      '--neutral-border': '#2e2f39',
+      '--neutral-border': '#282933',
       '--_btn-secondary-border': '#41424f',
       '--_chip-border': '#3e3f4c',
     },
@@ -310,13 +326,19 @@ const NEUTRAL_BASELINES: Readonly<Record<string, PresetNeutralBaseline>> = {
       '--_btn-secondary-bg-hover': '#2b2c36',
       '--_switch-track-off': '#21212a',
       '--_switch-track-off-hover': '#2d2e38',
+      '--_switch-track-on': '#5d5f73',
+      '--_switch-track-on-hover': '#6d6f85',
+      '--_switch-track-on-active': '#4e5061',
       '--_segmented-rail-bg': '#090a0e',
       '--_segmented-thumb-bg': '#292a34',
       '--_chip-bg': '#1b1c23',
       '--_kbd-cap-bg': '#191921',
       '--_kbd-cap-border': '#353642',
+      '--table-row-selected-bg': 'rgb(180 186 214 / 0.09)',
       '--_base-choice-card-bg': 'rgb(20 21 28 / 0.88)',
-      '--_base-choice-card-border': '#2e2f39',
+      '--_base-choice-card-bg-selected': '#1f202a',
+      '--_base-choice-card-border': '#282933',
+      '--_base-choice-card-border-selected': '#5c5e70',
       '--_base-control-bg': 'rgb(10 10 15 / 0.92)',
       '--_base-control-border': '#3e3f4c',
       '--_base-control-border-hover': '#545565',
@@ -372,14 +394,22 @@ const NEUTRAL_BASELINES: Readonly<Record<string, PresetNeutralBaseline>> = {
       '--_btn-secondary-bg-hover': '#e6ecf7',
       '--_switch-track-off': '#8792ac',
       '--_switch-track-off-hover': '#7b88a3',
+      '--_switch-track-on': '#1e2433',
+      '--_switch-track-on-hover': '#2c344a',
+      '--_switch-track-on-active': '#141926',
       '--_segmented-rail-bg': '#e8edf6',
       '--_segmented-thumb-bg': '#ffffff',
       '--_chip-bg': '#f1f4fb',
       '--_kbd-cap-bg': '#f0f3fa',
       '--_kbd-cap-border': '#cdd5e5',
+      '--table-row-selected-bg': 'rgb(12 16 28 / 0.07)',
       '--_base-choice-card-bg': '#ffffff',
       '--_overlay-choice-card-bg': 'rgb(15 23 42 / 0.024)',
+      '--_base-choice-card-bg-selected': '#edf1f9',
+      '--_overlay-choice-card-bg-selected': 'rgb(15 23 42 / 0.065)',
       '--_base-choice-card-border': '#cdd5e5',
+      '--_base-choice-card-border-selected': '#7a87a3',
+      '--_overlay-choice-card-border-selected': 'rgb(15 23 42 / 0.28)',
       '--_base-control-bg': '#ffffff',
       '--_overlay-control-bg': 'rgb(15 23 42 / 0.031)',
       '--_base-control-border': '#b8c3d8',
@@ -435,15 +465,23 @@ const NEUTRAL_BASELINES: Readonly<Record<string, PresetNeutralBaseline>> = {
       '--_btn-secondary-bg-hover': '#2a2631',
       '--_switch-track-off': '#27242e',
       '--_switch-track-off-hover': '#35313d',
+      '--_switch-track-on': '#686175',
+      '--_switch-track-on-hover': '#787087',
+      '--_switch-track-on-active': '#575163',
       '--_segmented-rail-bg': '#0e0c11',
       '--_segmented-thumb-bg': '#322e39',
       '--_chip-bg': '#1b1820',
       '--_kbd-cap-bg': '#110f14',
       '--_kbd-cap-border': '#524c5c',
+      '--table-row-selected-bg': 'rgb(243 239 234 / 0.1)',
       '--_base-choice-card-bg': '#1a171f',
       '--_overlay-choice-card-bg': '#1d1a22',
+      '--_base-choice-card-bg-selected': '#282430',
+      '--_overlay-choice-card-bg-selected': '#2c2835',
       '--_base-choice-card-border': '#3d3845',
       '--_overlay-choice-card-border': '#3d3845',
+      '--_base-choice-card-border-selected': '#898196',
+      '--_overlay-choice-card-border-selected': '#898196',
       '--_base-control-bg': '#0f0d13',
       '--_overlay-control-bg': '#16131a',
       '--_base-control-border': '#524c5c',
@@ -502,15 +540,23 @@ const NEUTRAL_BASELINES: Readonly<Record<string, PresetNeutralBaseline>> = {
       '--_btn-secondary-bg-hover': '#ebe5f0',
       '--_switch-track-off': '#9187a1',
       '--_switch-track-off-hover': '#827891',
+      '--_switch-track-on': '#352e42',
+      '--_switch-track-on-hover': '#473e57',
+      '--_switch-track-on-active': '#262030',
       '--_segmented-rail-bg': '#e8e2ee',
       '--_segmented-thumb-bg': '#ffffff',
       '--_chip-bg': '#efeaf2',
       '--_kbd-cap-bg': '#efeaf2',
       '--_kbd-cap-border': '#9b90ab',
+      '--table-row-selected-bg': 'rgb(34 28 42 / 0.08)',
       '--_base-choice-card-bg': '#ffffff',
       '--_overlay-choice-card-bg': '#f6f2f9',
+      '--_base-choice-card-bg-selected': '#ece6f2',
+      '--_overlay-choice-card-bg-selected': '#e7e0ee',
       '--_base-choice-card-border': '#c1b8cc',
       '--_overlay-choice-card-border': '#c1b8cc',
+      '--_base-choice-card-border-selected': '#5d526e',
+      '--_overlay-choice-card-border-selected': '#5d526e',
       '--_base-control-bg': '#ffffff',
       '--_overlay-control-bg': '#f5f1f8',
       '--_base-control-border': '#9b90ab',
@@ -577,9 +623,9 @@ function computeNeutralLadder(
   canvasL: number,
   stepScale: number,
 ): Record<string, string> {
-  const baseline = hasOwn(NEUTRAL_BASELINES, theme.id)
-    ? NEUTRAL_BASELINES[theme.id]!
-    : NEUTRAL_BASELINES[theme.colorScheme === 'dark' ? 'soft-dark' : 'soft-light']!;
+  const baseline = hasOwn(THEME_EDITOR_NEUTRAL_BASELINES, theme.id)
+    ? THEME_EDITOR_NEUTRAL_BASELINES[theme.id]!
+    : THEME_EDITOR_NEUTRAL_BASELINES[theme.colorScheme === 'dark' ? 'soft-dark' : 'soft-light']!;
   const isDark = theme.colorScheme === 'dark';
 
   const hueOrChromaChanged = changedIds.has('neutralHue') || changedIds.has('neutralChroma');
@@ -636,6 +682,21 @@ function computeNeutralLadder(
   }
 
   for (const [name, base] of Object.entries(baseline.controls)) {
+    if (name === '--table-row-selected-bg') {
+      if (hueOrChromaChanged) {
+        tokens[name] = shiftNeutralToken(base, baseline, {
+          dH,
+          dC,
+          canvasL: effCanvasL,
+          stepScale: 1,
+          anchorLightness: false,
+          minL: isDark ? 0.35 : 0.12,
+          maxL: 0.999,
+          chromaScaleWeight: 0.75,
+        });
+      }
+      continue;
+    }
     const isFixedAlphaOverlay = base.startsWith('rgb(') && !isDark;
     if (isFixedAlphaOverlay) {
       if (hueOrChromaChanged) {
@@ -652,8 +713,10 @@ function computeNeutralLadder(
       dC,
       canvasL: effCanvasL,
       stepScale: effStep,
-      anchorLightness: isDark || !name.startsWith('--_switch-track-off'),
-      minL: isDark ? 0.05 : 0.25,
+      anchorLightness:
+        isDark ||
+        (!name.startsWith('--_switch-track-off') && !name.startsWith('--_switch-track-on')),
+      minL: isDark ? 0.05 : 0.14,
       maxL: isDark ? 0.85 : 0.999,
     });
   }
@@ -744,20 +807,6 @@ function computeAccentFamily(theme: WorkbenchTheme, accentHex: string): Record<s
   );
   const borderRgb = oklchToRgbCss(isDark ? 0.58 : 0.52, Math.min(0.12, C * 0.72), H);
 
-  // Calibrate switch-track-on so a near-white thumb keeps >= 3:1 WCAG non-text contrast.
-  const switchOnL = isDark ? Math.min(0.56, L) : Math.min(0.54, L);
-  const switchOn = oklchToHex(switchOnL, C, H);
-  const switchOnHover = oklchToHex(
-    isDark ? Math.min(0.62, switchOnL + 0.05) : Math.max(0.25, switchOnL - 0.05),
-    C,
-    H,
-  );
-  const switchOnActive = oklchToHex(
-    isDark ? Math.max(0.28, switchOnL - 0.05) : Math.max(0.2, switchOnL - 0.09),
-    C,
-    H,
-  );
-
   const tokens: Record<string, string> = {
     '--accent-solid': solid,
     '--accent-solid-hover': hover,
@@ -767,25 +816,11 @@ function computeAccentFamily(theme: WorkbenchTheme, accentHex: string): Record<s
     '--accent-soft-fg': softFg,
     '--accent-border': `rgb(${borderRgb} / ${isDark ? 0.72 : 0.5})`,
     '--fg-on-accent': onAccent,
-    '--_switch-track-on': switchOn,
-    '--_switch-track-on-hover': switchOnHover,
-    '--_switch-track-on-active': switchOnActive,
     '--_chip-selected-bg':
       isDark && !isFrost && !isPixel ? softBg : `rgb(${solidRgb} / ${isDark ? 0.18 : 0.12})`,
     '--_chip-selected-fg': isDark
       ? oklchToHex(0.86, Math.min(0.12, C * 0.82), H)
       : oklchToHex(0.32, Math.min(0.13, C * 0.88), H),
-    '--table-row-selected-bg': `rgb(${solidRgb} / ${isDark ? 0.14 : 0.1})`,
-    '--_base-choice-card-bg-selected':
-      !isFrost && !isPixel
-        ? oklchToHex(isDark ? 0.275 : 0.945, Math.min(0.05, C * 0.35), H)
-        : `rgb(${solidRgb} / ${isDark ? 0.15 : 0.085})`,
-    '--_overlay-choice-card-bg-selected':
-      !isFrost && !isPixel
-        ? oklchToHex(isDark ? 0.275 : 0.945, Math.min(0.05, C * 0.35), H)
-        : `rgb(${solidRgb} / ${isDark ? 0.18 : 0.11})`,
-    '--_base-choice-card-border-selected': isPixel ? solid : `rgb(${softFgRgb} / 0.55)`,
-    '--_overlay-choice-card-border-selected': isPixel ? solid : `rgb(${softFgRgb} / 0.45)`,
   };
 
   if (isPixel) {

@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import postcss from 'postcss';
 import type { MouseEvent, ReactElement, RefCallback } from 'react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -258,4 +261,134 @@ it('preserves form values and native reset of real controls in a data row', asyn
     ['record', 'east'],
     ['owner', 'East'],
   ]);
+});
+
+it('preserves framed default cell controls, resets card ground on overlays, and uses neutral sort icons', () => {
+  const css = readFileSync(
+    resolve(import.meta.dirname, '../src/components/Table/table.css'),
+    'utf8',
+  );
+  const root = postcss.parse(css);
+
+  let sortColor = '';
+  let resetsSubtleCard = false;
+  let resetsStatusCardGround = false;
+  let stripsDefaultControls = false;
+
+  root.walkRules((rule) => {
+    if (rule.selector.trim() === 'th[aria-sort] > .unica-table-sort svg') {
+      rule.walkDecls('color', (decl) => {
+        sortColor = decl.value.trim();
+      });
+    }
+    if (rule.selector.trim() === '.unica-overlay-surface') {
+      rule.walkDecls('--_table-subtle-card', (decl) => {
+        if (decl.value.trim() === 'initial') {
+          resetsSubtleCard = true;
+        }
+      });
+      rule.walkDecls('--_table-status-card-ground', (decl) => {
+        if (decl.value.trim() === 'initial') {
+          resetsStatusCardGround = true;
+        }
+      });
+    }
+    if (
+      rule.selector.includes(".unica-input[data-unica-input-variant='default']") &&
+      rule.selector.includes(".unica-select-trigger[data-unica-select-variant='default']")
+    ) {
+      rule.walkDecls((decl) => {
+        if (decl.prop === '--control-bg' || decl.prop === '--control-border') {
+          stripsDefaultControls = true;
+        }
+      });
+    }
+  });
+
+  expect(sortColor).toBe('var(--fg-primary)');
+  expect(resetsSubtleCard).toBe(true);
+  expect(resetsStatusCardGround).toBe(true);
+  expect(stripsDefaultControls).toBe(false);
+});
+
+it('keeps compact density tight, gives M/L rich cell breathing room, and optically compensates trailing ghost actions', () => {
+  const css = readFileSync(
+    resolve(import.meta.dirname, '../src/components/Table/table.css'),
+    'utf8',
+  );
+  const root = postcss.parse(css);
+
+  const metrics: Record<'s' | 'm' | 'l', { height?: string; padY?: string }> = {
+    s: {},
+    m: {},
+    l: {},
+  };
+  let coarseExcludesLarge = false;
+  let hasGhostOpticalCompensation = false;
+  let hasSquareIconCompensation = false;
+
+  root.walkRules((rule) => {
+    const sel = rule.selector.replace(/\s+/g, ' ').trim();
+    if (sel === '.unica-table') {
+      rule.walkDecls('--_table-row-height', (decl) => {
+        metrics.m.height = decl.value.trim();
+      });
+      rule.walkDecls('--_table-cell-y', (decl) => {
+        metrics.m.padY = decl.value.trim();
+      });
+    } else if (sel === ".unica-table[data-unica-table-size='s']") {
+      rule.walkDecls('--_table-row-height', (decl) => {
+        metrics.s.height = decl.value.trim();
+      });
+      rule.walkDecls('--_table-cell-y', (decl) => {
+        metrics.s.padY = decl.value.trim();
+      });
+    } else if (sel === ".unica-table[data-unica-table-size='l']") {
+      rule.walkDecls('--_table-row-height', (decl) => {
+        metrics.l.height = decl.value.trim();
+      });
+      rule.walkDecls('--_table-cell-y', (decl) => {
+        metrics.l.padY = decl.value.trim();
+      });
+    } else if (
+      rule.parent?.type === 'atrule' &&
+      rule.parent.name === 'media' &&
+      rule.parent.params.includes('pointer: coarse') &&
+      sel === ".unica-table:not([data-unica-table-size='l'])"
+    ) {
+      coarseExcludesLarge = true;
+    }
+
+    if (
+      sel.includes(".unica-button[data-unica-button-variant='ghost']") &&
+      sel.includes(':nth-last-child(1 of :not([hidden], [popover]))')
+    ) {
+      rule.walkDecls('margin-inline-end', (decl) => {
+        if (
+          decl.value.includes('--_table-ghost-end-inset') &&
+          decl.value.includes('var(--_table-cell-x) - var(--space-4)')
+        ) {
+          hasGhostOpticalCompensation = true;
+        }
+      });
+    }
+
+    if (sel === '&[data-unica-button-square]') {
+      rule.walkDecls('--_table-ghost-end-inset', (decl) => {
+        if (
+          decl.value.includes('max(var(--_table-square-min), var(--size-m-height))') &&
+          decl.value.includes('var(--size-m-icon)')
+        ) {
+          hasSquareIconCompensation = true;
+        }
+      });
+    }
+  });
+
+  expect(metrics.s).toEqual({ height: '32px', padY: 'var(--size-s-padding-y)' });
+  expect(metrics.m).toEqual({ height: '44px', padY: '11px' });
+  expect(metrics.l).toEqual({ height: '56px', padY: '14px' });
+  expect(coarseExcludesLarge).toBe(true);
+  expect(hasGhostOpticalCompensation).toBe(true);
+  expect(hasSquareIconCompensation).toBe(true);
 });

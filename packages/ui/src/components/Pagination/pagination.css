@@ -204,8 +204,9 @@
   }
 
   .unica-pagination-cell[aria-current='page'] {
-    background: var(--accent-soft-bg);
-    color: var(--accent-soft-fg);
+    border-color: var(--border-default);
+    background: var(--neutral-soft-bg);
+    color: var(--fg-primary);
     font-weight: 700;
   }
 

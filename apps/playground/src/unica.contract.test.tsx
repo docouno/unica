@@ -8,6 +8,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, beforeAll, expect, it } from 'vitest';
 import * as UnicaPackage from '@docouno/unica';
 import { exampleIssues, unboundJsxTags } from './unica.contract-helpers.js';
+import { THEME_EDITOR_NEUTRAL_BASELINES } from './unica.theme-editor.js';
 import { unicaWorkbench } from './unica.workbench.js';
 import { UsageView } from './workbench/UsageView.js';
 import { WorkbenchApp } from './workbench/WorkbenchApp.js';
@@ -352,7 +353,7 @@ it('covers typography controls in Pairwise and renders only valid label bindings
 });
 
 it('restores the material and case caption of a directly addressed RadioCard preview', () => {
-  window.history.replaceState(null, '', '/?item=radio-card&tab=cases&block=overlay');
+  window.history.replaceState(null, '', '/?item=radio-card&tab=states&block=overlay');
   const { container } = render(<WorkbenchApp config={unicaWorkbench} />);
   const artboards = [...container.querySelectorAll<HTMLElement>('.wb-artboard')];
   expect(artboards).toHaveLength(6);
@@ -650,6 +651,45 @@ it('keeps Unica theme editor tokens and macro outputs aligned with styles.css', 
       );
       expect(hueNudge['--fg-on-neutral']).toMatch(/^#f[cdef]/);
     }
+
+    // Every Theme Editor preset baseline token must match styles.css 1:1 with zero starting delta.
+    const escaped = theme.id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const blockMatch = new RegExp(
+      `^\\s*(?::root,\\s*)?\\[data-theme='${escaped}'\\]\\s*\\{([^}]*)\\}`,
+      'm',
+    ).exec(stylesCss);
+    expect(blockMatch?.[1], `Missing styles.css block for ${theme.id}`).toBeDefined();
+    const styleTokens = new Map<string, string>();
+    for (const line of blockMatch![1]!.split('\n')) {
+      const idx = line.indexOf(':');
+      if (idx === -1) {
+        continue;
+      }
+      const key = line.slice(0, idx).trim();
+      const val = line
+        .slice(idx + 1)
+        .replace(/;\s*$/, '')
+        .trim();
+      if (key.startsWith('--')) {
+        styleTokens.set(key, val);
+      }
+    }
+    const baseline = THEME_EDITOR_NEUTRAL_BASELINES[theme.id];
+    expect(baseline, `Missing Theme Editor baseline for ${theme.id}`).toBeDefined();
+    for (const group of [
+      baseline!.surfaces,
+      baseline!.borders,
+      baseline!.inks,
+      baseline!.neutralAccents,
+      baseline!.controls,
+    ]) {
+      for (const [tokenName, baselineValue] of Object.entries(group)) {
+        expect(
+          baselineValue,
+          `Theme Editor baseline ${theme.id} ${tokenName} drifted from styles.css`,
+        ).toBe(styleTokens.get(tokenName));
+      }
+    }
   }
 });
 
@@ -659,7 +699,6 @@ it('enforces semantic CSS in prototypes, specimens and scenes, including their l
   const allowedUtilityClasses = new Set([
     'unica-overlay-surface',
     'unica-scrollbar',
-    'unica-scrollbar--compact',
     'unica-visually-hidden',
   ]);
 

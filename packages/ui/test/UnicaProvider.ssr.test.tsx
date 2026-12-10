@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { renderToString } from 'react-dom/server';
 import { expect, it } from 'vitest';
-import { UnicaProvider, type ThemeConfig } from '../src/index.js';
+import { Pagination, TreeView, UnicaProvider, type ThemeConfig } from '../src/index.js';
 import { IconSizeProbe } from './fixtures/icon-size-probe.js';
 
 it('renders isolated requests with or without a provider when the DOM is absent', () => {
@@ -33,4 +33,20 @@ it('renders isolated requests with or without a provider when the DOM is absent'
   expect(independent).toBe(
     '<button type="button" data-size="s" style="width:var(--size-s-icon)">Independent</button>',
   );
+
+  const localized = renderToString(
+    <UnicaProvider
+      locale="fr-FR"
+      messages={{
+        pagination: { previousPage: 'Précédent', nextPage: 'Suivant' },
+        treeView: { emptyTree: 'Aucun document' },
+      }}
+    >
+      <Pagination aria-label="Pages" pageCount={4} defaultPage={2} />
+      <TreeView label="Files" />
+    </UnicaProvider>,
+  );
+  expect(localized).toContain('aria-label="Précédent"');
+  expect(localized).toContain('aria-label="Suivant"');
+  expect(localized).toContain('Aucun document');
 });

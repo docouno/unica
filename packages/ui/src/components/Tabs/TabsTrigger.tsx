@@ -5,7 +5,6 @@ import { cx, dataFlag } from '../../core/cx.js';
 import { warnOnce } from '../../core/devWarning.js';
 import { mergeRefs } from '../../core/mergeRefs.js';
 import { nonBlank } from '../../core/passiveRoot.js';
-import { Badge } from '../Badge/index.js';
 import { Icon } from '../Icon/index.js';
 import { Tooltip } from '../Tooltip/index.js';
 import { tabAttributes, tabPartIds, useTabs, useTabsList } from './context.js';
@@ -108,9 +107,9 @@ export function TabsTrigger({
           )}
           {text && <bdi className="unica-tabs-label">{text}</bdi>}
           {count !== undefined && (
-            <Badge className="unica-tabs-count" size="s" aria-hidden="true">
+            <span className="unica-tabs-count" aria-hidden="true">
               {count}
-            </Badge>
+            </span>
           )}
         </span>
       </button>

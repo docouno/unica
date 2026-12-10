@@ -6,7 +6,6 @@ import type { InputProps } from '@docouno/unica';
 import {
   choice,
   size,
-  variant,
   status,
   width,
   disabled,
@@ -64,7 +63,12 @@ export default defineComponent({
   form: 'wrap',
   props: {
     size,
-    variant,
+    variant: choice(
+      'Role',
+      'Form field, inline editing, or borderless embedded host role.',
+      ['default', 'ghost', 'plain'],
+      'default',
+    ),
     status,
     width,
     type: choice(

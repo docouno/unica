@@ -19,14 +19,6 @@ export default defineComponent({
   defaultSurface: 'base',
   componentName: 'div',
   props: {
-    density: {
-      kind: 'enum',
-      group: 'Geometry',
-      default: 'ordinary',
-      demo: true,
-      description: 'Add the compact modifier for a smaller native gutter.',
-      choices: [{ value: 'ordinary' }, { value: 'compact' }],
-    },
     axis: {
       kind: 'enum',
       group: 'Geometry',
@@ -68,14 +60,6 @@ export default defineComponent({
       cols: 'longContent',
       caption:
         'Compare a short entry with the complete guide. A scrollbar appears on an axis only when the content extends beyond the viewport.',
-    },
-    {
-      id: 'density',
-      title: 'Ordinary and compact gutters',
-      rows: 'density',
-      cols: 'axis',
-      fixed: { longContent: true },
-      caption: 'Compare the space reserved for the native scrollbar on each axis.',
     },
   ],
   cases: [

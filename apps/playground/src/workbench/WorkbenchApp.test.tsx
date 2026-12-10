@@ -2,7 +2,7 @@ import { StrictMode, useState } from 'react';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { WorkbenchApp } from './WorkbenchApp.js';
-import { readRoute, routeSearch } from './route.js';
+import { patchRoute, readRoute, routeHref, routeSearch } from './route.js';
 import { defineComponent, defineScene } from './types.js';
 import type { WorkbenchConfig } from './types.js';
 
@@ -103,7 +103,7 @@ afterEach(() => {
   window.history.replaceState(null, '', '/');
 });
 
-it('normalizes v3 routes, resolves legacy tab aliases, and ignores stale switches', () => {
+it('resolves registered tabs, modes and blocks and serializes the selected view', () => {
   expect(readRoute('?item=field&theme=day&section=basic&mode=focus', config)).toMatchObject({
     item: 'field',
     family: 'all',
@@ -116,21 +116,21 @@ it('normalizes v3 routes, resolves legacy tab aliases, and ignores stale switche
     slice: 'basic',
     mode: 'pairwise',
   });
-  expect(readRoute('?item=field&mode=combinator', config)).toMatchObject({
+  expect(readRoute('?item=field&mode=slice', config)).toMatchObject({
     tab: 'states',
     mode: 'slice',
   });
-  expect(readRoute('?item=field&tab=matrix&slice=basic', config)).toMatchObject({
+  expect(readRoute('?item=field&tab=states&mode=slice&slice=basic', config)).toMatchObject({
     tab: 'states',
     slice: 'basic',
     mode: 'slice',
   });
-  expect(readRoute('?item=field&tab=usage&block=paired', config)).toMatchObject({
+  expect(readRoute('?item=field&tab=compositions&block=paired', config)).toMatchObject({
     tab: 'compositions',
     block: 'paired',
   });
   expect(
-    readRoute('?item=field&tab=usage&mode=full&slice=basic&block=missing', config),
+    readRoute('?item=field&tab=usage&mode=full&slice=basic&block=paired', config),
   ).toMatchObject({
     tab: 'usage',
     mode: 'overview',
@@ -138,7 +138,7 @@ it('normalizes v3 routes, resolves legacy tab aliases, and ignores stale switche
     block: undefined,
   });
   const caseRoute = readRoute(
-    '?item=field&tab=cases&block=overflow&family=ink&scheme=light&vp=360',
+    '?item=field&tab=states&block=overflow&family=ink&scheme=light&vp=360',
     config,
   );
   expect(caseRoute).toMatchObject({
@@ -157,6 +157,54 @@ it('normalizes v3 routes, resolves legacy tab aliases, and ignores stale switche
     bounds: false,
   });
   expect(readRoute('?item=example-scene&vp=auto', config).vp).toBe('auto');
+});
+
+it.each([
+  'tab=matrix&slice=basic&mode=slice',
+  'tab=cases&block=overflow',
+  'tab=unknown&mode=pairwise',
+  'mode=combinator',
+])('uses the default view for %s', (query) => {
+  const route = readRoute(`?item=field&${query}`, config);
+  expect(routeSearch(route, config)).toBe('?item=field');
+});
+
+it('keeps content-owned URL values within the same item, tab and section', () => {
+  const source = new URL(
+    'https://workbench.test/lab?item=field&tab=states&block=overflow&mode=combinator&pick=A&pick=B%26C#result',
+  );
+  const current = readRoute(source.search, config);
+  for (const patch of [
+    { bounds: true },
+    { scale: 120 },
+    { dir: 'rtl' },
+    { family: 'haze' },
+    { scheme: 'light' },
+    { solo: 'day' },
+  ] as const) {
+    const next = new URL(
+      routeHref(current, patchRoute(current, patch, config), config, source),
+      source,
+    );
+    expect(next.pathname).toBe('/lab');
+    expect(next.searchParams.getAll('pick')).toEqual(['A', 'B&C']);
+    expect(next.searchParams.has('mode')).toBe(false);
+    expect(next.hash).toBe('#result');
+  }
+  for (const patch of [
+    { item: 'label' },
+    { tab: 'usage' },
+    { block: undefined },
+    { slice: 'basic' },
+    { mode: 'pairwise' },
+  ] as const) {
+    const next = new URL(
+      routeHref(current, patchRoute(current, patch, config), config, source),
+      source,
+    );
+    expect(next.searchParams.has('pick')).toBe(false);
+    expect(next.hash).toBe('');
+  }
 });
 
 it('keeps preview settings in the header and view settings in the inspector across all four tabs', () => {
@@ -265,7 +313,7 @@ it('preserves inspected matrix rows on isolation and bounds work when the select
     states: [{ id: 'basic', title: 'Basic', rows: 'row', cols: 'col' }],
     render: sample,
   });
-  window.history.replaceState(null, '', '/?item=field&tab=matrix&scheme=dark');
+  window.history.replaceState(null, '', '/?item=field&tab=states&mode=slice&scheme=dark');
   render(<WorkbenchApp config={{ ...config, components: [matrix] }} />);
   const board = within(screen.getByRole('region', { name: 'Haze Night' }));
   const cells = () => board.getAllByRole<HTMLInputElement>('textbox', { name: 'Cell value' });
@@ -558,7 +606,7 @@ it('opens an unknown item with navigation and renders raw only for the requested
   fireEvent.click(screen.getByRole('button', { name: 'Controls' }));
   expect(screen.getByRole('link', { name: 'Field Proto' })).toBeTruthy();
   cleanup();
-  const { container } = open('/?item=field&tab=cases&block=overflow&raw=1');
+  const { container } = open('/?item=field&tab=states&block=overflow&raw=1');
   expect(screen.queryByRole('navigation', { name: 'Components and scenes' })).toBeNull();
   expect(container.querySelector('.wb-raw-canvas')?.getAttribute('data-wb-block')).toBe('overflow');
   expect(screen.queryByRole('complementary', { name: 'Workbench inspector' })).toBeNull();
@@ -617,9 +665,8 @@ it('supports custom declarative componentTabs and synchronized scene StoryFrame 
   expect(rawScene.container.querySelector('.wb-story-header')).toBeNull();
   expect(screen.getAllByText('dense=false')).toHaveLength(2);
 
-  // Legacy ?tab=matrix&mode=overview preserves explicit overview mode.
   cleanup();
-  open('/?item=field&tab=matrix&mode=overview&family=haze&scheme=light');
+  open('/?item=field&tab=states&mode=overview&family=haze&scheme=light');
   expect(screen.getByRole('link', { name: 'States' }).getAttribute('aria-current')).toBe('page');
   expect(screen.getByRole('button', { name: 'Overview' }).getAttribute('aria-pressed')).toBe(
     'true',
@@ -637,30 +684,58 @@ it('supports custom declarative componentTabs and synchronized scene StoryFrame 
   expect(captureRoute.mode).toBe('pairwise');
   expect(captureRoute.block).toBeUndefined();
   expect(combinatorShell?.getAttribute('data-wb-block')).toBeNull();
+});
 
-  // Rich Markdown internal links from Usage preserve mode/slice/legacy usage+block, strip #fragments, and allow same-item Playground navigation.
-  cleanup();
-  window.history.replaceState(null, '', '/?item=field&tab=usage&family=haze&scheme=light');
+it('opens canonical Markdown destinations with their view, content and fragment', () => {
+  window.history.replaceState(
+    null,
+    '',
+    '/?item=field&tab=usage&family=haze&scheme=light&topic=forms#wb-doc-source',
+  );
   render(
     <WorkbenchApp
       config={{
         ...config,
+        components: [
+          {
+            ...field,
+            cases: [
+              {
+                id: 'overflow',
+                title: 'Overflow',
+                kind: 'content',
+                render: ({ ctx }) => (
+                  <h3 id={`entry-${ctx.theme.id}`} tabIndex={-1}>
+                    Long text
+                  </h3>
+                ),
+              },
+            ],
+          },
+        ],
         docs: {
           resolve: () => ({
-            markdown: [
-              '[Open Field](/?item=field)',
-              '[Pairwise](/?item=field&mode=pairwise)',
-              '[Combinator](/?item=field&mode=combinator)',
-              '[Basic slice](/?item=field&slice=basic)',
-              '[Matrix overview](/?item=field&tab=matrix&mode=overview)',
-              '[With hash](/?item=field&tab=usage#wb-doc-props)',
-              '[Legacy composition](/?item=field&tab=usage&block=paired)',
-            ].join(' · '),
+            markdown:
+              [
+                '[Open Field](/?item=field)',
+                '[Pairwise](/?item=field&mode=pairwise)',
+                '[Combinator](/?item=field&mode=slice)',
+                '[Basic slice](/?item=field&slice=basic)',
+                '[States overview](/?item=field&tab=states&mode=overview)',
+                '[Quick start heading](/?item=field&tab=usage#wb-usage-quick-start-heading)',
+                '[Props heading](/?item=field&tab=usage#wb-usage-props-heading)',
+                '[With hash](/?item=field&tab=usage#wb-doc-props)',
+                '[Authored filters](/?item=field&tab=usage&family=all&scheme=both&raw=0)',
+                '[Artboard](/?item=field&tab=states&block=overflow&solo=night&surface=overlay&vp=360&scale=120&dir=rtl&bounds=1&raw=1&freeze=1&entry=a%26b&entry=2#entry-night)',
+                '[Paired composition](/?item=field&tab=compositions&block=paired)',
+                '[Usage with block](/?item=field&tab=usage&block=paired)',
+              ].join(' · ') + '\n\n## Source\n\n## Props',
           }),
         },
       }}
     />,
   );
+  expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Source' }));
   expect(screen.getByRole('link', { name: 'Open Field' }).getAttribute('href')).toBe(
     '/?item=field&family=haze&scheme=light',
   );
@@ -673,17 +748,81 @@ it('supports custom declarative componentTabs and synchronized scene StoryFrame 
   expect(screen.getByRole('link', { name: 'Basic slice' }).getAttribute('href')).toBe(
     '/?item=field&tab=states&family=haze&scheme=light&slice=basic',
   );
-  expect(screen.getByRole('link', { name: 'Matrix overview' }).getAttribute('href')).toBe(
+  expect(screen.getByRole('link', { name: 'States overview' }).getAttribute('href')).toBe(
     '/?item=field&tab=states&family=haze&scheme=light',
   );
   expect(screen.getByRole('link', { name: 'With hash' }).getAttribute('href')).toBe(
-    '/?item=field&tab=usage&family=haze&scheme=light',
+    '/?item=field&tab=usage&family=haze&scheme=light#wb-doc-props',
   );
-  expect(screen.getByRole('link', { name: 'Legacy composition' }).getAttribute('href')).toBe(
+  expect(screen.getByRole('link', { name: 'Paired composition' }).getAttribute('href')).toBe(
     '/?item=field&tab=compositions&family=haze&scheme=light&block=paired',
   );
-  fireEvent.click(screen.getByRole('link', { name: 'Open Field' }));
-  expect(screen.getByRole('link', { name: 'Playground' }).getAttribute('aria-current')).toBe(
-    'page',
+  expect(screen.getByRole('link', { name: 'Usage with block' }).getAttribute('href')).toBe(
+    '/?item=field&tab=usage&family=haze&scheme=light',
   );
+  for (const [link, id] of [
+    ['Quick start heading', 'wb-usage-quick-start-heading'],
+    ['Props heading', 'wb-usage-props-heading'],
+  ] as const) {
+    fireEvent.click(screen.getByRole('link', { name: link }));
+    expect(document.activeElement?.id).toBe(id);
+  }
+  const fragmentTarget = screen.getByRole('heading', { name: 'Props' });
+  const scroll = vi.fn();
+  fragmentTarget.scrollIntoView = scroll;
+  fireEvent.click(screen.getByRole('link', { name: 'With hash' }));
+  expect(location.hash).toBe('#wb-doc-props');
+  expect(document.activeElement).toBe(fragmentTarget);
+  expect(scroll).toHaveBeenCalledTimes(1);
+
+  expect(screen.getByRole('link', { name: 'Authored filters' }).getAttribute('href')).toBe(
+    '/?item=field&tab=usage',
+  );
+  const artboard = screen.getByRole('link', { name: 'Artboard' });
+  const expected =
+    '/?item=field&tab=states&solo=night&block=overflow&surface=overlay&vp=360&scale=120&dir=rtl&bounds=1&raw=1&freeze=1&entry=a%26b&entry=2#entry-night';
+  expect(artboard.getAttribute('href')).toBe(expected);
+  let browserDefault = false;
+  document.addEventListener(
+    'click',
+    (event) => {
+      browserDefault = !event.defaultPrevented;
+      event.preventDefault();
+    },
+    { once: true },
+  );
+  fireEvent.click(artboard, { ctrlKey: true });
+  expect(browserDefault).toBe(true);
+  expect(location.hash).toBe('#wb-doc-props');
+  fireEvent.click(artboard);
+  expect(location.pathname + location.search + location.hash).toBe(expected);
+  expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Long text' }));
+});
+
+it('inherits the current view settings and honors explicit defaults on Markdown links', () => {
+  window.history.replaceState(
+    null,
+    '',
+    '/?item=field&tab=usage&family=haze&scheme=light&surface=overlay&vp=768&scale=120&dir=rtl&bounds=1&freeze=1',
+  );
+  render(
+    <WorkbenchApp
+      config={{
+        ...config,
+        docs: {
+          resolve: () => ({
+            markdown:
+              '[Same item](/?item=field&tab=states) · [Other item](/?item=label&scheme=dark) · [Defaults](/?item=label&family=all&scheme=both&scale=100&dir=ltr&bounds=0&freeze=0)',
+          }),
+        },
+      }}
+    />,
+  );
+  expect(screen.getByRole('link', { name: 'Same item' }).getAttribute('href')).toBe(
+    '/?item=field&tab=states&family=haze&scheme=light&surface=overlay&vp=768&scale=120&dir=rtl&bounds=1&freeze=1',
+  );
+  expect(screen.getByRole('link', { name: 'Other item' }).getAttribute('href')).toBe(
+    '/?item=label&family=haze&scheme=dark&scale=120&dir=rtl&bounds=1&freeze=1',
+  );
+  expect(screen.getByRole('link', { name: 'Defaults' }).getAttribute('href')).toBe('/?item=label');
 });

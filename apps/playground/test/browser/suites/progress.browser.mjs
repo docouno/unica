@@ -355,7 +355,7 @@ export default {
     assert.equal(fade.before, fade.start);
     assert.ok(fade.start > fade.midpoint && fade.midpoint > fade.end);
     assert.equal(fade.end, 0);
-    assert.equal(await root.getAttribute('data-unica-progress-status'), 'accent');
+    assert.equal(await root.getAttribute('data-unica-progress-status'), 'neutral');
     const initiallyFull = page.getByTestId('initial-full').locator(tip);
     assert.equal(await initiallyFull.evaluate((node) => getComputedStyle(node).opacity), '0');
     assert.equal(await initiallyFull.evaluate((node) => node.getAnimations().length), 0);
@@ -409,7 +409,7 @@ export default {
               track: getComputedStyle(node).backgroundColor,
               control: resolveColor(node, '--control-bg'),
               basePaint: styles.backgroundColor,
-              accent: resolveColor(node, '--accent-signal'),
+              neutral: resolveColor(node, '--fg-muted'),
               pattern: styles.backgroundImage,
             };
           });
@@ -417,7 +417,7 @@ export default {
       const [base, nested, colocated] = paints;
       for (const record of paints) {
         assert.equal(record.track, record.control);
-        assert.equal(record.basePaint, record.accent);
+        assert.equal(record.basePaint, record.neutral);
         assert.match(record.pattern, /135deg/);
       }
       assert.equal(nested.basePaint, base.basePaint, theme);

@@ -29,6 +29,7 @@ import {
   ListItemContent,
   ListItemDescription,
   ListItemMedia,
+  ListItemMeta,
   ListItemTitle,
 } from '@docouno/unica';
 import type { PreviewContext, PreviewProps, Surface } from '../../workbench/types.js';
@@ -183,7 +184,7 @@ export function LiveRows({
           </ListItemActions>
         </ListItem>
         <ListItem>
-          <ListItemContent as="a" href={`#${handoff}`}>
+          <ListItemContent as="a" href={`#${handoff}`} disclosure={false}>
             <ListItemMedia>
               <FileTextIcon aria-hidden="true" />
             </ListItemMedia>
@@ -193,6 +194,7 @@ export function LiveRows({
                 ? 'Pinned instructions for the next maintainer'
                 : 'Instructions for the next maintainer'}
             </ListItemDescription>
+            <ListItemMeta>2h ago</ListItemMeta>
           </ListItemContent>
           <ListItemActions>
             <Menu size="s">
@@ -234,6 +236,7 @@ export function LiveRows({
               </ListItemMedia>
               <ListItemTitle>Rotation history</ListItemTitle>
               <ListItemDescription>Reviewed changes to export keys</ListItemDescription>
+              <ListItemMeta>4 Jun</ListItemMeta>
             </RouterPreview>
           </ListItemContent>
         </ListItem>
@@ -252,14 +255,14 @@ export function LiveRows({
             <ListItemDescription>
               {'Check whether exports can reach cold storage.'}
             </ListItemDescription>
+            {verified && (
+              <ListItemMeta>
+                <Badge size="s" status="success">
+                  Verified
+                </Badge>
+              </ListItemMeta>
+            )}
           </ListItemContent>
-          {verified && (
-            <ListItemActions>
-              <Badge size="s" status="success">
-                Verified
-              </Badge>
-            </ListItemActions>
-          )}
         </ListItem>
       </List>
       <Text id={handoff} size="caption-l" color="muted">
@@ -317,14 +320,14 @@ export function StateExamples({ ctx }: PreviewProps): ReactElement {
                 <FileTextIcon aria-hidden="true" />
               </ListItemMedia>
               <ListItemTitle>Rotation history</ListItemTitle>
+              <ListItemMeta>Rest</ListItemMeta>
             </ListItemContent>
-            <ListItemActions>Rest</ListItemActions>
           </ListItem>
           <ListItem>
             <ListItemContent as="a" href={`#${backup}`}>
               <ListItemTitle>Backup policy</ListItemTitle>
+              <ListItemMeta>Policy</ListItemMeta>
             </ListItemContent>
-            <ListItemActions>Policy</ListItemActions>
           </ListItem>
           <ListItem>
             <ListItemContent
@@ -332,14 +335,14 @@ export function StateExamples({ ctx }: PreviewProps): ReactElement {
               onClick={() => setMessage('Cold storage connection verified.')}
             >
               <ListItemTitle>Verify connection</ListItemTitle>
+              <ListItemMeta>Command</ListItemMeta>
             </ListItemContent>
-            <ListItemActions>Command</ListItemActions>
           </ListItem>
           <ListItem>
             <ListItemContent as="a" href={`#${access}`} aria-current="page">
               <ListItemTitle>Access policy</ListItemTitle>
+              <ListItemMeta>Current</ListItemMeta>
             </ListItemContent>
-            <ListItemActions>Current</ListItemActions>
           </ListItem>
           <ListItem>
             <ListItemContent as="a" href={`#${access}`} disabled>
