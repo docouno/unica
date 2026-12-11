@@ -78,18 +78,23 @@ export default {
     origin,
   }) => {
     await page.goto(
-      new URL('/?item=app-shell&tab=states&block=documents&family=soft&scheme=dark', origin).href,
+      new URL(
+        '/?item=document-tabs&tab=compositions&block=documents&family=soft&scheme=dark',
+        origin,
+      ).href,
     );
-    const documents = page.getByRole('navigation', { name: 'Open documents' }).first();
+    const frame = page.getByTitle('Open documents').contentFrame();
+    const documents = frame.getByRole('navigation', { name: 'Open documents' });
     const dirty = documents.getByRole('button', {
       name: /^Interviews and participant consent.*Unsaved changes$/,
     });
-    const confirm = page.getByRole('alertdialog', { name: 'Close without saving?' });
+    const confirm = frame.getByRole('alertdialog', { name: 'Close without saving?' });
     const keep = confirm.getByRole('button', { name: 'Keep editing' });
     await dirty.waitFor({ timeout: 20_000 });
     await dirty.press('Delete');
     await confirm.waitFor();
     assert.ok(await confirm.evaluate((node) => node.matches(':modal')));
+    assert.equal(await page.locator('dialog:modal').count(), 0);
     await assertFocused(keep);
     await keep.press('Enter');
     await confirm.waitFor({ state: 'hidden' });
@@ -100,7 +105,7 @@ export default {
     await confirm.waitFor({ state: 'hidden' });
     await dirty.waitFor({ state: 'detached' });
     const next = documents.getByRole('button', { name: 'Interview synthesis', exact: true });
-    await next.and(page.locator(':focus')).waitFor();
+    await next.and(frame.locator(':focus')).waitFor();
     assert.equal(await next.getAttribute('aria-current'), 'page');
   },
 };

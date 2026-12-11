@@ -826,10 +826,36 @@
   }
 
   .unica-app-shell-sheet-rail > details > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-8);
     min-block-size: 36px;
     padding: var(--space-8);
+    border-radius: var(--size-s-radius);
     color: var(--fg-secondary);
     cursor: pointer;
+    list-style: none;
+    overflow-wrap: anywhere;
+  }
+
+  .unica-app-shell-sheet-rail > details > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .unica-app-shell-sheet-rail > details > summary:hover {
+    color: var(--fg-primary);
+    background: color-mix(in srgb, var(--fg-primary) 7%, transparent);
+  }
+
+  .unica-app-shell-sheet-rail > details > summary > svg {
+    flex: none;
+    inline-size: 16px;
+    block-size: 16px;
+  }
+
+  .unica-app-shell-sheet-rail > details[open] > summary > svg {
+    transform: rotate(180deg);
   }
 
   .unica-app-shell-left-rail[data-unica-app-shell-rail-mode='navigation'],

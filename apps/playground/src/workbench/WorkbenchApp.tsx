@@ -438,10 +438,10 @@ function readSoloReturnFromHistory(): SoloReturnSnapshot | null {
   };
 }
 
-function hasOpenLightDismissPopover(): boolean {
+function hasOpenLightDismissPopover(doc: Document): boolean {
   try {
     return Array.from(
-      document.querySelectorAll('[popover=""]:popover-open, [popover="auto"]:popover-open'),
+      doc.querySelectorAll('[popover=""]:popover-open, [popover="auto"]:popover-open'),
     ).some((node) => !node.classList.contains('wb-bounds-layer'));
   } catch {
     return false;
@@ -787,6 +787,7 @@ const WorkbenchView = memo(function WorkbenchView({
         className="wb-artboards"
         data-single={selectedThemes.length === 1 ? 'true' : undefined}
         data-wb-fixed={route.vp !== 'auto' || undefined}
+        data-wb-fit={component?.preview?.fitViewport || undefined}
       >
         {themeGroups.map((group) => {
           const visible = group.filter((theme) => selectedThemeIds.has(theme.id));
@@ -828,7 +829,12 @@ const WorkbenchView = memo(function WorkbenchView({
                       theme.meta && <span className="wb-cell-meta">{theme.meta}</span>
                     )}
                   </div>
-                  <ViewportFrame vp={route.vp} scaleToFit={selectedThemes.length > 1}>
+                  <ViewportFrame
+                    vp={route.vp}
+                    scaleToFit={
+                      selectedThemes.length > 1 || component?.preview?.fitViewport === true
+                    }
+                  >
                     <Artboard
                       theme={theme}
                       route={route}
@@ -1216,12 +1222,11 @@ export function WorkbenchApp({ config }: WorkbenchAppProps): ReactElement {
     );
   }, [config, update]);
 
-  useEffect(() => {
-    if (route.raw || !route.solo) {
-      return;
-    }
-    const handleEscape = (event: KeyboardEvent): void => {
+  const handleEscape = useCallback(
+    (event: KeyboardEvent): void => {
       if (
+        route.raw ||
+        !route.solo ||
         event.key !== 'Escape' ||
         event.defaultPrevented ||
         event.isComposing ||
@@ -1233,7 +1238,9 @@ export function WorkbenchApp({ config }: WorkbenchAppProps): ReactElement {
       ) {
         return;
       }
-      const target = event.target instanceof HTMLElement ? event.target : null;
+      const doc = (event.target as Node | null)?.ownerDocument ?? document;
+      const elementType = doc.defaultView?.HTMLElement;
+      const target = elementType && event.target instanceof elementType ? event.target : null;
       const editableTarget =
         Boolean(target?.isContentEditable) ||
         Boolean(
@@ -1242,20 +1249,26 @@ export function WorkbenchApp({ config }: WorkbenchAppProps): ReactElement {
           ),
         );
       const hasOpenDialog =
-        Array.from(document.querySelectorAll('dialog[open]')).some(
+        Array.from(doc.querySelectorAll('dialog[open]')).some(
           (dialog) => !dialog.matches('[role="presentation"], [role="none"]'),
         ) || Boolean(target?.closest('[role="dialog"], [role="alertdialog"]'));
-      if (editableTarget || hasOpenDialog || hasOpenLightDismissPopover()) {
+      if (editableTarget || hasOpenDialog || hasOpenLightDismissPopover(doc)) {
         return;
       }
       event.preventDefault();
       collapseArtboard();
-    };
+    },
+    [collapseArtboard, route.raw, route.solo],
+  );
+  useEffect(() => {
+    if (route.raw || !route.solo) {
+      return;
+    }
     window.addEventListener('keydown', handleEscape);
     return () => {
       window.removeEventListener('keydown', handleEscape);
     };
-  }, [collapseArtboard, route.raw, route.solo]);
+  }, [handleEscape, route.raw, route.solo]);
 
   const body = (
     <WorkbenchView
@@ -1554,6 +1567,12 @@ export function WorkbenchApp({ config }: WorkbenchAppProps): ReactElement {
       className="wb-shell"
       data-wb-compact={compact || undefined}
       style={viewportStyle}
+      onKeyDown={(event) => {
+        // Events from a portaled preview reach this React boundary instead of the outer window.
+        if ((event.target as Node).ownerDocument !== event.currentTarget.ownerDocument) {
+          handleEscape(event.nativeEvent);
+        }
+      }}
       {...identity}
     >
       {overrideCss && <style data-wb-theme-overrides="">{overrideCss}</style>}

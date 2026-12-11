@@ -1,0 +1,25 @@
+.workspace-study-column {
+  display: grid;
+  gap: var(--space-12);
+  inline-size: min(100%, 400px);
+  margin-inline: auto;
+  padding: var(--space-16);
+}
+
+.workspace-study-rail {
+  display: flex;
+  justify-content: center;
+  inline-size: 100%;
+  padding: var(--space-12);
+}
+
+.workspace-study-rail > nav {
+  flex: 0 1 auto;
+  inline-size: 56px;
+  min-block-size: 0;
+}
+
+.workspace-study-rail[data-mode='navigation'] > nav {
+  align-items: stretch;
+  inline-size: min(100%, 288px);
+}

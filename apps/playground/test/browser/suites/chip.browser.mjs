@@ -562,7 +562,7 @@ export default {
       .getByRole('navigation', { name: 'Consuming scenes' })
       .getByRole('link', { name: /Document Collection/ });
     await link.click();
-    const scene = page.locator('[data-wb-scene]');
+    const scene = page.frameLocator('iframe.folio-workspace-frame');
     const facet = scene.getByRole('radiogroup', { name: 'Runbook filter' });
     const all = facet.getByRole('radio', { name: /^All/ });
     const verified = facet.getByRole('radio', { name: /^Verified/ });

@@ -86,11 +86,12 @@ export default {
     await page.goto(
       new URL('/?item=10-workspace-admin&family=soft&scheme=dark&vp=1440&raw=1', origin).href,
     );
-    const map = page.getByRole('group', { name: 'Batch import stages' });
+    const workspace = page.frameLocator('iframe.folio-workspace-frame');
+    const map = workspace.getByRole('group', { name: 'Batch import stages' });
     await map.waitFor({ timeout: 20_000 });
     const current = map.locator('[aria-current="step"]:visible');
-    const proceed = page.getByRole('button', { name: 'Continue to commit', exact: true });
-    const dryRun = page.getByRole('button', { name: 'Run dry-run check' });
+    const proceed = workspace.getByRole('button', { name: 'Continue to commit', exact: true });
+    const dryRun = workspace.getByRole('button', { name: 'Run dry-run check' });
     assert.equal(await proceed.isDisabled(), true);
     assert.equal(await map.getByRole('button').count(), 0);
     await map.getByText('Frontmatter rules mapped', { exact: true }).waitFor();
@@ -98,21 +99,25 @@ export default {
     await assertFocused(dryRun);
     assert.match(await current.textContent(), /Upload & verify/);
     await proceed.press('Enter');
-    await assertFocused(page.getByText(/validated archives? (?:are|is) ready to import/));
+    await assertFocused(workspace.getByText(/validated archives? (?:are|is) ready to import/));
     assert.match(await current.textContent(), /Commit to space/);
-    await page.getByRole('button', { name: 'Back', exact: true }).press('Enter');
-    await assertFocused(page.getByRole('heading', { name: /Archive bundles & validation queue/ }));
+    await workspace.getByRole('button', { name: 'Back', exact: true }).press('Enter');
+    await assertFocused(
+      workspace.getByRole('heading', { name: /Archive bundles & validation queue/ }),
+    );
     assert.match(await current.textContent(), /Upload & verify/);
-    await page.locator('input[type="file"][name="archives"]').setInputFiles({
+    await workspace.locator('input[type="file"][name="archives"]').setInputFiles({
       name: 'release-notes.md',
       mimeType: 'text/markdown',
       buffer: Buffer.from('# Release notes'),
     });
-    await page.getByText('release-notes.md', { exact: true }).waitFor();
+    await workspace.getByText('release-notes.md', { exact: true }).waitFor();
     assert.equal(await proceed.isDisabled(), true);
     await dryRun.press('Enter');
     assert.equal(await proceed.isEnabled(), true);
-    await page.getByRole('button', { name: /Remove .*folio-adr-schema-v3\.yaml/u }).press('Enter');
+    await workspace
+      .getByRole('button', { name: /Remove .*folio-adr-schema-v3\.yaml/u })
+      .press('Enter');
     await map.getByText('Default frontmatter rules', { exact: true }).waitFor();
   },
 

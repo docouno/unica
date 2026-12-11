@@ -1,4 +1,4 @@
-# AppShell and workspace navigation
+# AppShell
 
 `AppShell` frames a workspace around a single canvas. Give it one `AppShellStage`. Add rails for global destinations and actions, and pass an aside to the stage for local navigation or an inspector. `NavList`, `TreeView`, `DocumentTabs`, and the settings rows also work on their own.
 
@@ -79,7 +79,7 @@ Breakpoints use the **shell's own inline size**. A narrow workspace inside a wid
 | 540px to below 800px | Visible | Modal panel | Modal panel |
 | Below 540px | Inside Navigation | Modal panel | Modal panel |
 
-With only a rail, compact Navigation lists its destinations directly. With both a rail and a navigation aside, “Workspace sections” discloses the rail destinations. An omitted side has no control unless the compact rail needs Navigation. A component can hide its aside and keep a hidden form field mounted. The field still submits its value while the canvas uses the available space.
+With only a rail, compact Navigation lists its destinations directly. With both a rail and a navigation aside, “Workspace sections” discloses the [rail destinations](workspace-rail.md). An omitted side has no control unless the compact rail needs Navigation. A component can hide its aside and keep a hidden form field mounted. The field still submits its value while the canvas uses the available space.
 
 Both docks start expanded. `AppShellStage` accepts independent `navigationCollapsed`, `defaultNavigationCollapsed`, `onNavigationCollapsedChange` and `inspectorCollapsed`, `defaultInspectorCollapsed`, `onInspectorCollapsedChange`. Use a default for local initial state or pass a value and commit accepted requests in its callback. Desktop dock collapse toggles smoothly animate width and opacity (instantly in Pixel and under `prefers-reduced-motion: reduce`), mark the collapsed dock `inert` and `aria-hidden="true"`, and never animate on initial mount or route transitions when slots appear or disappear. The dock preference survives a round trip through compact mode. A collapsed Inspector releases its space and moves its toggle into the canvas header. Focus follows the toggle when a user collapses the dock.
 
@@ -113,133 +113,20 @@ The top rail starts at 46px high. Its 56px brand cell aligns with the 56px side 
 | `--app-shell-aside-body-padding` | Aside | `12px 16px` | The default aligns direct `NavList` and `TreeView` labels with the 16px header rail. Set a CSS padding shorthand to specify the exact body insets for all children, including `0px` for sections that own their spacing. A floating header reserves its own height in addition to the top inset. |
 | `--app-shell-aside-body-gap` | Aside | `10px` | Set spacing between body children. It follows the aside into compact mode. |
 
-## Navigation lists and trees
+## Workspace components
 
-`NavList` supplies a `nav` around an ordinary list. Give it a visible `label` or an ARIA name. Give each `NavItem` a unique nonempty `value` and a visible `label`. `icon`, `count`, and `disabled` are optional. Both collections read item declarations, arrays, and fragments on the server. Keep each `NavItem` or `TreeItem` directly in its declared hierarchy. Supply `href`, `target`, and `rel` for a native link or omit `href` for a local button. A group has nested items and a disclosure with `open`, `defaultOpen`, and `onOpenChange`. An initially current descendant expands its group by default. Tab follows the links, buttons, and disclosures in order. The current destination has `aria-current="page"`. A group's disclosure changes only that group's visibility. The refs point to the `nav` and each `li`.
+The Workspace group in Workbench gives each component family its own page and Usage guide.
 
-```tsx
-import { NavItem, NavList, TreeItem, TreeView } from '@docouno/unica';
+| Component                                      | Place in the workspace                                           |
+| ---------------------------------------------- | ---------------------------------------------------------------- |
+| [Workspace Rail](workspace-rail.md)            | Top-level destinations in the left rail and compact Navigation.  |
+| [NavList](nav-list.md)                         | Linked destinations and expandable groups in a navigation panel. |
+| [TreeView](tree-view.md)                       | A keyboard-navigable hierarchy of folders and files.             |
+| [DocumentTabs](document-tabs.md)               | Open documents in the top rail.                                  |
+| [PropertyRow and SettingsRow](property-row.md) | Values and editors in an inspector or settings page.             |
+| [StickyActionBar](sticky-action-bar.md)        | Persistent form actions in the canvas.                           |
 
-export function ProjectNavigation() {
-  return (
-    <>
-      <NavList label="Settings" value="access">
-        <NavItem value="project" label="Project">
-          <NavItem value="access" label="Access" href="/settings/access" />
-          <NavItem value="billing" label="Billing" href="/settings/billing" />
-        </NavItem>
-      </NavList>
-      <TreeView label="Documents" defaultExpandedValues={['manuals']}>
-        <TreeItem value="manuals" label="Manuals">
-          <TreeItem value="installation" label="Installation" />
-        </TreeItem>
-        <TreeItem value="archive" label="Archive" branch />
-      </TreeView>
-    </>
-  );
-}
-```
-
-Both roots accept `value`, `defaultValue`, `onValueChange(value)`, `onActivate(value)`, and `formatCount(count)`. On a different local destination the root proposes the new value, then reports activation. Activating the same destination reports activation again. Use `onActivate` to request application navigation and change the stage's `navigationKey` when it succeeds. Native links retain their URL, modifier keys and browsing target. The optional `formatCount` supplies the count's accessible wording, including exact counts above a displayed cap.
-
-A `TreeView` requires an accessible name via a string `label`, `aria-label`, or `aria-labelledby` (passing an interactive `ReactNode` as `label` requires pairing it with `aria-label` or `aria-labelledby`). It accepts `children`, optional `actions`, `truncate` (`false` by default; set `true` to clamp row labels to a single line with ellipsis), `emptyContent`, and `messages` (`emptyTree`, `emptyBranch`). `value` and `expandedValues` are independent. `defaultExpandedValues` establishes the initial open branches and `onExpandedValuesChange` proposes the next array of keys. `TreeItem` takes `value`, `label`, optional `icon`, `count`, `disabled`, and nested items. `branch` marks a known empty folder. The tree ref points to its root `div` even when empty. An item ref points to its focusable `treeitem`.
-
-| Input in the tree | Result |
-| --- | --- |
-| Tab | Enters at one visible row, initially the visible selection or the first row. The next Tab leaves the tree. |
-| Up / Down, Home / End | Move focus through visible rows, stopping at the ends. |
-| Right / Left in LTR | Right expands a branch or moves to its first visible child. Left collapses a branch or moves to its parent. RTL reverses these keys. |
-| Type a label prefix | Moves focus to a matching visible row. |
-| Enter, Space, or a label click | Selects and activates the row. The disclosure caret focuses and expands or collapses the row independently. |
-
-The selected tree item has `aria-selected`. Arrow keys and typeahead can inspect a disabled row and the visible children of a disabled branch. Selection, activation and changes to expansion are unavailable throughout that branch. When the focused item is removed or hidden, focus goes to a surviving visible ancestor or neighbor. An emptied tree has a named, programmatically focusable root. A closed navigation list group similarly returns focus from a hidden descendant to a visible disclosure or the list. Neither collection takes focus away from an unrelated control.
-
-## Open documents
-
-`DocumentTabs` is a named `nav` for open workspace destinations. Use ordinary [Tabs](tabs.md) for a set of peer panels. Supply `items: readonly DocumentTabItem[]`. Each item needs a stable unique `value` and a nonempty `label`. Different documents may share a label. An item's optional `href`, `target`, and `rel` create a native link. Other items use local buttons. `pinned` puts a destination in the leading group and omits its close action. Both groups preserve their supplied order. `dirty` includes unsaved state in the accessible name. The current destination has `aria-current="page"`.
-
-| Prop | Behavior |
-| --- | --- |
-| `value`, `defaultValue`, `onValueChange(value)` | Control the current document or supply its initial local value. Without a default, the first displayed document starts current. Explicit `null` starts with none. |
-| `onAdd(): string \| null \| Promise<string \| null>` | Add the document to `items` and return its key, or return `null` to cancel. In controlled mode also commit the new key as `value`. Omit to hide Add. |
-| `onCloseRequest(value): boolean \| Promise<boolean>` | Commit removal of that value and return `true`, or return `false` to keep it. Omit to hide Close. Delete requests close from a local document button. |
-| `messages`, native nav props, `ref` | Override `label`, `add`, `all`, `pinned`, `dirty`, and `close(label)` with `messages`. The ref points to the navigation region. |
-
-The following controlled example keeps list and current key together. It contains only clean, unpinned documents, so closing needs no confirmation.
-
-```tsx
-import { useRef, useState } from 'react';
-import { DocumentTabs, type DocumentTabItem } from '@docouno/unica';
-
-type Session = { items: DocumentTabItem[]; current: string | null };
-
-export function OpenNotes() {
-  const nextId = useRef(2);
-  const [session, setSession] = useState<Session>({
-    items: [{ value: '1', label: 'Meeting notes' }], current: '1',
-  });
-
-  return (
-    <DocumentTabs
-      aria-label="Open notes"
-      items={session.items}
-      value={session.current}
-      onValueChange={(current) => setSession((s) => ({ ...s, current }))}
-      onAdd={() => {
-        const value = String(nextId.current++);
-        const item = { value, label: `Note ${value}` };
-        setSession((s) => ({ items: [...s.items, item], current: value }));
-        return value;
-      }}
-      onCloseRequest={(value) => {
-        setSession((s) => {
-          const index = s.items.findIndex((item) => item.value === value);
-          const items = s.items.filter((item) => item.value !== value);
-          const neighbor = s.items[index + 1] ?? s.items[index - 1];
-          return { items, current: s.current === value ? neighbor?.value ?? null : s.current };
-        });
-        return true;
-      }}
-    />
-  );
-}
-```
-
-For dirty documents, the owner can await confirmation in `onCloseRequest`. Give a confirmation [Modal](modal.md) `role="alertdialog"` and focus the safe action on entry. With an accepted close, commit the removal and, if the current document closed, its replacement together. Use the latest displayed order, including pinned items, to choose the next survivor, then a previous one. On cancellation, return focus to the retained initiator. On acceptance, point the modal's `returnFocus` at the stable nav element. This hands focus back to the strip when the confirmation closes, including when removal has already committed.
-
-The command result and the committed list can arrive in either order. The strip reveals and focuses a successfully added document or a surviving neighbor after an accepted close. Closing a background item preserves the current document. Closing the last item focuses Add or, if unavailable, the nav. A command moves focus when its initiator kept focus continuously or its owner handed focus to the nav. After another dialog restores its opener, a late result preserves that focus. If focus leaves the document while a command is pending, the command can still update the selection and leaves focus with the user.
-
-Long and pinned titles are available in tooltips. When the strip overflows, “All open documents” opens a labeled list containing every destination. Opening focuses the current item or the first entry. Selecting a local item reveals and focuses it in the strip. Escape returns to the list button. If that button disappears as the strip widens, focus returns to the current document, then Add, then the nav. Touch and trackpad users can scroll the strip directly.
-
-## Inspector rows and saving
-
-`SettingsRow` pairs a setting with its control. `PropertyRow` uses the same layout for an inspector value or compact editor. Both accept `label`, `children`, `description`, `descriptionId`, `controlId`, and a `status` slot next to the label. Their refs point to the row `div`. Provide a `controlId` to render a native label and give the actual editor that ID. A static value needs only a text label. For a composite editor, put an ID on the visible label and reference it with `aria-labelledby` on the focusable control or group. Set `aria-describedby` on the editor for help or validation messages.
-
-```tsx
-import { useId } from 'react';
-import { Input, PropertyRow } from '@docouno/unica';
-
-export function RevisionTitle() {
-  const field = useId();
-  const help = useId();
-  return (
-    <PropertyRow label="Revision title" controlId={field}
-      description="Shown in the revision history." descriptionId={help}>
-      <Input id={field} name="revisionTitle" aria-describedby={help} variant="ghost" />
-    </PropertyRow>
-  );
-}
-```
-
-Each row measures its own width. With two columns, the control gets 44% of the width and a 16px gap separates it from the label. Below 248px, or below 285px with a description, the control stacks below with an 8px gap and a 220px maximum width. Read-only, disabled, validation, submission and reset belong to the editor and its native form.
-
-`StickyActionBar` renders a named region with the summary in `children` and the application's controls in `actions`. `ref` points to its `div`. Its default name is “Unsaved changes”. Localize it with `<UnicaProvider messages={{ stickyActionBar: { label: 'Modifications non enregistrées' } }}>`. An authored `aria-labelledby` or `aria-label` takes precedence under the native ARIA naming rules.
-
-Use `state="clean"` (default), `dirty`, `saving`, or `error`. Put one live status in the summary for changes that need announcing. The bar sits 16px above the canvas edge. A bounded canvas reserves space for the actual bar height as text wraps. If the bar and focused editor cannot fit together, the bar returns to normal flow so the user can reach both.
-
-Mount the bar near the end of the form's content. Save is a native `type="submit"` button, using `form={formId}` if it sits outside the form. The application owns the draft, last acknowledged data, pending request, and result. Guard against duplicate submissions while saving, preserve edits for a retry, and restore the last acknowledged values on discard. If completion removes the focused action, return focus to the last edited field or the canvas.
-
-### An invalid field in a closed inspector
+## An invalid field in a closed inspector
 
 A mounted field in a collapsed dock or closed compact panel still participates in validation, reset, and `FormData`. Use the native `form` attribute to associate an inspector field with a form in the canvas. For a form spanning both areas, handle interactive submission in one place, including the Enter key.
 
@@ -253,11 +140,11 @@ The [inspector form example](../../apps/playground/src/specimens/app-shell/inspe
 
 ## Try the interactions
 
-Run `make dev app=playground` and open `/?item=app-shell`. In **States**, open Inspector in the responsive case at 768px. Edit **Reference** and widen the shell to 1280px to see its value in the dock. In the documents case, narrow the strip until “All open documents” appears, choose **Field notes**, then press Delete on its focused button. The [Folio scenes](../compositions/folio.md) use the same components in a reader, editor and preferences screen.
+Run `make dev app=playground` and open `/?item=app-shell`. **Playground** shows the frame with sample content in its slots. **States** isolates the inspector, navigation panel, and floating header. Open a panel at **360 px**, close it with Escape, and switch to **1280 px** to see it dock beside the canvas. Each sample has its own document so its modal stays inside the preview. Instructions sit outside the selected Width.
 
-From the repository root, capture the six-preset frame or the narrow RTL document strip with these commands. Run `make visual-setup` followed by `make test-browser` for the browser contracts. [Workbench capture options](../workbench.md#address-and-capture-a-view) · [Browser tests](../browser-tests.md)
+In **Compositions → Find an invalid field in a closed inspector**, submit the small form to open the inspector and focus the missing field. Open the Document Reader or User Preferences in [Folio](../compositions/folio.md) to see the workspace components assembled in a full scene.
 
 ```sh
-make visual item=app-shell tab=states block=responsive family=all scheme=both vp=1280
-make visual item=app-shell tab=states block=documents family=pixel scheme=light vp=360 scale=120 dir=rtl
+make visual item=app-shell tab=states block=responsive family=soft scheme=light vp=360
+make visual item=app-shell tab=playground family=soft scheme=light vp=1280
 ```

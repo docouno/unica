@@ -17,7 +17,7 @@ import { defineGlyph } from '../../core/glyph.js';
 import { PortalContext } from '../../core/portal-context.js';
 import { registerOverlay } from '../../core/overlay/runtime.js';
 import { useIsoLayoutEffect } from '../../core/useIsoLayoutEffect.js';
-import { CloseGlyph } from '../../internal/glyphs/index.js';
+import { CaretGlyph, CloseGlyph } from '../../internal/glyphs/index.js';
 import { prepareDialogFocus } from '../../internal/dialog/initial-focus.js';
 import { useBackdropDismiss } from '../../internal/dialog/useBackdropDismiss.js';
 import '../../internal/dialog/dialog.css';
@@ -101,7 +101,10 @@ function MobileRail({
     <div ref={setNode} hidden={!visible} className="unica-app-shell-sheet-rail">
       {grouped ? (
         <details>
-          <summary>{label}</summary>
+          <summary>
+            <span>{label}</span>
+            <CaretGlyph direction="down" />
+          </summary>
           {rail}
         </details>
       ) : (

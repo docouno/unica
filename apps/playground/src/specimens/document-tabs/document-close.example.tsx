@@ -13,12 +13,10 @@ import {
   ModalHeader,
   ModalTitle,
   Text,
-  Title,
 } from '@docouno/unica';
 import type { DocumentTabItem } from '@docouno/unica';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
-import { ResearchCanvas } from './app-shell.examples.js';
 import type { PreviewProps } from '../../workbench/types.js';
 
 const documents: readonly DocumentTabItem[] = [
@@ -36,12 +34,9 @@ const documents: readonly DocumentTabItem[] = [
   { value: 'archive', label: 'Archive', dirty: true },
 ];
 
-function Workspace({
-  empty = false,
-  ctx,
-}: PreviewProps & { readonly empty?: boolean }): ReactElement {
-  const [items, setItems] = useState(empty ? [] : documents);
-  const [value, select] = useState<string | null>(empty ? null : 'interviews');
+export function DocumentCloseExample({ ctx }: PreviewProps): ReactElement {
+  const [items, setItems] = useState(documents);
+  const [value, select] = useState<string | null>('interviews');
   const [pending, setPending] = useState<DocumentTabItem>();
   const sequence = useRef(0);
   const nav = useRef<HTMLElement>(null);
@@ -54,7 +49,7 @@ function Workspace({
   function add(): string {
     sequence.current += 1;
     const key = `draft-${sequence.current}`;
-    const label = empty && sequence.current === 1 ? 'Untitled' : `Untitled ${sequence.current}`;
+    const label = `Untitled ${sequence.current}`;
     setItems((open) => [...open, { value: key, label }]);
     select(key);
     return key;
@@ -79,8 +74,10 @@ function Workspace({
       remove(key);
       return true;
     }
-    const active = nav.current?.ownerDocument.activeElement;
-    returnFocus.current = active instanceof HTMLElement ? active : nav.current;
+    const document = nav.current?.ownerDocument;
+    const active = document?.activeElement;
+    const view = document?.defaultView;
+    returnFocus.current = view && active instanceof view.HTMLElement ? active : nav.current;
     return new Promise((resolve) => {
       resolveRequest.current = resolve;
       setPending(item);
@@ -104,7 +101,8 @@ function Workspace({
   const title = items.find((item) => item.value === value)?.label;
   return (
     <AppShell
-      style={{ minBlockSize: empty ? 155 : 260 }}
+      scrollMode="contained"
+      style={{ blockSize: '100%' }}
       topRail={
         <AppShellTopRail>
           <DocumentTabs
@@ -120,15 +118,11 @@ function Workspace({
       }
     >
       <AppShellStage canvasAs="section" canvasLabel="Document workspace">
-        {title ? (
-          <ResearchCanvas title={title} />
-        ) : (
-          <Box padding={24}>
-            <Text size="body-s" color="muted">
-              Open a document to resume work.
-            </Text>
-          </Box>
-        )}
+        <Box padding={24}>
+          <Text size="body-m" weight="semibold" dir="auto">
+            {title ?? 'Open a document to resume work.'}
+          </Text>
+        </Box>
         <Modal
           open={!!pending}
           onOpenChange={(open) => {
@@ -166,24 +160,5 @@ function Workspace({
         </Modal>
       </AppShellStage>
     </AppShell>
-  );
-}
-
-export function Documents({ ctx }: PreviewProps): ReactElement {
-  return (
-    <div className="shell-study-stack">
-      <section className="shell-study-example">
-        <Title as="h3" size="heading-s">
-          Open documents · pinned, current, unsaved and overflow
-        </Title>
-        <Workspace ctx={ctx} />
-      </section>
-      <section className="shell-study-example">
-        <Title as="h3" size="heading-s">
-          Empty strip
-        </Title>
-        <Workspace ctx={ctx} empty />
-      </section>
-    </div>
   );
 }

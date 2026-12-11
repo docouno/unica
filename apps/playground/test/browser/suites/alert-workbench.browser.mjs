@@ -134,7 +134,9 @@ export default {
       await openWorkbench(page, { tab: 'usage' });
       const usages = page.getByRole('navigation', { name: 'Consuming scenes' });
       await usages.getByRole('link', { name: /Document Reader/u }).click();
-      const editorial = page.getByText('Pre-flight quorum verification required');
+      const editorial = page
+        .frameLocator('iframe.folio-workspace-frame')
+        .getByText('Pre-flight quorum verification required');
       await editorial.waitFor();
       assert.equal(await editorial.locator('xpath=../..').locator(live).count(), 0);
       await page.goBack();
@@ -219,10 +221,15 @@ export default {
       await page.setViewportSize({ width: 1440, height: 960 });
       await mount('native');
       await openWorkbench(page, { item: '10-workspace-admin', vp: '1440' });
-      const picker = page.getByRole('button', { name: /Choose file Frontmatter mapping schema/iu });
-      const schema = page.locator('input[type="file"][name="schema"]');
-      const close = page.getByRole('button', { name: 'Dismiss file validation summary' });
-      const browse = page.getByLabel('Browse files', { exact: true });
+      const iframe = page.locator('iframe.folio-workspace-frame');
+      await iframe.waitFor({ timeout: 20_000 });
+      const workspace = await (await iframe.elementHandle()).contentFrame();
+      const picker = workspace.getByRole('button', {
+        name: /Choose file Frontmatter mapping schema/iu,
+      });
+      const schema = workspace.locator('input[type="file"][name="schema"]');
+      const close = workspace.getByRole('button', { name: 'Dismiss file validation summary' });
+      const browse = workspace.getByLabel('Browse files', { exact: true });
       const choose = async (filename) => {
         const pending = page.waitForEvent('filechooser');
         await picker.click();
@@ -231,7 +238,7 @@ export default {
       };
 
       await choose('pnpm-workspace.yaml');
-      await page.getByText('pnpm-workspace.yaml', { exact: true }).waitFor();
+      await workspace.getByText('pnpm-workspace.yaml', { exact: true }).waitFor();
       const selectedSchema = () =>
         schema.evaluate(async (node) => {
           const file = node.files[0];
@@ -241,27 +248,27 @@ export default {
       assert.equal(original.name, 'pnpm-workspace.yaml');
       assert.ok(original.size > 0);
       assert.match(original.text, /packages:/);
-      await page.evaluate(observeAlerts, live);
+      await workspace.evaluate(observeAlerts, live);
       await choose('docs/README.md');
-      await page.waitForFunction(() => window.alertEntries.length === 1);
+      await workspace.waitForFunction(() => window.alertEntries.length === 1);
       assert.deepEqual(await selectedSchema(), original);
       await assertFocused(picker);
       await close.press('Enter');
       await close.waitFor({ state: 'detached' });
       await assertFocused(picker);
       await choose('docs/README.md');
-      await page.waitForFunction(() => window.alertEntries.length === 2);
+      await workspace.waitForFunction(() => window.alertEntries.length === 2);
       await choose('apps/playground/package.json');
-      await page.waitForFunction(() => window.alertEntries.length === 3);
+      await workspace.waitForFunction(() => window.alertEntries.length === 3);
       assert.deepEqual(
-        (await page.evaluate(() => window.alertEntries)).map(({ message }) => message),
+        (await workspace.evaluate(() => window.alertEntries)).map(({ message }) => message),
         Array(3).fill('Check the selected files Choose a YAML mapping schema.'),
       );
-      await page.getByText('pnpm-workspace.yaml', { exact: true }).waitFor();
+      await workspace.getByText('pnpm-workspace.yaml', { exact: true }).waitFor();
       await assertFocused(picker);
 
       const drop = (name) =>
-        page.locator('input[type=file][name=archives]').evaluate((target, filename) => {
+        workspace.locator('input[type=file][name=archives]').evaluate((target, filename) => {
           const dataTransfer = new DataTransfer();
           dataTransfer.items.add(new File(['Sample file content'], filename));
           target.dispatchEvent(
@@ -271,28 +278,28 @@ export default {
       const former = await close.elementHandle();
       await close.focus();
       await drop('archive.pdf');
-      await page.waitForFunction(() => window.alertEntries.length === 4);
+      await workspace.waitForFunction(() => window.alertEntries.length === 4);
       await assertFocused(close);
       assert.equal(await former.evaluate((button) => button.isConnected), false);
       await former.dispose();
       await drop('archive.pdf');
-      await page.waitForFunction(() => window.alertEntries.length === 5);
+      await workspace.waitForFunction(() => window.alertEntries.length === 5);
       await assertFocused(close);
       await drop('readme.md');
       await close.waitFor({ state: 'detached' });
       await assertFocused(browse);
-      await page.getByText('readme.md', { exact: true }).waitFor();
+      await workspace.getByText('readme.md', { exact: true }).waitFor();
 
       await picker.focus();
       await drop('second.pdf');
-      await page.waitForFunction(() => window.alertEntries.length === 6);
+      await workspace.waitForFunction(() => window.alertEntries.length === 6);
       await assertFocused(picker);
       await drop('next.md');
       await close.waitFor({ state: 'detached' });
       await assertFocused(picker);
-      assert.equal(await page.evaluate(() => window.alertEntries.length), 6);
+      assert.equal(await workspace.evaluate(() => window.alertEntries.length), 6);
 
-      const archives = page.locator('input[type=file][name=archives]');
+      const archives = workspace.locator('input[type=file][name=archives]');
       await archives.evaluate((target) => {
         for (const bytes of ['first', 'different bytes']) {
           const dataTransfer = new DataTransfer();
@@ -302,7 +309,7 @@ export default {
           );
         }
       });
-      const rows = page.getByRole('list', { name: 'Staged archives' });
+      const rows = workspace.getByRole('list', { name: 'Staged archives' });
       await rows.getByText('same-name.md', { exact: true }).waitFor();
       assert.deepEqual(
         await archives.evaluate(async (node) => {
@@ -314,10 +321,10 @@ export default {
         }),
         ['first'],
       );
-      await page
+      await workspace
         .getByText('A staged archive already uses that filename.', { exact: true })
         .waitFor();
       await drop('not-an-archive.pdf');
-      await page.getByText(/up to 52[.]4 MB each/, { exact: false }).waitFor();
+      await workspace.getByText(/up to 52[.]4 MB each/, { exact: false }).waitFor();
     },
 };

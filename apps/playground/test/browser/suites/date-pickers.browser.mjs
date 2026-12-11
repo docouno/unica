@@ -118,6 +118,8 @@ export default {
       }
       await form.getByRole('button', { name: 'Reset field widths' }).click();
       assert.equal(await compact.inputValue(), '03/04/2026');
+      // The native reset restores the text before React commits the clear action.
+      await clear.waitFor();
       assert.equal(await width(), initialWidth);
 
       await compact.focus();

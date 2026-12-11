@@ -624,13 +624,14 @@ export default {
       vp: '1280',
       raw: '1',
     });
-    const runbooks = page
+    const workspace = page.frameLocator('iframe.folio-workspace-frame');
+    const runbooks = workspace
       .getByRole('navigation', { name: 'Breadcrumb', exact: true })
       .getByRole('link', { name: 'Runbooks', exact: true });
     await runbooks.click({ timeout: 15_000 });
     await page.waitForURL((url) => url.searchParams.get('item') === '03-document-collection');
     await page.locator('html[data-wb-ready="1"]').waitFor({ timeout: 20_000 });
-    const collectionTrail = page.getByRole('navigation', { name: 'Breadcrumb', exact: true });
+    const collectionTrail = workspace.getByRole('navigation', { name: 'Breadcrumb', exact: true });
     assert.equal(await collectionTrail.locator('[aria-current="page"]').textContent(), 'Runbooks');
 
     await openWorkbench(page, origin, {
@@ -643,7 +644,7 @@ export default {
       raw: '1',
     });
     await page.locator('html[data-wb-ready="1"]').waitFor({ timeout: 20_000 });
-    const editorTrail = page.getByRole('navigation', { name: 'Breadcrumb', exact: true });
+    const editorTrail = workspace.getByRole('navigation', { name: 'Breadcrumb', exact: true });
     assert.equal(
       await editorTrail.locator('[aria-current="page"]').textContent(),
       'ADR-014 Traffic Draining',

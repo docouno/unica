@@ -1443,31 +1443,33 @@ export default {
       await page.setViewportSize({ width: 1600, height: 1000 });
       await page.goto(
         new URL(
-          '/?item=app-shell&tab=states&block=responsive&family=frost&scheme=dark&vp=768&bounds=1',
+          '/?item=app-shell&tab=compositions&block=inspector-form&family=frost&scheme=dark&vp=768&bounds=1',
           origin,
         ).href,
       );
-      const frame = page.getByTitle('Responsive workspace').contentFrame();
+      const frame = page.getByTitle('Inspector validation').contentFrame();
       const inspector = frame.getByRole('button', { name: 'Inspector', exact: true });
       await inspector.waitFor({ timeout: 20000 });
       const label = frame.locator('[data-wb-bounds-label]');
       await label.waitFor();
       assert.equal(await label.count(), 1);
       await inspector.click();
-      const sheet = frame.getByRole('dialog', { name: 'Document properties' });
+      const sheet = frame.getByRole('dialog', { name: 'Publishing details' });
       assert.ok(await sheet.evaluate((el) => el.matches(':modal')));
       assert.equal(await page.locator('dialog:modal').count(), 0);
-      const field = frame.getByRole('textbox', { name: 'Reference' });
+      const field = frame.getByRole('textbox', { name: 'Reference code' });
       await field.fill('Frame draft');
       const before = await field.elementHandle();
       const width = page.getByRole('combobox', { name: 'Width', exact: true });
       await width.focus();
       await width.selectOption('1280');
       await sheet.waitFor({ state: 'hidden' });
-      await frame.getByRole('button', { name: 'Hide inspector' }).waitFor();
+      const show = frame.getByRole('button', { name: 'Show inspector' });
+      await show.waitFor();
+      await assertFocused(width);
+      await show.press('Enter');
       assert.equal(await field.inputValue(), 'Frame draft');
       assert.ok(await field.evaluate((node, original) => node === original, before));
-      await assertFocused(width);
       await before.dispose();
     },
 
@@ -1769,12 +1771,13 @@ export default {
       origin,
     );
     await page.goto(url.href);
-    const board = page.locator('[data-wb-scene]');
+    const board = page.frameLocator('iframe.folio-workspace-frame');
     const open = board.getByRole('button', { name: 'Navigation', exact: true });
     await open.waitFor({ timeout: 20000 });
     await open.press('Enter');
     const sheet = board.getByRole('dialog', { name: 'Navigation' });
     assert.ok(await sheet.evaluate((el) => el.matches(':modal')));
+    assert.equal(await page.locator('dialog:modal').count(), 0);
     assert.equal(await sheet.locator('details > summary').count(), 0);
     const destinations = sheet.getByRole('navigation', { name: 'Workspace sections' });
     await destinations.getByRole('link', { name: 'Documents', exact: true }).press('Enter');

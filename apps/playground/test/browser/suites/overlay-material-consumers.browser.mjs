@@ -429,8 +429,10 @@ const scenarios = {
       ['all', 'dark', '360', '120', 'rtl'],
     );
     await page
-      .locator('[data-wb-scene] .folio-content-collection')
+      .locator('[data-wb-scene] iframe.folio-workspace-frame')
       .first()
+      .contentFrame()
+      .locator('.folio-content-collection')
       .waitFor({ timeout: 20_000 });
     assert.equal(await page.locator('iframe[title="Folio page properties"]').count(), 0);
   },
