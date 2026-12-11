@@ -94,14 +94,16 @@ export default {
       new URL('/?item=04-document-reader&family=frost&scheme=dark&vp=1440', origin).href,
     );
     const search = page.getByRole('searchbox', { name: 'Search components and scenes' });
+    const action = frame.locator('button:visible').first();
+    await action.waitFor({ timeout: 20_000 });
     for (const key of ['/', 'Control+k']) {
-      await frame.locator('button:visible').first().press(key);
+      await action.press(key);
       await assertFocused(search);
     }
     await page.goto(
       new URL('/?item=tooltip&tab=states&block=placements&solo=frost-dark', origin).href,
     );
-    await frame.getByRole('button', { name: 'Preferences' }).first().focus();
+    await frame.getByRole('button', { name: 'Preferences' }).first().focus({ timeout: 20_000 });
     const tip = frame.locator('[role="tooltip"]:popover-open');
     await tip.waitFor();
     await page.keyboard.press('Escape');
@@ -127,8 +129,14 @@ export default {
       .contentFrame()
       .getByRole('navigation', { name: 'Breadcrumb' });
     const trigger = nav.getByRole('button', { name: 'Ancestors', exact: true });
-    await trigger.waitFor();
+    await trigger.waitFor({ timeout: 20_000 });
     assert.ok(await nav.evaluate((node) => node.clientWidth > 0));
+    assert.ok(
+      await nav.evaluate((node) => {
+        const shell = node.closest('.folio-preferences-shell');
+        return Math.abs(shell.offsetHeight - node.ownerDocument.defaultView.innerHeight) <= 1;
+      }),
+    );
     await trigger.click();
     await nav.getByRole('dialog', { name: 'Ancestors' }).waitFor();
   },

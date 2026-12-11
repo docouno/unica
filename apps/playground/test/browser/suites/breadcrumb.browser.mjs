@@ -156,6 +156,21 @@ async function assertGeometry(page, target, direction) {
 }
 
 export default {
+  'Breadcrumb responds to a gap change with unchanged item and container sizes': async ({
+    page,
+    mount,
+  }) => {
+    await mount('breadcrumb-collapse');
+    const nav = page.getByRole('navigation', { name: 'Spaced path' });
+    const trigger = nav.getByRole('button', { name: 'Ancestors', exact: true });
+    await trigger.waitFor();
+    await nav.evaluate((node) => {
+      node.dataset.unicaBreadcrumbSize = 'm';
+    });
+    await trigger.waitFor({ state: 'detached' });
+    assert.equal(await nav.getByRole('link').count(), 4);
+  },
+
   'Breadcrumb transfers focus when a retained link becomes concealed or unavailable': async ({
     page,
     mount,
@@ -168,12 +183,41 @@ export default {
         detail,
       );
     await setCurrent(false);
-    await nav.getByRole('link', { name: 'Recovery guides' }).focus();
+    const last = nav.getByRole('link', { name: 'Recovery guides' });
+    await nav.evaluate((node) => {
+      node.parentElement.style.width = '500px';
+    });
+    await nav.getByRole('link', { name: 'Systems' }).waitFor();
+    await last.focus();
+    await nav.evaluate((node) => {
+      node.parentElement.style.width = '56px';
+    });
+    await page.waitForFunction(() => {
+      const link = document.activeElement;
+      const list = link.closest('ol');
+      if (!list || list.clientWidth > 56) return false;
+      const item = link.getBoundingClientRect();
+      const bounds = list.getBoundingClientRect();
+      return item.left >= bounds.left - 1 && item.right <= bounds.right + 1;
+    });
+    await nav.evaluate((node) => {
+      node.parentElement.style.width = '182px';
+    });
     await setCurrent(true);
     const trigger = nav.getByRole('button', { name: 'Ancestors', exact: true });
     await trigger.and(page.locator(':focus')).waitFor();
     await trigger.press('Enter');
-    await nav.getByRole('link', { name: 'Systems' }).and(page.locator(':focus')).waitFor();
+    const first = nav.getByRole('link', { name: 'Systems' });
+    const focused = page.locator(':focus');
+    await first.and(focused).waitFor();
+    for (const attr of ['hidden', 'inert']) {
+      await first.evaluate((node, name) => node.setAttribute(name, ''), attr);
+      await last.and(focused).waitFor();
+      await nav
+        .locator('a[href="#systems"]')
+        .evaluate((node, name) => node.removeAttribute(name), attr);
+      await first.focus();
+    }
     await page.evaluate(() => document.dispatchEvent(new Event('remove-path-ancestor')));
     await nav.getByRole('link', { name: 'Recovery guides' }).and(page.locator(':focus')).waitFor();
   },

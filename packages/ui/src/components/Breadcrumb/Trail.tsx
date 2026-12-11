@@ -2,8 +2,9 @@ import { useCallback, useRef, useState } from 'react';
 import type { MouseEvent, ReactElement, ReactNode } from 'react';
 import { dataFlag } from '../../core/cx.js';
 import { composedContains, getDeepActiveElement } from '../../core/dom.js';
+import { isLiveFocusElement, isRendered } from '../../core/focus-transfer.js';
 import { useUnicaMessages } from '../../core/messages.js';
-import { elementFromTarget, focusElement } from '../../core/overlay/dom.js';
+import { elementFromTarget, focusElement, hasHiddenAncestor } from '../../core/overlay/dom.js';
 import { nonBlank } from '../../core/passiveRoot.js';
 import { useIsoLayoutEffect } from '../../core/useIsoLayoutEffect.js';
 import {
@@ -100,7 +101,10 @@ interface FocusMove {
 
 function lostCrumb({ from, to }: FocusMove): boolean {
   return to === 'panel'
-    ? !from.isConnected || !from.matches('a[href]:not([aria-disabled="true"])')
+    ? !from.matches('a[href]:not([aria-disabled="true"])') ||
+        hasHiddenAncestor(from, true) ||
+        !isRendered(from) ||
+        !isLiveFocusElement(from)
     : !!from.closest('[data-unica-breadcrumb-concealed]');
 }
 
@@ -152,11 +156,12 @@ function focusPanelCrumb(panel: HTMLDivElement, move: FocusMove): void {
 
 function revealInTrail(list: HTMLOListElement, target: Element): void {
   const rail = list.getBoundingClientRect();
+  const scale = rail.width / list.offsetWidth || 1;
   const item = target.getBoundingClientRect();
   if (item.left < rail.left) {
-    list.scrollLeft += item.left - rail.left;
+    list.scrollLeft += (item.left - rail.left) / scale;
   } else if (item.right > rail.right) {
-    list.scrollLeft += item.right - rail.right;
+    list.scrollLeft += (item.right - rail.right) / scale;
   }
 }
 
@@ -276,7 +281,7 @@ export function CollapsingTrail({
 
   useIsoLayoutEffect(() => {
     const node = list.current;
-    if (!node || items.length < 3) {
+    if (!node) {
       return;
     }
     return watchTrailWidth(node, panel.current, items.length, (overflows) => {
@@ -300,6 +305,14 @@ export function CollapsingTrail({
         }
       }
       if (overflows === collapsed) {
+        if (
+          previous?.to === 'disclosure' &&
+          node.contains(previous.from) &&
+          node.scrollWidth > node.clientWidth &&
+          getDeepActiveElement(node.ownerDocument) === previous.from
+        ) {
+          revealInTrail(node, previous.from);
+        }
         return;
       }
       const active = getDeepActiveElement(node.ownerDocument);

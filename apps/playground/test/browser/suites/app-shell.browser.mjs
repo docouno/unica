@@ -177,12 +177,20 @@ export default {
     await page.setViewportSize({ width: 500, height: 720 });
     await mount('app-shell-inspector-header');
     await page.addStyleTag({
-      content: '@media (max-width: 440px) { [data-testid="inspector-heading"] {display:none} }',
+      content:
+        '[data-title-hidden] {display:none} @media (max-width: 440px) { [data-testid="inspector-heading"] {display:none} }',
     });
     await page.getByRole('button', { name: 'Параметры инспектора', exact: true }).press('Enter');
-    await assertFocused(page.getByTestId('inspector-heading'));
-    await page.setViewportSize({ width: 390, height: 720 });
+    const heading = page.getByTestId('inspector-heading');
+    await assertFocused(heading);
     const sheet = page.getByRole('dialog', { name: 'Параметры инспектора', exact: true });
+    await heading.evaluate((node) => node.toggleAttribute('data-title-hidden', true));
+    await sheet.waitFor();
+    await assertFocused(sheet.locator(':scope > div'));
+    await heading.evaluate((node) => node.removeAttribute('data-title-hidden'));
+    await page.getByRole('dialog', { name: 'Filters', exact: true }).waitFor();
+    await heading.focus();
+    await page.setViewportSize({ width: 390, height: 720 });
     await sheet.waitFor();
     await page.keyboard.press('Tab');
     await assertFocused(sheet.getByRole('button', { name: 'Закрыть инспектор' }));

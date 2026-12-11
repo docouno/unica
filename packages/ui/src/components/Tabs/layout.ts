@@ -44,11 +44,7 @@ export function distributionStyle(
     style[`--_tabs-${breakpoint}-trigger-max` as const] = triggerMax;
   }
   const intrinsic = distributions[hasContent ? 'content' : 'equal'];
-  // The initial equal layout must fit its targets even when a wider breakpoint uses content.
-  style['--_tabs-measure-columns'] =
-    hasContent && breakpointValue(distribution, 'mobile') === 'equal'
-      ? 'minmax(var(--_tabs-equal-min), max-content)'
-      : intrinsic.columns;
+  style['--_tabs-measure-columns'] = intrinsic.columns;
   style['--_tabs-measure-width'] = intrinsic.width;
   return style;
 }
@@ -150,8 +146,8 @@ function updateIntrinsicWidth(list: HTMLDivElement): void {
     frame.removeAttribute(measuredAttribute);
     return;
   }
-  // Give the contained frame a stable intrinsic contribution. Measure a
-  // responsive strip in content distribution independently of its breakpoint.
+  // Give the contained frame a stable intrinsic contribution. Measure responsive
+  // strips that can switch to content independently of their active breakpoint.
   strip.setAttribute(measuringAttribute, '');
   const width = getComputedStyleSafe(strip)?.inlineSize;
   strip.removeAttribute(measuringAttribute);
@@ -164,6 +160,18 @@ function updateIntrinsicWidth(list: HTMLDivElement): void {
 function updateOverflow(list: HTMLDivElement): void {
   const position = list.scrollLeft;
   list.removeAttribute(overflowAttribute);
+  const frame = list.parentElement;
+  const needed = list.scrollWidth;
+  const intrinsic = Number.parseFloat(frame?.style.getPropertyValue(intrinsicWidthProperty) ?? '');
+  // A responsive equal strip can require more space than the natural content.
+  // Reserve its minimum before adding the extra insets for scroll controls.
+  if (
+    frame &&
+    needed > list.clientWidth + scrollTolerance &&
+    needed > intrinsic + scrollTolerance
+  ) {
+    frame.style.setProperty(intrinsicWidthProperty, `${needed}px`);
+  }
   const width = list.clientWidth;
   const overflows = width > 0 && list.scrollWidth - width > scrollTolerance;
   list.toggleAttribute(overflowAttribute, overflows);
@@ -219,7 +227,6 @@ export function useTabsLayout(
   committedItems: readonly TabItem[] | null,
   selected: string | null,
   orientation: TabsOrientation,
-  distribution: Responsive<TabsDistribution> | undefined,
 ): TabsLayout {
   const items = committedItems ?? emptyItems;
   const horizontal = orientation === 'horizontal';
@@ -288,7 +295,7 @@ export function useTabsLayout(
 
   useIsoLayoutEffect(() => {
     sync();
-  }, [distribution, sync]);
+  }, [sync]);
 
   useIsoLayoutEffect(() => {
     const list = listRef.current;

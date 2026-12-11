@@ -38,7 +38,35 @@ export default {
     const views = list(page);
     await page.evaluate(() => document.fonts.ready);
     assert.equal(await views.evaluate((node) => node.scrollWidth > node.clientWidth), false);
-    assert.equal(await page.getByTestId('tabs-toolbar').getByRole('button').count(), 0);
+    const toolbar = page.getByTestId('tabs-toolbar');
+    assert.equal(await toolbar.getByRole('button').count(), 0);
+
+    await page.setViewportSize({ width: 1580, height: 600 });
+    const many = Array.from('ABCDEFGHIJ');
+    await change(page, {
+      width: 1400,
+      order: many,
+      labels: many.map((_, i) => (i % 2 ? 'Table' : 'Board')),
+      distribution: { mobile: 'content', tablet: 'equal' },
+    });
+    assert.equal(await views.evaluate((node) => node.scrollWidth > node.clientWidth), false);
+    assert.equal(await toolbar.getByRole('button').count(), 0);
+    await change(page, {
+      flush: true,
+      width: 900,
+      distribution: 'content',
+      order: ['A', 'B'],
+      labels: ['Board', 'Table'],
+    });
+    const flush = await getBox(views);
+    await change(page, { flush: false });
+    const ordinary = await getBox(views);
+    assert.ok(ordinary.width > flush.width);
+    await tab(page, 'Board').evaluate((node) => {
+      node.style.fontSize = '24px';
+    });
+    assert.ok((await getBox(views)).width > ordinary.width);
+    assert.equal(await toolbar.getByRole('button').count(), 0);
   },
 
   'Tabs keeps fine and coarse targets across all sizes in flush and ordinary lists': async ({

@@ -203,6 +203,15 @@ export default function BreadcrumbCollapseFixture(): JSX.Element {
         </Breadcrumb>
       </div>
       <div id="runbooks">Runbooks destination</div>
+      <div style={{ inlineSize: 150 }}>
+        <Breadcrumb overflow="collapse" separator={null} size="l" aria-label="Spaced path">
+          {['A', 'B', 'C', 'D'].map((key) => (
+            <BreadcrumbLink key={key} href={'#' + key}>
+              {key}
+            </BreadcrumbLink>
+          ))}
+        </Breadcrumb>
+      </div>
     </>
   );
 }

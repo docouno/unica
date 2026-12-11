@@ -87,7 +87,6 @@ export function TabsList({
     committedItems,
     selected,
     orientation,
-    distribution,
   );
   const entry = getEntryItem(items, selected)?.key ?? null;
   const roving = useRovingFocus<HTMLButtonElement>({
@@ -142,7 +141,10 @@ export function TabsList({
         css?.direction,
         css?.scrollPaddingInlineStart,
         list.parentElement?.dataset.unicaTabsSize,
-        list.parentElement?.dataset.unicaTabsFlush,
+        list.parentElement?.hasAttribute('data-unica-tabs-flush'),
+        font?.getPropertyValue('--_tabs-padding'),
+        font?.getPropertyValue('--_tabs-icon'),
+        font?.getPropertyValue('--_tabs-gap'),
         font?.fontFamily,
         font?.fontSize,
         font?.letterSpacing,
@@ -171,7 +173,7 @@ export function TabsList({
     const content = new view.MutationObserver(observe);
     content.observe(list, {
       attributes: true,
-      attributeFilter: ['disabled', 'dir'],
+      attributeFilter: ['disabled', 'dir', 'style', 'class'],
       childList: true,
       characterData: true,
       subtree: true,

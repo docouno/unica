@@ -202,7 +202,7 @@
 }
 
 .folio-preferences-shell {
-  block-size: clamp(380px, calc(100svh - 11rem), 860px);
+  block-size: 100dvh;
 }
 
 .folio-preferences-actions {

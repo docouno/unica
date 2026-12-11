@@ -239,26 +239,6 @@ export function useInspectorHeader(
       childList: true,
       characterData: true,
       attributes: true,
-      attributeFilter: [
-        'hidden',
-        'disabled',
-        'inert',
-        'aria-hidden',
-        'aria-label',
-        'aria-labelledby',
-        'id',
-        'alt',
-        'style',
-        'class',
-        'role',
-        'tabindex',
-        'href',
-        'contenteditable',
-        'type',
-        'controls',
-        'open',
-        'popover',
-      ],
     });
     const resize = view?.ResizeObserver ? new view.ResizeObserver(inspect) : undefined;
     resize?.observe(host);

@@ -20,6 +20,14 @@ export function watchTrailWidth(
   if (!nav || !view) {
     return undefined;
   }
+  if (expectedCount < 3) {
+    // Short paths only need to keep an already focused link in view.
+    const resize = view.ResizeObserver
+      ? new view.ResizeObserver(() => onMeasure(false))
+      : undefined;
+    resize?.observe(list);
+    return () => resize?.disconnect();
+  }
 
   let frame: number | undefined;
   const measure = (): void => {
@@ -81,7 +89,18 @@ export function watchTrailWidth(
   });
   mutations.observe(nav, {
     attributes: true,
-    attributeFilter: ['class', 'style', 'lang', 'dir', 'hidden', 'href', 'aria-disabled', 'inert'],
+    attributeFilter: [
+      'class',
+      'style',
+      'lang',
+      'dir',
+      'hidden',
+      'href',
+      'aria-disabled',
+      'inert',
+      'data-unica-breadcrumb-size',
+      'data-unica-breadcrumb-spacing-only',
+    ],
     childList: true,
     characterData: true,
     subtree: true,
