@@ -1,0 +1,23 @@
+.floating-toolbar-proto {
+  position: relative;
+  box-sizing: border-box;
+  inline-size: max-content;
+  max-inline-size: 100%;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  color: var(--fg-primary);
+}
+
+.floating-toolbar-proto:is(:not([popover]), :popover-open) {
+  display: flex;
+  align-items: flex-start;
+}
+
+.floating-toolbar-proto[popover] {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  max-inline-size: var(--editor-popover-max-width, 100%);
+  max-block-size: var(--editor-popover-max-height, 100%);
+  overflow: auto;
+}

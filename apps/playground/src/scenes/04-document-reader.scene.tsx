@@ -250,6 +250,8 @@ export default defineFolioWorkspaceScene({
     'breadcrumb',
     'button',
     'code',
+    'code-block',
+    'copy-button',
     'collapsible',
     'hover-card',
     'icon',

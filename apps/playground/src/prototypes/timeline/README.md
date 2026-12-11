@@ -1,0 +1,9 @@
+# Timeline
+
+Timeline presents a sequence of events in the order supplied by the surrounding application. A revision history can show the latest change first. An activity record can start with the earliest event. The list preserves that order for both sighted readers and assistive technology even if two timestamps match or a timestamp is unavailable.
+
+Each event has a title and optional time and details. A known timestamp can use native `time[datetime]` with the application's formatted label. Relative labels such as “Yesterday” and events without a recorded time also fit. Put the visible outcome in the title or details, as in “Delivery failed.” A decorative dot reinforces a stated outcome. When a marker carries independent meaning, give it a localized name. Keep the primary outcome visible when colors are unavailable.
+
+The axis begins at the first marker and ends at the last. A single event has a marker, and an empty sequence leaves the area free for the application's own empty state. A marker sits in a 16 px logical-start column and centers on the title's first line. An 8 px gap separates the axis from the event content, and adjacent events are spaced by 16 px. The one-pixel connector follows the heights of the events including multiline details and expands with disclosed details. RTL mirrors the axis and label layout. Narrow layouts wrap the time and body text. The surface comes from the surrounding card, page or overlay.
+
+The timeline itself has no keyboard stops. Links, buttons and disclosure controls inside an event keep their own names, focus indicators and DOM order. The retry composition queues an event locally, and revision history uses the shipped disclosure to reveal a changed setting. The empty case is a pinned rendering. Sorting, date formatting, data loading and business actions belong to the application.

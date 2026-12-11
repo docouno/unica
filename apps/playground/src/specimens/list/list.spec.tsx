@@ -1,5 +1,7 @@
 import { defineComponent } from '../../workbench/types.js';
 import { choice, eventProp, toggle } from '../control-props.js';
+import { BorderedRecords } from '../disclosure-list/disclosure-list.examples.js';
+import { withOverlaySurface } from '../shared/with-overlay-surface.js';
 import { DocumentList } from './document-list.js';
 import documentSource from './document-list.tsx?raw';
 import proseSource from './credential-notes.tsx?raw';
@@ -204,6 +206,16 @@ export function ProjectDocuments() {
       caption:
         'Compare the same configuration list on a floating surface and a base card. Each owner keeps its own notifications, pinned notes and verification result.',
       render: ({ ctx }) => <LiveRows subject={ctx.subject} surface={ctx.surface} />,
+    },
+    {
+      id: 'record-frame',
+      title: 'Selectable record frame preview',
+      mode: 'live',
+      kind: 'behavior',
+      reset: true,
+      caption:
+        'Select either record with its own checkbox. The current link keeps its separate location marker. This workbench preview applies the same frame used by DisclosureList.',
+      render: withOverlaySurface(BorderedRecords, 'border-box'),
     },
   ],
   compositions: [

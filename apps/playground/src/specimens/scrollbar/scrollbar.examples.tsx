@@ -198,26 +198,25 @@ export function OverflowExample({ ctx }: PreviewProps): ReactElement {
 export function AxesExample({ ctx }: PreviewProps): ReactElement {
   return (
     <div className="scrollbar-demo-stack">
-      <CodeBlock language="Query" tabIndex={0} role="region" aria-label="Scrollable query">
-        {
-          'SELECT title, author, updated_at, access, workspace, path FROM documents ORDER BY updated_at DESC;'
-        }
-      </CodeBlock>
+      <CodeBlock
+        language="Query"
+        scrollLabel="Scrollable query"
+        copy={false}
+        source="SELECT title, author, updated_at, access, workspace, path FROM documents ORDER BY updated_at DESC;"
+      />
       <CodeBlock
         {...ctx.subject}
-        className="scrollbar-demo-code"
         language="Activity"
-        tabIndex={0}
-        role="region"
-        aria-label="Activity log, scrolls in both directions"
-      >
-        {topics
+        scrollLabel="Activity log, scrolls in both directions"
+        copy={false}
+        maxBlockSize={192}
+        source={topics
           .map(
             ([title], index) =>
               `${String(index + 1).padStart(2, '0')}  Updated  ${title.padEnd(16)}  workspace/guides/${title.toLowerCase().replaceAll(' ', '-')}  ·  changes saved`,
           )
           .join('\n')}
-      </CodeBlock>
+      />
     </div>
   );
 }

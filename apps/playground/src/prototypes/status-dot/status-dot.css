@@ -1,0 +1,25 @@
+.status-dot-preview:not([hidden]) {
+  display: inline-block;
+}
+
+.status-dot-preview {
+  box-sizing: border-box;
+  flex: none;
+  inline-size: max(8px, 0.625em);
+  block-size: max(8px, 0.625em);
+  border: 1px solid currentColor;
+  border-radius: var(--radius-full);
+  color: var(--_mark-signal);
+  vertical-align: middle;
+}
+
+.status-dot-preview[data-active] {
+  background: currentColor;
+}
+
+@media (forced-colors: active) {
+  .status-dot-preview {
+    forced-color-adjust: none;
+    color: CanvasText;
+  }
+}

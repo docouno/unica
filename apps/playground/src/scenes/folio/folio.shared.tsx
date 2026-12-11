@@ -371,11 +371,12 @@ export function RunbookArticle({ compact = false }: { readonly compact?: boolean
             Drain active PgBouncer pools, then execute <Code>pg_ctl promote</Code> on the target
             standby:
           </Text>
-          <CodeBlock language="bash · pg-replica-01.prod">
-            {
+          <CodeBlock
+            language="bash · pg-replica-01.prod"
+            source={
               "$ pgbouncer-adm pause --pool=core_rw --wait=5s\n$ ssh pg-replica-01 'sudo -u postgres pg_ctl promote -D /var/lib/postgresql/17'\n$ vip-manager switch --target=pg-replica-01 && pgbouncer-adm resume --pool=core_rw"
             }
-          </CodeBlock>
+          />
         </section>
       )}
       <section className="folio-stack">

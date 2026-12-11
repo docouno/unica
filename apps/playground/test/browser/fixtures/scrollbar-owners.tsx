@@ -53,9 +53,12 @@ export default function ScrollbarOwnersFixture(): JSX.Element {
         className="unica-scrollbar"
         style={{ inlineSize: 240, blockSize: 140, overflow: 'auto' }}
       >
-        <CodeBlock tabIndex={0} role="region" aria-label="Query log" style={{ maxBlockSize: 90 }}>
-          {rows.map((row) => `SELECT title FROM items WHERE title = '${row}';`).join('\n')}
-        </CodeBlock>
+        <CodeBlock
+          copy={false}
+          scrollLabel="Query log"
+          maxBlockSize={90}
+          source={rows.map((row) => `SELECT title FROM items WHERE title = '${row}';`).join('\n')}
+        />
         <div style={{ blockSize: 200 }} />
       </div>
       <TableContainer aria-label="Document grid" style={{ inlineSize: 240, blockSize: 100 }}>

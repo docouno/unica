@@ -1,0 +1,13 @@
+.highlight-text-preview-match {
+  border-radius: calc(var(--radius-xs) / 2);
+  background: var(--accent-soft-bg);
+  color: var(--accent-soft-fg);
+}
+
+@media (forced-colors: active) {
+  .highlight-text-preview-match {
+    forced-color-adjust: none;
+    background: Mark;
+    color: MarkText;
+  }
+}

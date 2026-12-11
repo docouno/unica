@@ -1,0 +1,42 @@
+.suggestion-menu-preview {
+  position: relative;
+  inline-size: min(100%, 19rem);
+  min-inline-size: 0;
+  border-radius: var(--surface-s-radius);
+  color: var(--fg-primary);
+}
+
+.suggestion-menu-preview[popover] {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  max-inline-size: var(--editor-popover-max-width, calc(100vw - 24px));
+  max-block-size: min(13rem, var(--editor-popover-max-height, calc(100vh - 24px)));
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.suggestion-menu-preview-options {
+  position: relative;
+  padding: var(--space-4);
+}
+
+.suggestion-menu-preview-options:empty {
+  padding: 0;
+}
+
+.suggestion-menu-preview-options [data-suggestion-active] {
+  border-color: var(--control-border-focus);
+}
+
+.suggestion-menu-preview-empty {
+  margin: 0;
+  padding: var(--space-12);
+}
+
+@media (forced-colors: active) {
+  .suggestion-menu-preview-options [data-suggestion-active] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
