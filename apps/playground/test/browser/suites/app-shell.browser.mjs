@@ -170,6 +170,24 @@ async function assertNativeDialogName(accessibility, name) {
 }
 
 export default {
+  'Compact inspector restores its name when the title disappears at a viewport breakpoint': async ({
+    page,
+    mount,
+  }) => {
+    await page.setViewportSize({ width: 500, height: 720 });
+    await mount('app-shell-inspector-header');
+    await page.addStyleTag({
+      content: '@media (max-width: 440px) { [data-testid="inspector-heading"] {display:none} }',
+    });
+    await page.getByRole('button', { name: 'Параметры инспектора', exact: true }).press('Enter');
+    await assertFocused(page.getByTestId('inspector-heading'));
+    await page.setViewportSize({ width: 390, height: 720 });
+    const sheet = page.getByRole('dialog', { name: 'Параметры инспектора', exact: true });
+    await sheet.waitFor();
+    await page.keyboard.press('Tab');
+    await assertFocused(sheet.getByRole('button', { name: 'Закрыть инспектор' }));
+  },
+
   'Compact inspector names its own header and focuses it before any action or editor': async ({
     page,
     mount,
@@ -259,7 +277,7 @@ export default {
       await sheet.waitFor({ state: 'hidden' });
       await trigger.and(page.locator(':focus')).waitFor();
       await assertFocused(trigger);
-      for (const kind of ['custom', 'multiple']) {
+      for (const kind of ['custom', 'multiple', 'disabled', 'collapsed']) {
         await page.getByRole('button', { name: `Show ${kind}` }).click();
         await trigger.press('Enter');
         await assertFocused(sheet.getByRole('heading', { name: 'Параметры инспектора' }));

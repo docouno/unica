@@ -84,6 +84,55 @@ async function boundsLeavesTextVisible(locator) {
 }
 
 export default {
+  'Isolated previews share catalog shortcuts and dismiss a tooltip before solo mode': async ({
+    page,
+    origin,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 940 });
+    const frame = page.locator('iframe').first().contentFrame();
+    await page.goto(
+      new URL('/?item=04-document-reader&family=frost&scheme=dark&vp=1440', origin).href,
+    );
+    const search = page.getByRole('searchbox', { name: 'Search components and scenes' });
+    for (const key of ['/', 'Control+k']) {
+      await frame.locator('button:visible').first().press(key);
+      await assertFocused(search);
+    }
+    await page.goto(
+      new URL('/?item=tooltip&tab=states&block=placements&solo=frost-dark', origin).href,
+    );
+    await frame.getByRole('button', { name: 'Preferences' }).first().focus();
+    const tip = frame.locator('[role="tooltip"]:popover-open');
+    await tip.waitFor();
+    await page.keyboard.press('Escape');
+    await tip.waitFor({ state: 'hidden' });
+    assert.equal(new URL(page.url()).searchParams.get('solo'), 'frost-dark');
+    await page.keyboard.press('Escape');
+    await page.waitForURL((url) => !url.searchParams.has('solo'));
+  },
+
+  'Preferences leaves space for the path beside narrow header actions': async ({
+    page,
+    origin,
+  }) => {
+    await page.goto(
+      new URL(
+        '/?item=09-user-preferences&family=pixel&scheme=light&vp=360&scale=120&dir=rtl',
+        origin,
+      ).href,
+    );
+    const nav = page
+      .locator('iframe')
+      .first()
+      .contentFrame()
+      .getByRole('navigation', { name: 'Breadcrumb' });
+    const trigger = nav.getByRole('button', { name: 'Ancestors', exact: true });
+    await trigger.waitFor();
+    assert.ok(await nav.evaluate((node) => node.clientWidth > 0));
+    await trigger.click();
+    await nav.getByRole('dialog', { name: 'Ancestors' }).waitFor();
+  },
+
   'Loading Usage documentation respects keyboard navigation and active search': async ({
     page,
     origin,

@@ -115,7 +115,7 @@ export function WorkspaceNameForm({ saveName }) {
             setState(next === saved ? 'clean' : 'dirty');
           }} />
         </label>
-        <StickyActionBar state={state} actions={<>
+        <StickyActionBar aria-label="Workspace changes" state={state} actions={<>
           <Button variant="ghost" disabled={state === 'clean' || state === 'saving'}
             onClick={() => { setDraft(saved); setState('clean'); input.current?.focus(); }}>
             Discard

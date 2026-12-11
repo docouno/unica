@@ -97,7 +97,7 @@ export default function BreadcrumbCollapseFixture(): JSX.Element {
                 <Breadcrumb
                   aria-label="Расположение"
                   overflow="collapse"
-                  messages={{ closeAncestors: 'Закрыть разделы' }}
+                  messages={{ ancestors: '   ', closeAncestors: 'Закрыть разделы' }}
                 >
                   <BreadcrumbLink href="#engineering">Инженерный отдел</BreadcrumbLink>
                   <BreadcrumbLink href="#runbooks">Инструкции</BreadcrumbLink>
@@ -121,6 +121,16 @@ export default function BreadcrumbCollapseFixture(): JSX.Element {
             {hasCurrent && <BreadcrumbPage>Restore from snapshot backup</BreadcrumbPage>}
           </Breadcrumb>
         </StrictMode>
+      </div>
+      <div style={{ inlineSize: 182 }}>
+        <Breadcrumb aria-label="Growing path" overflow="collapse">
+          <BreadcrumbLink href="#workspace">Workspace</BreadcrumbLink>
+          <BreadcrumbLink href="#systems" disabled={!hasRoute}>
+            Systems
+          </BreadcrumbLink>
+          <BreadcrumbLink href="#guides">Recovery guides</BreadcrumbLink>
+          {hasCurrent && <BreadcrumbPage>Backup</BreadcrumbPage>}
+        </Breadcrumb>
       </div>
       <div
         data-testid="static-slot"

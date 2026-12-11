@@ -49,7 +49,7 @@ Tab and Shift+Tab visit one radio in each direction. The selected available radi
 
 Arrow keys move focus and select, skipping unavailable options and wrapping at the ends. Left and Right follow the rendered reading direction. Up and Down follow the option order. Home and End move to and select the first or last available option. Space selects the focused radio. A controlled owner can keep the selected value while focus moves.
 
-The active theme supplies the rail and plate material. Horizontal `width="full"` divides the available space into equal cells and truncates long labels on one line. The complete label remains the radio's accessible name and appears on hover or keyboard focus when truncated. The rail scrolls independently when the minimum targets and gaps need more space, revealing the focused or selected option.
+The active theme supplies the rail and plate material. Horizontal `width="full"` divides the available space into equal cells and truncates long labels on one line. The complete label remains the radio's accessible name. Available options reveal truncated labels on hover or keyboard focus. The rail scrolls independently when the minimum targets and gaps need more space, revealing the focused or selected option.
 
 `width="auto"` preserves the natural width of horizontal options and can scroll to keep their labels intact. Choose a vertical layout when long labels need more room, especially when they start with similar words.
 

@@ -2,9 +2,9 @@ import { useCallback, useRef, useState } from 'react';
 import type { MouseEvent, ReactElement, ReactNode } from 'react';
 import { dataFlag } from '../../core/cx.js';
 import { composedContains, getDeepActiveElement } from '../../core/dom.js';
-import { mergeFamilyMessages, useUnicaMessages } from '../../core/messages.js';
-import type { BreadcrumbMessages } from '../../core/messages.js';
+import { useUnicaMessages } from '../../core/messages.js';
 import { elementFromTarget, focusElement } from '../../core/overlay/dom.js';
+import { nonBlank } from '../../core/passiveRoot.js';
 import { useIsoLayoutEffect } from '../../core/useIsoLayoutEffect.js';
 import {
   Popover,
@@ -17,11 +17,6 @@ import {
 } from '../Popover/index.js';
 import { crumbElements, watchTrailWidth } from './layout.js';
 import type { BreadcrumbProps } from './types.js';
-
-const defaultMessages: BreadcrumbMessages = {
-  ancestors: 'Ancestors',
-  closeAncestors: 'Close ancestors',
-};
 
 interface TrailProps {
   readonly items: readonly ReactElement[];
@@ -103,6 +98,12 @@ interface FocusMove {
   readonly index?: number | undefined;
 }
 
+function lostCrumb({ from, to }: FocusMove): boolean {
+  return to === 'panel'
+    ? !from.isConnected || !from.matches('a[href]:not([aria-disabled="true"])')
+    : !!from.closest('[data-unica-breadcrumb-concealed]');
+}
+
 function crumbKey(element: Element | null | undefined): string | undefined {
   return element?.closest<HTMLElement>('[data-unica-breadcrumb-crumb]')?.dataset
     .unicaBreadcrumbCrumb;
@@ -182,7 +183,10 @@ export function CollapsingTrail({
   separator,
   messages,
 }: TrailProps & Pick<BreadcrumbProps, 'messages'>): ReactElement {
-  const strings = mergeFamilyMessages(defaultMessages, useUnicaMessages('breadcrumb'), messages);
+  const provider = useUnicaMessages('breadcrumb');
+  const ancestors = nonBlank(messages?.ancestors) ?? nonBlank(provider?.ancestors) ?? 'Ancestors';
+  const closeAncestors =
+    nonBlank(messages?.closeAncestors) ?? nonBlank(provider?.closeAncestors) ?? 'Close ancestors';
   const [disclosure, setDisclosure] = useState({ collapsed: false, open: false });
   const hasAncestors = items.length > 2;
   const collapsed = hasAncestors && disclosure.collapsed;
@@ -194,10 +198,10 @@ export function CollapsingTrail({
   const panel = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const focusMove = useRef<FocusMove | undefined>(undefined);
-  const panelFocus = useRef<FocusMove | undefined>(undefined);
+  const crumbFocus = useRef<FocusMove | undefined>(undefined);
   const changeOpen = useCallback((next: boolean) => {
     if (!next) {
-      panelFocus.current = undefined;
+      crumbFocus.current = undefined;
     }
     setDisclosure((current) =>
       current.collapsed && current.open !== next ? { collapsed: true, open: next } : current,
@@ -242,7 +246,7 @@ export function CollapsingTrail({
       return () => {
         captureDisappearingFocus(element);
         panel.current = null;
-        panelFocus.current = undefined;
+        crumbFocus.current = undefined;
       };
     },
     [captureDisappearingFocus],
@@ -276,16 +280,22 @@ export function CollapsingTrail({
       return;
     }
     return watchTrailWidth(node, panel.current, items.length, (overflows) => {
-      const previous = panelFocus.current;
-      if (previous && !previous.from.isConnected) {
-        panelFocus.current = undefined;
+      const previous = crumbFocus.current;
+      if (previous && lostCrumb(previous)) {
+        crumbFocus.current = undefined;
         const carrier = panel.current;
         const active = getDeepActiveElement(node.ownerDocument);
-        if (carrier?.matches(':popover-open') && (!active || active === node.ownerDocument.body)) {
-          if (overflows) {
+        if (!active || active === previous.from || active === node.ownerDocument.body) {
+          if (previous.to === 'disclosure' && overflows) {
+            focusElement(trigger.current, node.ownerDocument);
+          } else if (overflows && carrier?.matches(':popover-open')) {
             focusPanelCrumb(carrier, previous);
-          } else {
-            focusMove.current = { ...previous, to: 'trail' };
+          } else if (!overflows) {
+            focusMove.current = {
+              ...previous,
+              to: 'trail',
+              key: previous.key ?? crumbKey(previous.from),
+            };
           }
         }
       }
@@ -304,7 +314,7 @@ export function CollapsingTrail({
       }
       setDisclosure({ collapsed: overflows, open: false });
     });
-  }, [collapsed, items]);
+  }, [collapsed, items.length, open]);
 
   useIsoLayoutEffect(() => {
     const move = focusMove.current;
@@ -343,11 +353,7 @@ export function CollapsingTrail({
       0,
       <li key="disclosure" className="unica-breadcrumb-item unica-breadcrumb-disclosure">
         {separator !== null && <Separator>{separator}</Separator>}
-        <PopoverTrigger
-          className="unica-breadcrumb-more"
-          aria-label={strings.ancestors}
-          ref={bindTrigger}
-        >
+        <PopoverTrigger className="unica-breadcrumb-more" aria-label={ancestors} ref={bindTrigger}>
           <span aria-hidden="true">…</span>
         </PopoverTrigger>
       </li>,
@@ -357,7 +363,7 @@ export function CollapsingTrail({
   return (
     <Popover open={open} onOpenChange={changeOpen}>
       <ol
-        className="unica-breadcrumb-list"
+        className="unica-breadcrumb-list unica-scrollbar"
         role="list"
         ref={list}
         data-unica-breadcrumb-spacing-only={dataFlag(separator === null)}
@@ -366,10 +372,12 @@ export function CollapsingTrail({
           const target = elementFromTarget(event.target);
           const carrier = panel.current;
           const slot = target?.closest<HTMLElement>('[data-unica-breadcrumb-crumb]');
-          panelFocus.current =
-            target && slot && carrier?.matches(':popover-open') && carrier.contains(slot)
+          crumbFocus.current =
+            target && slot && carrier?.contains(slot)
               ? panelFocusMove(target, slot)
-              : undefined;
+              : target && slot
+                ? { from: target, to: 'disclosure' }
+                : undefined;
           if (
             target &&
             event.currentTarget.contains(target) &&
@@ -379,18 +387,18 @@ export function CollapsingTrail({
           }
         }}
         onBlur={(event) => {
-          const previous = panelFocus.current;
+          const previous = crumbFocus.current;
           if (previous?.from !== event.target) {
             return;
           }
           if (event.relatedTarget) {
-            panelFocus.current = undefined;
+            crumbFocus.current = undefined;
             return;
           }
           // A removal can send focusout before the browser disconnects the target.
           queueMicrotask(() => {
-            if (panelFocus.current === previous && previous.from.isConnected) {
-              panelFocus.current = undefined;
+            if (crumbFocus.current === previous && !lostCrumb(previous)) {
+              crumbFocus.current = undefined;
             }
           });
         }}
@@ -410,7 +418,7 @@ export function CollapsingTrail({
       </ol>
       {collapsed && (
         <PopoverContent
-          aria-label={strings.ancestors}
+          aria-label={ancestors}
           className="unica-breadcrumb-popover"
           width="auto"
           size="s"
@@ -418,8 +426,8 @@ export function CollapsingTrail({
           ref={bindPanel}
         >
           <PopoverHeader>
-            <PopoverTitle>{strings.ancestors}</PopoverTitle>
-            <PopoverClose aria-label={strings.closeAncestors} />
+            <PopoverTitle>{ancestors}</PopoverTitle>
+            <PopoverClose aria-label={closeAncestors} />
           </PopoverHeader>
           <PopoverBody>
             <ol className="unica-breadcrumb-ancestors" role="list">

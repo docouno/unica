@@ -136,7 +136,11 @@ function PreferencesScene(): ReactElement {
           <AppShellHeader
             actions={
               <>
-                <Badge size="s" status={dirty ? 'warning' : 'neutral'}>
+                <Badge
+                  className="folio-preferences-summary"
+                  size="s"
+                  status={dirty ? 'warning' : 'neutral'}
+                >
                   {dirty ? `${dirty} unsaved changes` : 'All changes saved'}
                 </Badge>
                 <Button
@@ -429,6 +433,7 @@ function PreferencesScene(): ReactElement {
               </Toast>
             )}
             <StickyActionBar
+              aria-label="Preference changes"
               state={dirty ? 'dirty' : 'clean'}
               className="folio-preferences-actions"
               actions={

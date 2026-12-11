@@ -23,6 +23,24 @@ async function formData(page) {
 }
 
 export default {
+  'Tabs fit short equal targets before switching to content distribution': async ({
+    page,
+    mount,
+  }) => {
+    await mount('tabs');
+    await change(page, {
+      toolbar: true,
+      width: 900,
+      order: ['A', 'B'],
+      labels: ['Board', 'Table'],
+      distribution: { mobile: 'equal', tablet: 'content' },
+    });
+    const views = list(page);
+    await page.evaluate(() => document.fonts.ready);
+    assert.equal(await views.evaluate((node) => node.scrollWidth > node.clientWidth), false);
+    assert.equal(await page.getByTestId('tabs-toolbar').getByRole('button').count(), 0);
+  },
+
   'Tabs keeps fine and coarse targets across all sizes in flush and ordinary lists': async ({
     page,
     mount,

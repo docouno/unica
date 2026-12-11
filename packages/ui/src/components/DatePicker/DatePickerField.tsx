@@ -416,7 +416,13 @@ export function DatePickerField({
             aria-haspopup="dialog"
             aria-expanded={popover.open}
             aria-controls={popover.open ? panelId : undefined}
-            onPointerDown={popover.beginPointerPress}
+            onPointerDown={(event) => {
+              popover.beginPointerPress();
+              // Keep blur normalization from moving the trigger before the click lands.
+              if (event.button === 0 && input.current?.matches(':focus') && !editor.isComposing()) {
+                event.preventDefault();
+              }
+            }}
             onClick={(event) => {
               if (event.defaultPrevented || event.button !== 0) {
                 return;

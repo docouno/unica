@@ -81,7 +81,7 @@ export function watchTrailWidth(
   });
   mutations.observe(nav, {
     attributes: true,
-    attributeFilter: ['class', 'style', 'lang', 'dir', 'hidden'],
+    attributeFilter: ['class', 'style', 'lang', 'dir', 'hidden', 'href', 'aria-disabled', 'inert'],
     childList: true,
     characterData: true,
     subtree: true,

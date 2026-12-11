@@ -136,6 +136,15 @@ export default function AppShellInspectorHeaderFixture(): ReactElement {
             inspector={
               kind === 'custom' ? (
                 editor
+              ) : kind === 'disabled' ? (
+                <fieldset disabled>
+                  <AppShellAside title="Filters">{editor}</AppShellAside>
+                </fieldset>
+              ) : kind === 'collapsed' ? (
+                <details>
+                  <summary>More</summary>
+                  <AppShellAside title="Filters">{editor}</AppShellAside>
+                </details>
               ) : kind === 'multiple' ? (
                 <>
                   <AppShellAside title="First">{editor}</AppShellAside>
@@ -184,6 +193,8 @@ export default function AppShellInspectorHeaderFixture(): ReactElement {
         'empty',
         'custom',
         'multiple',
+        'disabled',
+        'collapsed',
       ].map((value) => (
         <button
           data-testid={`show-${value}`}

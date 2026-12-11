@@ -1,6 +1,7 @@
 import { Tabs, TabsList, TabsPanel, TabsTrigger, UnicaProvider } from '@docouno/unica';
 import type {
   TabsActivationMode,
+  Responsive,
   TabsDistribution,
   TabsMountStrategy,
   TabsOrientation,
@@ -25,7 +26,7 @@ interface Options {
   readonly width: number;
   readonly size?: TabsSize;
   readonly flush?: boolean;
-  readonly distribution?: TabsDistribution;
+  readonly distribution?: Responsive<TabsDistribution>;
   readonly long: boolean;
   readonly fieldsetDisabled: boolean;
   readonly inLegend: boolean;

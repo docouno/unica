@@ -5,6 +5,7 @@ import {
   memo,
   useCallback,
   useEffect,
+  useEffectEvent,
   useId,
   useLayoutEffect,
   useMemo,
@@ -1019,43 +1020,6 @@ export function WorkbenchApp({ config }: WorkbenchAppProps): ReactElement {
     };
   }, [config, revealCatalogPath, route.item]);
 
-  useEffect(() => {
-    const shell = rootRef.current;
-    if (route.raw || !shell) {
-      return;
-    }
-    const stopTrackingFocus = trackFieldFocus(shell);
-    const openSearch = (event: KeyboardEvent): void => {
-      if (event.defaultPrevented || event.isComposing || event.altKey || event.repeat) {
-        return;
-      }
-      const target = event.target instanceof HTMLElement ? event.target : null;
-      const slash = event.key === '/' && !event.metaKey && !event.ctrlKey;
-      const command = event.key.toLowerCase() === 'k' && (event.metaKey || event.ctrlKey);
-      if (
-        (!slash && !command) ||
-        Array.from(document.querySelectorAll('dialog[open]')).some((dialog) =>
-          dialog.matches(':modal'),
-        ) ||
-        target?.closest(
-          'dialog[open]:not([role="presentation"], [role="none"]), [role="dialog"], [role="alertdialog"]',
-        ) ||
-        (slash && (target?.isContentEditable || target?.closest('input, textarea, select')))
-      ) {
-        return;
-      }
-      event.preventDefault();
-      delete shell.dataset.wbFieldFocus;
-      setCatalogOpen(true);
-      setSearchRequest((previous) => previous + 1);
-    };
-    window.addEventListener('keydown', openSearch);
-    return () => {
-      window.removeEventListener('keydown', openSearch);
-      stopTrackingFocus();
-    };
-  }, [route.raw]);
-
   useLayoutEffect(() => {
     if (searchRequest > 0) {
       searchRef.current?.focus();
@@ -1222,25 +1186,17 @@ export function WorkbenchApp({ config }: WorkbenchAppProps): ReactElement {
     );
   }, [config, update]);
 
-  const handleEscape = useCallback(
-    (event: KeyboardEvent): void => {
-      if (
-        route.raw ||
-        !route.solo ||
-        event.key !== 'Escape' ||
-        event.defaultPrevented ||
-        event.isComposing ||
-        event.repeat ||
-        event.altKey ||
-        event.ctrlKey ||
-        event.metaKey ||
-        event.shiftKey
-      ) {
+  const handleShortcut = useEffectEvent((event: KeyboardEvent): void => {
+    if (event.defaultPrevented || event.isComposing || event.altKey || event.repeat) {
+      return;
+    }
+    const doc = (event.target as Node | null)?.ownerDocument ?? document;
+    const elementType = doc.defaultView?.HTMLElement;
+    const target = elementType && event.target instanceof elementType ? event.target : null;
+    if (event.key === 'Escape') {
+      if (!route.solo || event.ctrlKey || event.metaKey || event.shiftKey) {
         return;
       }
-      const doc = (event.target as Node | null)?.ownerDocument ?? document;
-      const elementType = doc.defaultView?.HTMLElement;
-      const target = elementType && event.target instanceof elementType ? event.target : null;
       const editableTarget =
         Boolean(target?.isContentEditable) ||
         Boolean(
@@ -1257,18 +1213,51 @@ export function WorkbenchApp({ config }: WorkbenchAppProps): ReactElement {
       }
       event.preventDefault();
       collapseArtboard();
-    },
-    [collapseArtboard, route.raw, route.solo],
-  );
-  useEffect(() => {
-    if (route.raw || !route.solo) {
       return;
     }
-    window.addEventListener('keydown', handleEscape);
-    return () => {
-      window.removeEventListener('keydown', handleEscape);
+    const slash = event.key === '/' && !event.metaKey && !event.ctrlKey;
+    const command = event.key.toLowerCase() === 'k' && (event.metaKey || event.ctrlKey);
+    if (
+      (!slash && !command) ||
+      Array.from(doc.querySelectorAll('dialog[open]')).some((dialog) => dialog.matches(':modal')) ||
+      target?.closest(
+        'dialog[open]:not([role="presentation"], [role="none"]), [role="dialog"], [role="alertdialog"]',
+      ) ||
+      (slash && (target?.isContentEditable || target?.closest('input, textarea, select')))
+    ) {
+      return;
+    }
+    event.preventDefault();
+    if (rootRef.current) {
+      delete rootRef.current.dataset.wbFieldFocus;
+    }
+    setCatalogOpen(true);
+    setSearchRequest((previous) => previous + 1);
+  });
+
+  useLayoutEffect(() => {
+    const shell = rootRef.current;
+    if (route.raw || !shell) {
+      return;
+    }
+    const stopTrackingFocus = trackFieldFocus(shell);
+    const onKey = (event: KeyboardEvent): void => handleShortcut(event);
+    // Let each preview's document handle its own shortcuts and dismissals first.
+    // The listener belongs to the loaded window and expires with that document.
+    const onLoad = (event: Event): void => {
+      const frame = event.target;
+      if (frame instanceof HTMLIFrameElement && frame.srcdoc) {
+        frame.contentDocument?.defaultView?.addEventListener('keydown', onKey);
+      }
     };
-  }, [handleEscape, route.raw, route.solo]);
+    shell.addEventListener('load', onLoad, true);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      shell.removeEventListener('load', onLoad, true);
+      window.removeEventListener('keydown', onKey);
+      stopTrackingFocus();
+    };
+  }, [route.raw]);
 
   const body = (
     <WorkbenchView
@@ -1567,12 +1556,6 @@ export function WorkbenchApp({ config }: WorkbenchAppProps): ReactElement {
       className="wb-shell"
       data-wb-compact={compact || undefined}
       style={viewportStyle}
-      onKeyDown={(event) => {
-        // Events from a portaled preview reach this React boundary instead of the outer window.
-        if ((event.target as Node).ownerDocument !== event.currentTarget.ownerDocument) {
-          handleEscape(event.nativeEvent);
-        }
-      }}
       {...identity}
     >
       {overrideCss && <style data-wb-theme-overrides="">{overrideCss}</style>}

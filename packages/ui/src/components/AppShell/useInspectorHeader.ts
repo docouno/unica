@@ -161,7 +161,12 @@ function readHeader(
       return false;
     }
     for (let node: HTMLElement | null = aside; node && node !== host; node = node.parentElement) {
-      if (!isVisible(node) || !contributesToName(node)) {
+      // A Close button supplied inside this subtree must remain visible and operable.
+      if (
+        !isVisible(node) ||
+        !contributesToName(node) ||
+        node.matches('fieldset:disabled, details:not([open])')
+      ) {
         return false;
       }
     }
@@ -211,6 +216,7 @@ export function useInspectorHeader(
     inspectRef.current = inspect;
     inspect();
     const view = getLiveView(host.ownerDocument);
+    view?.addEventListener('resize', inspect);
     const changes = view
       ? new view.MutationObserver((records) => {
           const registered = [...headers.current];
@@ -235,6 +241,7 @@ export function useInspectorHeader(
       attributes: true,
       attributeFilter: [
         'hidden',
+        'disabled',
         'inert',
         'aria-hidden',
         'aria-label',
@@ -257,6 +264,7 @@ export function useInspectorHeader(
     resize?.observe(host);
     return () => {
       inspectRef.current = null;
+      view?.removeEventListener('resize', inspect);
       changes?.disconnect();
       resize?.disconnect();
     };

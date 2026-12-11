@@ -109,6 +109,10 @@
 }
 
 @container artboard (max-width: 480px) {
+  .folio-preferences-summary {
+    display: none;
+  }
+
   .folio-webhook-card {
     min-block-size: max(320px, calc(280px * var(--font-scale)));
   }

@@ -44,7 +44,11 @@ export function distributionStyle(
     style[`--_tabs-${breakpoint}-trigger-max` as const] = triggerMax;
   }
   const intrinsic = distributions[hasContent ? 'content' : 'equal'];
-  style['--_tabs-measure-columns'] = intrinsic.columns;
+  // The initial equal layout must fit its targets even when a wider breakpoint uses content.
+  style['--_tabs-measure-columns'] =
+    hasContent && breakpointValue(distribution, 'mobile') === 'equal'
+      ? 'minmax(var(--_tabs-equal-min), max-content)'
+      : intrinsic.columns;
   style['--_tabs-measure-width'] = intrinsic.width;
   return style;
 }
@@ -138,7 +142,12 @@ function revealTab(list: HTMLDivElement, tab: HTMLButtonElement): void {
 function updateIntrinsicWidth(list: HTMLDivElement): void {
   const frame = list.parentElement;
   const strip = list.firstElementChild;
-  if (!frame || !strip || !list.getClientRects().length) {
+  if (!frame || !strip) {
+    return;
+  }
+  if (!list.getClientRects().length) {
+    // Content may have changed while hidden. Measure again when the list returns.
+    frame.removeAttribute(measuredAttribute);
     return;
   }
   // Give the contained frame a stable intrinsic contribution. Measure a
@@ -148,13 +157,12 @@ function updateIntrinsicWidth(list: HTMLDivElement): void {
   strip.removeAttribute(measuringAttribute);
   if (width?.endsWith('px') && frame.style.getPropertyValue(intrinsicWidthProperty) !== width) {
     frame.style.setProperty(intrinsicWidthProperty, width);
-    frame.setAttribute(measuredAttribute, '');
   }
+  frame.toggleAttribute(measuredAttribute, !!width?.endsWith('px'));
 }
 
 function updateOverflow(list: HTMLDivElement): void {
   const position = list.scrollLeft;
-  updateIntrinsicWidth(list);
   list.removeAttribute(overflowAttribute);
   const width = list.clientWidth;
   const overflows = width > 0 && list.scrollWidth - width > scrollTolerance;
@@ -243,13 +251,12 @@ export function useTabsLayout(
     );
   }, [horizontal, items, listRef]);
 
-  const sync = useCallback((): void => {
+  const syncViewport = useCallback((): void => {
     const list = listRef.current;
     if (!list) {
       return;
     }
     if (horizontal) {
-      // An empty strip can leave its viewport at zero until the next measurement.
       updateOverflow(list);
     } else {
       list.removeAttribute(overflowAttribute);
@@ -268,6 +275,13 @@ export function useTabsLayout(
     update();
   }, [horizontal, items, listRef, selected, update]);
 
+  const sync = useCallback((): void => {
+    if (horizontal && listRef.current) {
+      updateIntrinsicWidth(listRef.current);
+    }
+    syncViewport();
+  }, [horizontal, listRef, syncViewport]);
+
   useIsoLayoutEffect(() => {
     browsing.current = false;
   }, [orientation, selected]);
@@ -283,7 +297,8 @@ export function useTabsLayout(
       return;
     }
     const frame = createFrameJob(list.ownerDocument, {
-      measure: () => sync,
+      // Resizing the slot does not change the natural width of the tabs.
+      measure: () => (list.parentElement?.hasAttribute(measuredAttribute) ? syncViewport : sync),
     });
     const resize = view.ResizeObserver && new view.ResizeObserver(frame.schedule);
     resize?.observe(list);
@@ -310,7 +325,7 @@ export function useTabsLayout(
       contrast?.removeEventListener('change', sync);
       pointer?.removeEventListener('change', sync);
     };
-  }, [items, listRef, sync]);
+  }, [items, listRef, sync, syncViewport]);
 
   const markBrowsing = useCallback((): void => {
     browsing.current = true;

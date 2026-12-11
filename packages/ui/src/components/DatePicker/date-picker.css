@@ -5,6 +5,12 @@
     font-family: var(--font-family-base);
   }
 
+  .unica-date-picker[data-unica-date-picker-width='full'] {
+    inline-size: -moz-available;
+    inline-size: -webkit-fill-available;
+    inline-size: stretch;
+  }
+
   .unica-date-picker[data-unica-date-picker-width='auto'] {
     inline-size: fit-content;
     max-inline-size: 100%;

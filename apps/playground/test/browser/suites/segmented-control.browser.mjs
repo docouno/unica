@@ -31,6 +31,22 @@ async function resetSnapshot(form) {
 }
 
 export default {
+  'SegmentedControl keeps a fitting rail stable under fractional zoom': async ({ page, mount }) => {
+    await mount('segmented-layout');
+    const rail = group(page, 'Filter ru');
+    const samples = await rail.evaluate(async (node) => {
+      node.parentElement.style.zoom = '0.9';
+      await document.fonts.ready;
+      const result = [];
+      for (let frame = 0; frame < 8; frame++) {
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        result.push(node.hasAttribute('data-unica-segmented-overflow'));
+      }
+      return result;
+    });
+    assert.deepEqual(samples, Array(8).fill(false));
+  },
+
   'SegmentedControl named choices submit immediately and reset to an absent mount value': async ({
     page,
     mount,

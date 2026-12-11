@@ -34,7 +34,15 @@ const listReserved = /* @__PURE__ */ new Set([
   'role',
   'tabindex',
 ]);
-const layoutAttributes = ['dir', 'class', 'style', 'data-theme', 'data-text-scale'] as const;
+const layoutAttributes = [
+  'dir',
+  'class',
+  'style',
+  'data-theme',
+  'data-text-scale',
+  'data-unica-tabs-size',
+  'data-unica-tabs-flush',
+] as const;
 
 /** Names the tablist and provides roving focus and local horizontal scrolling. */
 export function TabsList({
@@ -133,6 +141,8 @@ export function TabsList({
       return [
         css?.direction,
         css?.scrollPaddingInlineStart,
+        list.parentElement?.dataset.unicaTabsSize,
+        list.parentElement?.dataset.unicaTabsFlush,
         font?.fontFamily,
         font?.fontSize,
         font?.letterSpacing,

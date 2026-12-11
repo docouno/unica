@@ -40,6 +40,36 @@ async function mountDateWidths(page, mount, fallback, options) {
 }
 
 export default {
+  'Date width fills a flex row and preserves the first calendar click during normalization':
+    async ({ page, mount }) => {
+      for (const fallback of [false, true]) {
+        await mountDateWidths(page, mount, fallback);
+        const form = page.getByTestId('date-width-form');
+        await form.getByRole('button', { name: 'Populate owned range' }).click();
+        for (const [kind, draft] of [
+          ['date', '3/4/2026'],
+          ['range', '3/4/2026 – 3/6/2026'],
+        ]) {
+          const input = form.getByRole('textbox', { name: 'Compact ' + kind });
+          const trigger = dateRoot(input).locator('[aria-haspopup="dialog"]');
+          await input.fill(draft);
+          const box = await getBox(trigger);
+          await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2, { delay: 75 });
+          await form.getByRole('dialog').waitFor();
+          await page.keyboard.press('Escape');
+          await form.getByRole('dialog').waitFor({ state: 'hidden' });
+          await assertFocused(trigger);
+        }
+        await form.evaluate((node) => {
+          Object.assign(node.style, { display: 'flex', flexWrap: 'wrap', inlineSize: '560px' });
+        });
+        for (const kind of ['date', 'range']) {
+          const full = form.getByRole('textbox', { name: 'Full ' + kind });
+          assert.equal((await getBox(dateRoot(full))).width, 560);
+        }
+      }
+    },
+
   'Date width follows the displayed value, draft, calendar selection and form reset': async ({
     page,
     mount,

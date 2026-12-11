@@ -156,6 +156,28 @@ async function assertGeometry(page, target, direction) {
 }
 
 export default {
+  'Breadcrumb transfers focus when a retained link becomes concealed or unavailable': async ({
+    page,
+    mount,
+  }) => {
+    await mount('breadcrumb-collapse');
+    const nav = page.getByRole('navigation', { name: 'Growing path' });
+    const setCurrent = (detail) =>
+      page.evaluate(
+        (value) => document.dispatchEvent(new CustomEvent('change-path-count', { detail: value })),
+        detail,
+      );
+    await setCurrent(false);
+    await nav.getByRole('link', { name: 'Recovery guides' }).focus();
+    await setCurrent(true);
+    const trigger = nav.getByRole('button', { name: 'Ancestors', exact: true });
+    await trigger.and(page.locator(':focus')).waitFor();
+    await trigger.press('Enter');
+    await nav.getByRole('link', { name: 'Systems' }).and(page.locator(':focus')).waitFor();
+    await page.evaluate(() => document.dispatchEvent(new Event('remove-path-ancestor')));
+    await nav.getByRole('link', { name: 'Recovery guides' }).and(page.locator(':focus')).waitFor();
+  },
+
   'Breadcrumb hydrates the SSR trail before measuring the compact path': async ({
     page,
     mount,
