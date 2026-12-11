@@ -4,6 +4,7 @@ import { OverlayExampleFrame } from '../../examples/OverlayExampleFrame.js';
 import { defineComponent } from '../../workbench/types.js';
 import { choice, toggle } from '../control-props.js';
 import { AppShellPreview } from './app-shell.preview.js';
+import { RailLeadingStudy } from './rail-leading.examples.js';
 import { InspectorFormExample } from './inspector-form.js';
 
 export default defineComponent({
@@ -70,6 +71,25 @@ export default defineComponent({
   },
   cases: [
     {
+      id: 'rail-leading',
+      title: 'Leading slot preview in the workspace rail',
+      kind: 'behavior',
+      mode: 'live',
+      caption:
+        'Use a wide preview to compare the Library icon and Account avatar. At compact widths open Navigation and expand Workspace sections to reach the same Account action.',
+      controls: { portrait: { kind: 'boolean', label: 'Use a portrait', default: false } },
+      render: ({ ctx }) => <RailLeadingStudy ctx={ctx} />,
+    },
+    {
+      id: 'rail-leading-sheet',
+      title: 'Leading slot preview in the Navigation sheet',
+      kind: 'behavior',
+      mode: 'live',
+      caption:
+        'Open Account in this rail-only sheet. Escape closes Account details first and then closes Navigation.',
+      render: ({ ctx }) => <RailLeadingStudy ctx={ctx} sheet />,
+    },
+    {
       id: 'responsive',
       title: 'Inspector dock and drawer',
       kind: 'behavior',
@@ -97,6 +117,27 @@ export default defineComponent({
     },
   ],
   compositions: [
+    {
+      id: 'account-leading',
+      title: 'Account avatar and popover',
+      mode: 'live',
+      caption: 'Design preview of the leading slot using the shipped shell, tooltip, and popover.',
+      render: ({ ctx }) => <RailLeadingStudy ctx={ctx} />,
+      code: `<AppShellLeftRail aria-label="Workspace sections" footer={(mode) => (
+  <Popover>
+    <PopoverTrigger asChild>
+      <RailLeadingItem mode={mode} label="Account"
+        leading={<Avatar size="xs" name="Release engineer" alt="" />} />
+    </PopoverTrigger>
+    <PopoverContent side={mode === 'rail' ? 'end' : 'bottom'} aria-label="Account details">
+      <PopoverBody>Release engineer</PopoverBody>
+    </PopoverContent>
+  </Popover>
+)}>
+  {(mode) => <RailLeadingItem mode={mode} label="Library" href="?item=03-document-collection"
+    leading={<Icon icon={BookOpenIcon} usage="slot" size="m" />} />}
+</AppShellLeftRail>`,
+    },
     {
       id: 'panes',
       title: 'Two scrolling sections in one inspector',

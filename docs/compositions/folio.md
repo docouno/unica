@@ -44,6 +44,8 @@ Run `make dev app=playground` and select a Folio scene from **Scenes**. You can 
 
 These are visual compositions with local state. Authentication, publishing, invitations, uploads, and integrations do not contact external services.
 
+The standalone sign-in scene uses the AuthCardShell design prototype. Workspace Overview, Invite & Access, Extensions, and Workspace Admin use the PageHeader design prototype. Their Usage tabs link to the consumer scenes.
+
 The editor's document reference opens a [Popover](../components/popover.md) from either the toolbar or the reference in the prose. Apply saves the reference details, Cancel discards the draft, and Unlink removes the reference. Preview and unlinked text display as plain text. The panel starts closed and anchors to whichever source opens it.
 
 The invitation stays centered at narrow widths. The properties panel docks to inline end on wide screens, with square corners and the full available height. At 600px or less, it becomes a bottom sheet and keeps the same mounted form. [Modal](../components/modal.md) · [Drawer](../components/drawer.md)

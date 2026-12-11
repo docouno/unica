@@ -1,0 +1,45 @@
+.page-header-proto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-12) var(--space-24);
+  inline-size: 100%;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.page-header-proto-copy {
+  display: grid;
+  flex: 1 1 22rem;
+  gap: var(--space-8);
+  min-inline-size: 0;
+}
+
+.page-header-proto-title,
+.page-header-proto-meta,
+.page-header-proto-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+  min-inline-size: 0;
+}
+
+.page-header-proto-heading {
+  max-inline-size: 100%;
+}
+
+.page-header-proto-meta {
+  column-gap: var(--space-16);
+}
+
+.page-header-proto-actions {
+  justify-content: flex-end;
+  max-inline-size: 100%;
+  margin-inline-start: auto;
+}
+
+.page-header-proto-actions > :where(button, a) {
+  max-inline-size: 100%;
+  white-space: normal;
+}

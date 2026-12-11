@@ -1,0 +1,19 @@
+.settings-proto-dialog-stage {
+  display: grid;
+  justify-items: start;
+  padding: var(--space-16);
+}
+
+.settings-proto-form,
+.settings-proto-standalone {
+  display: grid;
+  gap: var(--space-16);
+}
+
+.settings-proto-form [role='status']:empty {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

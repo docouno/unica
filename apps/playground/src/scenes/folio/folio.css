@@ -16,7 +16,7 @@
 }
 
 .folio-auth {
-  min-block-size: 920px;
+  min-block-size: 100dvh;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -49,9 +49,11 @@
   position: relative;
   isolation: isolate;
   display: grid;
-  gap: var(--space-16);
   justify-items: center;
-  padding: var(--space-32) var(--space-16);
+  padding-block: var(--space-8) var(--space-24);
+}
+.folio-auth-stage > .auth-card-shell-proto {
+  min-block-size: 0;
 }
 .folio-auth-stage::before {
   content: '';
@@ -60,11 +62,6 @@
   inset: -90px 0;
   pointer-events: none;
   background-image: var(--folio-auth-stage-aura);
-}
-.folio-auth-card {
-  inline-size: min(428px, 100%);
-  padding: 28px;
-  gap: 18px;
 }
 .folio-auth-compliance {
   display: flex;
@@ -111,20 +108,11 @@
     justify-items: end;
   }
 }
-.folio-page-intro,
 .folio-section-heading {
   display: flex;
-  align-items: start;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-16);
-}
-.folio-page-intro > div {
-  min-inline-size: 0;
-  display: grid;
-  gap: var(--space-8);
-}
-.folio-section-heading {
-  align-items: center;
 }
 .folio-row {
   display: flex;
@@ -598,9 +586,6 @@
   .folio-admin-stage {
     padding: var(--space-24) var(--space-16);
   }
-  .folio-page-intro {
-    flex-direction: column;
-  }
   .folio-section-heading {
     align-items: start;
     flex-wrap: wrap;
@@ -634,9 +619,6 @@
   .folio-auth-topbar > .folio-row:last-child {
     inline-size: 100%;
     justify-content: end;
-  }
-  .folio-auth-card {
-    padding: var(--space-24);
   }
   .folio-auth-footer {
     justify-content: center;

@@ -1,0 +1,22 @@
+.section-layout-proto {
+  container: section-layout / inline-size;
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.section-layout-proto-grid {
+  display: grid;
+  align-items: start;
+  gap: var(--space-24);
+}
+
+.section-layout-proto-nav,
+.section-layout-proto-content {
+  min-inline-size: 0;
+}
+
+@container section-layout (min-width: 42rem) {
+  .section-layout-proto-grid:has(> .section-layout-proto-nav) {
+    grid-template-columns: minmax(10rem, 12rem) minmax(0, 1fr);
+  }
+}

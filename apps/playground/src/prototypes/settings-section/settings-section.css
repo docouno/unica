@@ -1,0 +1,59 @@
+.settings-section-proto {
+  display: grid;
+  gap: var(--space-16);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.settings-section-proto-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-8) var(--space-16);
+}
+
+.settings-section-proto-header > :first-child {
+  display: grid;
+  flex: 1 1 18rem;
+  min-inline-size: 0;
+  gap: var(--space-4);
+}
+
+.settings-section-proto-action {
+  max-inline-size: 100%;
+  margin-inline-start: auto;
+}
+
+.settings-section-proto-action > :where(button, a) {
+  max-inline-size: 100%;
+  white-space: normal;
+}
+
+.settings-group-proto {
+  min-inline-size: 0;
+}
+
+.settings-group-proto[data-layout='rows'] {
+  border: 1px solid var(--card-border);
+  border-radius: var(--surface-m-radius);
+  background: var(--card-bg-subtle);
+}
+
+.settings-group-proto[data-layout='rows'] > :where(:not([hidden])) {
+  padding: var(--space-12) var(--space-16);
+}
+
+.settings-group-proto[data-layout='rows'] > :where(:not([hidden])) ~ :where(:not([hidden])) {
+  border-block-start: 1px solid var(--card-border-subtle);
+}
+
+.settings-group-proto[data-layout='fields'] {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  align-items: start;
+  gap: var(--space-16);
+}
+
+.settings-group-proto[data-layout='fields'] > * {
+  min-inline-size: 0;
+}
