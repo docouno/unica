@@ -1,0 +1,79 @@
+.inline-field-preview {
+  min-inline-size: 0;
+  inline-size: 100%;
+}
+
+.inline-field-preview-trigger,
+.inline-field-preview-read {
+  display: flex;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-4);
+  min-block-size: var(--size-s-height);
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  padding: var(--space-4) var(--size-s-padding-x);
+  border: 1px solid transparent;
+  border-radius: var(--size-s-radius);
+  background: transparent;
+  color: var(--fg-primary);
+  font: 500 var(--text-size-body-s) / var(--text-size-body-s-lh) var(--font-family-base);
+  text-align: start;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.inline-field-preview-trigger {
+  cursor: pointer;
+  transition: background-color var(--_btn-state-duration, 0ms);
+}
+
+.inline-field-preview-trigger svg {
+  flex: none;
+  color: var(--fg-muted);
+}
+
+.inline-field-preview-trigger:not(:disabled):hover {
+  background: var(--_btn-ghost-neutral-bg-hover);
+}
+
+.inline-field-preview-trigger:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: -2px;
+}
+
+.inline-field-preview-trigger:disabled {
+  color: var(--fg-disabled);
+  cursor: default;
+}
+
+.inline-field-preview-trigger:disabled svg {
+  visibility: hidden;
+}
+
+.inline-field-preview-placeholder {
+  color: var(--fg-muted);
+}
+
+.inline-field-preview-trigger:disabled .inline-field-preview-placeholder {
+  color: inherit;
+}
+
+@media (pointer: coarse) {
+  .inline-field-preview-trigger {
+    min-block-size: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inline-field-preview-trigger {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .inline-field-preview-trigger:focus-visible {
+    outline-color: Highlight;
+  }
+}

@@ -1,3 +1,4 @@
+import { chipCountCase } from './chip-count-case.js';
 import { ChipGroup } from '@docouno/unica';
 import { defineComponent } from '../../workbench/types.js';
 import { disabled, eventProp, required, size, toggle, choice } from '../control-props.js';
@@ -145,6 +146,7 @@ export function DocumentFormats() {
       caption: 'Single choice uses radio buttons. Multiple choice uses checkboxes.',
     },
   ],
+  cases: [chipCountCase],
   compositions: [
     {
       id: 'fit',

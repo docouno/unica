@@ -1,0 +1,98 @@
+.facet-list-preview {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.facet-item-preview {
+  appearance: none;
+  display: grid;
+  grid-template-columns: 1em minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: var(--space-8);
+  inline-size: 100%;
+  min-block-size: var(--size-s-height);
+  padding: var(--space-4) var(--space-8);
+  border: 1px solid transparent;
+  border-radius: var(--size-s-radius);
+  background: transparent;
+  color: var(--fg-primary);
+  font: 500 var(--text-size-body-s) / var(--text-size-body-s-lh) var(--font-family-base);
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--_btn-state-duration, 0ms);
+}
+
+.facet-item-preview-check {
+  inline-size: 1em;
+  block-size: 1em;
+  visibility: hidden;
+  color: var(--accent-soft-fg);
+}
+
+.facet-item-preview-label {
+  grid-column: 2;
+  overflow-wrap: anywhere;
+}
+
+.facet-item-preview-count {
+  grid-column: 3;
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.facet-item-preview:not(:disabled):hover {
+  background: var(--_btn-ghost-neutral-bg-hover);
+}
+
+.facet-item-preview[aria-pressed='true'] {
+  background: var(--_chip-selected-bg);
+  border-color: var(--_chip-selected-border);
+}
+
+.facet-item-preview[aria-pressed='true']:not(:disabled):hover {
+  background: color-mix(in srgb, var(--_chip-selected-bg), var(--accent-soft-bg) 35%);
+}
+
+.facet-item-preview[aria-pressed='true'] .facet-item-preview-check {
+  visibility: visible;
+}
+
+.facet-item-preview:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: -2px;
+}
+
+.facet-item-preview:disabled {
+  color: var(--fg-disabled);
+  cursor: default;
+}
+
+.facet-item-preview:disabled :is(.facet-item-preview-count, .facet-item-preview-check) {
+  color: inherit;
+}
+
+@media (pointer: coarse) {
+  .facet-item-preview {
+    min-block-size: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .facet-item-preview {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .facet-item-preview[aria-pressed='true'] {
+    border-color: Highlight;
+  }
+
+  .facet-item-preview:focus-visible {
+    outline-color: Highlight;
+  }
+}

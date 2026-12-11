@@ -1,0 +1,16 @@
+.active-filter-bar-preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: var(--space-4) var(--space-8);
+  min-inline-size: 0;
+}
+
+.active-filter-bar-preview > * {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.active-filter-bar-preview > :first-child {
+  flex: 1 1 140px;
+}

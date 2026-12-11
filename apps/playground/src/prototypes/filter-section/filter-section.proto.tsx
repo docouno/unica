@@ -1,0 +1,64 @@
+import { Button } from '@docouno/unica';
+import { useId, useLayoutEffect, useRef } from 'react';
+import type { ComponentPropsWithoutRef, ReactNode } from 'react';
+import './filter-section.css';
+
+interface SectionProps extends ComponentPropsWithoutRef<'section'> {
+  title: string;
+  children: ReactNode;
+  onClear?: (() => void) | undefined;
+}
+
+export function FilterSectionPreview({ title, children, onClear, ...section }: SectionProps) {
+  const titleId = useId();
+  const heading = useRef<HTMLHeadingElement>(null);
+  const previousAction = useRef<HTMLButtonElement | null>(null);
+
+  useLayoutEffect(() => {
+    const action = previousAction.current;
+    if (
+      !onClear &&
+      action &&
+      !action.isConnected &&
+      action.ownerDocument.activeElement === action.ownerDocument.body
+    ) {
+      heading.current?.focus();
+    }
+    if (!onClear) {
+      previousAction.current = null;
+    }
+  }, [onClear]);
+
+  return (
+    <section {...section} aria-labelledby={titleId} className="filter-section-preview">
+      <header className="filter-section-preview-header">
+        <h3 id={titleId} ref={heading} tabIndex={-1}>
+          {title}
+        </h3>
+        <span className="filter-section-preview-action">
+          <Button
+            key={onClear ? 'clear' : 'reserve'}
+            size="s"
+            variant="ghost"
+            tone="neutral"
+            style={onClear ? undefined : { visibility: 'hidden' }}
+            aria-label={`Clear ${title} filters`}
+            disabled={!onClear}
+            onFocus={(event) => {
+              previousAction.current = event.currentTarget;
+            }}
+            onBlur={(event) => {
+              if (event.relatedTarget) {
+                previousAction.current = null;
+              }
+            }}
+            onClick={onClear}
+          >
+            Clear
+          </Button>
+        </span>
+      </header>
+      {children}
+    </section>
+  );
+}

@@ -1,0 +1,42 @@
+.compact-properties-preview {
+  container: compact-properties / inline-size;
+}
+
+.compact-property-row-preview {
+  display: grid;
+  grid-template-columns: minmax(0, 38%) minmax(0, 1fr);
+  column-gap: var(--space-8);
+  align-items: start;
+  padding-inline: var(--space-12);
+  overflow-wrap: anywhere;
+  font: 500 var(--text-size-body-xs) / var(--text-size-body-xs-lh) var(--font-family-base);
+}
+
+.compact-property-row-preview-label {
+  grid-column: 1;
+  grid-row: 1;
+  padding-block: var(--space-4);
+  min-block-size: var(--size-s-height);
+  align-content: center;
+  color: var(--fg-secondary);
+  font-weight: 600;
+}
+
+.compact-property-row-preview-control {
+  min-inline-size: 0;
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.compact-property-row-preview-description {
+  grid-column: 1;
+  grid-row: 2;
+  color: var(--fg-muted);
+  padding-block-end: var(--space-8);
+}
+
+@container compact-properties (inline-size < 285px) {
+  .compact-property-row-preview-description {
+    grid-column: 1 / -1;
+  }
+}

@@ -1,3 +1,6 @@
+import { PropertiesStudy } from '../inline-field/metadata-fields.js';
+import { propertyOwner } from '../inline-field/property-controls.js';
+import { panelWidth } from '../filter-section/filter-sidebar-controls.js';
 import { Badge, Input, PropertyRow, SettingsRow, Switch, Text } from '@docouno/unica';
 import { useId } from 'react';
 import type { ReactElement } from 'react';
@@ -79,6 +82,17 @@ export default defineComponent({
   <Input id="revision-title" aria-describedby="revision-help" defaultValue="Interview brief" variant="ghost" />
 </PropertyRow>`,
   cases: [
+    {
+      id: 'compact-properties',
+      title: 'Compact properties with inline editors',
+      kind: 'behavior',
+      mode: 'live',
+      reset: true,
+      controls: { width: panelWidth, rejectEdit: propertyOwner },
+      caption:
+        'Compare the shared start edge across text values and a ghost Select. Resize the study to 260 px and read the full label and description.',
+      render: PropertiesStudy,
+    },
     {
       id: 'values',
       title: 'Read-only values',

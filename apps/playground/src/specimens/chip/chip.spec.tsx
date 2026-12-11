@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { ChipProps } from '@docouno/unica';
 import { TopicFilters } from './topic-filters.js';
 import topicFiltersSource from './topic-filters.tsx?raw';
+import { chipCountCase } from './chip-count-case.js';
 import { FolderIcon } from '@phosphor-icons/react';
 import { Chip } from '@docouno/unica';
 import { defineComponent } from '../../workbench/types.js';
@@ -153,6 +154,7 @@ export function CollectionFilter() {
     },
   ],
   cases: [
+    chipCountCase,
     {
       id: 'selection-widths',
       title: 'Stable widths and icon replacement',

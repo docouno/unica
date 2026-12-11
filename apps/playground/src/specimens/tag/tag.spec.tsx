@@ -1,3 +1,5 @@
+import { TagActions } from './assigned-tags.js';
+import { tagPickerComposition, tagPickerDrawerCase } from './tag-picker-story.js';
 import { defineComponent } from '../../workbench/types.js';
 import type { ComponentValues, PropSchema } from '../../workbench/types.js';
 import { withOverlaySurface } from '../shared/with-overlay-surface.js';
@@ -150,6 +152,17 @@ export default defineComponent({
   ],
   cases: [
     {
+      id: 'link-actions',
+      title: 'Links and removal in a single tag',
+      kind: 'behavior',
+      mode: 'live',
+      reset: true,
+      caption:
+        'Open a tag with no remove button, open a tag whose removal is unavailable, or remove a tag with no link.',
+      render: withOverlaySurface(() => <TagActions />, 'border-box'),
+    },
+    tagPickerDrawerCase,
+    {
       id: 'anatomy',
       title: 'Label, leading icon and remove plate',
       kind: 'behavior',
@@ -205,6 +218,7 @@ export default defineComponent({
     tagGroupCases.overlay,
   ],
   compositions: [
+    tagPickerComposition,
     {
       id: 'fit',
       title: 'Tags beside fields and controls',

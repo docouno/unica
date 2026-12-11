@@ -1,0 +1,34 @@
+# InlineField design handoff
+
+InlineField is a short plain-text value with an explicit editing action. The compact PropertyRow treatment places several such values next to their property names. It also accommodates passive values and ordinary ghost fields such as Select.
+
+## Layout and states
+
+At rest, fit the read control to the text and quiet trailing pencil, within the available column. Align the text with the small ghost field inset and grow the control for wrapped values. A blank value uses the supplied add prompt. Hover adds the inherited neutral ghost feedback. Keyboard focus adds an inset outline. When unavailable, use disabled ink and omit the pencil. Read-only text stays readable and selectable. A coarse pointer gets at least a 44 px activation target.
+
+Opening replaces the value with a small ghost Input in the same slot. The editor may fill the available column. Place the caret at the end on activation. Values wrap in reading mode. The draft stays single-line.
+
+The compact PropertyRow uses a 38% label column and the remaining space for values, with an 8 px column gap and 12 px panel gutters. All value slots share one logical starting line. Labels and long values can wrap inside their columns. At container widths below 285 px, a description goes under the pair across both columns. At wider widths it sits under the label. Labels and descriptions stay associated with the control in both modes. Keep the ordinary SettingsRow layout for settings.
+
+## Interaction and focus
+
+| Input                                     | Result                                                                                                      |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Tab to the value                          | Focus its read button and keep the value visible.                                                           |
+| Click, Enter or Space on the read button  | Open and focus the editor.                                                                                  |
+| Enter in the editor                       | Request the changed text once and return to the read button. Preserve the enclosing form.                   |
+| Tab, Shift+Tab or pointer focus elsewhere | Request the changed text once and follow the new focus destination.                                         |
+| Escape in the editor                      | Discard the draft and restore focus to the read button. Inside a Drawer this Escape belongs to the field.   |
+| IME composition                           | Let the IME handle Enter and Escape while composing.                                                        |
+| Owner declines                            | Render the most recent accepted value.                                                                      |
+| Owner replaces the value during a draft   | Discard the obsolete draft and return to reading. If focus was in the editor, return it to the read button. |
+
+Preserve the accepted string, including leading and trailing spaces and an empty string. Settings, validation policy and storage stay with the application. When the eventual component accepts a form name, submit one accepted value and keep the draft separate. Disabled fields are excluded. Native form reset discards drafts without a change request. If a reset button's pointer activation blurs the editor before reset, successful reset takes precedence over that blur. Tab to reset is an ordinary focus exit. Direct successful reset restores read focus only if the editor still held focus. These form cases belong to the library handoff.
+
+## Inspect the design
+
+- [Neighboring properties](/?item=inline-field&tab=compositions&block=properties) offers 260 and 300 px widths, actual ghost Select and a control for owner refusal. Compare the long, short, empty and read-only values.
+- [Cancel inside a drawer](/?item=inline-field&tab=states&block=drawer) lets you verify both Escape actions.
+- [Document inspector](/?item=inline-field&tab=compositions&block=inspector) pairs the editors with splitter and assigned tags. [Tag actions and picker](/?item=tag&tab=compositions&block=tag-picker) demonstrates the linked and removable assignments together.
+
+Focus, editing and the draft are live. Native form participation is part of the library handoff.

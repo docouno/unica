@@ -1,0 +1,9 @@
+# ActiveFilterBar design handoff
+
+A wrapping summary of the applied filters, with the shipped TagGroup removal behavior and a separate neutral ghost **Clear all** action. Use one collection of applied IDs to render the bar and the originating controls. Only accepted changes update the bar.
+
+The group and clear action wrap with 8 px horizontal and 4 px vertical gaps. The group contains individually named remove actions, such as **Remove In review filter**. Clear all issues a single request to clear the collection. As long as remove targets remain, TagGroup owns their focus. It skips unavailable targets and moves to the next or previous action. Empty content occupies no visual space or keyboard stop.
+
+Keep the bar mounted so it can observe an accepted transition to empty. When the last focused remove action or Clear all disappears, send focus to the supplied persistent target, usually the first filter. If focus moved outside during the wait, respect that destination. A rejected request leaves the previous collection and actions intact.
+
+[Document filter sidebar](/?item=active-filter-bar&tab=compositions&block=sidebar) starts with three filters, includes two separate section resets and has an owner response control. [Return to a filter after removal](/?item=active-filter-bar&tab=compositions&block=last-filter) isolates the final focus transfer. Both are live.
