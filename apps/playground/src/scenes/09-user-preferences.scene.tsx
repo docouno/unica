@@ -148,7 +148,7 @@ function PreferencesScene(): ReactElement {
               </>
             }
           >
-            <Breadcrumb size="s">
+            <Breadcrumb size="s" overflow="collapse">
               <span>Platform engineer</span>
               <span>Preferences</span>
               <BreadcrumbPage>Appearance & editor</BreadcrumbPage>

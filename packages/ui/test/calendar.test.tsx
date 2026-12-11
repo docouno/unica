@@ -1,7 +1,7 @@
 import { fireEvent, render, within } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { Calendar, DateRangePicker, FormField } from '../src/index.js';
-import type { CalendarProps, DateRangePickerProps } from '../src/index.js';
+import type { CalendarProps, DatePickerProps, DateRangePickerProps } from '../src/index.js';
 
 it('commits a single full range while keeping the selected days during a replacement', () => {
   const commit = vi.fn();
@@ -69,14 +69,24 @@ it('keeps a single input, a linked label and an atomic form transport', () => {
 it('constrains unrelated props and accepts readonly tuples in the public types', () => {
   const accepted = ['2026-09-01', '2026-09-03'] as const;
   const calendar: CalendarProps = { mode: 'range', value: accepted };
-  const range: DateRangePickerProps = { fromName: 'start', toName: 'end', value: accepted };
+  const single: DatePickerProps = { name: 'review', width: 'auto' };
+  const range: DateRangePickerProps = {
+    fromName: 'start',
+    toName: 'end',
+    value: accepted,
+    width: 'full',
+  };
   // @ts-expect-error Range constraints belong to mode="range".
   const singleWithRange: CalendarProps = { value: '2026-09-01', minRangeDays: 2 };
   // @ts-expect-error Both successful range names are required.
   const halfName: DateRangePickerProps = { fromName: 'start' };
   // @ts-expect-error A partial or loose array is not a date range.
   const halfValue: DateRangePickerProps = { value: ['2026-09-01'] };
-  expect([calendar, range, singleWithRange, halfName, halfValue]).toHaveLength(5);
+  // @ts-expect-error Field width accepts only the full and auto roles.
+  const customWidth: DatePickerProps = { width: '300px' };
+  expect([calendar, single, range, singleWithRange, halfName, halfValue, customWidth]).toHaveLength(
+    7,
+  );
 });
 
 it('starts a new selection when the public mode changes', () => {

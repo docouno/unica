@@ -44,9 +44,19 @@ export function useSheetGeometry(
       const chrome = surface.querySelectorAll<HTMLElement>(
         '.unica-app-shell-sheet-header, .unica-app-shell-sheet-rail, .unica-app-shell-aside-header, .unica-app-shell-aside-footer',
       );
+      const mergedHeader = surface.querySelector(
+        '.unica-app-shell-aside-header[data-unica-app-shell-aside-sheet-header]',
+      );
+      const mergedAside = mergedHeader?.parentElement;
       const style = view.getComputedStyle(surface);
       const chromeHeight =
-        [...chrome].reduce((sum, node) => sum + node.offsetHeight, 0) +
+        [...chrome].reduce(
+          (sum, node) =>
+            !mergedAside || node === mergedHeader || node.parentElement === mergedAside
+              ? sum + node.offsetHeight
+              : sum,
+          0,
+        ) +
         (parseFloat(style.paddingBlockStart) || 0) +
         (parseFloat(style.paddingBlockEnd) || 0);
       setWholeScroll(surface.clientHeight - chromeHeight < 96);

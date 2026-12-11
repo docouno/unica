@@ -2,12 +2,13 @@
 
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import postcss from 'postcss';
 import { createRef } from 'react';
+import type { ReactElement } from 'react';
 import { renderToString } from 'react-dom/server';
-import { afterEach, expect, it } from 'vitest';
-import { Input, PropertyRow, SettingsRow, StickyActionBar } from '../src/index.js';
+import { afterEach, expect, it, vi } from 'vitest';
+import { Input, PropertyRow, SettingsRow, StickyActionBar, UnicaProvider } from '../src/index.js';
 
 afterEach(cleanup);
 
@@ -115,4 +116,58 @@ it('aligns StickyActionBar flush with its containing column', () => {
     });
   });
   expect(decls.get('margin-inline')).toBe('0');
+});
+
+it('localizes a sticky action region while retaining authored names in server and hydrated markup', () => {
+  const save = vi.fn();
+  function workspace(label: string): ReactElement {
+    return (
+      <>
+        <StickyActionBar>Default summary</StickyActionBar>
+        <UnicaProvider messages={{ stickyActionBar: { label } }}>
+          <UnicaProvider messages={{ stickyActionBar: { label: undefined } }}>
+            <StickyActionBar
+              aria-label=" "
+              aria-labelledby=" "
+              actions={<button onClick={save}>Save</button>}
+            >
+              Document summary
+            </StickyActionBar>
+          </UnicaProvider>
+          <UnicaProvider messages={{ stickyActionBar: { label: 'Настройки не сохранены' } }}>
+            <StickyActionBar>Settings summary</StickyActionBar>
+            <StickyActionBar aria-label="Preferences">Preference summary</StickyActionBar>
+            <h2 id="review">Review changes</h2>
+            <StickyActionBar aria-labelledby="review" aria-label="Other name">
+              Review summary
+            </StickyActionBar>
+          </UnicaProvider>
+        </UnicaProvider>
+      </>
+    );
+  }
+  const container = document.createElement('div');
+  document.body.append(container);
+  const initial = workspace('Несохранённые изменения');
+  container.innerHTML = renderToString(initial);
+  const region = within(container).getByRole('region', { name: 'Несохранённые изменения' });
+  const { rerender } = render(initial, { container, hydrate: true });
+  expect(screen.getByRole('region', { name: 'Несохранённые изменения' })).toBe(region);
+  expect(screen.getByRole('region', { name: 'Unsaved changes' }).textContent).toBe(
+    'Default summary',
+  );
+  expect(screen.getByRole('region', { name: 'Настройки не сохранены' }).textContent).toBe(
+    'Settings summary',
+  );
+  expect(screen.getByRole('region', { name: 'Preferences' }).textContent).toBe(
+    'Preference summary',
+  );
+  expect(screen.getByRole('region', { name: 'Review changes' }).textContent).toBe('Review summary');
+  fireEvent.click(within(region).getByRole('button', { name: 'Save' }));
+
+  rerender(workspace('Unpublished edits'));
+  expect(screen.getByRole('region', { name: 'Unpublished edits' })).toBe(region);
+  expect(region.textContent).toContain('Document summary');
+  fireEvent.click(within(region).getByRole('button', { name: 'Save' }));
+  expect(save).toHaveBeenCalledTimes(2);
 });

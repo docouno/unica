@@ -7,9 +7,9 @@ export default {
     origin,
   }) => {
     await page.setViewportSize({ width: 1500, height: 900 });
-    for (const [item, width] of [
-      ['03-document-collection', 360],
-      ['04-document-reader', 320],
+    for (const [item, width, dialogName] of [
+      ['03-document-collection', 360, 'Collection scope'],
+      ['04-document-reader', 320, 'Inspector'],
     ]) {
       await page.goto(
         new URL('/?item=' + item + '&family=frost&scheme=light&vp=1280&dir=rtl', origin).href,
@@ -42,7 +42,7 @@ export default {
 
       await page.getByRole('combobox', { name: 'Width', exact: true }).selectOption('360');
       await scene.getByRole('button', { name: 'Inspector', exact: true }).click();
-      await scene.getByRole('dialog', { name: 'Inspector' }).waitFor();
+      await scene.getByRole('dialog', { name: dialogName, exact: true }).waitFor();
       const sheet = await measure();
       assert.equal(sheet.background, 'rgba(0, 0, 0, 0)');
       assert.ok(

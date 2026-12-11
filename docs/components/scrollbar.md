@@ -37,7 +37,7 @@ Direct keyboard focus strengthens the indicator. On desktop native parts, thumb 
 
 ## Auto-hide visibility
 
-Styled scrollbars are visible by default. An outermost `UnicaProvider scrollbars="auto-hide"` enables auto-hide for the document. For server rendering, spread `getUnicaRootProps({ theme, scrollbars: 'auto-hide' })` on `<html>` for the same initial appearance. Multiple React roots share that document default until the last auto-hide root unmounts.
+Styled scrollbars are visible by default. An outermost `UnicaProvider scrollbars="auto-hide"` enables auto-hide for the document. For server rendering, pass the same settings to `UnicaProvider` and spread `getUnicaRootProps(settings)` on `<html>` for the same initial appearance. Omit `scrollbars` from both when the page settings clear its preference. On pages with multiple React roots, auto-hide stays active while any root requests it. The document resumes the mode set by the application markup when the last root releases its request.
 
 A nested `UnicaProvider` renders its children directly. Give the subtree a DOM boundary using `getUnicaRootProps({ scrollbars })` on its existing container. The nearest boundary sets the default for its descendants, including the boundary itself when it is a scroll owner. A nested auto-hide provider enables interaction for its marked subtree while siblings keep their own mode. Apply the same boundary to a portal container when it sits elsewhere in the DOM.
 

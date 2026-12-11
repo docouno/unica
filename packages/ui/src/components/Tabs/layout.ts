@@ -6,6 +6,7 @@ import {
   getDocumentFonts,
   matchesSafe,
 } from '../../core/dom.js';
+import { createFrameJob } from '../../core/frame-scheduler.js';
 import { useIsoLayoutEffect } from '../../core/useIsoLayoutEffect.js';
 import { breakpointValue, breakpoints } from '../Layout/responsive.js';
 import type { LayoutStyle, Responsive } from '../Layout/responsive.js';
@@ -31,21 +32,29 @@ export function distributionStyle(
   distribution: Responsive<TabsDistribution> | undefined,
 ): LayoutStyle {
   let current: TabsDistribution = 'content';
+  let hasContent = false;
   const style: LayoutStyle = {};
   for (const breakpoint of breakpoints) {
     current = breakpointValue(distribution, breakpoint) ?? current;
+    hasContent ||= current === 'content';
     const { columns, width, padding, triggerMax } = distributions[current];
     style[`--_tabs-${breakpoint}-columns` as const] = columns;
     style[`--_tabs-${breakpoint}-width` as const] = width;
     style[`--_tabs-${breakpoint}-padding` as const] = padding;
     style[`--_tabs-${breakpoint}-trigger-max` as const] = triggerMax;
   }
+  const intrinsic = distributions[hasContent ? 'content' : 'equal'];
+  style['--_tabs-measure-columns'] = intrinsic.columns;
+  style['--_tabs-measure-width'] = intrinsic.width;
   return style;
 }
 
 const scrollTolerance = 1;
 const revealClearance = 5;
 const browseContext = 24;
+const intrinsicWidthProperty = '--_tabs-intrinsic-width';
+const measuredAttribute = 'data-unica-tabs-measured';
+const measuringAttribute = 'data-unica-tabs-measuring';
 const overflowAttribute = 'data-unica-tabs-overflow';
 const countClippedAttribute = 'data-unica-tabs-count-clipped';
 const countSelector = '.unica-tabs-count';
@@ -126,10 +135,29 @@ function revealTab(list: HTMLDivElement, tab: HTMLButtonElement): void {
   list.scrollTo({ left: list.scrollLeft + delta / scale, behavior: 'instant' });
 }
 
+function updateIntrinsicWidth(list: HTMLDivElement): void {
+  const frame = list.parentElement;
+  const strip = list.firstElementChild;
+  if (!frame || !strip || !list.getClientRects().length) {
+    return;
+  }
+  // Give the contained frame a stable intrinsic contribution. Measure a
+  // responsive strip in content distribution independently of its breakpoint.
+  strip.setAttribute(measuringAttribute, '');
+  const width = getComputedStyleSafe(strip)?.inlineSize;
+  strip.removeAttribute(measuringAttribute);
+  if (width?.endsWith('px') && frame.style.getPropertyValue(intrinsicWidthProperty) !== width) {
+    frame.style.setProperty(intrinsicWidthProperty, width);
+    frame.setAttribute(measuredAttribute, '');
+  }
+}
+
 function updateOverflow(list: HTMLDivElement): void {
   const position = list.scrollLeft;
+  updateIntrinsicWidth(list);
   list.removeAttribute(overflowAttribute);
-  const overflows = list.scrollWidth - list.clientWidth > scrollTolerance;
+  const width = list.clientWidth;
+  const overflows = width > 0 && list.scrollWidth - width > scrollTolerance;
   list.toggleAttribute(overflowAttribute, overflows);
   if (overflows && position !== list.scrollLeft) {
     list.scrollLeft = position;
@@ -220,8 +248,13 @@ export function useTabsLayout(
     if (!list) {
       return;
     }
-    if (horizontal && list.clientWidth) {
+    if (horizontal) {
+      // An empty strip can leave its viewport at zero until the next measurement.
       updateOverflow(list);
+    } else {
+      list.removeAttribute(overflowAttribute);
+    }
+    if (horizontal && list.clientWidth) {
       const focused = items.find(({ node }) => matchesSafe(node, ':focus-visible'));
       if (focused) {
         browsing.current = false;
@@ -231,8 +264,6 @@ export function useTabsLayout(
       if (target) {
         revealTab(list, target.node);
       }
-    } else {
-      list.removeAttribute(overflowAttribute);
     }
     update();
   }, [horizontal, items, listRef, selected, update]);
@@ -251,7 +282,10 @@ export function useTabsLayout(
     if (!list || !view) {
       return;
     }
-    const resize = view.ResizeObserver && new view.ResizeObserver(sync);
+    const frame = createFrameJob(list.ownerDocument, {
+      measure: () => sync,
+    });
+    const resize = view.ResizeObserver && new view.ResizeObserver(frame.schedule);
     resize?.observe(list);
     if (list.firstElementChild) {
       resize?.observe(list.firstElementChild);
@@ -271,6 +305,7 @@ export function useTabsLayout(
 
     return () => {
       resize?.disconnect();
+      frame.dispose();
       fonts?.removeEventListener('loadingdone', sync);
       contrast?.removeEventListener('change', sync);
       pointer?.removeEventListener('change', sync);

@@ -74,7 +74,7 @@ export default {
     assert.equal(await matrix.locator(nativePanel).count(), 0);
     await assertFocused(both);
     for (const [slice, rows] of [
-      ['sizes', 3],
+      ['sizes', 4],
       ['placement', 12],
     ]) {
       await openWorkbench(page, { tab: 'states', mode: 'overview', slice });

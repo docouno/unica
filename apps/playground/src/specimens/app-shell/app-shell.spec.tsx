@@ -531,7 +531,7 @@ export default defineComponent({
       kind: 'surface',
       mode: 'live',
       caption:
-        'Each compact workspace opens one panel in its own viewport. Close the panel, then reopen it from the workspace header.',
+        'Each compact workspace opens one panel in its own viewport. The inspector places Close alongside its title. Close the panel, then reopen it from the workspace header.',
       render: DrawerLayouts,
     },
     {

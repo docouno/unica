@@ -192,6 +192,31 @@ function resolveColorToken(props: ReadonlyMap<string, string>, token: string): R
   return parseColor(current);
 }
 
+it('provides six distinct categorical fills with at least 3:1 contrast on every chart ground', async () => {
+  const css = await readFile(resolve(import.meta.dirname, '../src/styles.css'), 'utf8');
+
+  for (const preset of THEME_PRESETS) {
+    const props = parsePresetBlock(css, preset.id);
+    const fills = Array.from({ length: 6 }, (_, index) =>
+      resolveColorToken(props, `--series-${index + 1}`),
+    );
+    expect(new Set(fills.map(({ r, g, b }) => `${r},${g},${b}`)).size).toBe(6);
+    for (const ground of ['--bg-canvas', '--bg-surface', '--bg-surface-raised']) {
+      const backdrop = resolveColorToken(props, ground);
+      expect(backdrop.a, `${preset.id} ${ground}`).toBe(1);
+      fills.forEach((fill, index) => {
+        expect(fill.a, `${preset.id} --series-${index + 1}`).toBe(1);
+        const pair = `${preset.id} series ${index + 1} on ${ground}`;
+        expect(contrast(fill, backdrop), pair).toBeGreaterThanOrEqual(3);
+      });
+    }
+
+    for (const level of ['s', 'm', 'l']) {
+      expect(props.get(`--shadow-${level}`), `${preset.id} --shadow-${level}`).toBeTruthy();
+    }
+  }
+});
+
 it('preserves monotonic surface elevation and WCAG 2.1 contrast across all 6 presets', async () => {
   const css = await readFile(resolve(import.meta.dirname, '../src/styles.css'), 'utf8');
 

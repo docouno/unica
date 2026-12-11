@@ -5,6 +5,17 @@
     font-family: var(--font-family-base);
   }
 
+  .unica-date-picker[data-unica-date-picker-width='auto'] {
+    inline-size: fit-content;
+    max-inline-size: 100%;
+  }
+
+  .unica-date-picker[data-unica-date-picker-width='auto'] > .unica-date-picker-error {
+    /* Supporting copy wraps to the field without contributing to its intrinsic width. */
+    contain: inline-size;
+    overflow-wrap: anywhere;
+  }
+
   .unica-date-picker-field {
     --_date-picker-height: var(--size-m-height);
     --_date-picker-padding: var(--size-m-padding-x);
@@ -39,9 +50,27 @@
     --_date-picker-icon: var(--size-l-icon);
   }
 
-  .unica-date-picker-editor {
+  .unica-date-picker[data-unica-date-picker-width='auto'] > .unica-date-picker-field {
+    /* The fallback grid reserves complete action and indicator tracks. */
+    grid-auto-columns: max-content;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+
+  @supports (field-sizing: content) {
+    .unica-date-picker[data-unica-date-picker-width='auto'] .unica-date-picker-editor {
+      min-inline-size: 1ch;
+    }
+  }
+
+  .unica-date-picker-editor,
+  .unica-date-picker-field > .unica-input-sizer {
     unicode-bidi: isolate;
     font-variant-numeric: tabular-nums;
+  }
+
+  .unica-date-picker-field > .unica-input-sizer {
+    direction: ltr;
   }
 
   .unica-date-picker-actions {

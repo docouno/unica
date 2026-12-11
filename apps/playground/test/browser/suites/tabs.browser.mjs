@@ -1435,6 +1435,181 @@ export default {
     }
   },
 
+  'Tabs keep their intrinsic width beside a dynamic count and resolve the local distribution':
+    async ({ page, mount }) => {
+      await page.setViewportSize({ width: 390, height: 600 });
+      await mount('tabs', { direction: 'rtl', textScale: 120, reducedMotion: 'reduce' });
+      const toolbar = page.getByTestId('tabs-toolbar');
+      const views = list(page);
+      const forward = toolbar.getByRole('button', { name: 'More views' });
+      const back = toolbar.getByRole('button', { name: 'Previous views' });
+      const bounds = () =>
+        views.evaluate((node) => {
+          const { left, right, width } = node.getBoundingClientRect();
+          const counter = node.closest('[data-testid="tabs-toolbar"]').querySelector('output');
+          return {
+            left,
+            right,
+            width,
+            counterRight: counter.getBoundingClientRect().right,
+            scrolls: node.scrollWidth > node.clientWidth,
+          };
+        });
+      await change(page, {
+        toolbar: true,
+        width: 350,
+        order: ['A', 'B'],
+        labels: ['Обзор', 'История'],
+        direction: 'rtl',
+      });
+      const short = await bounds();
+      assert.ok(short.width > 100 && short.width < 300);
+      assert.equal(short.scrolls, false);
+      assert.ok(short.left - short.counterRight >= 7);
+      assert.equal(await forward.isVisible(), false);
+      assert.equal(await back.isVisible(), false);
+      await toolbar.evaluate((node) => {
+        node.style.setProperty('--font-family-base', 'monospace');
+      });
+      await page.waitForFunction(async (width) => {
+        await document.fonts.ready;
+        const node = document.querySelector('[data-testid="tabs-toolbar"] [role="tablist"]');
+        return Math.abs(node.getBoundingClientRect().width - width) > 1;
+      }, short.width);
+      assert.equal((await bounds()).scrolls, false);
+      await toolbar.evaluate((node) => {
+        node.style.removeProperty('--font-family-base');
+      });
+
+      await change(page, {
+        order: ['A', 'B', 'C', 'D'],
+        labels: ['Настройки коллекции', 'Экспорт и архивы', 'Доступные проекты', 'Классификация'],
+        count: '987 654',
+      });
+      assert.equal((await bounds()).scrolls, true);
+      await forward.click();
+      await back.waitFor();
+      await tab(page, 'Настройки коллекции').focus();
+      const pageScroll = await page.evaluate(() => [scrollX, scrollY]);
+      await pressKeys(page, 'End');
+      const last = tab(page, 'Классификация');
+      await assertFocused(last);
+      assert.equal(await last.getAttribute('aria-selected'), 'true');
+      const narrowed = await bounds();
+      const lastBounds = await getBox(last);
+      assert.ok(lastBounds.x >= narrowed.left && lastBounds.x + lastBounds.width <= narrowed.right);
+      assert.deepEqual(await page.evaluate(() => [scrollX, scrollY]), pageScroll);
+
+      await page.setViewportSize({ width: 1110, height: 600 });
+      await change(page, {
+        width: 900,
+        selected: 'A',
+        count: '9',
+        direction: 'ltr',
+        labels: [
+          'Collection configuration',
+          'Export and archiving tools',
+          'Available workspaces',
+          'Classification metadata',
+        ],
+      });
+      const sample = () =>
+        views.evaluate(async (node) => {
+          await document.fonts.ready;
+          const frames = [];
+          for (let frame = 0; frame < 5; frame++) {
+            await new Promise((resolve) => requestAnimationFrame(resolve));
+            const widths = [...node.querySelectorAll('[role="tab"]')].map((tab) => tab.offsetWidth);
+            frames.push({
+              width: node.clientWidth,
+              equal: Math.max(...widths) - Math.min(...widths) <= 1,
+              overflow: node.scrollWidth > node.clientWidth,
+            });
+          }
+          return frames;
+        });
+      const wide = await sample();
+      assert.ok(wide.every((frame) => frame.width >= 768 && frame.equal && !frame.overflow));
+      const peer = page.getByRole('tablist', { name: 'Comparison views' });
+      const peerWidths = await peer
+        .getByRole('tab')
+        .evaluateAll((nodes) => nodes.map((node) => node.offsetWidth));
+      assert.ok(Math.max(...peerWidths) - Math.min(...peerWidths) > 1);
+      await change(page, { width: 690, count: '928 734' });
+      const narrow = await sample();
+      assert.ok(narrow.every((frame) => frame.width < 768 && !frame.equal && frame.overflow));
+      await change(page, { width: 900, count: '9' });
+      assert.deepEqual(await sample(), wide);
+      assert.equal(await forward.isVisible(), false);
+      assert.equal(await back.isVisible(), false);
+
+      await change(page, { flush: true, width: 690, count: '928 734' });
+      const narrowFlush = await sample();
+      assert.ok(narrowFlush.every((frame) => frame.width < 768 && !frame.equal && frame.overflow));
+      await change(page, { width: 900, count: '9' });
+      const wideFlush = await sample();
+      assert.ok(
+        wideFlush.every((frame) => frame.width >= 768 && frame.equal && !frame.overflow),
+        `Flush distribution after widening: ${JSON.stringify(wideFlush)}`,
+      );
+      await change(page, { width: 690, count: '928 734' });
+      assert.deepEqual(await sample(), narrowFlush);
+      await change(page, { width: 900, count: '9' });
+      assert.deepEqual(await sample(), wideFlush);
+      assert.equal(await forward.isVisible(), false);
+      assert.equal(await back.isVisible(), false);
+
+      await change(page, {
+        distribution: 'equal',
+        flush: false,
+        width: 350,
+        order: ['A', 'B'],
+        labels: ['Overview', 'Activity'],
+      });
+      const equal = await sample();
+      assert.ok(equal.every((frame) => frame.equal && !frame.overflow));
+      await change(page, {
+        flush: true,
+        width: 240,
+        order: ['A', 'B', 'C', 'D'],
+        labels: ['Overview', 'Activity', 'Access', 'History'],
+      });
+      assert.equal((await bounds()).scrolls, true);
+      assert.equal(
+        await views.evaluate((node) => getComputedStyle(node.firstElementChild).paddingInlineStart),
+        '0px',
+      );
+    },
+
+  'Tabs restore the intrinsic width when a flush strip is repopulated': async ({ page, mount }) => {
+    await page.setViewportSize({ width: 1100, height: 600 });
+    await mount('tabs');
+    const order = ['A', 'B'];
+    await change(page, {
+      toolbar: true,
+      width: 900,
+      flush: true,
+      distribution: 'content',
+      order,
+      labels: ['Overview', 'Activity'],
+    });
+    const width = () =>
+      list(page).evaluate(async (node) => {
+        await document.fonts.ready;
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        return node.clientWidth;
+      });
+
+    const populated = await width();
+    assert.ok(populated > 100 && populated < 300);
+    await change(page, { order: [] });
+    assert.equal(await width(), 0);
+    await change(page, { order });
+    assert.equal(await width(), populated);
+    await tab(page, 'Activity').click();
+    assert.equal(await selected(page), 'Activity');
+  },
+
   'Tabs resolves distribution at list breakpoints and gives every vertical row the rail width':
     async ({ page, mount }) => {
       await mount('tabs');

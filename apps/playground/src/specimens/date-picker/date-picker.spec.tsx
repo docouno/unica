@@ -1,6 +1,7 @@
 import {
   size,
   variant,
+  width,
   status,
   required,
   disabled,
@@ -13,7 +14,14 @@ import { defineComponent } from '../../workbench/types.js';
 import { DatePicker, FormField } from '@docouno/unica';
 import { withOverlaySurface } from '../shared/with-overlay-surface.js';
 import { previewProps, previewText } from '../preview-code.js';
-import { Anatomy, FieldStates, Panels, Locales, LivePickers } from './date-picker.examples.js';
+import {
+  Anatomy,
+  CompactProperty,
+  FieldStates,
+  Panels,
+  Locales,
+  LivePickers,
+} from './date-picker.examples.js';
 import { ReviewSchedule } from './review-schedule.js';
 import scheduleSource from './review-schedule.tsx?raw';
 import './date-picker-matrix.css';
@@ -39,6 +47,7 @@ export default defineComponent({
   props: {
     variant,
     size,
+    width: { ...width, description: 'Fill the slot or fit the local date and controls.' },
     locale: {
       kind: 'enum',
       group: 'Content',
@@ -93,7 +102,7 @@ export default defineComponent({
           {...ctx.subject}
           name="reviewDate"
           data-date-picker-comparison=""
-          style={{ inlineSize: 'min(100%, 22rem)' }}
+          style={{ maxInlineSize: 'min(100%, 22rem)' }}
           defaultValue={reviewDate}
           today="2026-09-16"
           onValueChange={ctx.action('onValueChange')}
@@ -105,6 +114,7 @@ export default defineComponent({
     const attrs = previewProps(values, {
       size: 'm',
       variant: 'default',
+      width: 'full',
       status: 'neutral',
       locale: 'en-GB',
       clearable: false,
@@ -176,6 +186,16 @@ export function ReviewDate() {
       caption:
         'Enter a US date as MM/DD/YYYY or a German date as DD.MM.YYYY. In the narrow field, the label and feedback wrap while the numeric date stays on one line.',
       render: withOverlaySurface(Locales, 'border-box'),
+    },
+    {
+      id: 'compact-property',
+      title: 'Review date in a property row',
+      kind: 'content',
+      mode: 'live',
+      reset: true,
+      caption:
+        'The field fits the date and calendar actions. In a narrow inspector the field wraps beneath its label.',
+      render: withOverlaySurface(CompactProperty, 'border-box'),
     },
     {
       id: 'live',

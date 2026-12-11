@@ -3,6 +3,7 @@ import type { BreadcrumbValues } from './breadcrumb.spec.js';
 
 export function breadcrumbCode({
   size,
+  overflow,
   underline,
   separator,
   page,
@@ -18,7 +19,10 @@ export function breadcrumbCode({
     : separator === 'none'
       ? ' separator={null}'
       : '';
-  const props = previewProps({ size, underline }, { size: 'm', underline: 'always' });
+  const props = previewProps(
+    { size, overflow, underline },
+    { size: 'm', overflow: 'wrap', underline: 'always' },
+  );
   return [
     "import '@docouno/unica/styles.css';",
     `import { Breadcrumb, BreadcrumbLink${staticPage ? ', BreadcrumbPage' : ''}${chevron ? ', Icon' : ''} } from '@docouno/unica';`,

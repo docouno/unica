@@ -19,8 +19,15 @@ const props = {
     kind: 'enum',
     group: 'Geometry',
     default: 'm',
-    description: 'Panel width ceiling and internal spacing.',
+    description: 'Panel padding and spacing.',
     choices: [{ value: 's' }, { value: 'm' }, { value: 'l' }],
+  },
+  width: {
+    kind: 'enum',
+    group: 'Geometry',
+    default: 'm',
+    description: 'Panel width within the available space. Auto fits the content.',
+    choices: [{ value: 's' }, { value: 'm' }, { value: 'l' }, { value: 'auto' }],
   },
   side: {
     kind: 'enum',
@@ -117,6 +124,7 @@ const editableSettings = settingsSource.replace(
 function contentProps(values: Values) {
   return {
     size: values.size,
+    width: values.width,
     side: values.side,
     align: values.align,
     ...(values['aria-label'] ? { 'aria-label': values['aria-label'] } : {}),
@@ -225,10 +233,10 @@ export default defineComponent({
   states: [
     {
       id: 'sizes',
-      title: 'Panel sizes',
-      rows: 'size',
+      title: 'Panel widths',
+      rows: 'width',
       caption:
-        'These triggers stay closed. Choose S, M or L in Playground and open Page settings to inspect the panel size.',
+        'Use Width in Playground and open Page settings to compare panel widths with the same padding.',
     },
     {
       id: 'placement',

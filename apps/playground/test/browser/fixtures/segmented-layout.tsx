@@ -23,6 +23,11 @@ const iconItems = items.map((option) => ({
   iconLeft: layoutGlyph,
 }));
 
+const localized = {
+  en: ['All', 'Mine', 'System collections', 'Catalog'],
+  ru: ['Любая', 'Все проекты', 'Выбранные проекты'],
+};
+
 export default function SegmentedLayoutFixture(): JSX.Element {
   const [value, setValue] = useState('first');
   const [width, setWidth] = useState(190);
@@ -80,6 +85,17 @@ export default function SegmentedLayoutFixture(): JSX.Element {
           { value: 'j', label: 'J' },
         ]}
       />
+      {(['en', 'ru'] as const).map((lang) => (
+        <form key={lang} data-testid={`compact-${lang}`} style={{ inlineSize: 260 }}>
+          <SegmentedControl
+            aria-label={`Filter ${lang}`}
+            lang={lang}
+            name="filter"
+            width="full"
+            items={localized[lang].map((label, index) => ({ value: String(index), label }))}
+          />
+        </form>
+      ))}
     </>
   );
 }

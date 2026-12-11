@@ -160,7 +160,291 @@ async function assertServerSlots(archive) {
   }
 }
 
+async function assertNativeDialogName(accessibility, name) {
+  const { nodes } = await accessibility.send('Accessibility.getFullAXTree');
+  const dialogs = nodes.filter(({ role, ignored }) => !ignored && role.value === 'dialog');
+  assert.deepEqual(
+    dialogs.map(({ name }) => name?.value),
+    [name],
+  );
+}
+
 export default {
+  'Compact inspector names its own header and focuses it before any action or editor': async ({
+    page,
+    mount,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 720 });
+    await mount('app-shell-inspector-header', { direction: 'rtl', textScale: 120 });
+    const trigger = page.getByRole('button', { name: 'Параметры инспектора', exact: true });
+    await trigger.evaluate((button) => {
+      window.inspectorFocus = [];
+      button.ownerDocument.addEventListener('focusin', (event) => {
+        if (event.target.closest('dialog[open]')) {
+          window.inspectorFocus.push(
+            event.target.getAttribute('data-testid') ?? event.target.getAttribute('name'),
+          );
+        }
+      });
+    });
+    await trigger.press('Enter');
+    const sheet = page.getByRole('dialog', { name: 'Filters', exact: true });
+    const heading = sheet.getByRole('heading', { name: 'Filters', exact: true, level: 3 });
+    const close = sheet.getByRole('button', { name: 'Закрыть инспектор', exact: true });
+    await assertFocused(heading);
+    assert.deepEqual(await page.evaluate(() => window.inspectorFocus), ['inspector-heading']);
+    assert.equal(await close.count(), 1);
+    assert.equal(await sheet.locator('.unica-app-shell-sheet-header:visible').count(), 0);
+    assert.ok(
+      await close.evaluate((node) =>
+        node
+          .closest('.unica-app-shell-aside-header')
+          .contains(node.ownerDocument.querySelector('[data-testid="inspector-heading"]')),
+      ),
+    );
+    await page.keyboard.press('Tab');
+    await assertFocused(close);
+    await page.keyboard.press('Tab');
+    await assertFocused(sheet.getByRole('button', { name: 'Inspector help' }));
+    await page.keyboard.press('Shift+Tab');
+    await assertFocused(close);
+    const draft = sheet.getByRole('textbox', { name: 'Draft' });
+    await draft.fill('Correction');
+    await page.getByTestId('translate-title').evaluate((node) => node.click());
+    const translated = page.getByRole('dialog', {
+      name: 'Параметры фильтрации документов',
+      exact: true,
+    });
+    await translated.waitFor();
+    const translatedDraft = translated.getByRole('textbox', { name: 'Draft' });
+    await assertFocused(translatedDraft);
+    assert.equal(await translatedDraft.inputValue(), 'Correction');
+    await translated.getByRole('heading', { name: 'Параметры фильтрации документов' }).focus();
+    await page.getByTestId('show-empty').evaluate((node) => node.click());
+    const fallback = page.getByRole('dialog', { name: 'Параметры инспектора', exact: true });
+    await assertFocused(fallback.locator(':scope > div'));
+    await page.keyboard.press('Tab');
+    await assertFocused(fallback.getByRole('button', { name: 'Закрыть инспектор' }));
+    await page.keyboard.press('Escape');
+    await assertFocused(trigger);
+  },
+
+  'Compact inspector retains interactive title controls and falls back for arbitrary or ambiguous slots':
+    async ({ page, mount }) => {
+      await page.setViewportSize({ width: 390, height: 720 });
+      await mount('app-shell-inspector-header');
+      const trigger = page.getByRole('button', { name: 'Параметры инспектора', exact: true });
+      const sheet = page.getByRole('dialog', { name: 'Параметры инспектора', exact: true });
+      const close = sheet.getByRole('button', { name: 'Закрыть инспектор', exact: true });
+      await page.getByRole('button', { name: 'Show tabs' }).click();
+      await trigger.press('Enter');
+      await assertFocused(sheet.locator(':scope > div'));
+      assert.equal(await close.count(), 1);
+      assert.equal(await sheet.locator('.unica-app-shell-sheet-header:visible').count(), 0);
+      await page.keyboard.press('Tab');
+      await assertFocused(close);
+      await page.keyboard.press('Tab');
+      await assertFocused(sheet.getByRole('button', { name: 'Inspector help' }));
+      await page.keyboard.press('Tab');
+      await assertFocused(sheet.getByRole('tab', { name: 'Filters' }));
+      await page.keyboard.press('ArrowRight');
+      const results = sheet.getByRole('tab', { name: 'Results' });
+      await assertFocused(results);
+      const hint = page.locator('[role="tooltip"]:popover-open', { hasText: 'Results' });
+      await hint.waitFor();
+      await page.keyboard.press('Escape');
+      await hint.waitFor({ state: 'hidden' });
+      await assertFocused(results);
+      await page.keyboard.press('Escape');
+      await sheet.waitFor({ state: 'hidden' });
+      await trigger.and(page.locator(':focus')).waitFor();
+      await assertFocused(trigger);
+      for (const kind of ['custom', 'multiple']) {
+        await page.getByRole('button', { name: `Show ${kind}` }).click();
+        await trigger.press('Enter');
+        await assertFocused(sheet.getByRole('heading', { name: 'Параметры инспектора' }));
+        assert.equal(await close.count(), 1);
+        assert.equal(await sheet.locator('.unica-app-shell-sheet-header:visible').count(), 1);
+        await page.keyboard.press('Tab');
+        await assertFocused(close);
+        await close.press('Enter');
+        await sheet.waitFor({ state: 'hidden' });
+        await assertFocused(trigger);
+      }
+    },
+
+  'Compact inspector keeps graphical titles visible and uses their native accessible names':
+    async ({ page, mount }) => {
+      await page.setViewportSize({ width: 390, height: 720 });
+      await mount('app-shell-inspector-header');
+      const localizedName = 'Параметры инспектора';
+      const trigger = page.getByRole('button', { name: localizedName, exact: true });
+      const accessibility = await page.context().newCDPSession(page);
+
+      try {
+        for (const kind of ['image', 'graphic', 'svg-title']) {
+          await page.getByTestId(`show-${kind}`).click();
+          await trigger.press('Enter');
+          const sheet = page.getByRole('dialog', { name: 'Filters', exact: true });
+          await assertFocused(sheet.getByRole('heading', { name: 'Filters', exact: true }));
+          await assertNativeDialogName(accessibility, 'Filters');
+          assert.ok(await sheet.getByTestId('inspector-title-graphic').isVisible());
+          await page.keyboard.press('Tab');
+          const close = sheet.getByRole('button', { name: 'Закрыть инспектор', exact: true });
+          await assertFocused(close);
+          assert.equal(await close.count(), 1);
+          await sheet.getByRole('textbox', { name: 'Draft' }).focus();
+          await page.getByTestId('clear-title-name').evaluate((node) => node.click());
+          const renamed = page.getByRole('dialog', { name: localizedName, exact: true });
+          await assertFocused(renamed.getByRole('textbox', { name: 'Draft' }));
+          await assertNativeDialogName(accessibility, localizedName);
+          assert.ok(await renamed.getByTestId('inspector-title-graphic').isVisible());
+          await page.keyboard.press('Escape');
+          await renamed.waitFor({ state: 'hidden' });
+          await trigger.and(page.locator(':focus')).waitFor();
+        }
+      } finally {
+        await accessibility.detach();
+      }
+    },
+
+  'Compact inspector uses a graphic label inside the sheet and falls back beyond the sheet':
+    async ({ page, mount }) => {
+      await page.setViewportSize({ width: 390, height: 720 });
+      await mount('app-shell-inspector-header');
+      const localizedName = 'Параметры инспектора';
+      const trigger = page.getByRole('button', { name: localizedName, exact: true });
+      const sheet = page.locator('dialog[open]');
+      const close = sheet.getByRole('button', { name: 'Закрыть инспектор', exact: true });
+      const graphic = sheet.getByTestId('inspector-title-graphic');
+      const draft = sheet.getByRole('textbox', { name: 'Draft' });
+      const accessibility = await page.context().newCDPSession(page);
+      async function expectName(name) {
+        await sheet.and(page.getByRole('dialog', { name, exact: true })).waitFor();
+        await assertNativeDialogName(accessibility, name);
+        assert.ok(await graphic.isVisible());
+      }
+
+      try {
+        await page.getByTestId('show-body-reference').click();
+        await trigger.press('Enter');
+        await expectName('Filters');
+        await assertFocused(sheet.getByTestId('inspector-heading'));
+        await page.keyboard.press('Tab');
+        await assertFocused(close);
+        await draft.focus();
+        await page.getByTestId('clear-title-name').evaluate((node) => node.click());
+        await expectName(localizedName);
+        await assertFocused(draft);
+        await page.getByTestId('translate-title').evaluate((node) => node.click());
+        await expectName('Параметры фильтрации документов');
+        await assertFocused(draft);
+        const bodyLabel = sheet.getByTestId('body-title-label');
+        await bodyLabel.evaluate((node) => {
+          node.inert = true;
+        });
+        await expectName(localizedName);
+        await bodyLabel.evaluate((node) => {
+          node.inert = false;
+        });
+        await expectName('Параметры фильтрации документов');
+        await bodyLabel.evaluate((node) => {
+          node.id += '-changed';
+        });
+        await expectName(localizedName);
+        await assertFocused(draft);
+        await page.keyboard.press('Escape');
+        await sheet.waitFor({ state: 'hidden' });
+        await trigger.and(page.locator(':focus')).waitFor();
+
+        await page.getByTestId('show-external-reference').click();
+        await trigger.press('Enter');
+        await expectName(localizedName);
+        await assertFocused(sheet.locator(':scope > div'));
+        await page.keyboard.press('Tab');
+        await assertFocused(close);
+        await close.press('Enter');
+        await sheet.waitFor({ state: 'hidden' });
+        await trigger.and(page.locator(':focus')).waitFor();
+
+        for (const [kind, name, fallback] of [
+          ['body-aria-label', 'Filters', 'Fallback for icon'],
+          ['body-svg-title', 'Filters', 'Fallback from SVG title'],
+          ['text-reference', 'Workspace filters'],
+          ['heading-reference', 'Document inspector heading'],
+          ['heading-idref', 'Document inspector heading'],
+        ]) {
+          await page.getByTestId(`show-${kind}`).click();
+          await trigger.press('Enter');
+          await graphic.waitFor();
+          await assertNativeDialogName(accessibility, name);
+          await assertFocused(sheet.getByTestId('inspector-heading'));
+          if (fallback) {
+            await page.getByTestId('clear-title-name').evaluate((node) => node.click());
+            await expectName(fallback);
+            await assertFocused(sheet.getByTestId('inspector-heading'));
+          }
+          if (kind === 'heading-idref') {
+            assert.ok(await sheet.getByRole('img', { name: 'Filters' }).isVisible());
+            const headingLabel = sheet.getByTestId('heading-title-label');
+            await headingLabel.evaluate((node) => {
+              node.textContent = '';
+            });
+            await expectName('Filters');
+            await assertFocused(sheet.getByTestId('inspector-heading'));
+            await headingLabel.evaluate((node) => {
+              node.setAttribute('aria-label', 'Document inspector heading');
+            });
+            await assertNativeDialogName(accessibility, 'Document inspector heading');
+            await assertFocused(sheet.getByTestId('inspector-heading'));
+            await headingLabel.evaluate((node) => {
+              node.removeAttribute('aria-label');
+              node.hidden = false;
+              const hiddenText = node.ownerDocument.createElement('span');
+              hiddenText.hidden = true;
+              hiddenText.textContent = 'Inactive draft';
+              node.replaceChildren(hiddenText);
+            });
+            await expectName('Filters');
+            await assertFocused(sheet.getByTestId('inspector-heading'));
+            await page.keyboard.press('Escape');
+            await sheet.waitFor({ state: 'hidden' });
+            await trigger.press('Enter');
+            await expectName('Filters');
+            await assertFocused(sheet.getByTestId('inspector-heading'));
+            await headingLabel.evaluate((node) => {
+              node.hidden = true;
+              node.textContent = 'Document inspector heading';
+            });
+            await expectName('Document inspector heading');
+            await assertFocused(sheet.getByTestId('inspector-heading'));
+            await graphic.evaluate((node) => node.removeAttribute('aria-labelledby'));
+            await headingLabel.evaluate((node) => {
+              node.textContent = '';
+            });
+            await expectName(localizedName);
+            await assertFocused(sheet.locator(':scope > div'));
+            await headingLabel.evaluate((node) => {
+              node.textContent = 'Document inspector heading';
+            });
+            await expectName('Document inspector heading');
+            await assertFocused(sheet.locator(':scope > div'));
+          }
+          await page.keyboard.press('Escape');
+          await sheet.waitFor({ state: 'hidden' });
+          await trigger.and(page.locator(':focus')).waitFor();
+        }
+        await trigger.press('Enter');
+        await expectName('Document inspector heading');
+        await assertFocused(sheet.getByTestId('inspector-heading'));
+        await page.keyboard.press('Escape');
+        await sheet.waitFor({ state: 'hidden' });
+        await trigger.and(page.locator(':focus')).waitFor();
+      } finally {
+        await accessibility.detach();
+      }
+    },
+
   'Scaled AppShell dock handles follow the pointer in both reading directions': async ({
     page,
     mount,
@@ -654,7 +938,7 @@ export default {
     const preview = page.locator('.unica-hover-card:popover-open[data-side]');
     const openDock = page.getByTestId('inspector');
     const trigger = page.getByRole('button', { name: 'Inspector', exact: true });
-    const sheet = page.getByRole('dialog', { name: 'Inspector' });
+    const sheet = page.getByRole('dialog', { name: 'Document properties' });
 
     await owner.hover();
     await preview.waitFor();
@@ -673,7 +957,7 @@ export default {
     assert.equal(await owner.count(), 0);
     assert.equal(await openDock.locator('xpath=ancestor::dialog').count(), 0);
     await trigger.click();
-    await assertFocused(sheet.getByRole('heading', { name: 'Inspector', exact: true }));
+    await assertFocused(sheet.getByRole('heading', { name: 'Document properties', exact: true }));
     await owner.hover();
     await preview.waitFor();
     await page.keyboard.press('Escape');
@@ -796,7 +1080,20 @@ export default {
     await details.waitFor();
     assert.equal(await details.getAttribute('popover'), 'auto');
     assert.equal(await details.getAttribute('data-surface'), 'overlay');
-    assert.ok(await details.getByText('Platform engineer').isVisible());
+    const close = details.getByRole('button', { name: 'Close popover' });
+    const [panelBox, labelBox, closeBox] = await Promise.all(
+      [details, details.getByText('Platform engineer'), close].map(getBox),
+    );
+    assert.ok(panelBox.width < 288);
+    assert.ok(labelBox.x + labelBox.width <= closeBox.x);
+    assert.ok(
+      labelBox.y < closeBox.y + closeBox.height && closeBox.y < labelBox.y + labelBox.height,
+    );
+    await close.click();
+    await details.waitFor({ state: 'hidden' });
+    await assertFocused(account);
+    await account.click();
+    await details.waitFor();
     await account.click();
     await details.waitFor({ state: 'hidden' });
   },
@@ -936,7 +1233,7 @@ export default {
       const trigger = page.getByRole('button', { name: 'Inspector', exact: true });
       await assertFocused(trigger);
       await trigger.press('Enter');
-      const sheet = page.getByRole('dialog', { name: 'Inspector' });
+      const sheet = page.getByRole('dialog', { name: 'Document properties' });
       assert.equal(await sheet.getAttribute('data-surface'), 'overlay');
       assert.ok(await field.evaluate((node, previous) => node === previous, original));
       assert.deepEqual(await check(), expected);
@@ -978,7 +1275,7 @@ export default {
       assert.equal(await page.locator('dialog:modal').count(), 0);
       await assertFocused(inspector);
       await page.getByRole('button', { name: 'Request Inspector' }).click();
-      const right = page.getByRole('dialog', { name: 'Inspector' });
+      const right = page.getByRole('dialog', { name: 'Document properties' });
       await right.waitFor();
       await resizeShell(page, 1100);
       await right.waitFor({ state: 'hidden' });
@@ -998,7 +1295,7 @@ export default {
       await mount('app-shell');
       await resizeShell(page, 1099);
       await page.getByRole('button', { name: 'Inspector', exact: true }).click();
-      const sheet = page.getByRole('dialog', { name: 'Inspector', exact: true });
+      const sheet = page.getByRole('dialog', { name: 'Document properties', exact: true });
       await page.getByRole('button', { name: 'Confirm publication' }).click();
       const confirmation = page.getByRole('dialog', { name: 'Confirmation' });
       const field = confirmation.getByRole('textbox', { name: 'Justification' });
@@ -1071,10 +1368,13 @@ export default {
         reducedMotion: 'reduce',
       });
       await resizeShell(page, 539);
-      for (const side of ['Navigation', 'Inspector']) {
+      for (const [side, dialogName] of [
+        ['Navigation', 'Navigation'],
+        ['Inspector', 'Document properties'],
+      ]) {
         const trigger = page.getByRole('button', { name: side, exact: true });
         await trigger.click();
-        const sheet = page.getByRole('dialog', { name: side, exact: true });
+        const sheet = page.getByRole('dialog', { name: dialogName, exact: true });
         const box = await getBox(sheet);
         const shell = await getBox(page.getByTestId('shell'));
         const gapX = side === 'Navigation' ? shell.x + 2 : shell.x + shell.width - 2;
@@ -1154,7 +1454,7 @@ export default {
       await label.waitFor();
       assert.equal(await label.count(), 1);
       await inspector.click();
-      const sheet = frame.getByRole('dialog', { name: 'Inspector' });
+      const sheet = frame.getByRole('dialog', { name: 'Document properties' });
       assert.ok(await sheet.evaluate((el) => el.matches(':modal')));
       assert.equal(await page.locator('dialog:modal').count(), 0);
       const field = frame.getByRole('textbox', { name: 'Reference' });
@@ -1328,9 +1628,12 @@ export default {
     async ({ page, mount }) => {
       await page.setViewportSize({ width: 768, height: 640 });
       await mount('app-shell-scroll-lift');
-      for (const name of ['Inspector', 'Navigation']) {
+      for (const [name, dialogName] of [
+        ['Inspector', 'Properties'],
+        ['Navigation', 'Navigation'],
+      ]) {
         await page.getByRole('button', { name, exact: true }).click();
-        const sheet = page.getByRole('dialog', { name });
+        const sheet = page.getByRole('dialog', { name: dialogName, exact: true });
         const surface = sheet.locator('.unica-app-shell-sheet-surface');
         const body = sheet.locator('.unica-app-shell-aside-body');
         const header = sheet.locator('.unica-app-shell-aside-header');
@@ -1360,7 +1663,18 @@ export default {
           );
         }
 
-        await page.setViewportSize({ width: 768, height: 150 });
+        if (regular) {
+          await page.setViewportSize({ width: 768, height: 150 });
+          await page.waitForFunction(() => {
+            const panel = document.querySelector('dialog:modal > .unica-app-shell-sheet-surface');
+            return panel && panel.getBoundingClientRect().height <= window.innerHeight;
+          });
+          await scroll(body, 36);
+          await liftedHeader.waitFor();
+          await scroll(body, 0);
+          await liftedHeader.waitFor({ state: 'detached' });
+        }
+        await page.setViewportSize({ width: 768, height: 120 });
         await sheet.locator('[data-unica-dialog-whole-scroll]').waitFor();
         await scroll(surface, 36);
         await liftedHeader.waitFor();
@@ -1410,7 +1724,7 @@ export default {
         const box = await getBox(trigger);
         assert.ok(box.height >= 44);
         await trigger.click();
-        const sheet = page.getByRole('dialog', { name: 'Inspector' });
+        const sheet = page.getByRole('dialog', { name: 'Document properties' });
         const close = sheet.getByRole('button', { name: 'Close inspector' });
         const measure = async () => {
           const surface = sheet.locator(':scope > div');
@@ -1488,7 +1802,7 @@ export default {
       await resizeShell(page, 768);
       const trigger = page.getByRole('button', { name: 'Inspector', exact: true });
       await trigger.click();
-      const sheet = page.getByRole('dialog', { name: 'Inspector', exact: true });
+      const sheet = page.getByRole('dialog', { name: 'Confirmation', exact: true });
       assert.ok(await input.evaluate((node, before) => node === before, original));
       await sheet.getByRole('button', { name: 'Confirm review' }).press('Enter');
       await sheet.waitFor({ state: 'hidden' });
@@ -1512,7 +1826,7 @@ export default {
       await page.getByRole('button', { name: 'Control panels' }).click();
       await resizeShell(page, 768);
       const request = page.getByRole('button', { name: 'Request Inspector' });
-      const sheet = page.getByRole('dialog', { name: 'Inspector', exact: true });
+      const sheet = page.getByRole('dialog', { name: 'Document properties', exact: true });
       const trigger = page.getByRole('button', { name: 'Inspector', exact: true });
       await request.click();
       await sheet.evaluate((dialog) => dialog.close());
@@ -1593,7 +1907,7 @@ export default {
       }
       await toggle.click();
       await inspector.press('Enter');
-      const sheet = page.getByRole('dialog', { name: 'Inspector' });
+      const sheet = page.getByRole('dialog', { name: 'Document properties' });
       assert.ok(await field.evaluate((node, before) => node === before, original));
       assert.equal(await field.inputValue(), 'Edited property');
       await field.focus();

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { assertFocused, getBox } from '../helpers.mjs';
+import { assertFocused, disableFieldSizing, getBox } from '../helpers.mjs';
 
 const day = (root, iso) => root.locator(`[data-unica-calendar-date="${iso}"]`);
 const entries = (form) => form.evaluate((node) => [...new FormData(node)]);
@@ -25,8 +25,287 @@ const initialEntries = [
   ['day', '2026-09-11'],
   ['day', '2026-09-13'],
 ];
+const dateField = (editor) => editor.locator('..');
+const dateRoot = (editor) => dateField(editor).locator('..');
+
+async function mountDateWidths(page, mount, fallback, options) {
+  if (fallback) {
+    await page.addInitScript(disableFieldSizing);
+  }
+  await mount('date-picker-width', options);
+  if (fallback) {
+    await page.evaluate(disableFieldSizing);
+  }
+  await page.evaluate(() => document.fonts.ready);
+}
 
 export default {
+  'Date width follows the displayed value, draft, calendar selection and form reset': async ({
+    page,
+    mount,
+  }) => {
+    for (const fallback of [false, true]) {
+      await mountDateWidths(page, mount, fallback);
+      const form = page.getByTestId('date-width-form');
+      const full = form.getByRole('textbox', { name: 'Full date' });
+      const compact = form.getByRole('textbox', { name: 'Compact date' });
+      const field = dateField(compact);
+      const width = async () => (await getBox(field)).width;
+      const range = form.getByRole('textbox', { name: 'Compact range' });
+      const fullRange = form.getByRole('textbox', { name: 'Full range' });
+      const panel = form.getByRole('dialog', { name: 'Choose date', exact: true });
+      const positionedPanel = panel.and(page.locator('[data-side]'));
+      const root = dateRoot(compact);
+      const initialWidth = await width();
+      const clear = root.getByRole('button', { name: 'Clear date' });
+      const calendar = root.getByRole('button', { name: 'Choose date', exact: true });
+      const rangeRoot = dateRoot(range);
+
+      assert.equal((await getBox(form)).width, 320);
+      assert.equal((await getBox(dateField(full))).width, 320);
+      assert.equal((await getBox(dateField(fullRange))).width, 320);
+      assert.ok(initialWidth < 300);
+      const emptyRangeWidth = (await getBox(rangeRoot)).width;
+      assert.ok(emptyRangeWidth > initialWidth && emptyRangeWidth < 320);
+      assert.equal((await getBox(root)).width, initialWidth);
+      const fieldBox = await getBox(field);
+      const calendarBox = await getBox(calendar);
+      assert.ok(calendarBox.x + calendarBox.width <= fieldBox.x + fieldBox.width);
+      assert.ok(fieldBox.x + fieldBox.width - calendarBox.x - calendarBox.width <= 16);
+      assert.equal(
+        await field.evaluate((node) => getComputedStyle(node).display),
+        fallback ? 'inline-grid' : 'inline-flex',
+      );
+
+      await full.press('Alt+ArrowDown');
+      await positionedPanel.waitFor();
+      const panelWidth = (await getBox(panel)).width;
+      await page.keyboard.press('Escape');
+      await compact.press('Alt+ArrowDown');
+      await positionedPanel.waitFor();
+      assert.equal((await getBox(panel)).width, panelWidth);
+      await page.keyboard.press('Escape');
+      await assertFocused(calendar);
+
+      await compact.fill('03/');
+      assert.equal(await compact.inputValue(), '03/');
+      assert.ok((await width()) < initialWidth);
+      assert.deepEqual(await entries(form), []);
+      await compact.blur();
+      const error = root.getByRole('status');
+      await error.waitFor();
+      assert.ok((await width()) < initialWidth);
+      assert.equal((await getBox(error)).width, await width());
+      await calendar.press('Enter');
+      await positionedPanel.waitFor();
+      await day(panel, '2026-03-19').click();
+      await assertFocused(calendar);
+      assert.equal(await compact.inputValue(), '03/19/2026');
+      assert.equal(await width(), initialWidth);
+      assert.deepEqual(await entries(form), [['review', '2026-03-19']]);
+
+      await clear.click();
+      assert.equal(await compact.inputValue(), '');
+      assert.equal(await clear.count(), 0);
+      assert.ok((await width()) < initialWidth);
+      assert.deepEqual(await entries(form), []);
+      if (fallback) {
+        assert.equal(await field.locator('.unica-input-sizer').textContent(), 'MM/DD/YYYY');
+        assert.equal(
+          await dateField(range).locator('.unica-input-sizer').textContent(),
+          'MM/DD/YYYY – MM/DD/YYYY',
+        );
+      }
+      await form.getByRole('button', { name: 'Reset field widths' }).click();
+      assert.equal(await compact.inputValue(), '03/04/2026');
+      assert.equal(await width(), initialWidth);
+
+      await compact.focus();
+      await compact.evaluate((node) => {
+        node.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+        const preedit = '03/04/202624';
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(
+          node,
+          preedit,
+        );
+        node.dispatchEvent(
+          new InputEvent('input', {
+            bubbles: true,
+            inputType: 'insertCompositionText',
+            isComposing: true,
+            data: preedit,
+          }),
+        );
+      });
+      assert.equal(await compact.inputValue(), '03/04/202624');
+      assert.ok((await width()) > initialWidth);
+      assert.deepEqual(await entries(form), []);
+      await form.evaluate((node) => node.reset());
+      assert.equal(await width(), initialWidth);
+
+      await form.getByRole('button', { name: 'Populate owned range' }).click();
+      assert.equal(await range.inputValue(), '03/04/2026 – 03/06/2026');
+      assert.ok((await getBox(rangeRoot)).width > initialWidth);
+      await form.getByRole('button', { name: 'Switch date locale' }).click();
+      assert.equal(await compact.inputValue(), '04.03.2026');
+      assert.equal(await range.inputValue(), '04.03.2026 – 06.03.2026');
+      if (fallback) {
+        assert.equal(await field.locator('.unica-input-sizer').textContent(), '04.03.2026');
+        assert.equal(
+          await dateField(range).locator('.unica-input-sizer').textContent(),
+          '04.03.2026 – 06.03.2026',
+        );
+      }
+      const ownedWidth = (await getBox(rangeRoot)).width;
+      await range.fill('2026-03-07 – 2026-03-09');
+      assert.equal(await range.inputValue(), '04.03.2026 – 06.03.2026');
+      assert.equal((await getBox(rangeRoot)).width, ownedWidth);
+      await range.fill('04.03');
+      assert.ok((await getBox(rangeRoot)).width < ownedWidth);
+      assert.deepEqual(await entries(form), [['review', '2026-03-04']]);
+      await form.evaluate((node) => node.reset());
+      assert.equal(await range.inputValue(), '04.03.2026 – 06.03.2026');
+      assert.equal((await getBox(rangeRoot)).width, ownedWidth);
+      assert.deepEqual(await entries(form), [
+        ['review', '2026-03-04'],
+        ['from', '2026-03-04'],
+        ['through', '2026-03-06'],
+      ]);
+    }
+  },
+
+  'Full date fields fill their block slot within authored inline margins': async ({
+    page,
+    mount,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 720 });
+    await mountDateWidths(page, mount, false);
+    const device = await page.context().newCDPSession(page);
+    await device.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+    const slot = page.getByTestId('inset-date-fields');
+    for (const [label, actionName] of [
+      ['Inset date', 'Choose date'],
+      ['Inset range', 'Choose date range'],
+    ]) {
+      const editor = slot.getByRole('textbox', { name: label });
+      const root = dateRoot(editor);
+      const slotBox = await getBox(slot);
+      const rootBox = await getBox(root);
+      const fieldBox = await getBox(dateField(editor));
+      assert.equal(slotBox.width, 180);
+      assert.equal(rootBox.x, slotBox.x + 12);
+      assert.equal(rootBox.width, slotBox.width - 24);
+      assert.equal(fieldBox.x, rootBox.x);
+      assert.equal(fieldBox.width, rootBox.width);
+
+      const actions = await root.getByRole('button').all();
+      assert.equal(actions.length, 2);
+      for (const action of actions) {
+        const box = await getBox(action);
+        assert.deepEqual([box.width, box.height], [44, 44]);
+        assert.ok(box.x >= fieldBox.x && box.x + box.width <= fieldBox.x + fieldBox.width);
+      }
+
+      const calendar = root.getByRole('button', { name: actionName, exact: true });
+      await calendar.click({ position: { x: 41, y: 22 } });
+      await root.getByRole('dialog', { name: actionName, exact: true }).waitFor();
+      await page.keyboard.press('Escape');
+      await assertFocused(calendar);
+    }
+    await device.detach();
+  },
+
+  'Compact date properties honor their slot and keep coarse actions at 120% text': async ({
+    page,
+    mount,
+  }) => {
+    await mountDateWidths(page, mount, false);
+    const wide = page.getByTestId('wide-date-properties');
+    for (const [kind, name] of [
+      ['date', 'Verified on'],
+      ['range', 'Reporting window'],
+    ]) {
+      const inline = wide.getByRole('textbox', { name });
+      const wideLabel = await getBox(wide.locator(`label[for="inline-${kind}"]`));
+      const wideEditor = await getBox(inline);
+      assert.ok(wideEditor.x > wideLabel.x + wideLabel.width);
+      assert.ok(wideEditor.y < wideLabel.y + wideLabel.height);
+    }
+
+    await page.setViewportSize({ width: 390, height: 720 });
+    await mountDateWidths(page, mount, true, { textScale: 120, direction: 'rtl' });
+    const device = await page.context().newCDPSession(page);
+    await device.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+    const properties = page.getByTestId('compact-date-properties');
+    const propertiesWidth = (await getBox(properties)).width;
+    for (const locale of ['en-US', 'ru-RU']) {
+      if (locale === 'ru-RU') {
+        await page.getByRole('button', { name: 'Switch date locale' }).click();
+      }
+      for (const [kind, name] of [
+        ['date', 'Choose date'],
+        ['range', 'Choose date range'],
+      ]) {
+        const root = properties.getByTestId(`${kind}-property-editor`);
+        const editor = root.getByRole('textbox');
+        const label = properties.locator(`label[for="property-${kind}"]`);
+        const rootBox = await getBox(root);
+        const slot = await getBox(root.locator('..'));
+        const labelBox = await getBox(label);
+        assert.ok(rootBox.y >= labelBox.y + labelBox.height);
+        assert.equal(slot.width, propertiesWidth);
+        assert.ok(rootBox.x >= slot.x && rootBox.x + rootBox.width <= slot.x + slot.width);
+        assert.ok((await getBox(editor)).width >= 28);
+        const parts = [];
+        const actions = await root.getByRole('button').all();
+        assert.equal(actions.length, 2);
+        for (const action of actions) {
+          const box = await getBox(action);
+          assert.deepEqual([box.width, box.height], [44, 44]);
+          assert.equal(
+            await action.evaluate((node) => {
+              const box = node.getBoundingClientRect();
+              return node.contains(
+                document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2),
+              );
+            }),
+            true,
+          );
+          parts.push(box);
+        }
+        for (const part of [
+          editor,
+          root.locator('.unica-input-status'),
+          root.locator('.unica-input-spinner'),
+        ]) {
+          parts.push(await getBox(part));
+        }
+        parts.sort((left, right) => left.x - right.x);
+        for (const [i, part] of parts.entries()) {
+          assert.ok(part.x >= rootBox.x && part.x + part.width <= rootBox.x + rootBox.width);
+          if (i > 0) {
+            assert.ok(part.x >= parts[i - 1].x + parts[i - 1].width);
+          }
+        }
+        await editor.press('End');
+        const text = await editor.inputValue();
+        await editor.press('Backspace');
+        assert.equal(await editor.inputValue(), text.slice(0, -1));
+        const calendar = root.getByRole('button', { name, exact: true });
+        await calendar.click();
+        const panel = root.getByRole('dialog', { name, exact: true });
+        await panel.and(page.locator('[data-side]')).waitFor();
+        const bounds = await getBox(panel);
+        assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= 390);
+        await page.keyboard.press('Escape');
+        await assertFocused(calendar);
+        await editor.fill(text);
+        await editor.blur();
+      }
+    }
+    await device.detach();
+  },
+
   'Date and range picker actions keep their touch targets at every field size': async ({
     page,
     mount,
@@ -464,5 +743,40 @@ export default {
           'Sunday',
         );
       }
+    },
+
+  'Date width hydrates measured dates and follows pre-hydration drafts in the fallback layout':
+    async ({ page, mount, renderFixture }) => {
+      const html = await renderFixture('date-ssr');
+      await page.addInitScript(disableFieldSizing);
+      await mount('date-hydration');
+      await page.evaluate(disableFieldSizing);
+      const host = page.getByTestId('date-ssr-root');
+      await host.evaluate((node, source) => {
+        node.innerHTML = source;
+      }, html);
+
+      const form = host.getByTestId('ssr-date-form');
+      const single = form.getByRole('textbox', { name: 'Server review date' });
+      const range = form.getByRole('textbox', { name: 'Server review period' });
+      const sample = (input) => dateField(input).locator('.unica-input-sizer');
+      const initialSingle = await getBox(dateRoot(single));
+      const initialRange = await getBox(dateRoot(range));
+      assert.equal(await sample(single).textContent(), '10/02/2027');
+      assert.equal(await sample(range).textContent(), '10/02/2027 – 12/02/2027');
+      assert.ok(initialRange.width > initialSingle.width);
+
+      await single.fill('12/02');
+      await range.fill('12/02/2027');
+      await page.getByRole('button', { name: 'Hydrate local date fields' }).click();
+      await form.and(page.locator('[data-hydrated]')).waitFor();
+      assert.equal(await single.inputValue(), '12/02');
+      assert.equal(await range.inputValue(), '12/02/2027');
+      assert.equal(await sample(single).textContent(), '12/02');
+      assert.equal(await sample(range).textContent(), '12/02/2027');
+      assert.ok((await getBox(dateRoot(single))).width < initialSingle.width);
+      assert.ok((await getBox(dateRoot(range))).width < initialRange.width);
+      assert.deepEqual(await entries(form), []);
+      assert.equal(await page.getByTestId('date-hydration-errors').textContent(), '');
     },
 };

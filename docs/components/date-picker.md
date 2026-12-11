@@ -34,12 +34,15 @@ export function ReviewForm() {
 | `min`, `max`, `unavailable` | Inclusive date bounds and unavailable days. Both text and calendar use the same rules. See [Calendar](calendar.md#props). |
 | `locale`, `weekStartsOn`, `today`, `messages` | Same presentation as [Calendar](calendar.md#props). `locale` also sets the input format. `messages` can override labels and validation copy. |
 | `variant`, `size`, `status` | Form (`'default'`) or borderless inline (`'ghost'`, transparent at rest with subtle status border when `status !== 'neutral'`, soft hover plate, framed on focus/open) role, density (`'s'`, `'m'`, `'l'`) and authored feedback status. |
+| `width` | `'full'` (default) fills the available slot. `'auto'` fits the displayed text or local placeholder and the visible actions and indicators. |
 | `clearable`, `disabled`, `readOnly`, `loading` | Clear to `null`, disable the field, allow inspection without editing, or show pending work while editing remains available. |
 | `open`, `defaultOpen`, `onOpenChange` | Control, initialize or observe the native non-modal calendar. Native dismissal reports closure. |
 | `ref`, `id`, ARIA labels, focus and input events | Belong to the `HTMLInputElement`. Within FormField, set a custom ID with `controlId` on the FormField. |
 | `className`, `style`, `dir`, `lang`, `hidden`, `inert`, `data-*` | Belong to the field root. |
 
 The editor keeps the entered spelling until blur or Enter. Its placeholder shows the decimal date pattern for the current locale. The date order follows the locale. When a hyphenated local year-day-month pattern could also be read as ISO, the local form uses slashes to keep the two spellings unambiguous.
+
+Use `width="auto"` for a compact property editor. The field contracts within its slot and gives up text space before button space. A row that runs out of room for the visible actions, indicators, and editable text can place its field beneath the label. Calendar panel width is independent of field width.
 
 ## Validation and submission
 

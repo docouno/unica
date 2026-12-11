@@ -4,6 +4,7 @@ import type { ComponentPropsWithRef, ReactElement } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, expect, it, vi } from 'vitest';
+import { resetDevWarnings } from '../src/core/devWarning.js';
 import { Breadcrumb, BreadcrumbLink, BreadcrumbPage, Link } from '../src/index.js';
 
 afterEach(cleanup);
@@ -112,6 +113,78 @@ it('hydrates the landmark, spacing mode and all three DOM refs', async () => {
     host.remove();
   }
   expect([nav.current, link.current, page.current]).toEqual([null, null, null]);
+});
+
+it('server-renders and hydrates the complete addressable path before measuring collapse', async () => {
+  const trail = (
+    <Breadcrumb overflow="collapse" aria-label="Runbook path">
+      <BreadcrumbLink href="/workspace">Engineering</BreadcrumbLink>
+      <BreadcrumbLink href="/runbooks" id="runbooks">
+        Runbooks
+      </BreadcrumbLink>
+      <BreadcrumbPage>Restore from a snapshot</BreadcrumbPage>
+    </Breadcrumb>
+  );
+  const host = document.createElement('div');
+  host.innerHTML = renderToString(trail);
+  document.body.append(host);
+  const before = within(host).getByRole('link', { name: 'Runbooks' });
+  expect(host.querySelectorAll('#runbooks')).toHaveLength(1);
+  expect(within(host).getAllByRole('listitem')).toHaveLength(3);
+  expect(within(host).queryByRole('button')).toBeNull();
+  const onRecoverableError = vi.fn();
+  const warn = vi.spyOn(console, 'warn');
+  resetDevWarnings();
+  const root = hydrateRoot(host, trail, { onRecoverableError });
+  try {
+    await act(async () => {});
+    expect(onRecoverableError).not.toHaveBeenCalled();
+    expect(within(host).getByRole('link', { name: 'Runbooks' })).toBe(before);
+    expect(within(host).queryByRole('button')).toBeNull();
+    expect(warn).not.toHaveBeenCalled();
+  } finally {
+    act(() => root.unmount());
+    host.remove();
+    warn.mockRestore();
+  }
+});
+
+it('registers the trigger and native carrier together across width changes', async () => {
+  const trail = () => (
+    <Breadcrumb overflow="collapse">
+      <BreadcrumbLink href="/workspace">Engineering</BreadcrumbLink>
+      <BreadcrumbLink href="/runbooks">Runbooks</BreadcrumbLink>
+      <BreadcrumbPage>Restore from a snapshot</BreadcrumbPage>
+    </Breadcrumb>
+  );
+  const warn = vi.spyOn(console, 'warn');
+  resetDevWarnings();
+  try {
+    const view = render(trail());
+    const nav = screen.getByRole('navigation');
+    let available = 300;
+    Object.defineProperty(nav, 'clientWidth', { configurable: true, get: () => available });
+    for (const crumb of within(nav).getAllByRole('listitem')) {
+      crumb.style.inlineSize = '80px';
+    }
+
+    view.rerender(trail());
+    expect(within(nav).queryByRole('button')).toBeNull();
+    expect(nav.querySelector('[popover]')).toBeNull();
+    available = 140;
+    view.rerender(trail());
+    expect(
+      within(nav).getByRole('button', { name: 'Ancestors' }).getAttribute('aria-controls'),
+    ).toBe(nav.querySelector('[popover]')?.id);
+    available = 300;
+    view.rerender(trail());
+    expect(within(nav).queryByRole('button')).toBeNull();
+    expect(nav.querySelector('[popover]')).toBeNull();
+    await act(async () => {});
+    expect(warn).not.toHaveBeenCalled();
+  } finally {
+    warn.mockRestore();
+  }
 });
 
 it('preserves label, attrs and paired refs through router fallback without mounting the router', () => {

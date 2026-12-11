@@ -71,7 +71,7 @@ Trigger and overflow buttons use `type="button"`. Mounted native fields in hidde
 
 ## Distribution and overflow
 
-Horizontal `content` cells use their natural width up to the label cap. `equal` cells share the available width and reserve room for the label, icon and count. Distribution resolves against the list's own width at 768, 1024 and 1440 CSS px. Omitted steps inherit the preceding value. Vertical triggers always fill their rail.
+Horizontal `content` cells use their natural width up to the label cap. A list in a flex row takes its natural space and can shrink beside adjacent actions or metadata. `equal` cells share the assigned width and reserve room for the label, icon and count. Distribution resolves against the list's own width at 768, 1024 and 1440 CSS px. Omitted steps inherit the preceding value. Vertical triggers always fill their rail.
 
 An overflowing horizontal strip can be browsed with a swipe, trackpad or chevrons while the selected panel stays open. Keyboard navigation reveals the target and its focus ring within the strip. A narrow strip clears its chevrons when the focused tab needs the full viewport. The controls return when the tab fits or focus leaves. Counts crossing an overflow edge disappear as a whole while their accessible wording stays available. Tabs show tooltips for truncated text and icon-only labels when available. Escape dismisses the tooltip and keeps focus on the tab.
 

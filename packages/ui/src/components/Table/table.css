@@ -83,6 +83,10 @@
     text-align: start;
     vertical-align: middle;
   }
+  .unica-table > :is(thead, tbody, tfoot) > tr > th:is([scope='col'], [scope='colgroup']) {
+    overflow-wrap: normal;
+    white-space: nowrap;
+  }
   .unica-table > :is(thead, tbody, tfoot) > tr > [data-unica-table-align='center'] {
     text-align: center;
   }
@@ -178,6 +182,7 @@
     color: inherit;
     font: inherit;
     text-align: inherit;
+    white-space: inherit;
     cursor: pointer;
   }
   .unica-table-sort svg {

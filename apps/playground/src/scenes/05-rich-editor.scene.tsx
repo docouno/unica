@@ -89,7 +89,7 @@ function EditorScene(): ReactElement {
   const workspace = (
     <FolioWorkspace
       breadcrumb={
-        <Breadcrumb size="s">
+        <Breadcrumb size="s" overflow="collapse">
           <BreadcrumbLink href={folioSceneHref('02-workspace-overview')}>
             Platform Eng
           </BreadcrumbLink>

@@ -19,7 +19,7 @@ import {
   Spinner,
   Text,
 } from '@docouno/unica';
-import type { PopoverSize } from '@docouno/unica';
+import type { PopoverSize, PopoverWidth } from '@docouno/unica';
 import { CheckIcon, ClockIcon } from '@phosphor-icons/react';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ReactElement, ReactNode, Ref } from 'react';
@@ -37,6 +37,7 @@ interface ExampleProps {
 interface PanelExampleProps {
   readonly ctx: PreviewContext;
   readonly size?: PopoverSize;
+  readonly width?: PopoverWidth;
   readonly title: string;
   readonly description?: string;
   readonly trigger?: string;
@@ -47,6 +48,7 @@ interface PanelExampleProps {
 function PanelExample({
   ctx,
   size,
+  width,
   title,
   description,
   trigger = title,
@@ -58,7 +60,7 @@ function PanelExample({
       <PopoverTrigger {...ctx.subject} asChild>
         <Button variant="secondary">{trigger}</Button>
       </PopoverTrigger>
-      <PopoverContent {...ctx.subject} size={size}>
+      <PopoverContent {...ctx.subject} size={size} width={width}>
         <PopoverHeader>
           <PopoverTitle>{title}</PopoverTitle>
           <PopoverClose />
@@ -376,7 +378,7 @@ export function ContentExamples({ ctx }: ExampleProps): ReactElement {
   const state = ctx.story?.controls.activity ?? 'ready';
   return (
     <div className="popover-demo-actions">
-      <PanelExample ctx={ctx} size="s" title="Recent activity" ref={panel}>
+      <PanelExample ctx={ctx} size="s" width="s" title="Recent activity" ref={panel}>
         <PopoverBody>
           {state === 'ready' && (
             <ul className="popover-demo-entries">
@@ -463,6 +465,7 @@ export function OverflowExamples({ ctx }: ExampleProps): ReactElement {
       <PanelExample
         ctx={ctx}
         size="s"
+        width="s"
         title="Release coordination and publishing guidelines"
         description="The editorial team reviews this guide before each release."
         trigger="Long text"

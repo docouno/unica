@@ -44,41 +44,66 @@ export default {
     await assertFocused(page.getByRole('button', { name: 'After layout' }));
   },
 
-  'SegmentedControl reveals overflow when icon-only options become text with the same keys':
-    async ({ page, mount }) => {
-      await mount('segmented-tooltip');
-      const density = page.getByRole('radiogroup', { name: 'Density' });
-      const toggle = page.getByRole('button', { name: 'Toggle density labels' });
-      const compact = density.getByRole('radio', { name: 'Compact density', exact: true });
-      const hint = page.locator('[popover="manual"]:popover-open').getByText('Compact density', {
-        exact: true,
-      });
-      await page.getByRole('button', { name: 'After layout' }).focus();
-      await pressKeys(page, 'Tab');
-      await assertFocused(compact);
-      await hint.waitFor();
-      assert.equal(await density.getAttribute('data-unica-segmented-overflow'), null);
-      await toggle.evaluate((button) => button.click());
-      const text = density.getByRole('radio', { name: 'Compact density with short spacing' });
-      await assertFocused(text);
-      assert.equal(await text.isChecked(), true);
-      assert.equal(await density.getAttribute('data-unica-segmented-overflow'), '');
-      await toggle.evaluate((button) => button.click());
-      await assertFocused(compact);
-      assert.equal(await compact.isChecked(), true);
-      assert.equal(await density.getAttribute('data-unica-segmented-overflow'), null);
-      await hint.waitFor();
-      await page.clock.install();
-      await compact.hover();
-      await page.mouse.move(0, 0);
-      await page.clock.runFor(250);
-      assert.equal(await hint.isVisible(), true);
-      await pressKeys(page, 'Escape');
-      await hint.waitFor({ state: 'hidden' });
-      await assertFocused(compact);
-      await pressKeys(page, 'Tab');
-      await assertFocused(toggle);
-    },
+  'SegmentedControl reveals clipped text on focus without replacing the selected radio': async ({
+    page,
+    mount,
+  }) => {
+    await mount('segmented-tooltip');
+    const density = page.getByRole('radiogroup', { name: 'Density' });
+    const densitySlot = page.getByTestId('density-slot');
+    const toggle = page.getByRole('button', { name: 'Toggle density labels' });
+    const compact = density.getByRole('radio', { name: 'Compact density', exact: true });
+    const popover = page.locator('[popover="manual"]:popover-open');
+    const hint = popover.getByText('Compact density', {
+      exact: true,
+    });
+    await page.getByRole('button', { name: 'After layout' }).focus();
+    await pressKeys(page, 'Tab');
+    await assertFocused(compact);
+    await hint.waitFor();
+    assert.equal(await density.getAttribute('data-unica-segmented-overflow'), null);
+    await toggle.evaluate((button) => button.click());
+    const fullLabel = 'Compact density with short spacing';
+    const text = density.getByRole('radio', { name: fullLabel });
+    const textHint = popover.getByText(fullLabel, { exact: true });
+    await assertFocused(text);
+    assert.equal(await text.isChecked(), true);
+    assert.equal(await density.getAttribute('data-unica-segmented-overflow'), null);
+    assert.ok(await density.evaluate((node) => node.scrollWidth === node.clientWidth));
+    await textHint.waitFor();
+    const oldRadio = await text.elementHandle();
+    await densitySlot.evaluate((node) => {
+      node.style.width = '650px';
+    });
+    await textHint.waitFor({ state: 'hidden' });
+    await assertFocused(text);
+    assert.equal(await text.isChecked(), true);
+    assert.ok(await oldRadio.evaluate((node) => node === document.activeElement));
+    await densitySlot.evaluate((node) => {
+      node.style.width = '160px';
+    });
+    await textHint.waitFor();
+    assert.ok(await oldRadio.evaluate((node) => node === document.activeElement));
+    await pressKeys(page, 'Escape');
+    await textHint.waitFor({ state: 'hidden' });
+    await toggle.evaluate((button) => button.click());
+    await assertFocused(compact);
+    assert.equal(await compact.isChecked(), true);
+    assert.equal(await density.getAttribute('data-unica-segmented-overflow'), null);
+    await pressKeys(page, 'Shift+Tab', 'Tab');
+    await assertFocused(compact);
+    await hint.waitFor();
+    await page.clock.install();
+    await compact.hover();
+    await page.mouse.move(0, 0);
+    await page.clock.runFor(250);
+    assert.equal(await hint.isVisible(), true);
+    await pressKeys(page, 'Escape');
+    await hint.waitFor({ state: 'hidden' });
+    await assertFocused(compact);
+    await pressKeys(page, 'Tab');
+    await assertFocused(toggle);
+  },
 
   'SegmentedControl opens the Tooltip for the recovered option when its focused peer is removed':
     async ({ page, mount }) => {

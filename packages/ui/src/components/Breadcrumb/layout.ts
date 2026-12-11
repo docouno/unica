@@ -1,0 +1,103 @@
+import { getLiveView } from '../../core/dom.js';
+
+const itemSelector = '[data-unica-breadcrumb-crumb]';
+const measuring = 'data-unica-breadcrumb-measuring';
+
+export function crumbElements(list: HTMLElement): HTMLElement[] {
+  return Array.from(list.children).filter((child): child is HTMLElement =>
+    child.matches(itemSelector),
+  );
+}
+
+export function watchTrailWidth(
+  list: HTMLOListElement,
+  panel: HTMLDivElement | null,
+  expectedCount: number,
+  onMeasure: (overflows: boolean) => void,
+): (() => void) | undefined {
+  const nav = list.parentElement;
+  const view = getLiveView(list.ownerDocument);
+  if (!nav || !view) {
+    return undefined;
+  }
+
+  let frame: number | undefined;
+  const measure = (): void => {
+    frame = undefined;
+    const ancestorList = panel?.querySelector<HTMLOListElement>('.unica-breadcrumb-ancestors');
+    const items = [
+      ...crumbElements(list),
+      ...(ancestorList ? crumbElements(ancestorList) : []),
+    ].filter((item) => item.firstElementChild !== null);
+    if (
+      items.length !== expectedCount ||
+      nav.clientWidth === 0 ||
+      (ancestorList && ancestorList.getClientRects().length === 0)
+    ) {
+      return;
+    }
+
+    const navStyle = view.getComputedStyle(nav);
+    const available =
+      nav.clientWidth -
+      (Number.parseFloat(navStyle.paddingInlineStart) || 0) -
+      (Number.parseFloat(navStyle.paddingInlineEnd) || 0);
+    const gap = Number.parseFloat(view.getComputedStyle(list).columnGap) || 0;
+    const scrollLeft = list.scrollLeft;
+    // Measure the actual items in the same one-line layout, including those in the panel.
+    // Restoring styles before paint keeps the panel free to wrap long labels.
+    list.setAttribute(measuring, '');
+    ancestorList?.setAttribute(measuring, '');
+    let needed = gap * (items.length - 1);
+    for (const item of items) {
+      needed += Number.parseFloat(view.getComputedStyle(item).inlineSize);
+    }
+    list.removeAttribute(measuring);
+    ancestorList?.removeAttribute(measuring);
+    if (scrollLeft !== list.scrollLeft) {
+      list.scrollLeft = scrollLeft;
+    }
+    onMeasure(needed > available + 0.5);
+  };
+
+  const schedule = (): void => {
+    frame ??= view.requestAnimationFrame(measure);
+  };
+  const resize = view.ResizeObserver ? new view.ResizeObserver(schedule) : undefined;
+  const refresh = (): void => {
+    resize?.disconnect();
+    resize?.observe(nav);
+    if (resize) {
+      for (const item of nav.querySelectorAll(itemSelector)) {
+        resize.observe(item);
+      }
+    }
+  };
+  const mutations = new view.MutationObserver((records) => {
+    if (records.some(({ type }) => type === 'childList')) {
+      refresh();
+    }
+    schedule();
+  });
+  mutations.observe(nav, {
+    attributes: true,
+    attributeFilter: ['class', 'style', 'lang', 'dir', 'hidden'],
+    childList: true,
+    characterData: true,
+    subtree: true,
+  });
+  refresh();
+  view.addEventListener('resize', schedule);
+  list.ownerDocument.fonts?.addEventListener('loadingdone', schedule);
+  measure();
+
+  return () => {
+    if (frame !== undefined) {
+      view.cancelAnimationFrame(frame);
+    }
+    resize?.disconnect();
+    mutations.disconnect();
+    view.removeEventListener('resize', schedule);
+    list.ownerDocument.fonts?.removeEventListener('loadingdone', schedule);
+  };
+}

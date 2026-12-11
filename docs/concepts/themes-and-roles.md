@@ -25,13 +25,13 @@ export type ThemePreset =
 | **Frost** | `frost-dark`, `frost-light` | Deep obsidian-graphite (`Dark`) and crystalline alabaster (`Light`) neutrals, deep violet CTAs with a vertical contact edge and diffuse ambient light, quiet neutral and danger solids, `1px`-rimmed jewel badges, and `backdrop-filter` frosted glass on floating overlays and scroll-lifted floating shell headers. |
 | **Pixel** | `pixel-dark`, `pixel-light` | Cozy twilight-plum (`Dark`) and soft cloud-paper (`Light`) surfaces, `0px` sharp corners (`--radius-factor: 0`), `JetBrains Mono` base typography, `1px` structural borders, `5×2px` integer corner registration ticks, coordinate grids, flat signal buttons, and crisp hue-shifted `{6px, 6px}` `blur: 0` block shadows on floating panels. |
 
-`THEME_PRESETS` exposes the six presets and their display metadata, and `getUnicaRootProps` builds the matching `data-theme` attribute for server or client root containers. React Server Components can import `THEME_PRESETS`, `defineGlyph`, and `getUnicaRootProps` from the package root under the `react-server` condition. Use `UnicaProvider` inside a client boundary.
+`THEME_PRESETS` exposes the six presets and their display metadata. `getUnicaRootProps` builds the matching `data-theme` and `data-unica-scrollbars` attributes for server or client root containers. React Server Components can import `THEME_PRESETS`, `defineGlyph`, and `getUnicaRootProps` from the package root under the `react-server` condition. Use `UnicaProvider` inside a client boundary.
 
 ### Token Tiers & Custom Brand Theme Contract
 
 Custom CSS properties in `packages/ui/src/styles.css` follow a strict three-tier ownership contract:
 
-- **Tier 1 — Public semantic tokens (151):** Core palette (`--bg-*`, `--fg-*`, `--fg-on-*`, `--border-*`, `--accent-*`, `--neutral-*`, `--status-*`), contextual surfaces (`--control-*`, `--card-*`, `--choice-card-*`, `--scrim-bg`, `--surface-shadow`), typography (`--font-scale`, `--font-family-{base,mono}`, `--text-size-*`), geometry (`--radius-{factor,circular,xs,full}`, `--size-{s,m,l}-*`, `--surface-{s,m,l}-*`, `--space-{0,2,4,8,12,16,24,32,48,64}`, `--container-{s,m,l}`), focus (`--focus-ring-color`), and stacking (`--z-{content,sticky}`).
+- **Tier 1 — Public semantic tokens:** Core palette (`--bg-*`, `--fg-*`, `--fg-on-*`, `--border-*`, `--accent-*`, `--neutral-*`, `--status-*`), categorical fills (`--series-1` through `--series-6`), elevation (`--shadow-{s,m,l}`), contextual surfaces (`--control-*`, `--card-*`, `--choice-card-*`, `--scrim-bg`, `--surface-shadow`), typography (`--font-scale`, `--font-family-{base,mono}`, `--text-size-*`), geometry (`--radius-{factor,circular,xs,full}`, `--size-{s,m,l}-*`, `--surface-{s,m,l}-*`, `--space-{0,2,4,8,12,16,24,32,48,64}`, `--container-{s,m,l}`), focus (`--focus-ring-color`), and stacking (`--z-{content,sticky}`).
 - **Tier 2 — Public contextual & integration hooks:** Contextual tokens `--code-context-{bg,fg,border}`, `--indicator-separator-color`, `--action-context-ink`, `--table-row-selected-bg`, and `--motif-canvas-grid`, plus runtime and override hooks (`--anchor-width`, `--overlay-available-height`, `--overlay-available-width`, `--badge-max-width`, `--list-marker-gutter`, `--chip-max-width`, `--tag-max-width`, `--tag-group-gap`, `--tag-field-radius`, `--element-radius`, `--form-field-label-width`, `--input-min-width`, `--input-max-width`, `--kbd-bg`, `--kbd-border`, `--kbd-fg`, `--kbd-forced-fg`, `--kbd-shadow`, `--app-shell-inspector-width`, `--app-shell-aside-body-padding`, `--app-shell-aside-body-gap`).
 - **Private theme & component recipes (`--_*`):** Internal mechanics for the six built-in presets (`--_btn-*`, `--_overlay-*`, `--_progress-*`, `--_switch-*`, `--_segmented-*`, etc.) and component-local style properties (`--_type-*`, `--_box-*`, `--_badge-*`, etc.).
 
@@ -62,8 +62,9 @@ Stepper uses `--_stepper-current-shadow` for a small static accent glow on the v
 The native scrollbar recipe has separate `--_scrollbar-thumb-opacity`, `--_scrollbar-thumb-hover-opacity`, and `--_scrollbar-thumb-active-opacity` values in each preset. Soft stays quiet, Frost gives the glass more space, and Pixel keeps a firmer indicator. Geometry follows `--radius-full` where the browser exposes native scrollbar parts. See [Native Scrollbars](scrollbars.md) for states, dimensions, and platform fallbacks.
 
 Floating surfaces use `--_overlay-border` for their perimeter and `--_overlay-rim-mask` for the
-highlight's extent. Frost uses a transparent perimeter and a soft highlight that follows the
-upper corners, with a lighter translucent fill and popover shadow. Soft and Pixel keep fully
+highlight's extent. Frost uses a transparent perimeter, a soft highlight that follows the upper
+corners, and a translucent fill. Frost Dark uses a denser tint to keep primary and secondary
+text readable when bright content passes behind the panel. Soft and Pixel keep fully
 opaque fills and their existing edge and shadow treatments. Material choices are theme tokens;
 the component specimen presents one current design per preset.
 
@@ -86,22 +87,47 @@ When space is limited, an inner reading area owns scrolling. Decorative material
 remain fixed to the surface rather than travel with its content. Pointer hit-area bridges
 also stay outside the scroll owner so they cannot create phantom scrollbars.
 
+### Categorical color and elevation
+
+The six categorical fills keep the same hue order in every preset. Use `--series-1` for blue, `--series-2` for orange, `--series-3` for green, `--series-4` for purple, `--series-5` for rose, and `--series-6` for gold. Map each category to a stable index and give it a readable label. Each fill has at least 3:1 contrast against the opaque `--bg-canvas`, `--bg-surface`, and `--bg-surface-raised` colors within the same built-in preset. Use a background-colored gap or stroke between adjacent fills. Text over a fill, adjacent series pairs, and image backdrops need their own contrast checks.
+
+Use `--shadow-s`, `--shadow-m`, and `--shadow-l` as `box-shadow` values for low, medium, and high elevation. Soft uses a diffuse cast, Frost layers contact and ambient depth, and Pixel uses crisp diagonal offsets. All three are external shadows. Contextual `--surface-shadow` and the floating surface recipes belong to their specific materials. Supply a visible boundary or other cue wherever a surface or state must stay distinguishable in forced colors.
+
+```css
+.series-mark {
+  fill: var(--series-1);
+}
+
+.floating-summary {
+  background-color: var(--bg-surface-raised);
+  box-shadow: var(--shadow-m);
+}
+```
+
 ## Structural Component Defaults
 
-`UnicaProvider` is the single wrapper-less provider for Unica React configuration (`theme`, `overrides`, `portalContainer`, `iconAdapter`, `locale`, `messages`, and `scrollbars`) and renders its children directly without emitting DOM nodes. Pass either a preset string (`theme="frost-light"`) or a `ThemeConfig` object (`{ preset, defaults }`). Apply the matching CSS preset and optional scrollbar mode to your DOM container with `getUnicaRootProps({ theme, scrollbars })` (or `data-theme` / `data-unica-scrollbars` directly in CSS-only usage). Omitting options returns `{}` with no own attribute keys so spreading never clears an existing attribute.
+`UnicaProvider` is the wrapper-less provider for Unica React configuration (`theme`, `overrides`, `portalContainer`, `iconAdapter`, `locale`, `messages`, and `scrollbars`). Pass a preset string (`theme="frost-light"`) or a `ThemeConfig` object (`{ preset, defaults }`). Reuse the same settings for the provider and `getUnicaRootProps` on your application-owned DOM root, both on the server and during hydration. The helper emits keys for configured options, or `{}` when none are configured. When a later render omits a previously configured option, React removes the corresponding attribute from that root. CSS-only consumers can set `data-theme` and `data-unica-scrollbars` directly.
 
 ```tsx
 import '@docouno/unica/styles.css';
-import { UnicaProvider, getUnicaRootProps, type ThemeConfig } from '@docouno/unica';
+import { UnicaProvider, getUnicaRootProps, type UnicaProviderProps } from '@docouno/unica';
 import type { ReactNode } from 'react';
 
-const theme = { preset: 'frost-light', defaults: { Icon: { size: 'm' } } } satisfies ThemeConfig;
+const settings = {
+  theme: { preset: 'frost-light', defaults: { Button: { size: 's' }, IconButton: { size: 'l' } } },
+  scrollbars: 'auto-hide',
+} satisfies Pick<UnicaProviderProps, 'theme' | 'scrollbars'>;
 
-export function ThemedArea({ children }: { children: ReactNode }) {
+export function Document({ children, toolbar }: { children: ReactNode; toolbar: ReactNode }) {
   return (
-    <UnicaProvider theme={theme} overrides={{ Icon: { size: 's' } }}>
-      <main {...getUnicaRootProps({ theme })}>{children}</main>
-    </UnicaProvider>
+    <html lang="en" {...getUnicaRootProps(settings)}>
+      <body>
+        <UnicaProvider {...settings}>
+          <UnicaProvider overrides={{ IconButton: { size: 's' } }}>{toolbar}</UnicaProvider>
+          {children}
+        </UnicaProvider>
+      </body>
+    </html>
   );
 }
 ```
@@ -114,11 +140,11 @@ For each configurable property the first defined value wins, in this order.
 4. The active theme configuration's `defaults`.
 5. The component's built-in default.
 
-A nested provider inherits the parent's theme configuration unless it supplies a replacement (`theme="pixel-dark"` replaces `ThemeConfig` as a whole and resets theme defaults). Overrides inherit by family and property, with defined inner values winning. `portalContainer`, `iconAdapter`, and `locale` also inherit when omitted. `messages` (`UnicaMessages`) merges across nested providers by family and key, and every message-consuming family resolves strings in strict precedence: instance `messages` prop → `UnicaProvider` `messages` → built-in English defaults. `locale` flows to locale-aware families such as `Calendar`, `DatePicker`, and `DateRangePicker` whenever their instance `locale` prop is omitted. Without a provider, React uses the built-in `soft-dark` configuration, `document.body` for portals, the `phosphor` icon adapter (`'native' | 'phosphor' | 'lucide'` or custom), built-in English messages, and component defaults.
+A nested provider inherits the parent's theme configuration unless it supplies a replacement (`theme="pixel-dark"` replaces `ThemeConfig` as a whole and resets theme defaults). Overrides inherit by family and property, with defined inner values winning. `portalContainer`, `iconAdapter`, and `locale` also inherit when omitted. `messages` (`UnicaMessages`) merges across nested providers by family and key. Families with an instance `messages` prop use it first, followed by provider messages and built-in English defaults. The StickyActionBar region uses its author-supplied ARIA name first, then `messages.stickyActionBar.label` from the provider and the built-in English label. `locale` flows to locale-aware families such as `Calendar`, `DatePicker`, and `DateRangePicker` whenever their instance `locale` prop is omitted. Without a provider, React uses the built-in `soft-dark` configuration, `document.body` for portals, the `phosphor` icon adapter (`'native' | 'phosphor' | 'lucide'` or custom), built-in English messages, and component defaults.
 
 When nesting a different `[data-theme]` inside an outer theme, pass a local `portalContainer` inside that themed DOM subtree (`<UnicaProvider theme="pixel-dark" portalContainer={scopedHost}>`) so portaled surfaces inherit the nested CSS custom properties and `color-scheme` rather than falling back to `document.body`. See [Portal](../components/portal.md#nested-themes-and-portals).
 
-`UnicaComponentDefaults` contains only properties declared configurable by each family. Standalone [Icon](../components/icon.md) resolves `size` (`inherit`, `s`, `m`, `l`) through these defaults. A slot glyph uses the size supplied by its owner or inherits the owner's text size. [Link](../components/link.md) resolves its `size` (`LinkSize`) through the same defaults, with `inherit` as its built-in value. Behavior, accessibility attributes, and content remain the responsibility of each component and its caller.
+`UnicaComponentDefaults` contains the properties each family declares configurable. [Button and IconButton](../components/button.md) independently resolve `size` (`s`, `m`, `l`) with a built-in value of `m`. Standalone [Icon](../components/icon.md) resolves `size` (`inherit`, `s`, `m`, `l`). A slot glyph uses the size supplied by its owner or inherits the owner's text size. [Link](../components/link.md) has a built-in size of `inherit`. Colors and shadows remain CSS custom properties. Behavior, accessibility attributes, and content belong to the component and its caller.
 
 ## CSS Layers
 
@@ -153,7 +179,7 @@ Exposing low-level material switches (`solid`, `soft`, `glass`, `lamp`) on compo
 | Component Category | Public Variant Prop | Contract |
 | --- | --- | --- |
 | **Status markers** (`Badge`, `Tag`, `Chip`, `Indicator`) | *None (`0` variants)* | Themes own material treatment. [Indicator](../components/indicator.md) uses semantic solid fill and matching ink for counts, signal color for dots, and a surface-aware separator. |
-| **Overlays** (`Modal`, `Drawer`, `Popover`, `Tooltip`, `HoverCard`, `Menu`, `ContextMenu`, `Toast`, `CommandPalette`) | *None (`0` variants)* | Floating panels automatically render as frosted glass in `Frost` and opaque elevated plates in `Soft` and `Pixel`. |
+| **Overlays** (`Modal`, `Drawer`, `Popover`, `Tooltip`, `HoverCard`, `Menu`, `ContextMenu`, `Toast`, `CommandPalette`) | *None (`0` variants)* | Floating panels automatically render as frosted glass in `Frost` and opaque elevated plates in `Soft` and `Pixel`. Popover separates padding density (`size`) from panel width (`width`). |
 | **Binary, choice-card & continuous controls** (`Checkbox`, `Radio`, `Switch`, `CheckboxCard`, `RadioCard`, `SwitchCard`, `Slider`, `RangeSlider`, `SegmentedControl`, `Progress`) | *None (`0` variants)* | Track fills, `--choice-card-*` plates, thumb contrast, and edge rules follow theme tokens directly (with automatic `[data-surface="overlay"]` adaptation). |
 | **In-flow catalog choices** ([Listbox](../components/listbox.md)) | *None (`0` variants)* | The list stays transparent. Rows take their neutral feedback and selection checks from the active theme and surface. |
 | **Fields & pickers** (`Input`, `Textarea`, `NumberInput`, `Select`, `Combobox`, `Autocomplete`, `DatePicker`, `DateRangePicker`, `TagsInput`, `FileInput`) | `variant?: 'default' \| 'ghost'` (`Input` also supports `'plain'`) | Selects framed field chrome (`default`), quiet borderless inline/toolbar placement (`ghost` — transparent at rest with subtle status border when `status !== 'neutral'`, soft plate on hover, full frame on focus/open), or frameless composite input (`plain` on `Input`). |
@@ -239,11 +265,11 @@ Segmented controls use a continuous `--_segmented-rail-bg` trough and a stationa
 
 `--_segmented-thumb-shadow` supplies only Frost's small contact shadow; Soft and Pixel have no shadow. No theme translates or scales a pressed segment. `--_segmented-state-duration` sets color feedback to 120ms in Soft, 140ms in Frost, and 0ms in Pixel; reduced motion removes interpolation. Selection moves atomically between cells, without a sliding plate. Hover and held press use low-opacity foreground veils over the existing material, with a smaller change on the selected cell.
 
-These recipes remain stable on Base and Overlay surfaces. Floating parents own glass and elevation; an inset control does not add another blur. Disabled selection retains a quieter fill, read-only selection retains normal readability, and keyboard focus alone adds a separate 2px contour. Forced colors use a system Highlight/HighlightText selected plate. The 3px inset and concentric 4/5/7px inner radii remain independent of the material. A permanent 3px grid gap separates adjacent cells in both orientations, matching the outer inset: selected and hovered or pressed fills never merge. It increases intrinsic group width (or vertical height) by 3px per pair; full-width rows distribute the remaining space after gaps while preserving cell minimums. Geometry stays fixed during interaction. The 2px keyboard-focus outline leaves 1px of the gutter visible. Horizontal rails keep their 30/40/48px outer heights; plates are 24/34/42px high. Coarse pointers use a 48px rail with 42px plates and invisible input targets expanded by 1px on each side to retain at least 44px hit areas without overlapping adjacent targets. Small controls retain room for 120% text by omitting redundant vertical plate padding.
+These recipes remain stable on Base and Overlay surfaces. Floating parents own glass and elevation; an inset control does not add another blur. Disabled selection retains a quieter fill, read-only selection retains normal readability, and keyboard focus alone adds a separate 2px contour. Forced colors use a system Highlight/HighlightText selected plate. The 3px inset and concentric 4/5/7px inner radii remain independent of the material. A permanent 3px grid gap separates adjacent cells in both orientations, matching the outer inset: selected and hovered or pressed fills never merge. It increases intrinsic group width (or vertical height) by 3px per pair. Full-width rows use equal cells with target-size minimums and truncate labels when needed. Geometry stays fixed during interaction. The 2px keyboard-focus outline leaves 1px of the gutter visible. Horizontal rails keep their 30/40/48px outer heights; plates are 24/34/42px high. Coarse pointers use a 48px rail with 42px plates and invisible input targets expanded by 1px on each side to retain at least 44px hit areas without overlapping adjacent targets. Small controls retain room for 120% text by omitting redundant vertical plate padding.
 
 The default selected plate uses a subtle change in fill. Its contrast against the rail ranges from 1.17:1 to 1.62:1 in the six presets on both Base and Overlay, below the 3:1 threshold for a non-text state indicator. Text and keyboard focus have separate contrast measurements. See [SegmentedControl](../components/segmented-control.md) and the [accessibility contract](support-and-accessibility.md).
 
-Overflowing rails consume the [compact native scrollbar recipe](scrollbars.md) on the rail itself: a 10px gutter with a 4px visible thumb on supported desktop engines, transparent track, and a thin native fallback. Only an overflowing rail reserves one extra pixel at its inline end to protect the outer focus edge from native scroll-extent rounding. Horizontal scrolling is a protective fallback for localized labels; an explicit vertical layout remains the preferred alternative when the row does not fit.
+Overflowing rails consume the [compact native scrollbar recipe](scrollbars.md) on the rail itself: a 10px gutter with a 4px visible thumb on supported desktop engines, transparent track, and a thin native fallback. Only an overflowing rail reserves one extra pixel at its inline end to protect the outer focus edge from native scroll-extent rounding. Full-width rows scroll when the minimum targets and gaps no longer fit. Auto-width rows can scroll to retain their intrinsic labels. Use an explicit vertical layout when the labels need more room.
 
 ## Identity group geometry
 

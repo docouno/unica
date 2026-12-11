@@ -112,6 +112,79 @@ async function checkVisibleFocus(page, target) {
 }
 
 export default {
+  'Table column headings stay on one line and overflow only their local viewport': async ({
+    page,
+    mount,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 600 });
+    await mount('table-scroll-layout', { textScale: 120 });
+    for (const [lang, heading] of [
+      ['en', 'Last modified'],
+      ['ru', 'Последнее изменение'],
+    ]) {
+      const port = page.getByTestId(`records-${lang}`);
+      const geometry = await port.evaluate((node) => {
+        function lines(element) {
+          const text = document.createRange();
+          text.selectNodeContents(element);
+          return new Set([...text.getClientRects()].map((rect) => rect.y)).size;
+        }
+        return {
+          headings: [...node.querySelectorAll('thead th')].map((cell) =>
+            lines(cell.querySelector('button > span') ?? cell),
+          ),
+          row: lines(node.querySelector('th[scope="row"]')),
+          cell: lines(node.querySelector('tbody td')),
+          overflows: node.scrollWidth > node.clientWidth,
+          pageOverflows: document.scrollingElement.scrollWidth > innerWidth,
+        };
+      });
+      assert.equal(geometry.overflows, true);
+      assert.equal(geometry.pageOverflows, false);
+      assert.ok(
+        geometry.headings.every((count) => count === 1),
+        lang,
+      );
+      assert.ok(geometry.row > 1 && geometry.cell > 1, lang);
+      await port.getByRole('button', { name: heading, exact: true }).press('Enter');
+      assert.equal(
+        await port
+          .getByRole('columnheader', { name: heading, exact: true })
+          .getAttribute('aria-sort'),
+        'descending',
+      );
+      assert.equal(await port.getAttribute('role'), 'region');
+      assert.equal(await port.getAttribute('tabindex'), '0');
+      if (lang === 'ru') {
+        assert.ok(
+          await port.evaluate((node) => {
+            const header = node.querySelector('thead');
+            const top = header.getBoundingClientRect().top;
+            node.scrollTop = node.scrollHeight;
+            return node.scrollTop > 0 && Math.abs(header.getBoundingClientRect().top - top) < 1;
+          }),
+        );
+      }
+      const farEdgeVisible = await port.evaluate((node) => {
+        node.scrollLeft = node.scrollWidth;
+        const last = node.querySelector('thead tr:last-child th:last-child');
+        return last.getBoundingClientRect().right <= node.getBoundingClientRect().right + 1;
+      });
+      assert.ok(farEdgeVisible);
+    }
+
+    await page.setViewportSize({ width: 1560, height: 750 });
+    const port = page.getByTestId('records-en');
+    await port.evaluate((node) => {
+      node.style.inlineSize = 'min(100%, 1500px)';
+    });
+    await page.waitForFunction(() => {
+      const node = document.querySelector('[data-testid="records-en"]');
+      return node && !node.hasAttribute('tabindex');
+    });
+    assert.equal(await port.getAttribute('role'), null);
+  },
+
   'TableContainer measures the hydrated DOM and releases its tab stop on both axes': async ({
     page,
     mount,

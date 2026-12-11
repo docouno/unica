@@ -6,6 +6,7 @@ import type {
   AppShellPresentation,
   AppShellRailPresentation,
 } from './types.js';
+import type { InspectorHeader, RegisterInspectorAside } from './useInspectorHeader.js';
 
 export type ShellRange = 'small' | 'compact' | 'intermediate' | 'wide';
 
@@ -68,6 +69,13 @@ interface PanelContextValue {
   readonly hasDockControl?: boolean | undefined;
   readonly name: string;
   readonly presentation: AppShellPresentation | null;
+  readonly inspectorSheet?:
+    | {
+        readonly header: InspectorHeader | null | undefined;
+        readonly register: RegisterInspectorAside;
+        readonly close: ReactNode;
+      }
+    | undefined;
 }
 
 export const AsideContext: Context<PanelContextValue | null> =

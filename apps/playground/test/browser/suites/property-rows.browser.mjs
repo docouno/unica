@@ -243,7 +243,7 @@ export default {
     const title = page.getByRole('textbox', { name: 'Title' });
     await title.fill('');
     await page.getByRole('button', { name: 'Inspector', exact: true }).click();
-    const dialog = page.getByRole('dialog', { name: 'Inspector' });
+    const dialog = page.getByRole('dialog', { name: 'Publishing details', exact: true });
     const code = dialog.getByRole('textbox', { name: 'Reference code' });
     await code.fill('ADR-1');
     await dialog.getByRole('button', { name: 'Save metadata' }).click();
@@ -268,7 +268,7 @@ export default {
       await title.fill('');
       const opener = page.getByRole('button', { name: 'Inspector', exact: true });
       await opener.click();
-      const dialog = page.getByRole('dialog', { name: 'Inspector' });
+      const dialog = page.getByRole('dialog', { name: 'Publishing details', exact: true });
       await dialog.getByRole('textbox', { name: 'Reference code' }).fill('ADR-1');
       if (change === 'draft') {
         // A form subscriber updates the draft while the sheet close is being processed.

@@ -34,7 +34,7 @@ const listReserved = /* @__PURE__ */ new Set([
   'role',
   'tabindex',
 ]);
-const layoutAttributes = ['dir', 'class', 'style'] as const;
+const layoutAttributes = ['dir', 'class', 'style', 'data-theme', 'data-text-scale'] as const;
 
 /** Names the tablist and provides roving focus and local horizontal scrolling. */
 export function TabsList({
@@ -128,7 +128,15 @@ export function TabsList({
     // The path also catches disabled fieldsets and first-legend changes outside the list.
     const readingArea = (): string => {
       const css = getComputedStyleSafe(list);
-      return `${css?.direction ?? ''}:${css?.scrollPaddingInlineStart ?? ''}`;
+      const strip = list.firstElementChild;
+      const font = strip && getComputedStyleSafe(strip);
+      return [
+        css?.direction,
+        css?.scrollPaddingInlineStart,
+        font?.fontFamily,
+        font?.fontSize,
+        font?.letterSpacing,
+      ].join(':');
     };
     let previousArea = readingArea();
     let observing = false;
@@ -177,7 +185,7 @@ export function TabsList({
   return (
     <div
       className={cx('unica-tabs-frame', className)}
-      style={hidden ? { ...style, display: 'none' } : style}
+      style={{ ...style, ...(hidden && { display: 'none' }) }}
       dir={dir}
       hidden={hidden}
       inert={inert}

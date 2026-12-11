@@ -290,7 +290,7 @@ export const THEME_EDITOR_NEUTRAL_BASELINES: Readonly<Record<string, PresetNeutr
       '--bg-surface-subtle': '#14141b',
       '--bg-surface': '#181920',
       '--bg-surface-raised': '#21212a',
-      '--bg-overlay': 'rgb(27 28 37 / 0.6)',
+      '--bg-overlay': 'rgb(27 28 37 / 0.88)',
     },
     borders: {
       '--border-subtle': '#1d1e26',

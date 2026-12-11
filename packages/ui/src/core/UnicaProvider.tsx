@@ -1,7 +1,10 @@
 import { createContext, use, useMemo } from 'react';
 import type { JSX, ReactNode } from 'react';
+import { DEFAULT_BUTTON_SIZE } from './defaults.js';
 import type {
+  ButtonSize,
   ComponentDefaultAxes,
+  IconButtonSize,
   IconSize,
   LinkSize,
   UnicaComponentDefaults,
@@ -31,16 +34,24 @@ export interface UnicaProviderProps {
 
 interface UnicaInternalScope {
   readonly preset: ThemePreset;
+  readonly themeButtonSize: ButtonSize | undefined;
+  readonly themeIconButtonSize: IconButtonSize | undefined;
   readonly themeIconSize: IconSize | undefined;
   readonly themeLinkSize: LinkSize | undefined;
+  readonly overrideButtonSize: ButtonSize | undefined;
+  readonly overrideIconButtonSize: IconButtonSize | undefined;
   readonly overrideIconSize: IconSize | undefined;
   readonly overrideLinkSize: LinkSize | undefined;
 }
 
 const DEFAULT_SCOPE: UnicaInternalScope = /* @__PURE__ */ Object.freeze({
   preset: 'soft-dark',
+  themeButtonSize: undefined,
+  themeIconButtonSize: undefined,
   themeIconSize: undefined,
   themeLinkSize: undefined,
+  overrideButtonSize: undefined,
+  overrideIconButtonSize: undefined,
   overrideIconSize: undefined,
   overrideLinkSize: undefined,
 });
@@ -48,6 +59,9 @@ const DEFAULT_SCOPE: UnicaInternalScope = /* @__PURE__ */ Object.freeze({
 // Read only by nested UnicaProvider instances so leaf components never subscribe to unrelated scopes.
 const UnicaInternalScopeContext = /* @__PURE__ */ createContext<UnicaInternalScope | null>(null);
 const ThemePresetContext = /* @__PURE__ */ createContext<ThemePreset>('soft-dark');
+const ButtonDefaultsContext = /* @__PURE__ */ createContext<ButtonSize>(DEFAULT_BUTTON_SIZE);
+const IconButtonDefaultsContext =
+  /* @__PURE__ */ createContext<IconButtonSize>(DEFAULT_BUTTON_SIZE);
 const IconDefaultsContext = /* @__PURE__ */ createContext<IconSize | undefined>(undefined);
 const LinkDefaultsContext = /* @__PURE__ */ createContext<LinkSize | undefined>(undefined);
 
@@ -73,18 +87,19 @@ export function UnicaProvider({
 
   const preset: ThemePreset =
     theme === undefined ? parentScope.preset : typeof theme === 'string' ? theme : theme.preset;
+  const defaults = typeof theme === 'object' ? theme.defaults : undefined;
+  const themeButtonSize: ButtonSize | undefined =
+    theme === undefined ? parentScope.themeButtonSize : defaults?.Button?.size;
+  const themeIconButtonSize: IconButtonSize | undefined =
+    theme === undefined ? parentScope.themeIconButtonSize : defaults?.IconButton?.size;
   const themeIconSize: IconSize | undefined =
-    theme === undefined
-      ? parentScope.themeIconSize
-      : typeof theme === 'string'
-        ? undefined
-        : theme.defaults?.Icon?.size;
+    theme === undefined ? parentScope.themeIconSize : defaults?.Icon?.size;
   const themeLinkSize: LinkSize | undefined =
-    theme === undefined
-      ? parentScope.themeLinkSize
-      : typeof theme === 'string'
-        ? undefined
-        : theme.defaults?.Link?.size;
+    theme === undefined ? parentScope.themeLinkSize : defaults?.Link?.size;
+  const overrideButtonSize: ButtonSize | undefined =
+    overrides?.Button?.size ?? parentScope.overrideButtonSize;
+  const overrideIconButtonSize: IconButtonSize | undefined =
+    overrides?.IconButton?.size ?? parentScope.overrideIconButtonSize;
   const overrideIconSize: IconSize | undefined =
     overrides?.Icon?.size ?? parentScope.overrideIconSize;
   const overrideLinkSize: LinkSize | undefined =
@@ -93,8 +108,12 @@ export function UnicaProvider({
   const scope = useMemo<UnicaInternalScope>(() => {
     if (
       preset === parentScope.preset &&
+      themeButtonSize === parentScope.themeButtonSize &&
+      themeIconButtonSize === parentScope.themeIconButtonSize &&
       themeIconSize === parentScope.themeIconSize &&
       themeLinkSize === parentScope.themeLinkSize &&
+      overrideButtonSize === parentScope.overrideButtonSize &&
+      overrideIconButtonSize === parentScope.overrideIconButtonSize &&
       overrideIconSize === parentScope.overrideIconSize &&
       overrideLinkSize === parentScope.overrideLinkSize
     ) {
@@ -102,13 +121,31 @@ export function UnicaProvider({
     }
     return {
       preset,
+      themeButtonSize,
+      themeIconButtonSize,
       themeIconSize,
       themeLinkSize,
+      overrideButtonSize,
+      overrideIconButtonSize,
       overrideIconSize,
       overrideLinkSize,
     };
-  }, [parentScope, preset, themeIconSize, themeLinkSize, overrideIconSize, overrideLinkSize]);
+  }, [
+    parentScope,
+    preset,
+    themeButtonSize,
+    themeIconButtonSize,
+    themeIconSize,
+    themeLinkSize,
+    overrideButtonSize,
+    overrideIconButtonSize,
+    overrideIconSize,
+    overrideLinkSize,
+  ]);
 
+  const resolvedButtonSize = overrideButtonSize ?? themeButtonSize ?? DEFAULT_BUTTON_SIZE;
+  const resolvedIconButtonSize =
+    overrideIconButtonSize ?? themeIconButtonSize ?? DEFAULT_BUTTON_SIZE;
   const resolvedIconSize = overrideIconSize ?? themeIconSize;
   const resolvedLinkSize = overrideLinkSize ?? themeLinkSize;
   const resolvedPortal = portalContainer === undefined ? parentPortal : portalContainer;
@@ -121,17 +158,21 @@ export function UnicaProvider({
   return (
     <UnicaInternalScopeContext value={scope}>
       <ThemePresetContext value={preset}>
-        <IconDefaultsContext value={resolvedIconSize}>
-          <LinkDefaultsContext value={resolvedLinkSize}>
-            <PortalContext value={resolvedPortal}>
-              <IconAdapterContext value={resolvedAdapter}>
-                <LocaleContext value={resolvedLocale}>
-                  <UnicaMessagesProvider messages={messages}>{children}</UnicaMessagesProvider>
-                </LocaleContext>
-              </IconAdapterContext>
-            </PortalContext>
-          </LinkDefaultsContext>
-        </IconDefaultsContext>
+        <ButtonDefaultsContext value={resolvedButtonSize}>
+          <IconButtonDefaultsContext value={resolvedIconButtonSize}>
+            <IconDefaultsContext value={resolvedIconSize}>
+              <LinkDefaultsContext value={resolvedLinkSize}>
+                <PortalContext value={resolvedPortal}>
+                  <IconAdapterContext value={resolvedAdapter}>
+                    <LocaleContext value={resolvedLocale}>
+                      <UnicaMessagesProvider messages={messages}>{children}</UnicaMessagesProvider>
+                    </LocaleContext>
+                  </IconAdapterContext>
+                </PortalContext>
+              </LinkDefaultsContext>
+            </IconDefaultsContext>
+          </IconButtonDefaultsContext>
+        </ButtonDefaultsContext>
       </ThemePresetContext>
     </UnicaInternalScopeContext>
   );
@@ -159,7 +200,11 @@ export function useComponentDefaults<
   }
 
   let resolved: ComponentDefaultAxes[Family][Axis] | undefined;
-  if (family === 'Icon' && axis === 'size') {
+  if (family === 'Button' && axis === 'size') {
+    resolved = use(ButtonDefaultsContext) as ComponentDefaultAxes[Family][Axis] | undefined;
+  } else if (family === 'IconButton' && axis === 'size') {
+    resolved = use(IconButtonDefaultsContext) as ComponentDefaultAxes[Family][Axis] | undefined;
+  } else if (family === 'Icon' && axis === 'size') {
     resolved = use(IconDefaultsContext) as ComponentDefaultAxes[Family][Axis] | undefined;
   } else if (family === 'Link' && axis === 'size') {
     resolved = use(LinkDefaultsContext) as ComponentDefaultAxes[Family][Axis] | undefined;

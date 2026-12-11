@@ -109,6 +109,8 @@ export type { BlockquoteProps, BlockquoteStatus } from './components/Blockquote/
 export { Breadcrumb, BreadcrumbLink, BreadcrumbPage } from './components/Breadcrumb/index.js';
 export type {
   BreadcrumbLinkProps,
+  BreadcrumbMessages,
+  BreadcrumbOverflow,
   BreadcrumbPageProps,
   BreadcrumbProps,
   BreadcrumbSize,
@@ -121,6 +123,7 @@ export type {
   ButtonTone,
   ButtonVariant,
   IconButtonProps,
+  IconButtonSize,
 } from './components/Button/index.js';
 export { Calendar } from './components/Calendar/index.js';
 export type {
@@ -499,6 +502,7 @@ export type {
   PopoverProps,
   PopoverSide,
   PopoverSize,
+  PopoverWidth,
   PopoverTitleProps,
   PopoverTriggerProps,
 } from './components/Popover/index.js';
@@ -563,6 +567,7 @@ export type {
 } from './components/Stepper/index.js';
 export { StickyActionBar } from './components/StickyActionBar/index.js';
 export type {
+  StickyActionBarMessages,
   StickyActionBarProps,
   StickyActionBarState,
 } from './components/StickyActionBar/index.js';

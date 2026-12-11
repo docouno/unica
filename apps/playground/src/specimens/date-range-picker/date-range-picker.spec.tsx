@@ -9,6 +9,7 @@ import {
   status,
   toggle,
   variant,
+  width,
 } from '../control-props.js';
 import { defineComponent } from '../../workbench/types.js';
 import { DateRangePicker, FormField } from '@docouno/unica';
@@ -16,6 +17,7 @@ import { previewProps, previewText } from '../preview-code.js';
 import { withOverlaySurface } from '../shared/with-overlay-surface.js';
 import {
   Anatomy,
+  CompactProperty,
   FieldStates,
   LivePickers,
   Locales,
@@ -50,6 +52,7 @@ export default defineComponent({
   props: {
     variant,
     size,
+    width: { ...width, description: 'Fill the slot or fit both dates and controls.' },
     locale: {
       kind: 'enum',
       group: 'Content',
@@ -112,7 +115,7 @@ export default defineComponent({
           fromName="from"
           toName="through"
           data-date-range-comparison=""
-          style={{ inlineSize: 'min(100%, var(--date-range-comparison-width, 22rem))' }}
+          style={{ maxInlineSize: 'min(100%, var(--date-range-comparison-width, 22rem))' }}
           defaultValue={samplePeriod}
           today="2026-09-16"
           unavailable={unavailable}
@@ -125,6 +128,7 @@ export default defineComponent({
     const attrs = previewProps(values, {
       size: 'm',
       variant: 'default',
+      width: 'full',
       status: 'neutral',
       locale: 'en-GB',
       allowUnavailableInRange: false,
@@ -207,6 +211,16 @@ export function DateWindow() {
       caption:
         'Compare US and German local dates in one input. The constrained field wraps its label and scrolls the unbroken period as you move the caret.',
       render: withOverlaySurface(Locales, 'border-box'),
+    },
+    {
+      id: 'compact-property',
+      title: 'Reporting period in a property row',
+      kind: 'content',
+      mode: 'live',
+      reset: true,
+      caption:
+        'The period field sizes to both dates when there is room. At a narrow width, the field moves below its label so both calendar actions remain reachable.',
+      render: withOverlaySurface(CompactProperty, 'border-box'),
     },
     {
       id: 'live',

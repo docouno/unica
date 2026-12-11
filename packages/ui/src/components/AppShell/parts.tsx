@@ -1,4 +1,4 @@
-import { use, useMemo, useRef, useState } from 'react';
+import { use, useId, useMemo, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import { cx, dataFlag } from '../../core/cx.js';
 import { mergeRefs } from '../../core/mergeRefs.js';
@@ -29,15 +29,21 @@ export function AppShellAside({
 }: AppShellAsideProps): ReactElement {
   const frame = use(FrameContext);
   const panel = use(AsideContext);
+  const titleId = useId();
+  const asideRef = useRef<HTMLElement>(null);
+  const titleRef = useRef<HTMLDivElement>(null);
   const previous = useRef<AppShellPresentation | null>(null);
   const [asideEl, setAsideEl] = useState<HTMLElement | null>(null);
   const [asideHeaderEl, setAsideHeaderEl] = useState<HTMLDivElement | null>(null);
   const [asideBodyEl, setAsideBodyEl] = useState<HTMLDivElement | null>(null);
-  const assignAside = useMemo(() => mergeRefs<HTMLElement>(setAsideEl, ref), [ref]);
+  const assignAside = useMemo(() => mergeRefs<HTMLElement>(asideRef, setAsideEl, ref), [ref]);
   const mode = panel?.presentation;
+  const inspector = panel?.inspectorSheet;
+  const sheetHeader = inspector?.header?.id === titleId ? inspector.header : undefined;
+  const register = inspector?.register;
   const hasDockControl = Boolean(panel?.control || panel?.hasDockControl);
   const hasHeader = Boolean(
-    (title !== undefined && title !== null) || leading || actions || hasDockControl,
+    (title !== undefined && title !== null) || leading || actions || hasDockControl || sheetHeader,
   );
   const sheetScroller = panel?.sheetScroller;
   const asideUsesWindowScroll = Boolean(frame && !frame.contained && mode !== 'drawer-open');
@@ -45,6 +51,12 @@ export function AppShellAside({
     floatingHeader &&
     hasHeader &&
     (bodyLayout === 'scroll' || asideUsesWindowScroll || Boolean(sheetScroller));
+
+  useIsoLayoutEffect(() => {
+    if (register && asideRef.current && titleRef.current) {
+      return register({ aside: asideRef.current, title: titleRef.current });
+    }
+  }, [register]);
 
   useIsoLayoutEffect(() => {
     if (mode && mode !== previous.current) {
@@ -66,6 +78,25 @@ export function AppShellAside({
     property: '--_shell-aside-header-height',
   });
 
+  const leadingContent = leading && (
+    <div key="leading" className="unica-app-shell-aside-leading">
+      {leading}
+    </div>
+  );
+  const titleContent = (
+    <div
+      key="title"
+      ref={titleRef}
+      id={titleId}
+      role={sheetHeader?.supplyHeadingRole ? 'heading' : undefined}
+      aria-level={sheetHeader?.supplyHeadingRole ? 2 : undefined}
+      className="unica-app-shell-aside-title-content"
+      hidden={sheetHeader?.kind === 'empty' || undefined}
+    >
+      {title}
+    </div>
+  );
+
   return (
     <aside
       aria-label={panel?.name}
@@ -75,16 +106,22 @@ export function AppShellAside({
       data-unica-app-shell-floating-header={dataFlag(activeFloatingHeader)}
       data-unica-app-shell-aside-layout={bodyLayout === 'panes' ? 'panes' : undefined}
     >
-      {hasHeader && (
+      {(hasHeader || inspector) && (
         <div
           ref={setAsideHeaderEl}
           className="unica-app-shell-aside-header"
+          hidden={!hasHeader || undefined}
           data-unica-app-shell-floating-header={dataFlag(activeFloatingHeader)}
-          data-unica-app-shell-has-dock-control={dataFlag(hasDockControl)}
+          data-unica-app-shell-has-dock-control={dataFlag(hasDockControl || Boolean(sheetHeader))}
+          data-unica-app-shell-aside-sheet-header={dataFlag(Boolean(sheetHeader))}
         >
           <div className="unica-app-shell-aside-title">
-            {leading}
-            {title}
+            {sheetHeader?.kind === 'static'
+              ? [titleContent, inspector?.close, leadingContent]
+              : [sheetHeader && inspector?.close, leadingContent, titleContent]}
+            {sheetHeader?.kind === 'empty' && (
+              <h2 className="unica-app-shell-sheet-title">{panel?.name}</h2>
+            )}
           </div>
           {actions && <div className="unica-app-shell-aside-actions">{actions}</div>}
           {panel?.control}

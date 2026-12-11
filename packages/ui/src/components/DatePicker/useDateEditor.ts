@@ -16,6 +16,7 @@ type SelectRef = RefObject<HTMLSelectElement | null>;
 
 interface DateEditorOptions {
   readonly input: InputRef;
+  readonly syncSizer: (node: HTMLInputElement) => void;
   readonly from: SelectRef;
   readonly to: SelectRef;
   readonly model: DateModel;
@@ -157,6 +158,7 @@ export function useDateEditor(options: DateEditorOptions): EditorView {
       if (editor.defaultValue !== resetText) {
         editor.defaultValue = resetText;
       }
+      config.syncSizer(editor);
       editor.setCustomValidity(issue === null ? '' : issue || 'Invalid date.');
     }
     const writeCarrier = (carrier: SelectRef, index: 0 | 1): void => {

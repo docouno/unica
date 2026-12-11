@@ -3,12 +3,13 @@ import type { SIZE } from '../../consts.js';
 import type { Align, Side } from '../../core/overlay/positioning.js';
 import type { ExactAxisSubset } from '../../types.js';
 import type { HeadingTag } from '../Title/types.js';
-import type { POPOVER_SIZE } from './consts.js';
+import type { POPOVER_SIZE, POPOVER_WIDTH } from './consts.js';
 
 export type PopoverSize = ExactAxisSubset<
   typeof SIZE,
   typeof POPOVER_SIZE
 >[keyof typeof POPOVER_SIZE];
+export type PopoverWidth = (typeof POPOVER_WIDTH)[keyof typeof POPOVER_WIDTH];
 export type PopoverSide = Side;
 export type PopoverAlign = Align;
 
@@ -57,6 +58,7 @@ export interface PopoverContentProps extends Omit<
   | 'dangerouslySetInnerHTML'
 > {
   readonly size?: PopoverSize | undefined;
+  readonly width?: PopoverWidth | undefined;
   readonly side?: PopoverSide | undefined;
   readonly align?: PopoverAlign | undefined;
 }

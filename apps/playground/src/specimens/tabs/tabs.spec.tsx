@@ -157,7 +157,8 @@ export default defineComponent({
       title: 'Switch between related views',
       mode: 'live',
       reset: true,
-      caption: 'Switch between the revision history and access details for the same document.',
+      caption:
+        'Switch between activity and access details in a compact header with a revision count.',
       render: ({ ctx }) => (
         <div style={{ inlineSize: 'min(100%, 24rem)' }}>
           <ExampleSurface surface={ctx.surface} sizing="border-box">
