@@ -160,24 +160,29 @@ it('registers the trigger and native carrier together across width changes', asy
   const warn = vi.spyOn(console, 'warn');
   resetDevWarnings();
   try {
-    const view = render(trail());
+    render(trail());
     const nav = screen.getByRole('navigation');
     let available = 300;
+    const resize = async (width: number): Promise<void> => {
+      available = width;
+      await act(async () => {
+        window.dispatchEvent(new Event('resize'));
+        await new Promise<number>((resolve) => window.requestAnimationFrame(resolve));
+      });
+    };
     Object.defineProperty(nav, 'clientWidth', { configurable: true, get: () => available });
     for (const crumb of within(nav).getAllByRole('listitem')) {
       crumb.style.inlineSize = '80px';
     }
 
-    view.rerender(trail());
+    await resize(300);
     expect(within(nav).queryByRole('button')).toBeNull();
     expect(nav.querySelector('[popover]')).toBeNull();
-    available = 140;
-    view.rerender(trail());
+    await resize(140);
     expect(
       within(nav).getByRole('button', { name: 'Ancestors' }).getAttribute('aria-controls'),
     ).toBe(nav.querySelector('[popover]')?.id);
-    available = 300;
-    view.rerender(trail());
+    await resize(300);
     expect(within(nav).queryByRole('button')).toBeNull();
     expect(nav.querySelector('[popover]')).toBeNull();
     await act(async () => {});
