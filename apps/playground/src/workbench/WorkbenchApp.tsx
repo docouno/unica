@@ -1211,16 +1211,17 @@ export function WorkbenchApp({ config }: WorkbenchAppProps): ReactElement {
       if (hasOpenDialog || hasOpenLightDismissPopover(doc)) {
         return;
       }
-      // Focus can stay in the catalog or another preview during a hover.
+      // Hover and keyboard focus can be in separate documents in either direction.
       // The focused document already handled its own dismissals.
-      const preview =
-        rootRef.current?.querySelector<HTMLIFrameElement>('iframe[srcdoc]:hover')?.contentDocument;
-      if (preview && preview !== doc) {
+      const hoveredDocument =
+        rootRef.current?.querySelector<HTMLIFrameElement>('iframe[srcdoc]:hover')
+          ?.contentDocument ?? document;
+      if (hoveredDocument !== doc) {
         const select = target?.closest('select');
         if (select && (!CSS.supports('selector(:open)') || select.matches(':open'))) {
           return;
         }
-        const hint = preview.querySelector(
+        const hint = hoveredDocument.querySelector(
           '[popover="manual"][aria-hidden="true"]:popover-open:not(.wb-bounds-layer)',
         );
         if (

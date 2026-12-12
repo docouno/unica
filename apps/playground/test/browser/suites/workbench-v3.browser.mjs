@@ -152,6 +152,27 @@ export default {
     await assertFocused(action);
   },
 
+  'Escape closes an outer hint while focus stays inside a preview': async ({ page, origin }) => {
+    await page.setViewportSize({ width: 1440, height: 950 });
+    const url = new URL('/?item=tooltip&tab=states&block=overflow&solo=frost-dark', origin);
+    await page.goto(url.href);
+    const frame = page.frameLocator('iframe[title="Long tooltip and whole shortcut"]');
+    const search = frame.getByRole('button', { name: 'Search', exact: true });
+    await search.focus({ timeout: 20_000 });
+    const inside = frame.locator('[role="tooltip"]:popover-open');
+    await inside.waitFor();
+    await page.keyboard.press('Escape');
+    await inside.waitFor({ state: 'hidden' });
+    await page.getByRole('button', { name: 'Full identifier', exact: true }).hover();
+    const outside = page.locator('[role="tooltip"]:popover-open');
+    await outside.waitFor();
+    await page.keyboard.press('Escape');
+    await outside.waitFor({ state: 'hidden' });
+    await assertFocused(search);
+    assert.equal(new URL(page.url()).searchParams.get('solo'), 'frost-dark');
+    assert.equal(new URL(page.url()).searchParams.get('block'), 'overflow');
+  },
+
   'Preferences leaves space for the path beside narrow header actions': async ({
     page,
     origin,
