@@ -43,7 +43,7 @@ export default defineComponent({
     label: {
       kind: 'string',
       group: 'Content',
-      default: 'Cross-disciplinary reference material',
+      default: 'References',
       description: 'Name of the facet option.',
     },
     count: {

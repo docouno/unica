@@ -24,7 +24,7 @@
   min-block-size: 0;
   display: grid;
   place-items: center;
-  color: var(--fg-muted);
+  color: var(--fg-subtle);
   touch-action: none;
   user-select: none;
 }
@@ -47,7 +47,7 @@
 }
 
 .split-pane-preview-handle::before {
-  background: var(--border-strong);
+  background: var(--border-subtle);
 }
 
 .split-pane-preview-handle::after {
@@ -82,7 +82,7 @@
 
 .split-pane-preview-handle:not([aria-disabled]):is(:hover, [data-dragging]) {
   color: var(--accent-soft-fg);
-  background: var(--_chip-selected-bg);
+  background: var(--_btn-ghost-neutral-bg-hover);
 }
 
 .split-pane-preview-handle:focus-visible {

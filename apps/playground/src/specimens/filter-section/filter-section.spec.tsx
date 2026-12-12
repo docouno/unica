@@ -74,7 +74,7 @@ import { FilterSectionPreview } from '../../prototypes/filter-section/filter-sec
       mode: 'live',
       reset: true,
       caption:
-        'Toggle the checkbox to reveal Clear. Activate it with the keyboard and follow focus to the section heading.',
+        'Toggle the checkbox to reveal the reset action. Activate it with the keyboard and follow focus to the section heading.',
       render: withOverlaySurface(
         () => (
           <Stack gap={8}>

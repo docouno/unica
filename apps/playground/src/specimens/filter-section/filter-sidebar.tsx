@@ -1,4 +1,4 @@
-import { Badge, Divider, Stack, Title } from '@docouno/unica';
+import { Badge, Divider, Stack } from '@docouno/unica';
 import { useEffect, useRef, useState } from 'react';
 import { ActiveFilterBarPreview } from '../../prototypes/active-filter-bar/active-filter-bar.proto.js';
 import { FacetListPreview } from '../../prototypes/facet-list/facet-list.proto.js';
@@ -11,9 +11,9 @@ import './filter-sidebar.css';
 
 const formats = [
   { id: 'notes', label: 'Research notes' },
-  { id: 'reports', label: 'Published reports' },
-  { id: 'references', label: 'Cross-disciplinary reference material' },
-  { id: 'restricted', label: 'Restricted documents', disabled: true },
+  { id: 'reports', label: 'Reports' },
+  { id: 'references', label: 'References' },
+  { id: 'restricted', label: 'Restricted', disabled: true },
 ] satisfies Facet[];
 
 const stages = [
@@ -103,12 +103,10 @@ export function FilterSidebar({ ctx }: PreviewProps) {
       style={{ inlineSize: width, maxInlineSize: '100%', marginInline: 'auto' }}
     >
       <Stack gap={12}>
-        <Title as="h2" size="heading-m">
-          Filter documents
-        </Title>
         <StatTilePreview
           label="Matching documents"
-          value={`${number.format(shown)} / ${number.format(matching([]))}`}
+          value={number.format(shown)}
+          total={number.format(matching([]))}
           detail={
             shown === 0 ? (
               <Badge size="s" status="warning">
@@ -117,15 +115,6 @@ export function FilterSidebar({ ctx }: PreviewProps) {
             ) : undefined
           }
         />
-        <ActiveFilterBarPreview
-          items={tags}
-          onRemove={(id) =>
-            propose('Remove filter', (current) => current.filter((value) => value !== id))
-          }
-          onClear={() => propose('Clear all filters', () => [])}
-          emptyFocusRef={firstFacet}
-        />
-        <Divider />
         <FilterSectionPreview
           title="Document format"
           onClear={
@@ -144,6 +133,7 @@ export function FilterSidebar({ ctx }: PreviewProps) {
             onToggle={toggle}
           />
         </FilterSectionPreview>
+        <Divider />
         <FilterSectionPreview
           title="Review stage"
           onClear={
@@ -161,6 +151,15 @@ export function FilterSidebar({ ctx }: PreviewProps) {
             onToggle={toggle}
           />
         </FilterSectionPreview>
+        {tags.length > 0 && <Divider />}
+        <ActiveFilterBarPreview
+          items={tags}
+          onRemove={(id) =>
+            propose('Remove filter', (current) => current.filter((value) => value !== id))
+          }
+          onClear={() => propose('Clear all filters', () => [])}
+          emptyFocusRef={firstFacet}
+        />
       </Stack>
     </aside>
   );

@@ -7,6 +7,8 @@ import './active-filter-bar.css';
 interface ActiveFilterBarProps extends ComponentPropsWithoutRef<'div'> {
   items: readonly TagGroupItem[];
   onRemove: (id: string) => void;
+  clearLabel?: string;
+  groupLabel?: string;
   onClear: () => void;
   emptyFocusRef: RefObject<HTMLElement | null>;
 }
@@ -15,6 +17,8 @@ export function ActiveFilterBarPreview({
   items,
   onRemove,
   onClear,
+  clearLabel = 'Clear all',
+  groupLabel = 'Active filters',
   emptyFocusRef,
   ...root
 }: ActiveFilterBarProps) {
@@ -48,13 +52,13 @@ export function ActiveFilterBarPreview({
   return (
     <div {...root} className="active-filter-bar-preview" ref={bar}>
       <TagGroup
-        aria-label="Active filters"
+        aria-label={groupLabel}
         size="s"
         items={items}
         onRemove={(id) => request(() => onRemove(id))}
       />
       <Button size="s" variant="ghost" tone="neutral" onClick={() => request(onClear)}>
-        Clear all
+        {clearLabel}
       </Button>
     </div>
   );

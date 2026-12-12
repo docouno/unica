@@ -8,6 +8,7 @@ interface LinkedTagProps {
   label: string;
   href: string;
   anchor?: ReactElement | undefined;
+  removeLabel?: string;
   removeRef?: Ref<HTMLButtonElement>;
   onRemove?: () => void;
   removalDisabled?: boolean;
@@ -17,6 +18,7 @@ export function LinkedTagPreview({
   label,
   href,
   anchor,
+  removeLabel = `Remove ${label}`,
   removeRef,
   onRemove,
   removalDisabled,
@@ -25,11 +27,11 @@ export function LinkedTagPreview({
   return (
     <span className="linked-tag-preview" data-unica-mark-status="neutral">
       {anchor ? (
-        <Link asChild tone="inherit" underline="always" className="linked-tag-preview-anchor">
+        <Link asChild tone="inherit" underline="hover" className="linked-tag-preview-anchor">
           {anchor}
         </Link>
       ) : (
-        <Link href={href} tone="inherit" underline="always" className="linked-tag-preview-anchor">
+        <Link href={href} tone="inherit" underline="hover" className="linked-tag-preview-anchor">
           {text}
         </Link>
       )}
@@ -38,7 +40,7 @@ export function LinkedTagPreview({
           ref={removeRef}
           type="button"
           className="linked-tag-preview-remove"
-          aria-label={`Remove ${label}`}
+          aria-label={removeLabel}
           disabled={removalDisabled}
           onClick={onRemove}
           onKeyDown={blockRepeatedActivation}

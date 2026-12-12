@@ -30,7 +30,8 @@ export const tagPickerComposition = {
     'Each tag has a link and a separate remove button. Use Add tag to search and assign remaining options. Try a declined assignment or a query with no results.',
   render: TagPickerStudy,
   code: `import { useState } from 'react';
-import { Button, Input, Listbox, Popover, PopoverBody, PopoverClose,
+import { PlusIcon } from '@phosphor-icons/react/ssr';
+import { IconButton, Input, Listbox, Popover, PopoverBody, PopoverClose,
   PopoverContent, PopoverHeader, PopoverTitle, PopoverTrigger, Stack } from '@docouno/unica';
 import '@docouno/unica/styles.css';
 
@@ -57,8 +58,8 @@ export function AssignTags() {
   return (
     <>
       <Popover onOpenChange={() => setQuery('')}>
-        <PopoverTrigger asChild><Button size="s">Add tag</Button></PopoverTrigger>
-        <PopoverContent size="s" align="start">
+        <PopoverTrigger asChild><IconButton size="s" tone="neutral" variant="ghost" aria-label="Add tag" title="Add tag" icon={PlusIcon} /></PopoverTrigger>
+        <PopoverContent size="s" width="s" align="end">
           <PopoverHeader>
             <PopoverTitle>Assign tags</PopoverTitle>
             <PopoverClose aria-label="Close tag picker" />

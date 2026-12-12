@@ -71,17 +71,19 @@ function Comparison({
   );
 }
 
-const comparisonCode = `import { SplitPanePreview } from '../../prototypes/split-pane/split-pane.proto.js';
+function comparisonCode(axis: 'horizontal' | 'vertical', width: string) {
+  return `import { SplitPanePreview } from '../../prototypes/split-pane/split-pane.proto.js';
 
 export function CollectionComparison({ current, earlier }) {
   return (
-    <div style={{ blockSize: 292 }}>
-      <SplitPanePreview first={current} second={earlier}
+    <div style={{ display: 'grid', blockSize: 292, maxInlineSize: ${width} }}>
+      <SplitPanePreview axis="${axis}" first={current} second={earlier}
         firstLabel="Current collection" secondLabel="Earlier collection"
-        defaultSize={206} firstMin={128} secondMin={112} />
+        defaultSize={${axis === 'horizontal' ? 206 : 132}} firstMin={128} secondMin={112} />
     </div>
   );
 }`;
+}
 
 export default defineComponent({
   id: 'split-pane',
@@ -121,13 +123,7 @@ export default defineComponent({
     ),
     'border-box',
   ),
-  code: ({ axis }) =>
-    axis === 'horizontal'
-      ? comparisonCode
-      : comparisonCode.replace(
-          '<SplitPanePreview first=',
-          '<SplitPanePreview axis="vertical" first=',
-        ),
+  code: ({ axis, width }) => comparisonCode(axis, width),
   states: [
     { id: 'axis-and-width', title: 'Axis and available space', rows: 'axis', cols: 'width' },
   ],
@@ -161,7 +157,7 @@ export default defineComponent({
       caption:
         'Use pointer drag, the corresponding arrow keys, Home and End. Enter or double-click resets the divider. Scroll each collection to its last record.',
       render: withOverlaySurface(Comparison, 'border-box'),
-      code: comparisonCode,
+      code: comparisonCode('horizontal', '540'),
     },
   ],
 });

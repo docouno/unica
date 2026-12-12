@@ -1,15 +1,17 @@
 .compact-properties-preview {
   container: compact-properties / inline-size;
+  display: grid;
+  gap: var(--space-4);
 }
 
 .compact-property-row-preview {
   display: grid;
-  grid-template-columns: minmax(0, 38%) minmax(0, 1fr);
+  grid-template-columns: minmax(0, clamp(5em, 26%, 8em)) minmax(0, 1fr);
   column-gap: var(--space-8);
   align-items: start;
   padding-inline: var(--space-12);
   overflow-wrap: anywhere;
-  font: 500 var(--text-size-body-xs) / var(--text-size-body-xs-lh) var(--font-family-base);
+  font: 400 var(--text-size-body-xs) / var(--text-size-body-xs-lh) var(--font-family-base);
 }
 
 .compact-property-row-preview-label {
@@ -18,25 +20,35 @@
   padding-block: var(--space-4);
   min-block-size: var(--size-s-height);
   align-content: center;
-  color: var(--fg-secondary);
-  font-weight: 600;
+  font-size: var(--text-size-caption-l);
+  line-height: var(--text-size-caption-l-lh);
+  color: var(--fg-muted);
 }
 
 .compact-property-row-preview-control {
   min-inline-size: 0;
   grid-column: 2;
   grid-row: 1;
+  align-content: center;
+  min-block-size: var(--size-s-height);
 }
 
 .compact-property-row-preview-description {
-  grid-column: 1;
+  grid-column: 1 / -1;
   grid-row: 2;
+  padding-block: var(--space-2) var(--space-4);
   color: var(--fg-muted);
-  padding-block-end: var(--space-8);
+  font-size: var(--text-size-caption-l);
+  line-height: var(--text-size-caption-l-lh);
 }
 
-@container compact-properties (inline-size < 285px) {
-  .compact-property-row-preview-description {
-    grid-column: 1 / -1;
+@container compact-properties (inline-size < 220px) {
+  .compact-property-row-preview {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .compact-property-row-preview-label {
+    min-block-size: 0;
   }
 }

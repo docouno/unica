@@ -20,20 +20,20 @@ export function DocumentFilters() {
 
   return (
     <Stack gap={12}>
-      <StatTilePreview label="Documents"
+      <StatTilePreview label="Documents" total={100}
         value={matches.length ? matches.reduce((sum, item) => sum + item.count, 0) : 100} />
-      <ActiveFilterBarPreview
-        items={matches.map(({ id, label }) => ({ id, label, removeLabel: 'Remove ' + label }))}
-        onRemove={(id) => setSelected(selected.filter((value) => value !== id))}
-        onClear={() => setSelected([])}
-        emptyFocusRef={first}
-      />
       <FilterSectionPreview title="Review stage"
         onClear={selected.length ? () => setSelected([]) : undefined}>
         <FacetListPreview firstRef={first} items={facets} selected={selected}
           onToggle={(id) => setSelected(selected.includes(id)
             ? selected.filter((value) => value !== id) : [...selected, id])} />
       </FilterSectionPreview>
+      <ActiveFilterBarPreview
+        items={matches.map(({ id, label }) => ({ id, label, removeLabel: 'Remove ' + label }))}
+        onRemove={(id) => setSelected(selected.filter((value) => value !== id))}
+        onClear={() => setSelected([])}
+        emptyFocusRef={first}
+      />
     </Stack>
   );
 }`;

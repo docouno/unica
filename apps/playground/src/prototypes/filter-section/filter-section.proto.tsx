@@ -1,4 +1,5 @@
-import { Button } from '@docouno/unica';
+import { XIcon } from '@phosphor-icons/react/ssr';
+import { IconButton } from '@docouno/unica';
 import { useId, useLayoutEffect, useRef } from 'react';
 import type { ComponentPropsWithoutRef, ReactNode } from 'react';
 import './filter-section.css';
@@ -6,10 +7,17 @@ import './filter-section.css';
 interface SectionProps extends ComponentPropsWithoutRef<'section'> {
   title: string;
   children: ReactNode;
+  clearLabel?: string;
   onClear?: (() => void) | undefined;
 }
 
-export function FilterSectionPreview({ title, children, onClear, ...section }: SectionProps) {
+export function FilterSectionPreview({
+  title,
+  children,
+  onClear,
+  clearLabel = `Clear ${title} filters`,
+  ...section
+}: SectionProps) {
   const titleId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
   const previousAction = useRef<HTMLButtonElement | null>(null);
@@ -36,13 +44,15 @@ export function FilterSectionPreview({ title, children, onClear, ...section }: S
           {title}
         </h3>
         <span className="filter-section-preview-action">
-          <Button
+          <IconButton
+            icon={XIcon}
             key={onClear ? 'clear' : 'reserve'}
             size="s"
             variant="ghost"
             tone="neutral"
             style={onClear ? undefined : { visibility: 'hidden' }}
-            aria-label={`Clear ${title} filters`}
+            aria-label={clearLabel}
+            title={clearLabel}
             disabled={!onClear}
             onFocus={(event) => {
               previousAction.current = event.currentTarget;
@@ -53,9 +63,7 @@ export function FilterSectionPreview({ title, children, onClear, ...section }: S
               }
             }}
             onClick={onClear}
-          >
-            Clear
-          </Button>
+          />
         </span>
       </header>
       {children}

@@ -1,5 +1,6 @@
 import {
   Button,
+  IconButton,
   Input,
   Listbox,
   Popover,
@@ -21,7 +22,20 @@ export interface TagOption {
   label: string;
 }
 
+const defaultLabels = {
+  add: 'Add tag',
+  title: 'Assign tags',
+  close: 'Close tag picker',
+  search: 'Search tags',
+  list: 'Available tags',
+  noMatch: 'No matching tags',
+  empty: 'All tags are assigned',
+  create: (tag: string) => `Create “${tag}”`,
+};
+
 interface PickerProps {
+  labels?: typeof defaultLabels;
+  cleanQuery?: (query: string) => string;
   catalog: readonly TagOption[];
   assigned: readonly string[];
   addRef: Ref<HTMLButtonElement>;
@@ -29,10 +43,19 @@ interface PickerProps {
   canCreate: boolean;
 }
 
-export function TagPickerPreview({ catalog, assigned, addRef, onAssign, canCreate }: PickerProps) {
+export function TagPickerPreview({
+  catalog,
+  assigned,
+  addRef,
+  onAssign,
+  canCreate,
+  labels = defaultLabels,
+  cleanQuery,
+}: PickerProps) {
   const [query, setQuery] = useState('');
   const search = useRef<HTMLInputElement>(null);
-  const term = query.trim().toLocaleLowerCase();
+  const candidate = (cleanQuery ? cleanQuery(query) : query).trim();
+  const term = candidate.toLocaleLowerCase();
   const options = catalog.filter(
     (option) => !assigned.includes(option.value) && option.label.toLocaleLowerCase().includes(term),
   );
@@ -52,20 +75,20 @@ export function TagPickerPreview({ catalog, assigned, addRef, onAssign, canCreat
   return (
     <Popover onOpenChange={() => setQuery('')}>
       <PopoverTrigger asChild ref={addRef}>
-        <Button
+        <IconButton
           size="s"
           tone="neutral"
-          variant="secondary"
-          iconLeft={PlusIcon}
+          variant="ghost"
+          aria-label={labels.add}
+          title={labels.add}
+          icon={PlusIcon}
           onKeyDown={blockRepeatedActivation}
-        >
-          Add tag
-        </Button>
+        />
       </PopoverTrigger>
-      <PopoverContent size="s" side="bottom" align="start">
+      <PopoverContent size="s" width="s" side="bottom" align="end">
         <PopoverHeader>
-          <PopoverTitle>Assign tags</PopoverTitle>
-          <PopoverClose aria-label="Close tag picker" />
+          <PopoverTitle>{labels.title}</PopoverTitle>
+          <PopoverClose aria-label={labels.close} />
         </PopoverHeader>
         <PopoverBody>
           <Stack gap={8}>
@@ -73,8 +96,8 @@ export function TagPickerPreview({ catalog, assigned, addRef, onAssign, canCreat
               ref={search}
               size="s"
               type="search"
-              aria-label="Search tags"
-              placeholder="Search tags"
+              aria-label={labels.search}
+              placeholder={labels.search}
               iconLeft={MagnifyingGlassIcon}
               value={query}
               onChange={(event) => setQuery(event.currentTarget.value)}
@@ -86,10 +109,10 @@ export function TagPickerPreview({ catalog, assigned, addRef, onAssign, canCreat
             />
             <Listbox
               className="tag-picker-preview-results"
-              aria-label="Available tags"
+              aria-label={labels.list}
               size="s"
               options={options}
-              emptyState={term ? 'No matching tags' : 'All tags are assigned'}
+              emptyState={term ? labels.noMatch : labels.empty}
               value={null}
               messages={{ selectionAnnouncement: () => '' }}
               onKeyDown={blockRepeatedActivation}
@@ -107,12 +130,12 @@ export function TagPickerPreview({ catalog, assigned, addRef, onAssign, canCreat
                 tone="neutral"
                 onKeyDown={blockRepeatedActivation}
                 onClick={() => {
-                  if (assign({ value: `custom-${term}`, label: query.trim() })) {
+                  if (assign({ value: `custom-${term}`, label: candidate })) {
                     search.current?.focus();
                   }
                 }}
               >
-                Create “{query.trim()}”
+                {labels.create(candidate)}
               </Button>
             )}
           </Stack>

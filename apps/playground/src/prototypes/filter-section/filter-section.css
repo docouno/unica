@@ -14,7 +14,10 @@
 
 .filter-section-preview-header h3 {
   margin: 0;
-  font: 600 var(--text-size-body-s) / var(--text-size-body-s-lh) var(--font-family-base);
+  font: 600 var(--text-size-caption-l) / var(--text-size-caption-l-lh) var(--font-family-base);
+  color: var(--fg-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.045em;
   overflow-wrap: anywhere;
 }
 

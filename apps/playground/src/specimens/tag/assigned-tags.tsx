@@ -10,13 +10,16 @@ const initialCatalog = [
   { value: 'source', label: 'Primary source' },
   { value: 'peer', label: 'Peer reviewed' },
   { value: 'archive', label: 'Archive' },
+  { value: 'audio', label: 'Audio' },
 ];
 
 export function AssignedTags({
+  long = true,
   canCreate = false,
   rejectAssignment = false,
   rejectRemoval = false,
 }: {
+  long?: boolean;
   canCreate?: boolean;
   rejectAssignment?: boolean;
   rejectRemoval?: boolean;
@@ -26,7 +29,7 @@ export function AssignedTags({
   const removals = useRef(new Map<string, HTMLButtonElement>());
   const pending = useRef<{ removed: HTMLButtonElement; next: string | undefined } | null>(null);
   const [catalog, setCatalog] = useState(initialCatalog);
-  const [assigned, setAssigned] = useState(['public', 'internal']);
+  const [assigned, setAssigned] = useState(long ? ['public', 'internal'] : ['archive', 'audio']);
   const [announcement, setAnnouncement] = useState('');
 
   useLayoutEffect(() => {
@@ -68,9 +71,9 @@ export function AssignedTags({
   }
 
   return (
-    <Stack gap={8}>
+    <Stack gap={4}>
       <div className="assigned-tags-preview-heading">
-        <Text as="p" weight="semibold" size="body-s" id={`${id}-heading`}>
+        <Text as="p" color="muted" size="caption-l" id={`${id}-heading`}>
           Tags
         </Text>
         <TagPickerPreview

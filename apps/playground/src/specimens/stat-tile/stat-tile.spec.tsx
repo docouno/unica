@@ -20,9 +20,16 @@ export default defineComponent({
     value: {
       kind: 'string',
       group: 'Content',
-      default: '80 / 120',
-      examples: ['0', '80 / 120', '1,024'],
+      default: '80',
+      examples: ['0', '80', '1,024'],
       description: 'Formatted number, ratio or other short metric supplied by the caller.',
+    },
+    total: {
+      kind: 'string',
+      group: 'Content',
+      default: '120',
+      description:
+        'Optional formatted total shown beside the value. Leave empty for a single number.',
     },
     detail: {
       kind: 'slot',
@@ -50,6 +57,7 @@ export default defineComponent({
         {...ctx.subject}
         label={values.label}
         value={values.value}
+        total={values.total || undefined}
         detail={
           values.detail === 'status' ? (
             <Badge size="s" status="success">
@@ -65,10 +73,10 @@ export default defineComponent({
     ),
     'border-box',
   ),
-  code: ({ label, value, detail }) => `import { Badge, Text } from '@docouno/unica';
+  code: ({ label, value, total, detail }) => `import { Badge, Text } from '@docouno/unica';
 import { StatTilePreview } from '../../prototypes/stat-tile/stat-tile.proto.js';
 
-<StatTilePreview label=${JSON.stringify(label)} value=${JSON.stringify(value)}${detail === 'status' ? ' detail={<Badge size="s" status="success">On track</Badge>}' : detail === 'change' ? ' detail={<Text size="caption-l">12 more this week</Text>}' : ''} />`,
+<StatTilePreview label=${JSON.stringify(label)} value=${JSON.stringify(value)}${total ? ` total=${JSON.stringify(total)}` : ''}${detail === 'status' ? ' detail={<Badge size="s" status="success">On track</Badge>}' : detail === 'change' ? ' detail={<Text size="caption-l">12 more this week</Text>}' : ''} />`,
   states: [{ id: 'context', title: 'Value and optional context', rows: 'value', cols: 'detail' }],
   compositions: [
     filterSidebarComposition,
@@ -83,7 +91,8 @@ import { StatTilePreview } from '../../prototypes/stat-tile/stat-tile.proto.js';
           <Stack gap={8} style={{ maxInlineSize: 300, marginInline: 'auto' }}>
             <StatTilePreview
               label="Reviewed this month"
-              value="80 / 120"
+              value={80}
+              total={120}
               detail={
                 <Text size="caption-l" color="secondary">
                   12 more than last month
@@ -109,7 +118,7 @@ import { StatTilePreview } from '../../prototypes/stat-tile/stat-tile.proto.js';
 export function ReviewSummary() {
   return (
     <Stack gap={8}>
-      <StatTilePreview label="Reviewed this month" value="80 / 120"
+      <StatTilePreview label="Reviewed this month" value={80} total={120}
         detail={<Text size="caption-l">12 more than last month</Text>} />
       <StatTilePreview label="Blocked reviews" value={0}
         detail={<Badge size="s" status="success">None blocked</Badge>} />

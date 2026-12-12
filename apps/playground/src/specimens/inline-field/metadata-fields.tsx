@@ -9,9 +9,12 @@ const visibility = [
   { value: 'private', label: 'Private' },
 ];
 
-export function MetadataFields({ ctx }: PreviewProps) {
+export function MetadataFields({ ctx, long = false }: PreviewProps & { long?: boolean }) {
   const [title, setTitle] = useState('Field research');
-  const [source, setSource] = useState('Europeanregionalarchivesandinterviews');
+  const sourceLabel = long ? 'Archive and source reference' : 'Source';
+  const [source, setSource] = useState(
+    long ? 'Europeanregionalarchivesandinterviews' : 'Interviews',
+  );
   const [alias, setAlias] = useState('');
   const reject = ctx.story?.controls.rejectEdit === true;
 
@@ -36,13 +39,13 @@ export function MetadataFields({ ctx }: PreviewProps) {
         )}
       </CompactPropertyRowPreview>
       <CompactPropertyRowPreview
-        label="Archive and source reference"
-        description="Used in collection exports."
+        label={sourceLabel}
+        {...(long ? { description: 'Used in collection exports.' } : {})}
       >
         {({ id, labelId, descriptionId }) => (
           <InlineFieldPreview
             id={id}
-            label="Archive and source reference"
+            label={sourceLabel}
             labelledBy={labelId}
             describedBy={descriptionId}
             value={source}
@@ -50,15 +53,15 @@ export function MetadataFields({ ctx }: PreviewProps) {
           />
         )}
       </CompactPropertyRowPreview>
-      <CompactPropertyRowPreview label="Short name">
+      <CompactPropertyRowPreview label="Alias">
         {({ id, labelId }) => (
           <InlineFieldPreview
             id={id}
-            label="Short name"
+            label="Alias"
             labelledBy={labelId}
             value={alias}
-            placeholder="Add short name"
-            onCommit={(value) => commit('short name', value, setAlias)}
+            placeholder="Add alias"
+            onCommit={(value) => commit('alias', value, setAlias)}
           />
         )}
       </CompactPropertyRowPreview>
@@ -100,7 +103,7 @@ export function PropertiesStudy({ ctx }: PreviewProps) {
       <Text as="p" weight="semibold" size="body-s" style={{ marginInline: 12, marginBlockEnd: 8 }}>
         Document properties
       </Text>
-      <MetadataFields ctx={ctx} />
+      <MetadataFields ctx={ctx} long />
     </div>
   );
 }

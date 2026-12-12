@@ -27,3 +27,18 @@
   padding: var(--space-8) 0;
   border-block-end: 1px solid var(--border-subtle);
 }
+
+.split-pane-example-list .split-pane-revision {
+  display: grid;
+  grid-template-columns: minmax(0, clamp(5em, 26%, 8em)) minmax(0, 1fr);
+  font-size: var(--text-size-body-xs);
+  gap: var(--space-8);
+  align-items: baseline;
+  overflow-wrap: anywhere;
+  border: 0;
+  padding-block: var(--space-4);
+}
+
+.split-pane-revision > :last-child {
+  padding-inline-start: calc(var(--size-s-padding-x) + 1px);
+}
