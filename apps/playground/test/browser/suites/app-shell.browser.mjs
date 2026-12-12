@@ -1138,6 +1138,42 @@ export default {
     await details.waitFor({ state: 'hidden' });
   },
 
+  'Account keeps one avatar trigger and returns focus through the two compact layers': async ({
+    page,
+    mount,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await mount('app-shell', { direction: 'rtl', reducedMotion: 'reduce' });
+    const account = page.getByRole('button', { name: 'Account', exact: true });
+    const avatar = account.getByText('PE', { exact: true });
+    await assertBox(account, { width: 36, height: 36 });
+    await assertBox(account.locator('[data-unica-avatar-size="xs"]'), { width: 24, height: 24 });
+    assert.ok(await avatar.isVisible());
+    await account.hover();
+    await page.locator('[role="tooltip"]:popover-open').filter({ hasText: 'Account' }).waitFor();
+
+    await page.setViewportSize({ width: 390, height: 720 });
+    const opener = page.getByRole('button', { name: 'Navigation', exact: true });
+    await opener.click();
+    const sheet = page.getByRole('dialog', { name: 'Navigation' });
+    await sheet.getByText('Workspace sections', { exact: true }).click();
+    const trigger = sheet.getByRole('button', { name: 'Account', exact: true });
+    await assertBox(trigger.locator('[data-unica-avatar-size="xs"]'), { width: 24, height: 24 });
+    assert.ok(await trigger.getByText('PE', { exact: true }).isVisible());
+    await trigger.focus();
+    await page.keyboard.press('Enter');
+    const details = page.getByRole('dialog', { name: 'Account details' });
+    await details.waitFor();
+    assert.equal(await sheet.locator('[role="tooltip"]:popover-open').count(), 0);
+    await page.keyboard.press('Escape');
+    await details.waitFor({ state: 'hidden' });
+    assert.ok(await sheet.isVisible());
+    await assertFocused(trigger);
+    await page.keyboard.press('Escape');
+    await sheet.waitFor({ state: 'hidden' });
+    await assertFocused(opener);
+  },
+
   'Both server-rendered shells hydrate in place with unique landmarks, IDREFs and form owners':
     async ({ page, mount, renderFixture }) => {
       const markup = await renderFixture('app-shell-ssr');

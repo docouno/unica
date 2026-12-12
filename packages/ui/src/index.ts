@@ -94,6 +94,8 @@ export type {
   AppShellSubbarProps,
   AppShellTopRailProps,
 } from './components/AppShell/index.js';
+export { AuthCardShell } from './components/AuthCardShell/index.js';
+export type { AuthCardShellProps } from './components/AuthCardShell/index.js';
 export { Autocomplete } from './components/Autocomplete/index.js';
 export type {
   AutocompleteGroup,
@@ -449,6 +451,8 @@ export type {
 } from './components/Menu/index.js';
 export { NavItem, NavList } from './components/NavList/index.js';
 export type { NavItemProps, NavListProps } from './components/NavList/index.js';
+export { NavTile, NavTileGroup } from './components/NavTile/index.js';
+export type { NavTileGroupProps, NavTileProps } from './components/NavTile/index.js';
 export { NumberInput } from './components/NumberInput/index.js';
 export type { NumberInputProps } from './components/NumberInput/index.js';
 export {
@@ -476,6 +480,8 @@ export type {
   ModalTriggerProps,
   ModalWidth,
 } from './components/Modal/index.js';
+export { PageHeader } from './components/PageHeader/index.js';
+export type { PageHeaderProps } from './components/PageHeader/index.js';
 export { Pagination } from './components/Pagination/index.js';
 export type {
   PaginationLinkProps,
@@ -522,6 +528,11 @@ export { PropertyRow, SettingsRow } from './components/PropertyRow/index.js';
 export type { PropertyRowProps, SettingsRowProps } from './components/PropertyRow/index.js';
 export { Radio, RadioGroup, RadioIndicator } from './components/Radio/index.js';
 export type { RadioGroupProps, RadioIndicatorProps, RadioProps } from './components/Radio/index.js';
+export { SectionLayout, SectionNavTrigger } from './components/SectionLayout/index.js';
+export type {
+  SectionLayoutProps,
+  SectionNavTriggerProps,
+} from './components/SectionLayout/index.js';
 export { SegmentedControl } from './components/SegmentedControl/index.js';
 export type {
   SegmentedControlOption,
@@ -545,6 +556,12 @@ export type {
   SelectProps,
   SelectTriggerProps,
 } from './components/Select/index.js';
+export { SettingsGroup, SettingsSection } from './components/SettingsSection/index.js';
+export type {
+  SettingsGroupLayout,
+  SettingsGroupProps,
+  SettingsSectionProps,
+} from './components/SettingsSection/index.js';
 export { Skeleton, SkeletonText } from './components/Skeleton/index.js';
 export type { SkeletonProps, SkeletonTextProps } from './components/Skeleton/index.js';
 export { RangeSlider, Slider } from './components/Slider/index.js';

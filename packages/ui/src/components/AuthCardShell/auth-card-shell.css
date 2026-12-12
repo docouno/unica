@@ -1,0 +1,46 @@
+@layer unica.components {
+  .unica-auth-card-shell {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    inline-size: 100%;
+    min-inline-size: 0;
+    min-block-size: 100dvh;
+    padding: var(--space-24) var(--space-16);
+    overflow-wrap: anywhere;
+  }
+
+  .unica-auth-card-shell:where(:not([hidden], [popover]:not(:popover-open))) {
+    display: grid;
+  }
+
+  .unica-auth-card-shell > .unica-auth-card-shell-card {
+    inline-size: min(100%, 27rem);
+    margin-block: auto;
+    padding: var(--surface-l-padding);
+    gap: var(--space-24);
+  }
+
+  .unica-auth-card-shell-header {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .unica-auth-card-shell-brand {
+    display: flex;
+    align-items: center;
+    margin-block-end: var(--space-8);
+  }
+
+  .unica-auth-card-shell-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-4) var(--space-12);
+  }
+
+  .unica-auth-card-shell-brand:empty,
+  .unica-auth-card-shell-footer:empty,
+  .unica-auth-card-shell-header > .unica-text:empty {
+    display: none;
+  }
+}

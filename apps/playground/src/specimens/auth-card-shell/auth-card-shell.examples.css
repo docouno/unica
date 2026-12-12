@@ -1,0 +1,28 @@
+.auth-preview-form {
+  display: grid;
+  gap: var(--space-16);
+  min-inline-size: 0;
+}
+
+.auth-preview-frame {
+  border: 0;
+}
+
+.hint-example-viewport:has(.auth-preview-standalone) {
+  block-size: auto;
+  min-block-size: 100dvh;
+  overflow: visible;
+}
+
+.auth-preview-frame-short {
+  max-inline-size: 390px;
+  margin-inline: auto;
+}
+
+.auth-preview-receipt:empty {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

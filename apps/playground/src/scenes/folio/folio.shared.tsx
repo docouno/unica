@@ -219,35 +219,6 @@ export function TeamMembers({ compact = false }: { readonly compact?: boolean })
   );
 }
 
-export function PageIntro({
-  title,
-  description,
-  meta,
-  children,
-}: {
-  readonly title: string;
-  readonly description?: string;
-  readonly meta?: ReactNode;
-  readonly children?: ReactNode;
-}): ReactElement {
-  return (
-    <div className="folio-page-intro">
-      <div>
-        <Title as="h1" size="heading-l">
-          {title}
-        </Title>
-        {description && (
-          <Text size="body-s" color="secondary">
-            {description}
-          </Text>
-        )}
-        {meta}
-      </div>
-      {children}
-    </div>
-  );
-}
-
 export function SectionHeading({
   children,
   action,

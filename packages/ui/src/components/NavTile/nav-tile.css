@@ -1,0 +1,165 @@
+@layer unica.components {
+  .unica-nav-tile-group {
+    inline-size: 100%;
+    min-inline-size: 0;
+  }
+
+  .unica-nav-tile-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+    gap: var(--space-8);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .unica-nav-tile-item:has(> [hidden]:not([hidden='until-found' i])) {
+    display: none;
+  }
+
+  .unica-nav-tile:where(:not([hidden], [popover]:not(:popover-open))) {
+    display: grid;
+  }
+
+  .unica-nav-tile {
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-12);
+    min-block-size: 60px;
+    block-size: 100%;
+    padding: var(--space-12);
+    border: 1px solid var(--card-border);
+    border-radius: var(--size-m-radius);
+    background: var(--card-bg-subtle);
+    color: var(--fg-primary);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    transition:
+      background 120ms,
+      border-color 120ms;
+  }
+
+  .unica-nav-tile-leading {
+    display: grid;
+    place-items: center;
+    inline-size: 24px;
+    min-block-size: var(--text-size-body-s-lh);
+  }
+
+  .unica-nav-tile-copy {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .unica-nav-tile-copy > .unica-text:empty {
+    display: none;
+  }
+
+  .unica-nav-tile:hover {
+    background: var(--card-bg-hover);
+    border-color: var(--card-border-hover);
+  }
+
+  .unica-nav-tile[aria-current='page'] {
+    background: var(--card-bg-hover);
+  }
+
+  .unica-nav-tile:focus-visible {
+    outline: 2px solid var(--focus-ring-color);
+    outline-offset: 2px;
+  }
+
+  .unica-nav-tile-leading,
+  .unica-nav-tile .unica-nav-tile-detail {
+    color: var(--fg-muted);
+  }
+
+  .unica-nav-tile[aria-current='page'] .unica-nav-tile-leading {
+    color: var(--fg-primary);
+  }
+
+  .unica-nav-tile[aria-current='page'] .unica-nav-tile-detail {
+    color: var(--fg-secondary);
+  }
+
+  .unica-nav-tile-group[data-unica-compact] {
+    container: unica-nav-tiles / inline-size;
+  }
+
+  .unica-nav-tile-group[data-unica-compact] > .unica-nav-tile-list {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(12rem, 1fr);
+    overflow: auto;
+    scrollbar-width: thin;
+  }
+
+  /* Keep the ring clear of the border without extending a full-width scrollport. */
+  .unica-nav-tile-group[data-unica-compact] .unica-nav-tile:focus-visible {
+    outline-offset: -4px;
+  }
+
+  @container unica-nav-tiles (width < 38rem) {
+    .unica-nav-tile-group[data-unica-compact] > .unica-nav-tile-list {
+      grid-auto-columns: minmax(min-content, 1fr);
+      gap: var(--space-4);
+      scroll-snap-type: inline proximity;
+    }
+
+    .unica-nav-tile-group[data-unica-compact='leading'] > .unica-nav-tile-list {
+      grid-auto-columns: minmax(max-content, 1fr);
+    }
+
+    .unica-nav-tile:where(:not([hidden], [popover]:not(:popover-open))) {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      gap: var(--space-4);
+      min-block-size: 64px;
+      padding: var(--space-8) 3px;
+      scroll-snap-align: center;
+    }
+
+    .unica-nav-tile-copy {
+      max-inline-size: 100%;
+      text-wrap: balance;
+    }
+
+    .unica-nav-tile-copy > .unica-text {
+      overflow-wrap: normal;
+    }
+
+    .unica-nav-tile-copy > .unica-nav-tile-title {
+      font-size: var(--text-size-body-xs);
+      line-height: var(--text-size-body-xs-lh);
+    }
+
+    .unica-nav-tile-group[data-unica-compact='leading'] .unica-nav-tile-detail,
+    .unica-nav-tile-group[data-unica-compact='detail']
+      .unica-nav-tile-leading:has(+ .unica-nav-tile-copy > .unica-nav-tile-detail:not(:empty)) {
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .unica-nav-tile {
+      transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .unica-nav-tile {
+      border-color: ButtonBorder;
+    }
+
+    .unica-nav-tile[aria-current='page'] {
+      border: 2px solid LinkText;
+    }
+
+    .unica-nav-tile:focus-visible {
+      outline-color: Highlight;
+    }
+  }
+}

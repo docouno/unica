@@ -29,6 +29,7 @@ import {
   EmptyTitle,
   Icon,
   Input,
+  PageHeader,
   Spinner,
   Text,
   Title,
@@ -44,7 +45,7 @@ import {
   ListItemTitle,
   ListItemMedia,
 } from '@docouno/unica';
-import { FolioScene, FolioWorkspace, PageIntro, SectionHeading } from './folio/folio.shared.js';
+import { FolioScene, FolioWorkspace, SectionHeading } from './folio/folio.shared.js';
 import { defineFolioWorkspaceScene } from './folio/folio.workbench.js';
 import { FolioToastRegion } from './folio/folio.toast.js';
 import './folio/folio.settings.css';
@@ -145,7 +146,7 @@ function ExtensionsScene(): ReactElement {
         }
       >
         <div className="folio-content folio-extensions-content">
-          <PageIntro
+          <PageHeader
             title="Repository & incident connectors"
             description="Bi-directional sync between Git-backed architecture records, alert routing, and runbook drills."
           />
@@ -405,9 +406,11 @@ export default defineFolioWorkspaceScene({
   summary: 'Connector discovery, indexing feedback, and a webhook sandbox empty state.',
   defaultViewport: 1440,
   uses: [
+    'page-header',
     'app-shell',
     'workspace-rail',
     'nav-list',
+    'avatar',
     'badge',
     'breadcrumb',
     'button',

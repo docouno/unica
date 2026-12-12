@@ -1,10 +1,13 @@
 import { use } from 'react';
 import type { ComponentPropsWithRef, ReactElement } from 'react';
-import { Slot, requireSlotChild, resolveSlotProps } from '../../core/Slot.js';
-import { fallbackAnchorAttributes, fallbackAnchorChild } from '../../core/anchor.js';
+import { Slot, resolveSlotProps } from '../../core/Slot.js';
+import {
+  fallbackAnchorAttributes,
+  fallbackAnchorChild,
+  requireAnchorHost,
+} from '../../core/anchor.js';
 import { cx, dataFlag } from '../../core/cx.js';
 import { guardActivation } from '../../core/guardActivation.js';
-import { Icon } from '../Icon/Icon.js';
 import { Kbd } from '../Kbd/Kbd.js';
 import { Tooltip } from '../Tooltip/Tooltip.js';
 import { RailContext } from './context.js';
@@ -23,7 +26,7 @@ function stripAsChild<Props extends { readonly asChild?: boolean | undefined }>(
 
 /** Renders a workspace rail destination that adapts automatically between icon rail and navigation sheet modes. */
 export function AppShellRailItem({
-  icon,
+  leading,
   label,
   shortcut,
   active = false,
@@ -56,38 +59,33 @@ export function AppShellRailItem({
     'data-unica-app-shell-rail-item-disabled': dataFlag(disabled),
   };
 
-  const content = isRail ? (
+  const content = (
     <>
-      <span className="unica-app-shell-rail-item-icon" aria-hidden="true">
-        <Icon icon={icon} usage="slot" size="m" />
+      <span className="unica-app-shell-rail-item-leading" aria-hidden="true" inert>
+        {leading}
       </span>
-      {hasBadge && (
-        <span className="unica-app-shell-rail-item-badge" aria-hidden="true">
-          {badge}
+      {!isRail && (
+        <span className="unica-app-shell-rail-item-label" dir="auto">
+          {label}
         </span>
       )}
-    </>
-  ) : (
-    <>
-      <span className="unica-app-shell-rail-item-icon" aria-hidden="true">
-        <Icon icon={icon} usage="slot" size="m" />
-      </span>
-      <span className="unica-app-shell-rail-item-label" dir="auto">
-        {label}
-      </span>
-      {shortcut && (
+      {!isRail && shortcut && (
         <span className="unica-app-shell-rail-item-shortcut" aria-hidden="true" dir="ltr">
           <Kbd size="s">{shortcut}</Kbd>
         </span>
       )}
-      {hasBadge && <span className="unica-app-shell-rail-item-badge">{badge}</span>}
+      {hasBadge && (
+        <span className="unica-app-shell-rail-item-badge" aria-hidden={isRail || undefined}>
+          {badge}
+        </span>
+      )}
     </>
   );
 
   let trigger: ReactElement;
   if (host.asChild) {
     const { children, ref, ...slotProps } = stripAsChild(host);
-    const child = requireSlotChild<HTMLAnchorElement>(children, 'AppShellRailItem asChild');
+    const child = requireAnchorHost(children, disabled, 'AppShellRailItem', slotProps.href);
     const merged = disabled
       ? (resolveSlotProps({ slotProps, childProps: { ...child.props } }) as AnchorProps)
       : undefined;

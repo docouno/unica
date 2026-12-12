@@ -10,7 +10,7 @@ This example has one `main` landmark. Choosing a local page commits the new cont
 import { useState } from 'react';
 import {
   AppShell, AppShellAside, AppShellHeader, AppShellLeftRail, AppShellRailItem,
-  AppShellStage, AppShellTopRail, NavItem, NavList,
+  AppShellStage, AppShellTopRail, Icon, NavItem, NavList,
 } from '@docouno/unica';
 import { HouseIcon } from '@phosphor-icons/react';
 import '@docouno/unica/styles.css';
@@ -25,7 +25,12 @@ export function ProjectWorkspace() {
       topRail={<AppShellTopRail brand="P">Project library</AppShellTopRail>}
       leftRail={
         <AppShellLeftRail aria-label="Workspaces">
-          <AppShellRailItem icon={HouseIcon} label="All projects" active asChild>
+          <AppShellRailItem
+            label="All projects"
+            leading={<Icon icon={HouseIcon} usage="slot" size="m" />}
+            active
+            asChild
+          >
             <a href="/projects" />
           </AppShellRailItem>
         </AppShellLeftRail>
@@ -60,7 +65,7 @@ A standalone frame needs only `<AppShell><AppShellStage>…</AppShellStage></App
 | `AppShell` · `div` | `children` holds the stage. `topRail` and `leftRail` are optional. `scrollMode` defaults to `document`. `messages` overrides built-in labels. |
 | `AppShellTopRail` · `header` | `brand`, `children`, `actions`. Place search or open documents in the middle and workspace commands in `actions`. An omitted brand frees its space. |
 | `AppShellLeftRail` · `nav` | Name it with `aria-label` or `aria-labelledby`. `brand` is optional. `children` and `footer` accept content (including `AppShellRailItem`) or a function receiving `'rail'` or `'navigation'`. |
-| `AppShellRailItem` · `button` / slotted element | `icon`, `label`, optional `shortcut`, `active`, `badge`, `disabled`, `asChild`, `mode`, and `tooltipSide` (`'start' \| 'end'`, default `'end'`). Automatically adapts from `AppShellLeftRail` context: renders a 36×36 icon trigger with a `Tooltip` in `'rail'` mode and a full-width labeled row with optional shortcut keycap and badge in `'navigation'` mode. Sets `aria-current="page"` when `active`. A disabled slotted destination renders a native anchor without a URL, including when its child is a router link. |
+| `AppShellRailItem` · `button` / `a` | Required `leading` and `label`. Optional `shortcut`, `active`, `badge`, `disabled`, `asChild`, `mode`, and `tooltipSide`. See [Rail items](workspace-rail.md#rail-items). |
 | `AppShellStage` · `div` | `navigation` and `inspector` each take an `AppShellAside` or a component that renders one. `header`, `subbar`, and `children` hold the workspace header, tools, and canvas content. `floatingHeader` enables scroll-progressive floating header chrome. `canvasAs` defaults to `main`. `canvasLabel` names the canvas and `canvasRef` points to it. `navigationKey` accepts a string or number. Resizing props (`navigationResizable`, `navigationWidth`, `defaultNavigationWidth`, `navigationMinWidth`, `navigationMaxWidth`, `onNavigationWidthChange`, `onNavigationResizeEnd`, and matching `inspector*` props) add accessible split-seam resizing. |
 | `AppShellAside` · `aside` | `title` accepts text or content such as a tablist. `leading`, `actions`, and `footer` are optional. `bodyLayout` (`'scroll'` default or `'panes'`) lets the aside host either a single scrolling body or multi-pane split containers that manage their own scroll regions. In `panes` layout, the header stays in flow while individual panes scroll. With `floatingHeader`, it becomes sticky when the page or the entire compact sheet owns scrolling. `floatingHeader` floats the aside header over its scrolling body in contained/drawer mode or sticks it at the viewport edge in document mode with scroll-progressive surface lift. `onPresentationChange` reports when the panel and its contents are ready. |
 | `AppShellPane` · `section` | A secondary section beside the primary aside. Accepts `title`, `leading`, `actions`, `footer`, `floatingHeader`, and section attributes. Its ref points to the section. |

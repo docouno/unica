@@ -17,6 +17,7 @@ import {
   FileList,
   FileListItem,
   FormField,
+  PageHeader,
   Progress,
   Text,
   Title,
@@ -30,7 +31,7 @@ import {
 } from '@docouno/unica';
 import type { FileIntakeResult, FileListItemState, ToastId } from '@docouno/unica';
 import { FolioToastRegion } from './folio/folio.toast.js';
-import { FolioScene, FolioWorkspace, PageIntro } from './folio/folio.shared.js';
+import { FolioScene, FolioWorkspace } from './folio/folio.shared.js';
 import { defineFolioWorkspaceScene } from './folio/folio.workbench.js';
 import './folio/folio.settings.css';
 
@@ -340,7 +341,7 @@ function WorkspaceAdminScene(): ReactElement {
       >
         <div className="folio-admin-stage folio-import-stage">
           <div className="folio-admin-column">
-            <PageIntro
+            <PageHeader
               title="Import Markdown & ADR archives"
               description="Migrate repository-backed Markdown bundles while validating YAML frontmatter, internal links, and owner mappings."
             />
@@ -568,9 +569,11 @@ export default defineFolioWorkspaceScene({
     'Archive schema mapping, duplicate policies, local file selection, and validation feedback.',
   defaultViewport: 1440,
   uses: [
+    'page-header',
     'alert',
     'app-shell',
     'workspace-rail',
+    'avatar',
     'badge',
     'breadcrumb',
     'button',

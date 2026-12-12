@@ -18,6 +18,7 @@ import {
   ModalHeader,
   ModalTitle,
   ModalTrigger,
+  PageHeader,
   Select,
   Table,
   TableBody,
@@ -41,7 +42,7 @@ import { AdminNavigation } from './folio/folio.navigation.js';
 import { defineScene } from '../workbench/types.js';
 import type { SceneContext } from '../workbench/types.js';
 import { folioSceneHref } from './folio/folio.routes.js';
-import { FolioScene, FolioWorkspace, PageIntro, Person } from './folio/folio.shared.js';
+import { FolioScene, FolioWorkspace, Person } from './folio/folio.shared.js';
 import { FolioToastRegion } from './folio/folio.toast.js';
 
 const workspaceHeight = 1020;
@@ -143,14 +144,15 @@ function InviteWorkspace(): ReactElement {
           }
         >
           <div className="folio-content folio-members-content">
-            <PageIntro
+            <PageHeader
               title="Members & role directory"
               description="Manage repository-backed runbook permissions, SAML groups, and hardware-key enforcement."
-            >
-              <Badge size="s" status="success" dot>
-                SAML 2.0 Enforced
-              </Badge>
-            </PageIntro>
+              status={
+                <Badge size="s" status="success" dot>
+                  SAML 2.0 Enforced
+                </Badge>
+              }
+            />
             <div className="folio-grid-3">
               {[
                 {
@@ -370,6 +372,7 @@ export default defineScene({
   group: 'Folio',
   defaultViewport: 1440,
   uses: [
+    'page-header',
     'app-shell',
     'workspace-rail',
     'nav-list',
