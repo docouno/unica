@@ -82,7 +82,7 @@
 
 .split-pane-preview-handle:not([aria-disabled]):is(:hover, [data-dragging]) {
   color: var(--accent-soft-fg);
-  background: var(--_btn-ghost-neutral-bg-hover);
+  background: var(--neutral-hover-bg);
 }
 
 .split-pane-preview-handle:focus-visible {

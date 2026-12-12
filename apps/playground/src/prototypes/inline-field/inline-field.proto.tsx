@@ -74,6 +74,8 @@ export function InlineFieldPreview({
           id={id}
           size="s"
           variant="ghost"
+          width="auto"
+          placeholder={placeholder}
           value={draft}
           aria-label={labelledBy ? undefined : label}
           aria-labelledby={labelledBy}

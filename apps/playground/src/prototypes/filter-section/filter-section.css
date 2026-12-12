@@ -21,7 +21,7 @@
   overflow-wrap: anywhere;
 }
 
-.filter-section-preview-header h3:focus {
+.filter-section-preview-header h3:focus-visible {
   outline: 2px solid var(--focus-ring-color);
   outline-offset: 2px;
 }

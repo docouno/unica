@@ -72,7 +72,7 @@ export default defineComponent({
       mode: 'live',
       reset: true,
       caption:
-        'Remove the last filter using its × or Clear all. Focus moves to the persistent choice below.',
+        'Use the keyboard to activate × or Clear all. Focus moves to the choice below. A pointer click leaves that choice unfocused.',
       render: withOverlaySurface(() => <Topic />, 'border-box'),
       code: `import { useRef, useState } from 'react';
 import { Chip, Stack } from '@docouno/unica';

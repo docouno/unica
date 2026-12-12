@@ -4,9 +4,11 @@ InlineField is a short plain-text value with an explicit editing action. The com
 
 ## Layout and states
 
-Fit the read control to the text within the available column. Reserve space for a trailing pencil. Reveal it on hover and keyboard focus, and keep it visible on coarse pointers. Align the text with the small ghost field inset and grow the control for wrapped values. A blank value uses the supplied add prompt. Hover adds the inherited neutral ghost feedback. Keyboard focus adds an inset outline. When unavailable, use disabled ink and omit the pencil. Read-only text stays readable and selectable. A coarse pointer gets an activation target of at least 44 × 44 px.
+On touch screens, reserve at least 44 px of height for the value in both reading and editing modes. In two-column rows, center short labels against the control up to the height of a 44 px touch target plus its borders. Keep longer values aligned near the start of the label and let multiline labels grow.
 
-Opening replaces the value with a small ghost Input in the same slot. The editor may fill the available column. Place the caret at the end on activation. Values wrap in reading mode. The draft stays single-line.
+Fit the read control to the text within the available column. Keep the text and hover layer as compact as the ghost editor. Show a trailing pencil on coarse pointers to identify the action without hover. Align the text with the small ghost field inset and grow the control for wrapped values. A blank value uses the supplied add prompt. Hover adds the inherited neutral ghost feedback. Keyboard focus adds the same neutral layer and an outer outline. When unavailable, use disabled ink and omit the pencil. Read-only text stays readable and selectable. A coarse pointer gets an activation target of at least 44 × 44 px.
+
+Opening replaces the value with a small automatic-width ghost Input in the same slot. The read button and editor share the empty prompt and a four-character minimum plus padding and borders. Let the editor grow with the draft up to the column width. Use automatic width for adjacent ghost pickers so their actions follow the value. Place the caret at the end on activation. Values wrap in reading mode. The draft stays single-line.
 
 The compact PropertyRow uses a 26% label column clamped between 5 and 8 em and the remaining space for values, with an 8 px column gap and 12 px panel gutters. All value slots share one logical starting line. Labels and long values can wrap inside their columns. Space rows 4 px apart. Descriptions span both columns below the pair. Below 220 px, stack the label, value and description. Labels and descriptions stay associated with the control in both modes. Keep the ordinary SettingsRow layout for settings.
 

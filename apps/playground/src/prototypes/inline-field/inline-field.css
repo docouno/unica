@@ -1,6 +1,9 @@
 .inline-field-preview {
+  --input-min-width: calc(4ch + 2 * var(--size-s-padding-x) + 2px);
+  display: flex;
   min-inline-size: 0;
   inline-size: 100%;
+  font: 400 var(--size-s-control-font) / 1.4 var(--font-family-base);
 }
 
 .inline-field-preview-trigger,
@@ -12,13 +15,14 @@
   gap: var(--space-4);
   min-block-size: var(--size-s-height);
   inline-size: fit-content;
+  min-inline-size: min(100%, var(--input-min-width));
   max-inline-size: 100%;
   padding: var(--space-4) var(--size-s-padding-x);
   border: 1px solid transparent;
   border-radius: var(--size-s-radius);
   background: transparent;
   color: var(--fg-primary);
-  font: 400 var(--size-s-control-font) / 1.4 var(--font-family-base);
+  font: inherit;
   text-align: start;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -30,22 +34,24 @@
 }
 
 .inline-field-preview-trigger svg {
+  display: none;
   flex: none;
-  color: var(--fg-muted);
-  visibility: hidden;
+  color: var(--inline-field-hint, var(--fg-muted));
 }
 
-.inline-field-preview-trigger:not(:disabled):is(:hover, :focus-visible) svg {
-  visibility: visible;
-}
-
-.inline-field-preview-trigger:not(:disabled):hover {
-  background: var(--_btn-ghost-neutral-bg-hover);
+@media (hover: hover) {
+  .inline-field-preview-trigger:not(:disabled):hover {
+    --inline-field-hint: var(--neutral-hover-fg);
+    background: var(--neutral-hover-bg);
+  }
 }
 
 .inline-field-preview-trigger:focus-visible {
+  --inline-field-hint: var(--neutral-hover-fg);
+  background: var(--neutral-hover-bg);
+  transition-duration: 0s;
   outline: 2px solid var(--focus-ring-color);
-  outline-offset: -2px;
+  outline-offset: 2px;
 }
 
 .inline-field-preview-trigger:disabled {
@@ -53,12 +59,8 @@
   cursor: default;
 }
 
-.inline-field-preview-trigger:disabled svg {
-  visibility: hidden;
-}
-
 .inline-field-preview-placeholder {
-  color: var(--fg-muted);
+  color: var(--inline-field-hint, var(--fg-muted));
 }
 
 .inline-field-preview-trigger:disabled .inline-field-preview-placeholder {
@@ -66,13 +68,16 @@
 }
 
 @media (pointer: coarse) {
+  .inline-field-preview {
+    min-block-size: 44px;
+  }
+
   .inline-field-preview-trigger:not(:disabled) svg {
-    visibility: visible;
+    display: block;
   }
 
   .inline-field-preview-trigger {
-    min-inline-size: 44px;
-    min-block-size: 44px;
+    min-inline-size: min(100%, max(44px, var(--input-min-width)));
   }
 }
 

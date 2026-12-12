@@ -72,7 +72,7 @@ export function MetadataFields({ ctx, long = false }: PreviewProps & { long?: bo
             aria-labelledby={labelId}
             variant="ghost"
             size="s"
-            width="full"
+            width="auto"
             options={visibility}
             defaultValue="workspace"
           />

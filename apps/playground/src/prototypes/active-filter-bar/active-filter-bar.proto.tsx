@@ -1,6 +1,6 @@
 import { Button, TagGroup } from '@docouno/unica';
 import type { TagGroupItem } from '@docouno/unica';
-import { useLayoutEffect, useRef } from 'react';
+import { useCallback, useLayoutEffect, useRef } from 'react';
 import type { ComponentPropsWithoutRef, RefObject } from 'react';
 import './active-filter-bar.css';
 
@@ -20,29 +20,34 @@ export function ActiveFilterBarPreview({
   clearLabel = 'Clear all',
   groupLabel = 'Active filters',
   emptyFocusRef,
+  onClickCapture,
   ...root
 }: ActiveFilterBarProps) {
-  const bar = useRef<HTMLDivElement>(null);
-  const action = useRef<HTMLElement | null>(null);
+  const keyboardAction = useRef(false);
+  const leavingFocus = useRef<Element | null>(null);
 
-  function request(change: () => void) {
-    const node = bar.current?.ownerDocument.activeElement;
-    action.current = node instanceof HTMLElement && bar.current?.contains(node) ? node : null;
-    change();
-  }
+  // The user can move in or out while the owner is deciding. Sample focus
+  // immediately before React removes the bar, while it still owns its DOM.
+  const observeBar = useCallback((bar: HTMLDivElement) => {
+    return () => {
+      const focused = bar.ownerDocument.activeElement;
+      leavingFocus.current = bar.contains(focused) ? focused : null;
+    };
+  }, []);
 
   useLayoutEffect(() => {
-    const previous = action.current;
-    if (items.length || !previous) {
-      return;
-    }
+    const focused = leavingFocus.current;
+    leavingFocus.current = null;
     if (
-      !previous.isConnected &&
-      previous.ownerDocument.activeElement === previous.ownerDocument.body
+      !items.length &&
+      keyboardAction.current &&
+      focused &&
+      !focused.isConnected &&
+      focused.ownerDocument.activeElement === focused.ownerDocument.body
     ) {
       emptyFocusRef.current?.focus();
     }
-    action.current = null;
+    keyboardAction.current = false;
   }, [items.length, emptyFocusRef]);
 
   if (!items.length) {
@@ -50,14 +55,17 @@ export function ActiveFilterBarPreview({
   }
 
   return (
-    <div {...root} className="active-filter-bar-preview" ref={bar}>
-      <TagGroup
-        aria-label={groupLabel}
-        size="s"
-        items={items}
-        onRemove={(id) => request(() => onRemove(id))}
-      />
-      <Button size="s" variant="ghost" tone="neutral" onClick={() => request(onClear)}>
+    <div
+      {...root}
+      className="active-filter-bar-preview"
+      ref={observeBar}
+      onClickCapture={(event) => {
+        keyboardAction.current = event.detail === 0;
+        onClickCapture?.(event);
+      }}
+    >
+      <TagGroup aria-label={groupLabel} size="s" items={items} onRemove={onRemove} />
+      <Button size="s" variant="ghost" tone="neutral" onClick={onClear}>
         {clearLabel}
       </Button>
     </div>

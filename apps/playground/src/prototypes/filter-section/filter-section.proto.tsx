@@ -30,7 +30,7 @@ export function FilterSectionPreview({
       !action.isConnected &&
       action.ownerDocument.activeElement === action.ownerDocument.body
     ) {
-      heading.current?.focus();
+      heading.current?.focus({ preventScroll: true });
     }
     if (!onClear) {
       previousAction.current = null;
@@ -62,7 +62,10 @@ export function FilterSectionPreview({
                 previousAction.current = null;
               }
             }}
-            onClick={onClear}
+            onClick={(event) => {
+              previousAction.current = event.detail === 0 ? event.currentTarget : null;
+              onClear?.();
+            }}
           />
         </span>
       </header>

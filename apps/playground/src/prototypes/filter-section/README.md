@@ -6,7 +6,7 @@ A named group of collection filters. The section provides a heading, space for a
 
 The header keeps a heading column and a reserved action column. Its minimum block size is the small control height (30 CSS px at the default text scale). The heading can wrap, including long words. The action column keeps its width when Clear is hidden. Four pixels separate the header and the content. Both columns follow the writing direction. Use the inherited surface for the section and the neutral ghost action for Clear.
 
-Use a muted uppercase caption and a small ghost × at the opposite edge. Its tooltip and accessible name identify the section, for example **Clear Document format filters**. Supply a localized action label when needed. With no available action, there is no Tab stop. Selection changes in a neighboring section preserve focus. If a focused Clear disappears after acceptance, focus moves to the heading. A refused request keeps the button available. Delayed acceptance respects focus that has already moved elsewhere.
+Use a muted uppercase caption and a small ghost × at the opposite edge. Its tooltip and accessible name identify the section, for example **Clear Document format filters**. Supply a localized action label when needed. With no available action, there is no Tab stop. Selection changes in a neighboring section preserve focus. When keyboard activation removes the focused Clear button, focus moves to the heading with a visible indicator. Pointer activation leaves the heading unfocused. A refused request keeps the button available. Delayed acceptance respects focus that has already moved elsewhere.
 
 ## Inspect the design
 

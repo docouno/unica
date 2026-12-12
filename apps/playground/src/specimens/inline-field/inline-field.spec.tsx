@@ -151,7 +151,7 @@ export function DocumentProperties() {
       </CompactPropertyRowPreview>
       <CompactPropertyRowPreview label="Visibility">
         {({ id, labelId }) => <Select id={id} aria-labelledby={labelId} variant="ghost"
-          size="s" options={[{ value: 'workspace', label: 'Workspace' }]} defaultValue="workspace" />}
+          size="s" width="auto" options={[{ value: 'workspace', label: 'Workspace' }]} defaultValue="workspace" />}
       </CompactPropertyRowPreview>
     </Stack>
   );
