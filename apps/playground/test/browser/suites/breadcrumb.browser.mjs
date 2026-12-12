@@ -33,6 +33,17 @@ function openWorkbench(page, origin, params) {
   return page.goto(url.href);
 }
 
+function waitForVisibleTrailFocus(page) {
+  return page.waitForFunction(() => {
+    const target = document.activeElement;
+    const list = target.closest('ol');
+    if (!list || list.clientWidth > 56) return false;
+    const item = target.getBoundingClientRect();
+    const bounds = list.getBoundingClientRect();
+    return item.left >= bounds.left - 1 && item.right <= bounds.right + 1;
+  });
+}
+
 function resizeSlot(slot, width) {
   return slot.evaluate((element, size) => {
     element.style.setProperty('--example-trail-width', size + 'px');
@@ -175,6 +186,7 @@ export default {
     page,
     mount,
   }) => {
+    await page.setViewportSize({ width: 700, height: 370 });
     await mount('breadcrumb-collapse');
     const nav = page.getByRole('navigation', { name: 'Growing path' });
     const setCurrent = (detail) =>
@@ -192,14 +204,7 @@ export default {
     await nav.evaluate((node) => {
       node.parentElement.style.width = '56px';
     });
-    await page.waitForFunction(() => {
-      const link = document.activeElement;
-      const list = link.closest('ol');
-      if (!list || list.clientWidth > 56) return false;
-      const item = link.getBoundingClientRect();
-      const bounds = list.getBoundingClientRect();
-      return item.left >= bounds.left - 1 && item.right <= bounds.right + 1;
-    });
+    await waitForVisibleTrailFocus(page);
     await nav.evaluate((node) => {
       node.parentElement.style.width = '182px';
     });
@@ -213,6 +218,16 @@ export default {
     for (const attr of ['hidden', 'inert']) {
       await first.evaluate((node, name) => node.setAttribute(name, ''), attr);
       await last.and(focused).waitFor();
+      assert.ok(
+        await last.evaluate((node) => {
+          const body = node.closest('.unica-popover-body');
+          const item = node.getBoundingClientRect();
+          const bounds = body.getBoundingClientRect();
+          return (
+            body.scrollTop > 0 && item.top >= bounds.top - 1 && item.bottom <= bounds.bottom + 1
+          );
+        }),
+      );
       await nav
         .locator('a[href="#systems"]')
         .evaluate((node, name) => node.removeAttribute(name), attr);
@@ -305,8 +320,10 @@ export default {
     await page.waitForURL((url) => url.hash === '#runbooks');
     await panel.waitFor({ state: 'hidden' });
 
+    await disclosure.focus();
     await resizeSlot(slot, 56);
-    await disclosure.waitFor();
+    await waitForVisibleTrailFocus(page);
+    await assertFocused(disclosure);
     const scroll = nav.locator(':scope > ol');
     assert.ok(await scroll.evaluate((element) => element.scrollWidth > element.clientWidth));
     await root.focus();

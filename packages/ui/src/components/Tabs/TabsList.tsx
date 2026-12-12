@@ -128,7 +128,16 @@ export function TabsList({
     if (!list || !view) {
       return;
     }
-    const observe = (): void => {
+    const observe = (records: MutationRecord[]): void => {
+      // Positioned hints share the strip's DOM but never contribute to its width.
+      if (
+        records.every(
+          ({ target }) =>
+            target instanceof view.Element && list.contains(target.closest('[popover]')),
+        )
+      ) {
+        return;
+      }
       publish();
       sync();
     };

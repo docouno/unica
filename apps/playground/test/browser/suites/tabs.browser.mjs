@@ -51,6 +51,22 @@ export default {
     });
     assert.equal(await views.evaluate((node) => node.scrollWidth > node.clientWidth), false);
     assert.equal(await toolbar.getByRole('button').count(), 0);
+    const alternating = [...many, 'K'];
+    await change(page, {
+      order: alternating,
+      labels: alternating.map((_, i) => (i % 2 ? 'Table' : 'Board')),
+      distribution: { mobile: 'equal', tablet: 'content', desktop: 'equal' },
+    });
+    const initial = await getBox(views);
+    assert.ok(initial.width >= 768 && initial.width < 1024);
+    // Resize the parent without rendering the list or changing its selection.
+    await toolbar.evaluate(async (node) => {
+      for (const width of ['500px', '1400px']) {
+        node.style.inlineSize = width;
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      }
+    });
+    assert.equal((await getBox(views)).width, initial.width);
     await change(page, {
       flush: true,
       width: 900,

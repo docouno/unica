@@ -240,6 +240,10 @@ export function useInspectorHeader(
       characterData: true,
       attributes: true,
     });
+    // A shell or page attribute can hide the heading without resizing the sheet.
+    for (let parent = host.parentElement; parent; parent = parent.parentElement) {
+      changes?.observe(parent, { attributes: true });
+    }
     const resize = view?.ResizeObserver ? new view.ResizeObserver(inspect) : undefined;
     resize?.observe(host);
     return () => {

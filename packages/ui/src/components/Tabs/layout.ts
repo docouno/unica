@@ -163,11 +163,11 @@ function updateOverflow(list: HTMLDivElement): void {
   const frame = list.parentElement;
   const needed = list.scrollWidth;
   const intrinsic = Number.parseFloat(frame?.style.getPropertyValue(intrinsicWidthProperty) ?? '');
-  // A responsive equal strip can require more space than the natural content.
-  // Reserve its minimum before adding the extra insets for scroll controls.
+  // Only raise the natural width if the frame has actually received it. A
+  // narrower slot can select a different breakpoint with a larger minimum.
   if (
     frame &&
-    needed > list.clientWidth + scrollTolerance &&
+    Math.abs(list.clientWidth - intrinsic) <= scrollTolerance &&
     needed > intrinsic + scrollTolerance
   ) {
     frame.style.setProperty(intrinsicWidthProperty, `${needed}px`);

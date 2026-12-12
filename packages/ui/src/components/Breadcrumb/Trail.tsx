@@ -16,6 +16,7 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from '../Popover/index.js';
+import { revealContentFocus } from '../Popover/interaction.js';
 import { crumbElements, watchTrailWidth } from './layout.js';
 import type { BreadcrumbProps } from './types.js';
 
@@ -152,6 +153,7 @@ function focusPanelCrumb(panel: HTMLDivElement, move: FocusMove): void {
   if (ancestors && !focusCrumb(ancestors, move)) {
     focusElement(panel, panel.ownerDocument);
   }
+  revealContentFocus(panel);
 }
 
 function revealInTrail(list: HTMLOListElement, target: Element): void {
@@ -305,13 +307,11 @@ export function CollapsingTrail({
         }
       }
       if (overflows === collapsed) {
-        if (
-          previous?.to === 'disclosure' &&
-          node.contains(previous.from) &&
-          node.scrollWidth > node.clientWidth &&
-          getDeepActiveElement(node.ownerDocument) === previous.from
-        ) {
-          revealInTrail(node, previous.from);
+        if (node.scrollWidth > node.clientWidth) {
+          const focused = getDeepActiveElement(node.ownerDocument);
+          if (focused && node.contains(focused)) {
+            revealInTrail(node, focused);
+          }
         }
         return;
       }

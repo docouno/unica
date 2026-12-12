@@ -128,6 +128,8 @@ export default function BreadcrumbCollapseFixture(): JSX.Element {
           <BreadcrumbLink href="#systems" disabled={!hasRoute}>
             Systems
           </BreadcrumbLink>
+          {hasCurrent &&
+            Array.from('ABCDEFGHIJKL', (name) => <span key={name}>Section {name}</span>)}
           <BreadcrumbLink href="#guides">Recovery guides</BreadcrumbLink>
           {hasCurrent && <BreadcrumbPage>Backup</BreadcrumbPage>}
         </Breadcrumb>
