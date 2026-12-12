@@ -1,4 +1,3 @@
-import { PageHeader } from '../prototypes/page-header/page-header.proto.js';
 import {
   AppShellAside,
   Breadcrumb,
@@ -19,6 +18,7 @@ import {
   ModalHeader,
   ModalTitle,
   ModalTrigger,
+  PageHeader,
   Select,
   Table,
   TableBody,

@@ -971,7 +971,9 @@
     display: none;
   }
 
-  .unica-app-shell-rail-item-icon {
+  .unica-app-shell-rail-item-leading {
+    inline-size: 24px;
+    block-size: 24px;
     display: inline-flex;
     flex: none;
     align-items: center;

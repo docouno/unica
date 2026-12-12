@@ -2,6 +2,7 @@ import {
   Alert,
   AlertDescription,
   AlertTitle,
+  AuthCardShell,
   Button,
   FormField,
   Icon,
@@ -12,18 +13,22 @@ import {
 import { BooksIcon } from '@phosphor-icons/react/ssr';
 import { useId, useState } from 'react';
 import { OverlayExampleFrame } from '../../examples/OverlayExampleFrame.js';
-import { AuthCardShell } from '../../prototypes/auth-card-shell/auth-card-shell.proto.js';
 import type { PreviewContext } from '../../workbench/types.js';
+import { accessHeading, credentialError } from './access.js';
 import './auth-card-shell.examples.css';
 
 export function AccessPreview({
   ctx,
   state = 'ready',
+  title,
+  description,
   brand = true,
   footer = true,
   short = false,
 }: {
   readonly ctx: PreviewContext;
+  readonly title?: string;
+  readonly description?: boolean;
   readonly state?: 'ready' | 'error' | 'message';
   readonly brand?: boolean;
   readonly footer?: boolean;
@@ -42,13 +47,8 @@ export function AccessPreview({
       <main className="auth-preview-standalone">
         <AuthCardShell
           {...ctx.subject}
-          title={state === 'message' ? 'Check your email' : 'Sign in to the workspace'}
+          {...accessHeading(state === 'message', title, description)}
           brand={brand && <Icon icon={BooksIcon} size="l" usage="slot" />}
-          description={
-            state === 'message'
-              ? 'We sent an access link to your work email.'
-              : 'Use your work email to continue to the knowledge base.'
-          }
           footer={
             footer && <Link href="?item=07-invite-access-modal">Request workspace access</Link>
           }
@@ -59,7 +59,6 @@ export function AccessPreview({
             </Text>
           ) : (
             <form
-              {...ctx.form}
               className="auth-preview-form"
               onSubmit={(event) => {
                 event.preventDefault();
@@ -69,11 +68,7 @@ export function AccessPreview({
               {state === 'error' && !submitted && (
                 <Alert status="danger">
                   <AlertTitle>We couldn’t verify your credentials</AlertTitle>
-                  <AlertDescription>
-                    Your organization changed its access policy. Check that you are using the email
-                    registered with your team, then try again. Contact a workspace administrator if
-                    you still cannot sign in.
-                  </AlertDescription>
+                  <AlertDescription>{credentialError}</AlertDescription>
                 </Alert>
               )}
               <FormField label="Work email" controlId={id + '-email'} required>

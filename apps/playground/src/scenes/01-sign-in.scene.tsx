@@ -1,11 +1,19 @@
-import { AuthCardShell } from '../prototypes/auth-card-shell/auth-card-shell.proto.js';
-import { Badge, Checkbox, Divider, Input, Link, SegmentedControl, Text } from '@docouno/unica';
+import {
+  AuthCardShell,
+  Badge,
+  Button,
+  Checkbox,
+  Divider,
+  FormField,
+  Input,
+  Link,
+  SegmentedControl,
+  Text,
+} from '@docouno/unica';
 import { useId, useState } from 'react';
 import type { ReactElement } from 'react';
 import { GithubLogoIcon, KeyIcon } from '@phosphor-icons/react';
 import { BrandMark } from './folio/folio.navigation.js';
-import { Button } from '@docouno/unica';
-import { FormField } from '@docouno/unica';
 import { defineScene } from '../workbench/types.js';
 import { FolioScene } from './folio/folio.shared.js';
 
@@ -44,6 +52,7 @@ function SignInScene(): ReactElement {
       </header>
       <div className="folio-auth-stage">
         <AuthCardShell
+          className="folio-auth-shell"
           title={mode === 'sign-in' ? 'Sign in to Folio' : 'Join your workspace'}
           description="Continue to your engineering runbooks and architecture corpus."
         >

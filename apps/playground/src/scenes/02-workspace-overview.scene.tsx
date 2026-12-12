@@ -1,4 +1,3 @@
-import { PageHeader } from '../prototypes/page-header/page-header.proto.js';
 import { useState } from 'react';
 import type { ReactElement } from 'react';
 import { ArrowRightIcon, BooksIcon, FileTextIcon, PushPinIcon } from '@phosphor-icons/react';
@@ -12,6 +11,7 @@ import {
   Card,
   Icon,
   Link,
+  PageHeader,
   Text,
   Title,
 } from '@docouno/unica';

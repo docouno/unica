@@ -441,8 +441,8 @@ it('configures the 4-tab Workbench architecture and resolves relative documentat
   expect(ids).toEqual(expect.arrayContaining([...pairedFamilies]));
   expect(unicaWorkbench.docs?.exportedNames).toEqual(new Set(Object.keys(UnicaPackage)));
 
-  // Relative docs/components/*.md links from prototype READMEs resolve cleanly to Usage routes, while external URLs are never hijacked.
-  const protoComponent = unicaWorkbench.components.find((entry) => entry.status === 'Proto')!;
+  // Prototype READMEs can link to shipped docs even when the catalog has no live prototypes.
+  const protoComponent = { ...unicaWorkbench.components[0]!, status: 'Proto' as const };
   expect(
     unicaWorkbench.docs?.resolveDocLink?.(
       '../../../../../docs/components/tooltip.md',
@@ -455,6 +455,25 @@ it('configures the 4-tab Workbench architecture and resolves relative documentat
       protoComponent,
     ),
   ).toBeUndefined();
+});
+
+it('links the shipped page compositions to their Folio scenes', () => {
+  const consumers = (family: string) =>
+    unicaWorkbench.scenes.filter(({ uses }) => uses?.includes(family)).map(({ id }) => id);
+  expect(consumers('page-header')).toEqual([
+    '02-workspace-overview',
+    '07-invite-access-modal',
+    '08-extensions-empty',
+    '10-workspace-admin',
+  ]);
+  expect(consumers('auth-card-shell')).toEqual(['01-sign-in']);
+  expect(consumers('avatar')).toEqual(
+    expect.arrayContaining([
+      '06-page-properties-drawer',
+      '08-extensions-empty',
+      '10-workspace-admin',
+    ]),
+  );
 });
 
 it('reports missing or type-only JSX tags while respecting local components and native APIs', () => {

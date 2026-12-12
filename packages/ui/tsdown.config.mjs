@@ -23,6 +23,10 @@ export default defineConfig({
           test: /[/\\]src[/\\]components[/\\]AppShell[/\\]use[\w-]+\.ts$/,
         },
         {
+          name: 'page-compositions',
+          test: /[/\\]src[/\\]components[/\\](?:AuthCardShell|NavTile|PageHeader|SectionLayout|SettingsSection)[/\\][\w-]+\.tsx?$/,
+        },
+        {
           name: 'date-pickers',
           test: /[/\\]src[/\\]components[/\\](?:Calendar|DatePicker|DateRangePicker)[/\\][\w-]+\.tsx?$/,
         },

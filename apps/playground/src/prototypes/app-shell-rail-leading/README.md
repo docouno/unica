@@ -1,7 +1,0 @@
-# Workspace rail leading slot design
-
-Find the live samples in AppShell States and Compositions. The same rail definition covers the icon-only rail and labeled Navigation sheet. The passive leading frame is 24×24px in both. The neighboring icon uses the 16px slot glyph and an account uses the 24px Avatar (xs), including its initials fallback. The rail keeps the existing 36×36px button with an expanded coarse-pointer target. In the sheet the text, badge, and shortcut retain their start-to-end order. The host supplies the accessible name and focus stop, and the leading frame is hidden from assistive technology.
-
-In the wide preview, focus Account to see the rail tooltip and press Enter to open details. The rail-only compact case opens Navigation with the leading slots visible. For a workspace with a Collections aside, open Navigation from the responsive rail case at a compact width and expand Workspace sections. Open Account, then press Escape to return to Account. Escape again closes Navigation and returns focus to its opener. The example uses real shell, tooltip, popover and anchor behavior. The leading preview uses local button and anchor styles with the same rail geometry and semantic theme tokens.
-
-The package implementation will replace the old icon prop with one required leading slot and switch every existing consumer, including Folio Account. The native button and delegated-link/ref semantics, disabled state, and focus treatment remain part of that contract. The local renderer's mode and href props only support the design study.

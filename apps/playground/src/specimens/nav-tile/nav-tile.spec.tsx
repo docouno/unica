@@ -1,8 +1,10 @@
-import { choice } from '../control-props.js';
-import { SectionLayout } from '../../prototypes/section-layout/section-layout.proto.js';
+import { SectionLayout } from '@docouno/unica';
 import { defineComponent } from '../../workbench/types.js';
-import { DestinationTiles, TileLanding } from './nav-tile.examples.js';
+import { choice, toggle } from '../control-props.js';
 import { Profile, SectionNavigation } from '../section-layout/section-layout.examples.js';
+import { profileCode } from '../section-layout/sections.js';
+import { destinationCode, groupLabel, libraryHref, libraryTitle } from './destinations.js';
+import { DestinationTiles, TileLanding } from './nav-tile.examples.js';
 
 const destinations = ['library', 'notifications', 'access'] as const;
 
@@ -11,48 +13,113 @@ export default defineComponent({
   title: 'NavTileGroup & NavTile',
   componentName: 'NavTileGroup',
   category: 'Navigation',
-  status: 'Proto',
+  status: 'UI',
   summary:
     'Compact links with a passive icon, optional details, and an application-owned current destination.',
-  form: 'inline',
   props: {
+    label: {
+      kind: 'string',
+      group: 'NavTileGroup',
+      default: groupLabel,
+      description: 'Accessible name for the navigation landmark. The label is visually hidden.',
+    },
+    compact: {
+      ...choice(
+        'NavTileGroup',
+        'Keep a short row together and choose which supporting slot stays visible at narrow widths.',
+        ['none', 'leading', 'detail'],
+        'none',
+      ),
+      publicType: "'leading' | 'detail'",
+    },
+    title: {
+      kind: 'string',
+      group: 'First NavTile',
+      default: libraryTitle,
+      description: 'Visible link name. A blank sample falls back to Library.',
+    },
+    leading: {
+      kind: 'slot',
+      publicType: 'ReactElement',
+      group: 'First NavTile',
+      default: 'BooksIcon',
+      choices: [
+        { value: 'BooksIcon', label: 'Books' },
+        { value: 'FileTextIcon', label: 'File' },
+      ],
+      description: 'Decorative artwork at the start of the tile.',
+    },
+    href: {
+      kind: 'enum',
+      publicType: 'string',
+      group: 'First NavTile',
+      default: libraryHref,
+      choices: [
+        { value: libraryHref, label: 'Document collection' },
+        { value: '?item=02-workspace-overview', label: 'Workspace overview' },
+      ],
+      description: 'Pass the address to NavTile or directly to the anchor when using asChild.',
+    },
+    asChild: toggle(
+      'First NavTile',
+      'Delegate the link to a child that forwards anchor props, children and ref.',
+    ),
+    detail: {
+      kind: 'slot',
+      group: 'NavTile',
+      default: 'descriptions',
+      choices: [{ value: 'none' }, { value: 'descriptions', label: 'Descriptions' }],
+      description: 'Supporting text describes the link without changing its name.',
+    },
     current: {
       ...choice(
         'Preview',
-        'Set the current address from outside the group.',
+        'Set aria-current="page" on the matching link.',
         ['none', ...destinations],
         'library',
       ),
       demo: true,
     },
-    details: {
-      kind: 'boolean',
-      group: 'Preview',
-      default: true,
-      demo: true,
-      description: 'Show secondary text.',
-    },
   },
-  render: ({ ctx, values }) => (
-    <DestinationTiles ctx={ctx} current={values.current} details={values.details} />
-  ),
-  code: (v) => `import { Icon } from '@docouno/unica';
-import { BooksIcon } from '@phosphor-icons/react/ssr';
-import { NavTile, NavTileGroup } from './nav-tile.proto.js';
+  render: ({ ctx, values }) => <DestinationTiles ctx={ctx} {...values} />,
+  code: (values) => `import { Icon, NavTile, NavTileGroup } from '@docouno/unica';
+import { ${values.leading}, BellIcon, ShieldCheckIcon } from '@phosphor-icons/react/ssr';
 
-<NavTileGroup label="Workspace destinations">
-  <NavTile href="?item=03-document-collection"${v.current === 'library' ? ' aria-current="page"' : ''}
-    leading={<Icon icon={BooksIcon} usage="slot" size="l" />} title="Library"${v.details ? ' detail="Published documents and runbooks"' : ''} />
-</NavTileGroup>`,
+${destinationCode(values)}`,
   states: [
     {
       id: 'current',
       title: 'Current destination and supporting text',
       rows: 'current',
-      cols: 'details',
+      cols: 'detail',
     },
   ],
   cases: [
+    {
+      id: 'short-row',
+      title: 'Short navigation with limited room',
+      kind: 'behavior',
+      mode: 'live',
+      width: 360,
+      compareSurfaces: true,
+      caption:
+        'Choose which supporting slot stays visible. Access has no detail and keeps its icon in both modes.',
+      controls: {
+        compact: {
+          kind: 'enum',
+          label: 'Keep visible',
+          default: 'leading',
+          choices: ['leading', 'detail'],
+        },
+      },
+      render: ({ ctx }) => (
+        <DestinationTiles
+          ctx={ctx}
+          compact={ctx.story?.controls.compact === 'detail' ? 'detail' : 'leading'}
+          current="notifications"
+        />
+      ),
+    },
     {
       id: 'narrow',
       title: 'Native links in a narrow group',
@@ -71,7 +138,11 @@ import { NavTile, NavTileGroup } from './nav-tile.proto.js';
         },
       },
       render: ({ ctx }) => (
-        <DestinationTiles ctx={ctx} current={ctx.story?.controls.current ?? 'library'} long />
+        <DestinationTiles
+          ctx={ctx}
+          current={ctx.story?.controls.current ?? 'library'}
+          title="Library and engineering documentation"
+        />
       ),
     },
   ],
@@ -81,7 +152,11 @@ import { NavTile, NavTileGroup } from './nav-tile.proto.js';
       title: 'An entry point for workspace destinations',
       mode: 'live',
       render: TileLanding,
-      code: '<><Title as="h2">Workspace directory</Title><NavTileGroup label="Workspace destinations"><NavTile href="?item=03-document-collection" leading={<Icon icon={BooksIcon} />} title="Library" /></NavTileGroup></>',
+      code: `<>
+        <Title as="h2" size="heading-m">Workspace directory</Title>
+        <Text size="body-s" color="secondary">Choose a destination to continue.</Text>
+        ${destinationCode({})}
+      </>`,
     },
     {
       id: 'local',
@@ -97,7 +172,7 @@ import { NavTile, NavTileGroup } from './nav-tile.proto.js';
           </SectionLayout>
         </div>
       ),
-      code: '<><NavTileGroup label="Workspace destinations"><NavTile aria-current="page" href="/settings" leading={<Icon icon={BellIcon} />} title="Notifications" /></NavTileGroup><SectionLayout navigation={<NavList label="Workspace settings"><NavItem value="profile" href="#profile" label="Profile" /></NavList>}><SettingsSection id="profile" title="Profile" /></SectionLayout></>',
+      code: `<>${destinationCode({ current: 'notifications' })}${profileCode(true)}</>`,
     },
   ],
 });

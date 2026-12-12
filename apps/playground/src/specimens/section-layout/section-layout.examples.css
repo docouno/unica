@@ -14,13 +14,6 @@
   scroll-margin-block-start: var(--space-16);
 }
 
-@container section-layout (min-width: 42rem) {
-  [data-sticky-trial] .section-layout-proto-nav {
-    position: sticky;
-    inset-block-start: var(--space-16);
-  }
-}
-
 .hint-example-viewport:has(.section-layout-study-shell[data-scroll-mode='document']) {
   block-size: auto;
   min-block-size: 100dvh;

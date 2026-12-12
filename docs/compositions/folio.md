@@ -44,13 +44,17 @@ Run `make dev app=playground` and select a Folio scene from **Scenes**. You can 
 
 These are visual compositions with local state. Authentication, publishing, invitations, uploads, and integrations do not contact external services.
 
-The standalone sign-in scene uses the AuthCardShell design prototype. Workspace Overview, Invite & Access, Extensions, and Workspace Admin use the PageHeader design prototype. Their Usage tabs link to the consumer scenes.
+Sign In uses [AuthCardShell](../components/auth-card-shell.md) between the page's own header and footer. Folio sets `min-block-size: 0` on the shell to leave room for both. The scene supplies the access form, mode switch and feedback.
+
+[PageHeader](../components/page-header.md) introduces four workspace pages. Workspace Overview adds a decorative mark and metrics. Invite & Access places a status badge beside the heading. Extensions and Workspace Admin use just the title and description. Each component's **Usage** tab links to its scenes.
 
 The editor's document reference opens a [Popover](../components/popover.md) from either the toolbar or the reference in the prose. Apply saves the reference details, Cancel discards the draft, and Unlink removes the reference. Preview and unlinked text display as plain text. The panel starts closed and anchors to whichever source opens it.
 
 The invitation stays centered at narrow widths. The properties panel docks to inline end on wide screens, with square corners and the full available height. At 600px or less, it becomes a bottom sheet and keeps the same mounted form. [Modal](../components/modal.md) · [Drawer](../components/drawer.md)
 
 Folio imports its workspace frame, tree, navigation lists, open documents, settings row, and sticky save bar from `@docouno/unica`. The `folio/` helpers supply destinations, document data, search, and account controls. Account opens a content-width popover with a visible Close button. Narrow scenes open Navigation and Inspector from their respective logical edges. The rail-only administration scene keeps its destinations in compact Navigation. On wider screens, the workspace header controls Navigation. Collapsing Inspector moves its toggle into the workspace header and releases space for the canvas. [AppShell and the Workspace family](../components/app-shell.md#workspace-components)
+
+In Workspace Admin, focus **Account** on the rail to see its tooltip. Below 540px, open Navigation to find the same [rail item](../components/workspace-rail.md#rail-items) with its avatar and visible label. Press Enter to open account details. Escape returns focus to Account. A second Escape closes Navigation and returns focus to its opener.
 
 Use `make visual item=02-workspace-overview` for a six-preset capture or `make visual item=07-invite-access-modal family=pixel scheme=light vp=360 scale=120 dir=rtl` for a single-theme stress capture. See [Workbench Workflow](../workbench.md) for the complete controls and screenshot options.
 

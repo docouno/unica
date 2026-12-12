@@ -1,7 +1,8 @@
-import { choice } from '../control-props.js';
 import {
   Button,
   Link,
+  SettingsGroup,
+  SettingsSection,
   Table,
   TableBody,
   TableCell,
@@ -11,44 +12,71 @@ import {
   Text,
   Title,
 } from '@docouno/unica';
-import {
-  SettingsGroup,
-  SettingsSection,
-} from '../../prototypes/settings-section/settings-section.proto.js';
 import { defineComponent } from '../../workbench/types.js';
+import { choice } from '../control-props.js';
+import { previewProps } from '../preview-code.js';
 import { ContactDialog, ContactFields, PreferencesRows } from './settings.examples.js';
+
+const rows = `<SettingsGroup>
+  <SettingsRow label="Weekly digest" controlId="digest" description="Send an email summary for subscribed projects." descriptionId="digest-description">
+    <Switch id="digest" aria-describedby="digest-description" defaultChecked />
+  </SettingsRow>
+  <SettingsRow label="Delivery time" controlId="delivery-time">
+    <Input size="s" id="delivery-time" name="delivery-time" defaultValue="09:00" />
+  </SettingsRow>
+  <SettingsRow label="Retention" description="Set by your workspace administrator.">
+    <Text size="body-s" color="secondary">30 days</Text>
+  </SettingsRow>
+</SettingsGroup>`;
+
+const fields = `<SettingsGroup layout="fields">
+  <FormField label="Display name" controlId="name" description="Shown on shared reports." required>
+    <Input id="name" name="display-name" defaultValue="Release team" width="full" required />
+  </FormField>
+  <FormField label="Delivery channel" controlId="channel" description="Where summaries arrive.">
+    <Select id="channel" name="channel" width="full" defaultValue="email"
+      options={[{ value: "email", label: "Email" }, { value: "inbox", label: "Workspace inbox" }]} />
+  </FormField>
+</SettingsGroup>`;
 
 export default defineComponent({
   id: 'settings-section',
   title: 'SettingsSection & SettingsGroup',
   componentName: 'SettingsSection',
   category: 'Layout',
-  status: 'Proto',
+  status: 'UI',
   summary: 'Section headings, one framed group of rows, and inline field grids.',
-  form: 'inline',
   props: {
     title: {
       kind: 'string',
+      publicType: 'ReactNode',
       group: 'Section',
       default: 'Notifications',
       description: 'Visible section heading.',
     },
+    level: choice(
+      'Section',
+      'Set the semantic level of the section heading.',
+      ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'],
+      'h2',
+    ),
     description: {
       kind: 'string',
+      publicType: 'ReactNode',
       group: 'Section',
       default: 'Choose which summaries your team receives.',
       description: 'Optional section description.',
     },
     action: {
-      kind: 'boolean',
-      group: 'Preview',
-      default: false,
-      demo: true,
-      description: 'Show a section action.',
+      kind: 'slot',
+      group: 'Section',
+      default: 'none',
+      choices: [{ value: 'none' }, { value: 'edit', label: 'Edit delivery' }],
+      description: 'An optional action beside the section heading.',
     },
     layout: choice(
       'Group',
-      'Framed rows or an unframed grid of independent fields.',
+      'SettingsGroup arranges its children as framed rows or an unframed grid of fields.',
       ['rows', 'fields'],
       'rows',
     ),
@@ -57,9 +85,10 @@ export default defineComponent({
     <SettingsSection
       {...ctx.subject}
       title={values.title}
+      level={values.level}
       description={values.description}
       action={
-        values.action && (
+        values.action === 'edit' && (
           <Link href="?item=settings-section&tab=states&block=dialog">Edit delivery</Link>
         )
       }
@@ -73,15 +102,12 @@ export default defineComponent({
       )}
     </SettingsSection>
   ),
-  code: (v) => `import { FormField, Input, Link, SettingsRow } from '@docouno/unica';
-import { SettingsGroup, SettingsSection } from './settings-section.proto.js';
+  code: ({ title, level, description, action, layout }) =>
+    `import { FormField, Input, Link, Select, SettingsGroup, SettingsRow, SettingsSection, Switch, Text } from '@docouno/unica';
 
-<SettingsSection title={${JSON.stringify(v.title)}}${v.description ? ' description={' + JSON.stringify(v.description) + '}' : ''}${v.action ? ' action={<Link href="?item=settings-section&tab=states&block=dialog">Edit delivery</Link>}' : ''}>
-  ${
-    v.layout === 'fields'
-      ? '<SettingsGroup layout="fields"><FormField label="Display name" controlId="name"><Input id="name" name="display-name" /></FormField></SettingsGroup>'
-      : '<SettingsGroup><SettingsRow label="Retention">30 days</SettingsRow></SettingsGroup>'
-  }
+<SettingsSection${previewProps({ title, level, description }, { level: 'h2', description: '' })}
+  ${action === 'edit' ? 'action={<Link href="?item=settings-section&tab=states&block=dialog">Edit delivery</Link>}' : ''}>
+  ${layout === 'fields' ? fields : rows}
 </SettingsSection>`,
   states: [{ id: 'layouts', title: 'Group arrangements', rows: 'layout', cols: 'action' }],
   cases: [
@@ -136,7 +162,7 @@ import { SettingsGroup, SettingsSection } from './settings-section.proto.js';
       caption: 'The heading and action adapt while the table supplies its own frame.',
       controls: { action: { kind: 'boolean', label: 'Show action', default: true } },
       render: ({ ctx }) => (
-        <div className="settings-proto-standalone">
+        <div className="settings-study-standalone">
           <Title as="h1" size="heading-l">
             Workspace settings
           </Title>
@@ -169,7 +195,7 @@ import { SettingsGroup, SettingsSection } from './settings-section.proto.js';
           </SettingsSection>
         </div>
       ),
-      code: '<SettingsSection title="Workspace access" description="Review workspace permissions." action={<Button asChild><a href="?item=07-invite-access-modal">Manage access</a></Button>}><Table aria-label="Workspace access"><TableHeader><TableRow><TableHead>Group</TableHead><TableHead>Access</TableHead></TableRow></TableHeader><TableBody><TableRow><TableCell>Documentation</TableCell><TableCell>Publish</TableCell></TableRow></TableBody></Table></SettingsSection>',
+      code: '<SettingsSection title="Workspace access" description="Review which groups can share, publish, and manage documents across your workspace." action={<Button asChild size="s" variant="secondary" tone="neutral"><a href="?item=07-invite-access-modal">Manage access</a></Button>}><Table aria-label="Workspace access"><TableHeader><TableRow><TableHead>Group</TableHead><TableHead>Access</TableHead></TableRow></TableHeader><TableBody><TableRow><TableCell>Documentation</TableCell><TableCell>Publish</TableCell></TableRow></TableBody></Table></SettingsSection>',
     },
     {
       id: 'fields',
@@ -178,7 +204,7 @@ import { SettingsGroup, SettingsSection } from './settings-section.proto.js';
       caption: 'Compare this form width with the narrow dialog at the same viewport width.',
       render: ({ ctx }) => (
         <SettingsSection {...ctx.subject} title="Report delivery">
-          <form {...ctx.form} className="settings-proto-form" onSubmit={(e) => e.preventDefault()}>
+          <form {...ctx.form} className="settings-study-form" onSubmit={(e) => e.preventDefault()}>
             <ContactFields />
             <div>
               <Button type="reset" variant="secondary" tone="neutral">
@@ -191,7 +217,13 @@ import { SettingsGroup, SettingsSection } from './settings-section.proto.js';
           </Text>
         </SettingsSection>
       ),
-      code: '<SettingsSection title="Report delivery"><form><SettingsGroup layout="fields"><FormField label="Display name" controlId="name"><Input id="name" name="display-name" /></FormField><FormField label="Delivery channel" controlId="channel"><Select id="channel" name="channel" options={[{ value: "email", label: "Email" }, { value: "inbox", label: "Workspace inbox" }]} defaultValue="email" /></FormField></SettingsGroup><Button type="reset">Reset fields</Button></form></SettingsSection>',
+      code: `<SettingsSection title="Report delivery">
+        <form onSubmit={(event) => event.preventDefault()} style={{ display: 'grid', gap: 16 }}>
+          ${fields}
+          <div><Button type="reset" variant="secondary" tone="neutral">Reset fields</Button></div>
+        </form>
+        <Text size="caption-l" color="secondary">Delivery preferences apply to new reports.</Text>
+      </SettingsSection>`,
     },
   ],
 });

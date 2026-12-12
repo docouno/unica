@@ -12,13 +12,13 @@ import {
   ModalTitle,
   ModalTrigger,
   Select,
+  SettingsGroup,
   SettingsRow,
   Switch,
   Text,
 } from '@docouno/unica';
 import { useId, useState } from 'react';
 import { OverlayExampleFrame } from '../../examples/OverlayExampleFrame.js';
-import { SettingsGroup } from '../../prototypes/settings-section/settings-section.proto.js';
 import type { PreviewContext } from '../../workbench/types.js';
 import './settings.examples.css';
 
@@ -119,7 +119,7 @@ export function ContactDialog({
       modal
       scopePortals
     >
-      <div className="settings-proto-dialog-stage">
+      <div className="settings-study-dialog-stage">
         <Modal defaultOpen={initialOpen}>
           <ModalTrigger asChild>
             <Button variant="secondary" tone="neutral">
@@ -138,7 +138,7 @@ export function ContactDialog({
               <form
                 id={id}
                 {...ctx.form}
-                className="settings-proto-form"
+                className="settings-study-form"
                 onReset={() => setSubmitted('')}
                 onSubmit={(event) => {
                   event.preventDefault();

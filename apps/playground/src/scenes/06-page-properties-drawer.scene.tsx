@@ -256,6 +256,7 @@ export default defineScene({
     'workspace-rail',
     'tree-view',
     'document-tabs',
+    'avatar',
     'badge',
     'breadcrumb',
     'button',

@@ -1,16 +1,16 @@
-.settings-proto-dialog-stage {
+.settings-study-dialog-stage {
   display: grid;
   justify-items: start;
   padding: var(--space-16);
 }
 
-.settings-proto-form,
-.settings-proto-standalone {
+.settings-study-form,
+.settings-study-standalone {
   display: grid;
   gap: var(--space-16);
 }
 
-.settings-proto-form [role='status']:empty {
+.settings-study-form [role='status']:empty {
   position: absolute;
   inline-size: 1px;
   block-size: 1px;

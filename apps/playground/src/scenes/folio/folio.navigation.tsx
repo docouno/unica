@@ -1,5 +1,7 @@
 import {
   AppShellLeftRail,
+  AppShellRailItem,
+  Avatar,
   defineGlyph,
   Icon,
   IconButton,
@@ -109,30 +111,14 @@ export interface ShortcutHint {
 }
 
 function RailAccount({ inNavigation }: { readonly inNavigation: boolean }): ReactElement {
-  const trigger = (
-    <PopoverTrigger
-      className={inNavigation ? 'folio-rail-destination folio-rail-text' : 'folio-rail-account'}
-      aria-label="Account"
-    >
-      {inNavigation ? (
-        <>
-          <Icon usage="slot" icon={UserCircleGlyph} />
-          Account
-        </>
-      ) : (
-        'PE'
-      )}
-    </PopoverTrigger>
-  );
   return (
     <Popover>
-      {inNavigation ? (
-        trigger
-      ) : (
-        <Tooltip side="end" label="Account">
-          {trigger}
-        </Tooltip>
-      )}
+      <PopoverTrigger asChild>
+        <AppShellRailItem
+          label="Account"
+          leading={<Avatar size="xs" name="Platform engineer" alt="" />}
+        />
+      </PopoverTrigger>
       <PopoverContent
         size="s"
         width="auto"

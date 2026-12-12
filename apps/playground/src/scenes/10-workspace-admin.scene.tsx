@@ -1,4 +1,3 @@
-import { PageHeader } from '../prototypes/page-header/page-header.proto.js';
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { folioSceneHref } from './folio/folio.routes.js';
 import type { ReactElement } from 'react';
@@ -18,6 +17,7 @@ import {
   FileList,
   FileListItem,
   FormField,
+  PageHeader,
   Progress,
   Text,
   Title,
@@ -573,6 +573,7 @@ export default defineFolioWorkspaceScene({
     'alert',
     'app-shell',
     'workspace-rail',
+    'avatar',
     'badge',
     'breadcrumb',
     'button',

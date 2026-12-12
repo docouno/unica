@@ -1,56 +1,45 @@
-import { Icon, Text, Title } from '@docouno/unica';
-import { BellIcon, BooksIcon, ShieldCheckIcon } from '@phosphor-icons/react/ssr';
+import { Icon, NavTile, NavTileGroup, Text, Title } from '@docouno/unica';
+import { BellIcon, BooksIcon, FileTextIcon, ShieldCheckIcon } from '@phosphor-icons/react/ssr';
 import type { ComponentPropsWithRef } from 'react';
-import { NavTile, NavTileGroup } from '../../prototypes/nav-tile/nav-tile.proto.js';
 import type { PreviewContext } from '../../workbench/types.js';
+import { ExampleSurface } from '../shared/example-surface.js';
+import { destinations, groupLabel } from './destinations.js';
+import type { Destinations } from './destinations.js';
 
-const links = [
-  { id: 'library', title: 'Library', scene: '03-document-collection', icon: BooksIcon },
-  { id: 'notifications', title: 'Notifications', scene: '09-user-preferences', icon: BellIcon },
-  { id: 'access', title: 'Access', scene: '07-invite-access-modal', icon: ShieldCheckIcon },
-] as const;
+const icons = { BooksIcon, FileTextIcon, BellIcon, ShieldCheckIcon };
 
 function WorkspaceDestination(props: ComponentPropsWithRef<'a'>) {
   return <a {...props} />;
 }
 
-function renderWorkspaceDestination(props: ComponentPropsWithRef<'a'>) {
-  return <WorkspaceDestination {...props} />;
-}
-
 export function DestinationTiles({
   ctx,
-  current,
-  long = false,
-  details = true,
-}: {
-  readonly ctx?: PreviewContext;
-  readonly current?: unknown;
-  readonly long?: boolean;
-  readonly details?: boolean;
-}) {
+  ...values
+}: Destinations & { readonly ctx: PreviewContext }) {
   return (
-    <NavTileGroup {...ctx?.subject} label="Workspace destinations">
-      {links.map(({ id, title, scene, icon }) => (
-        <NavTile
-          key={id}
-          href={`?item=${scene}`}
-          renderLink={id === 'notifications' ? renderWorkspaceDestination : undefined}
-          aria-current={current === id ? 'page' : undefined}
-          leading={<Icon icon={icon} usage="slot" size="l" />}
-          title={long && id === 'library' ? 'Library and engineering documentation' : title}
-          detail={
-            details
-              ? {
-                  library: 'Published documents and runbooks',
-                  notifications: '0 unread notifications',
-                  access: undefined,
-                }[id]
-              : undefined
-          }
-        />
-      ))}
-    </NavTileGroup>
+    <ExampleSurface surface={ctx.surface} sizing="border-box">
+      <NavTileGroup
+        {...ctx.subject}
+        compact={values.compact === 'none' ? undefined : values.compact}
+        label={values.label?.trim() || groupLabel}
+      >
+        {destinations(values).map(({ id, title, leading, detail, href, asChild }) => {
+          const content = {
+            title,
+            leading: <Icon icon={icons[leading]} usage="slot" size="l" />,
+            detail,
+            'aria-current': values.current === id ? ('page' as const) : undefined,
+          };
+          return asChild ? (
+            <NavTile key={id} {...content} asChild>
+              <WorkspaceDestination href={href} />
+            </NavTile>
+          ) : (
+            <NavTile key={id} {...content} href={href} />
+          );
+        })}
+      </NavTileGroup>
+    </ExampleSurface>
   );
 }
 

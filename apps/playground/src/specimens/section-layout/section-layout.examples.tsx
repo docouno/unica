@@ -8,30 +8,17 @@ import {
   Input,
   NavItem,
   NavList,
+  PageHeader,
+  SectionLayout,
+  SectionNavTrigger,
+  SettingsSection,
   Text,
 } from '@docouno/unica';
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { OverlayExampleFrame } from '../../examples/OverlayExampleFrame.js';
-import { PageHeader } from '../../prototypes/page-header/page-header.proto.js';
-import { SectionLayout } from '../../prototypes/section-layout/section-layout.proto.js';
-import { SettingsSection } from '../../prototypes/settings-section/settings-section.proto.js';
 import type { PreviewContext } from '../../workbench/types.js';
+import { firstSections, sections } from './sections.js';
 import './section-layout.examples.css';
-
-const sections = [
-  { title: 'Profile', label: 'Display name', initial: 'Release team' },
-  { title: 'Appearance', label: 'Workspace name in the header', initial: 'Engineering' },
-  { title: 'Notifications', label: 'Digest address', initial: 'releases@example.com' },
-  { title: 'Security', label: 'Security contact', initial: 'security@example.com' },
-  { title: 'Devices', label: 'Device label prefix', initial: 'ENG' },
-  { title: 'Connected apps', label: 'Integration owner', initial: 'Platform operations' },
-  { title: 'API keys', label: 'Default key label', initial: 'Release automation' },
-  { title: 'Service accounts', label: 'Account prefix', initial: 'release-' },
-  { title: 'Sessions', label: 'Session policy reference', initial: 'Workstation policy' },
-  { title: 'Audit log', label: 'Audit delivery address', initial: 'audit@example.com' },
-  { title: 'Data exports', label: 'Export filename prefix', initial: 'eng-archive' },
-  { title: 'Recovery', label: 'Recovery address', initial: 'recovery@example.com' },
-] as const;
 
 export function SectionNavigation({
   id,
@@ -40,7 +27,7 @@ export function SectionNavigation({
   readonly id: string;
   readonly long?: boolean;
 }) {
-  const links = long ? sections : sections.slice(0, 3);
+  const links = long ? sections : firstSections;
   return (
     <NavList aria-label="Workspace settings" defaultValue={sections[0].title}>
       {links.map(({ title }, index) => (
@@ -64,7 +51,7 @@ export function Profile({
   readonly long?: boolean;
   readonly form?: PreviewContext['form'];
 }) {
-  const editors = long ? sections : sections.slice(0, 3);
+  const editors = long ? sections : firstSections;
   return (
     <form
       {...form}
@@ -126,10 +113,7 @@ export function ShellStudy({ ctx }: { readonly ctx: PreviewContext }) {
             </AppShellAside>
           }
         >
-          <div
-            className="section-layout-study-stage"
-            data-sticky-trial={ctx.story?.controls.placement === 'sticky' ? '' : undefined}
-          >
+          <div className="section-layout-study-stage">
             <PageHeader
               title="Workspace settings"
               description="Manage workspace defaults and recovery."
@@ -141,5 +125,58 @@ export function ShellStudy({ ctx }: { readonly ctx: PreviewContext }) {
         </AppShellStage>
       </AppShell>
     </OverlayExampleFrame>
+  );
+}
+
+export function LocalPages({ ctx }: { readonly ctx: PreviewContext }) {
+  const [page, setPage] = useState('Profile');
+  const scope = ctx.story?.controls.placement === 'separate';
+  return (
+    <div style={{ inlineSize: Number(ctx.story?.controls.width ?? 390), maxInlineSize: '100%' }}>
+      <SectionLayout
+        {...ctx.subject}
+        navigation={(close) => (
+          <NavList
+            aria-label="Account"
+            value={page}
+            onActivate={(value) => {
+              setPage(value);
+              close();
+            }}
+          >
+            <NavItem value="Profile" label="Profile" />
+            <NavItem value="Security" label="Security" />
+            <NavItem value="Notifications" label="Notifications" count={0} />
+          </NavList>
+        )}
+      >
+        <div className="section-layout-study-form">
+          <PageHeader
+            title={
+              scope ? (
+                'Account settings'
+              ) : (
+                <SectionNavTrigger label="Account pages">{page}</SectionNavTrigger>
+              )
+            }
+          />
+          {scope && (
+            <SectionNavTrigger label="Account pages" compactOnly>
+              {page}
+            </SectionNavTrigger>
+          )}
+          <Text>
+            {page === 'Profile'
+              ? 'Manage your public information.'
+              : page === 'Security'
+                ? 'Review signed-in devices.'
+                : 'Choose how often to receive updates.'}
+          </Text>
+          <FormField label="Personal note">
+            <Input width="full" />
+          </FormField>
+        </div>
+      </SectionLayout>
+    </div>
   );
 }

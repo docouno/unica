@@ -5,6 +5,7 @@ import {
   AppShellLeftRail,
   AppShellRailItem,
   AppShellStage,
+  Icon,
   NavItem,
   NavList,
   Text,
@@ -40,7 +41,7 @@ function RailItems({
       {destinations.map(({ label, icon }) => (
         <AppShellRailItem
           key={label}
-          icon={icon}
+          leading={<Icon icon={icon} usage="slot" size="m" />}
           label={label}
           mode={mode}
           active={active === label}
