@@ -3,7 +3,7 @@ import type { JSX, KeyboardEvent, ReactElement } from 'react';
 import { useRovingFocus } from '../../core/collections/useRovingFocus.js';
 import { cx, dataFlag } from '../../core/cx.js';
 import { warnOnce } from '../../core/devWarning.js';
-import { isElementNode, isInertElement } from '../../core/dom.js';
+import { isElementNode, isInertElement, isRTL } from '../../core/dom.js';
 import { FormInput, FormSelect } from '../../core/forms/carriers.js';
 import { fieldDescription, fieldGroupLabel, useFormField } from '../../core/forms/field-context.js';
 import { observeControlPath } from '../../core/forms/observeControlPath.js';
@@ -17,7 +17,7 @@ import {
   observeSegmentedActivation,
   segmentedOptionSelector,
 } from './segmented-activation.js';
-import { revealSegment, useSegmentedLayout } from './segmented-layout.js';
+import { revealCurrentSegment, revealSegment, useSegmentedLayout } from './segmented-layout.js';
 import type { SegmentedControlOption, SegmentedControlProps } from './types.js';
 import { useSegmentedForm } from './useSegmentedForm.js';
 import './segmented-control.css';
@@ -171,10 +171,20 @@ export function SegmentedControl({
 
   useIsoLayoutEffect(() => {
     const input = carrier.current;
-    if (!input) {
+    const group = rail.current;
+    if (!input || !group) {
       return;
     }
-    return observeControlPath(input, () => setFieldsetDisabled(input.matches(':disabled')));
+    let rtl: boolean | undefined;
+    return observeControlPath(input, () => {
+      setFieldsetDisabled(input.matches(':disabled'));
+      // Changing inherited direction resets the scroll offset without resizing the rail.
+      const next = isRTL(group);
+      if (rtl !== undefined && rtl !== next) {
+        revealCurrentSegment(group);
+      }
+      rtl = next;
+    }, ['dir']);
   }, [carrier]);
 
   const collection = useMemo(
@@ -214,7 +224,6 @@ export function SegmentedControl({
     JSON.stringify([...catalog.values()].map(({ value, iconOnly }) => [value, iconOnly === true])),
     selected,
     roving.focusedKey,
-    props.dir,
   );
 
   const firstAvailable = (): HTMLInputElement | null =>

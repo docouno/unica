@@ -36,7 +36,7 @@ export function revealSegment(rail: HTMLDivElement, item: HTMLElement): void {
   }
 }
 
-function revealCurrentSegment(rail: HTMLDivElement): void {
+export function revealCurrentSegment(rail: HTMLDivElement): void {
   const active = getRootActiveElement(getRootNodeSafe(rail), rail.ownerDocument);
   const focused = rail.contains(active) ? active?.closest<HTMLElement>(itemSelector) : null;
   const chosen = rail
@@ -53,7 +53,6 @@ export function useSegmentedLayout(
   itemStructure: string,
   selected: string | null,
   focused: string | null,
-  dir: string | undefined,
 ): void {
   useIsoLayoutEffect(() => {
     const rail = railRef.current;
@@ -107,5 +106,5 @@ export function useSegmentedLayout(
     if (rail) {
       revealCurrentSegment(rail);
     }
-  }, [railRef, selected, focused, dir]);
+  }, [railRef, selected, focused]);
 }

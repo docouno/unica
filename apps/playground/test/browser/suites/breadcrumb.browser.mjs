@@ -188,6 +188,11 @@ export default {
     await nav.evaluate((node) => node.parentElement.removeAttribute('data-density'));
     await waitForVisibleTrailFocus(page, 64);
     await assertFocused(last);
+    for (const dir of ['rtl', 'ltr']) {
+      await nav.evaluate((node, value) => node.parentElement.setAttribute('dir', value), dir);
+      await waitForVisibleTrailFocus(page, 64);
+      await assertFocused(last);
+    }
     await nav.evaluate((node) => {
       node.parentElement.style.inlineSize = '150px';
     });

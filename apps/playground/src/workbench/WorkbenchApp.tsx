@@ -1211,16 +1211,17 @@ export function WorkbenchApp({ config }: WorkbenchAppProps): ReactElement {
       if (hasOpenDialog || hasOpenLightDismissPopover(doc)) {
         return;
       }
-      // Hovering a preview does not move keyboard focus out of the catalog.
-      // Give a visible hint in that frame the first chance to consume Escape.
-      if (doc === document) {
-        const preview = rootRef.current?.querySelector<HTMLIFrameElement>('iframe[srcdoc]:hover');
+      // Focus can stay in the catalog or another preview during a hover.
+      // The focused document already handled its own dismissals.
+      const preview =
+        rootRef.current?.querySelector<HTMLIFrameElement>('iframe[srcdoc]:hover')?.contentDocument;
+      if (preview && preview !== doc) {
         const select = target?.closest('select');
         if (select && (!CSS.supports('selector(:open)') || select.matches(':open'))) {
           return;
         }
-        const hint = preview?.contentDocument?.querySelector(
-          '[popover="manual"][aria-hidden="true"]:popover-open',
+        const hint = preview.querySelector(
+          '[popover="manual"][aria-hidden="true"]:popover-open:not(.wb-bounds-layer)',
         );
         if (
           hint &&

@@ -129,6 +129,29 @@ export default {
     await page.waitForURL((url) => !url.searchParams.has('solo'));
   },
 
+  'Escape closes a hovered tooltip while focus stays in a different preview': async ({
+    page,
+    origin,
+  }) => {
+    await page.setViewportSize({ width: 4300, height: 1300 });
+    await page.goto(
+      new URL('/?item=02-workspace-overview&family=frost&scheme=both&vp=1440', origin).href,
+    );
+    const frames = page.locator('iframe');
+    const action = frames
+      .first()
+      .contentFrame()
+      .getByRole('button', { name: 'New document', exact: true });
+    await action.focus({ timeout: 20_000 });
+    const other = frames.nth(1).contentFrame();
+    await other.getByRole('button', { name: 'Account', exact: true }).hover();
+    const hint = other.locator('[role="tooltip"]:popover-open');
+    await hint.waitFor();
+    await page.keyboard.press('Escape');
+    await hint.waitFor({ state: 'hidden' });
+    await assertFocused(action);
+  },
+
   'Preferences leaves space for the path beside narrow header actions': async ({
     page,
     origin,

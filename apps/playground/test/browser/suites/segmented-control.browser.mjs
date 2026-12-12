@@ -759,6 +759,13 @@ export default {
         const last = option(touch, 'Filter en', 'Catalog');
         await assertFocused(last);
         assert.ok(await rail.evaluate((node) => node.scrollLeft < 0));
+        for (const dir of ['ltr', 'rtl']) {
+          await form.evaluate((node, value) => node.setAttribute('dir', value), dir);
+          await assertFocused(last);
+          const item = await getBox(last);
+          const bounds = await getBox(rail);
+          assert.ok(item.x >= bounds.x && item.x + item.width <= bounds.x + bounds.width);
+        }
         assert.equal(await form.evaluate((node) => node.scrollLeft), 0);
         assert.equal(
           await last.evaluate((node) => getComputedStyle(node.nextElementSibling).outlineWidth),

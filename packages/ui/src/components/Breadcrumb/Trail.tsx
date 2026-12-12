@@ -286,7 +286,7 @@ export function CollapsingTrail({
       node,
       open ? panel.current : null,
       items.length,
-      (overflows, resized) => {
+      (overflows, geometryChanged) => {
         const previous = crumbFocus.current;
         if (previous && lostCrumb(previous)) {
           crumbFocus.current = undefined;
@@ -308,7 +308,7 @@ export function CollapsingTrail({
         }
         if (overflows === collapsed) {
           // A style change alone should not undo the user's manual scroll.
-          if (!resized) {
+          if (!geometryChanged) {
             return;
           }
           if (open && panel.current) {

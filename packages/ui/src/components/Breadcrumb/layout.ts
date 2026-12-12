@@ -13,24 +13,27 @@ export function watchTrailWidth(
   list: HTMLOListElement,
   panel: HTMLDivElement | null,
   expectedCount: number,
-  onMeasure: (overflows: boolean, resized: boolean) => void,
+  onMeasure: (overflows: boolean, geometryChanged: boolean) => void,
 ): (() => void) | undefined {
   const nav = list.parentElement;
   const view = getLiveView(list.ownerDocument);
   if (!nav || !view) {
     return undefined;
   }
-  const columnGap = (): string => view.getComputedStyle(list).columnGap;
   let lastGap: string | undefined;
+  let lastDirection: string | undefined;
+  const layoutChanged = (style: CSSStyleDeclaration): boolean =>
+    style.columnGap !== lastGap || style.direction !== lastDirection;
   let resized = false;
   let frame: number | undefined;
   const measure = (): void => {
     frame = undefined;
-    // A changed gap can displace a focused link without resizing any item.
-    const gap = columnGap();
-    const geometryChanged = resized || gap !== lastGap;
+    // Both spacing and reading direction can move focus without resizing any item.
+    const style = view.getComputedStyle(list);
+    const geometryChanged = resized || layoutChanged(style);
     resized = false;
-    lastGap = gap;
+    lastGap = style.columnGap;
+    lastDirection = style.direction;
     if (expectedCount < 3) {
       onMeasure(false, geometryChanged);
       return;
@@ -58,7 +61,7 @@ export function watchTrailWidth(
     // Restoring styles before paint keeps the panel free to wrap long labels.
     list.setAttribute(measuring, '');
     ancestorList?.setAttribute(measuring, '');
-    let needed = (Number.parseFloat(gap) || 0) * (items.length - 1);
+    let needed = (Number.parseFloat(lastGap) || 0) * (items.length - 1);
     for (const item of items) {
       needed += Number.parseFloat(view.getComputedStyle(item).inlineSize);
     }
@@ -106,7 +109,11 @@ export function watchTrailWidth(
     ) {
       return;
     }
-    if (!panel && records.every(({ target }) => !nav.contains(target)) && lastGap === columnGap()) {
+    if (
+      !panel &&
+      records.every(({ target }) => !nav.contains(target)) &&
+      !layoutChanged(view.getComputedStyle(list))
+    ) {
       return;
     }
     if (records.some(({ type }) => type === 'childList')) {
@@ -120,7 +127,7 @@ export function watchTrailWidth(
     characterData: true,
     subtree: true,
   });
-  // Ancestors can change the inherited gap or hide a link in the open panel.
+  // Ancestors can change the layout or hide a link in the open panel.
   for (const parent of composedAncestors(nav.parentElement)) {
     mutations.observe(parent, { attributes: true });
   }
