@@ -1238,7 +1238,7 @@ export function WorkbenchApp({ config }: WorkbenchAppProps): ReactElement {
           return;
         }
       }
-      if (!route.solo || editableTarget) {
+      if (route.raw || !route.solo || editableTarget) {
         return;
       }
       event.preventDefault();
@@ -1248,6 +1248,7 @@ export function WorkbenchApp({ config }: WorkbenchAppProps): ReactElement {
     const slash = event.key === '/' && !event.metaKey && !event.ctrlKey;
     const command = event.key.toLowerCase() === 'k' && (event.metaKey || event.ctrlKey);
     if (
+      route.raw ||
       (!slash && !command) ||
       Array.from(doc.querySelectorAll('dialog[open]')).some((dialog) => dialog.matches(':modal')) ||
       target?.closest(
@@ -1267,10 +1268,11 @@ export function WorkbenchApp({ config }: WorkbenchAppProps): ReactElement {
 
   useLayoutEffect(() => {
     const shell = rootRef.current;
-    if (route.raw || !shell) {
+    if (!shell) {
       return;
     }
-    const stopTrackingFocus = trackFieldFocus(shell);
+    // Raw views still need cross-document Escape, but have no catalog or shell shortcuts.
+    const stopTrackingFocus = route.raw ? undefined : trackFieldFocus(shell);
     const onKey = (event: KeyboardEvent): void => handleShortcut(event);
     // Let each preview's document handle its own shortcuts and dismissals first.
     // The listener belongs to the loaded window and expires with that document.
@@ -1285,7 +1287,7 @@ export function WorkbenchApp({ config }: WorkbenchAppProps): ReactElement {
     return () => {
       shell.removeEventListener('load', onLoad, true);
       window.removeEventListener('keydown', onKey);
-      stopTrackingFocus();
+      stopTrackingFocus?.();
     };
   }, [route.raw]);
 

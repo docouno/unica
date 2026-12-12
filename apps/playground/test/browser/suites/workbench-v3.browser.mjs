@@ -173,6 +173,28 @@ export default {
     assert.equal(new URL(page.url()).searchParams.get('block'), 'overflow');
   },
 
+  'Raw previews dismiss a hovered card without enabling shell shortcuts': async ({
+    page,
+    origin,
+  }) => {
+    const url = new URL(
+      '/?item=hover-card&tab=states&block=interaction&family=frost&scheme=dark&raw=1',
+      origin,
+    );
+    await page.goto(url.href);
+    const frame = page.locator('iframe').first().contentFrame();
+    const link = frame.getByRole('link');
+    await link.hover({ timeout: 20_000 });
+    const card = frame.locator('.unica-hover-card:popover-open');
+    await card.waitFor();
+    await page.keyboard.press('Escape');
+    await card.waitFor({ state: 'hidden' });
+    await link.focus();
+    await link.press('/');
+    await assertFocused(link);
+    assert.equal(new URL(page.url()).searchParams.get('raw'), '1');
+  },
+
   'Preferences leaves space for the path beside narrow header actions': async ({
     page,
     origin,
