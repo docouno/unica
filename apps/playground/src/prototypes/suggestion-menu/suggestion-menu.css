@@ -2,6 +2,7 @@
   position: relative;
   inline-size: min(100%, 19rem);
   min-inline-size: 0;
+  padding: 0;
   border-radius: var(--surface-s-radius);
   color: var(--fg-primary);
 }
@@ -11,13 +12,22 @@
   inset: auto;
   margin: 0;
   max-inline-size: var(--editor-popover-max-width, calc(100vw - 24px));
-  max-block-size: min(13rem, var(--editor-popover-max-height, calc(100vh - 24px)));
+  /* Six single-line options, their gaps, panel padding and border. */
+  --suggestion-panel-height: calc(
+    6 * var(--size-s-height) + 5 * var(--space-2) + 2 * var(--space-4) + 2px
+  );
+  max-block-size: min(
+    var(--suggestion-panel-height),
+    var(--editor-popover-max-height, calc(100vh - 24px))
+  );
   overflow: auto;
   overscroll-behavior: contain;
 }
 
 .suggestion-menu-preview-options {
   position: relative;
+  display: grid;
+  gap: var(--space-2);
   padding: var(--space-4);
 }
 
@@ -25,8 +35,33 @@
   padding: 0;
 }
 
+.suggestion-menu-preview-row {
+  --suggestion-hint-width: min(36%, 4.75rem);
+  display: grid;
+  min-inline-size: 0;
+}
+
+.suggestion-menu-preview-row:has(.suggestion-menu-preview-hint) > [role='option'] {
+  grid-area: 1 / 1;
+  padding-inline-end: var(--suggestion-hint-width);
+}
+
+.suggestion-menu-preview-hint {
+  grid-area: 1 / 1;
+  align-self: center;
+  justify-self: end;
+  max-inline-size: var(--suggestion-hint-width);
+  padding-inline-end: var(--space-8);
+  color: var(--fg-muted);
+  font-family: var(--font-family-mono);
+  font-size: var(--text-size-caption-l);
+  line-height: var(--text-size-caption-l-lh);
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+
 .suggestion-menu-preview-options [data-suggestion-active] {
-  border-color: var(--control-border-focus);
+  border-inline-start-color: var(--fg-secondary);
 }
 
 .suggestion-menu-preview-empty {

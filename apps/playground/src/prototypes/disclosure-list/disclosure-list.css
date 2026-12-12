@@ -72,8 +72,14 @@
   background: color-mix(in srgb, var(--fg-primary) 6%, transparent);
 }
 
-.record-frame-preview-link:hover {
-  background: color-mix(in srgb, var(--fg-primary) 9%, transparent);
+@media (hover: hover) {
+  .record-frame-preview-link:hover {
+    background: color-mix(in srgb, var(--fg-primary) 9%, transparent);
+  }
+}
+
+.record-frame-preview-link:active {
+  background: color-mix(in srgb, var(--fg-primary) 15%, transparent);
 }
 
 .record-frame-preview-tail,

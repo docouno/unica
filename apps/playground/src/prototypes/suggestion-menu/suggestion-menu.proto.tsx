@@ -9,6 +9,7 @@ export interface Suggestion {
   readonly key: string;
   readonly label: string;
   readonly description?: string;
+  readonly hint?: string;
   readonly icon?: ListboxOptionProps['iconLeft'];
   readonly disabled?: boolean;
 }
@@ -33,23 +34,36 @@ function SuggestionOptions({
   onChoose,
 }: SuggestionOptionsProps): ReactElement {
   const reserveIconSpace = options.some((option) => option.icon);
+  const hintId = useId();
   return (
     <>
       <div id={id} role="listbox" aria-label={label} className="suggestion-menu-preview-options">
-        {options.map(({ key, label: name, description, icon, disabled }) => (
-          <ListboxOption
-            key={key}
-            value={key}
-            id={optionId(key)}
-            label={name}
-            description={description}
-            iconLeft={icon}
-            disabled={disabled}
-            reserveIconSpace={reserveIconSpace}
-            active={activeKey === key}
-            data-suggestion-active={activeKey === key || undefined}
-            onClick={onChoose ? () => onChoose(key) : undefined}
-          />
+        {options.map(({ key, label: name, description, hint, icon, disabled }, index) => (
+          <div className="suggestion-menu-preview-row" role="presentation" key={key}>
+            <ListboxOption
+              size="s"
+              value={key}
+              id={optionId(key)}
+              label={name}
+              description={description}
+              aria-describedby={hint ? `${hintId}-${index}` : undefined}
+              iconLeft={icon}
+              disabled={disabled}
+              reserveIconSpace={reserveIconSpace}
+              active={activeKey === key}
+              data-suggestion-active={activeKey === key || undefined}
+              onClick={onChoose ? () => onChoose(key) : undefined}
+            />
+            {hint && (
+              <bdi
+                className="suggestion-menu-preview-hint"
+                id={`${hintId}-${index}`}
+                aria-hidden="true"
+              >
+                {hint}
+              </bdi>
+            )}
+          </div>
         ))}
       </div>
       {options.length === 0 && (

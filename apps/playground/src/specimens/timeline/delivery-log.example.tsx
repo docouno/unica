@@ -10,7 +10,7 @@ export function DeliveryLog({ subject = {} } = {}) {
       {queued && (
         <TimelineItem title="Retry queued" status="info" time="Just now">
           <Text size="body-s" color="secondary">
-            The same report will be sent again.
+            <bdi>The same report will be sent again.</bdi>
           </Text>
         </TimelineItem>
       )}
@@ -20,7 +20,7 @@ export function DeliveryLog({ subject = {} } = {}) {
         time={<time dateTime="2026-03-19T09:18:00Z">09:18</time>}
       >
         <Text size="body-s" color="secondary">
-          The receiving service timed out before confirming the report.
+          <bdi>The receiving service timed out before confirming the report.</bdi>
         </Text>
         <Button size="s" variant="secondary" tone="neutral" onClick={() => setQueued(!queued)}>
           {queued ? 'Cancel retry' : 'Retry delivery'}

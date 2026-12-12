@@ -83,7 +83,7 @@ function CopyControl({
         aria-atomic="true"
         data-phase={phase}
       >
-        {message}
+        {message && <bdi>{message}</bdi>}
       </span>
     </span>
   );

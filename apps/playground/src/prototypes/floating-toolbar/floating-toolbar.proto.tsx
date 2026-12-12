@@ -1,6 +1,6 @@
-import { IconButton } from '@docouno/unica';
+import { Divider, IconButton } from '@docouno/unica';
 import type { IconButtonProps } from '@docouno/unica';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import type { ComponentPropsWithoutRef, KeyboardEvent, ReactElement, Ref } from 'react';
 import './floating-toolbar.css';
 
@@ -8,7 +8,8 @@ export interface FormattingAction {
   readonly id: string;
   readonly label: string;
   readonly icon: IconButtonProps['icon'];
-  readonly pressed: boolean;
+  readonly pressed?: boolean;
+  readonly separatorBefore?: boolean;
   readonly disabled?: boolean | undefined;
 }
 
@@ -55,14 +56,16 @@ export function FloatingToolbar({
       toolbar.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'),
     );
     const index = available.findIndex((button) => button === event.target);
-    available[index + direction]?.focus({ preventScroll: true });
+    const next = available[index + direction];
+    next?.focus({ preventScroll: true });
+    next?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
   return (
     <div
       {...props}
       ref={panelRef}
-      className="floating-toolbar-proto unica-overlay-surface"
+      className="floating-toolbar-proto unica-overlay-surface unica-scrollbar"
       role="toolbar"
       aria-label={label}
       data-surface="overlay"
@@ -76,26 +79,30 @@ export function FloatingToolbar({
         }
       }}
     >
-      {actions.map(({ id, icon, label: name, pressed, disabled }) => (
-        <IconButton
-          key={id}
-          size="s"
-          variant="ghost"
-          tone="neutral"
-          aria-label={name}
-          title={name}
-          icon={icon}
-          pressed={pressed}
-          disabled={disabled}
-          tabIndex={pinned || disabled || id !== entry ? -1 : 0}
-          onFocus={() => setRovingId(id)}
-          onPointerDown={(event) => {
-            if (event.button === 0) {
-              event.preventDefault();
-            }
-          }}
-          onPressedChange={() => onAction?.(id)}
-        />
+      {actions.map(({ id, icon, label: name, pressed, disabled, separatorBefore }, index) => (
+        <Fragment key={id}>
+          {separatorBefore && index > 0 && (
+            <Divider orientation="vertical" className="floating-toolbar-proto-divider" />
+          )}
+          <IconButton
+            size="s"
+            variant="ghost"
+            tone="neutral"
+            aria-label={name}
+            title={name}
+            icon={icon}
+            pressed={pressed}
+            disabled={disabled}
+            tabIndex={pinned || disabled || id !== entry ? -1 : 0}
+            onFocus={() => setRovingId(id)}
+            onPointerDown={(event) => {
+              if (event.button === 0) {
+                event.preventDefault();
+              }
+            }}
+            onClick={() => onAction?.(id)}
+          />
+        </Fragment>
       ))}
     </div>
   );

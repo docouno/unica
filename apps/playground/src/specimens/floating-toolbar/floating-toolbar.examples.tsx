@@ -59,13 +59,17 @@ export function ScrollingDraft({ ctx }: PreviewProps): ReactElement {
           passage={revision % 2 ? 'the signed approval' : 'the original receipt'}
         />
         <Text size="body-s" color="secondary">
-          Attach verification notes before handing the export to the next reviewer. A reviewer
-          should be able to trace the request, compare the affected documents and see who
-          acknowledged the delivery.
+          <bdi>
+            Attach verification notes before handing the export to the next reviewer. A reviewer
+            should be able to trace the request, compare the affected documents and see who
+            acknowledged the delivery.
+          </bdi>
         </Text>
         <Text size="body-s" color="secondary">
-          Reopen the last reviewed export when the destination or required attachments change. The
-          revised copy can link back to the existing request.
+          <bdi>
+            Reopen the last reviewed export when the destination or required attachments change. The
+            revised copy can link back to the existing request.
+          </bdi>
         </Text>
       </Stack>
     </div>

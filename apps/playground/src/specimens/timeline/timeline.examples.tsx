@@ -27,7 +27,7 @@ export function TimelinePlayground({
       >
         {showDetails ? (
           <Text size="body-s" color="secondary">
-            All 48 documents passed verification and the archive can be downloaded.
+            <bdi>All 48 documents passed verification and the archive can be downloaded.</bdi>
           </Text>
         ) : null}
       </TimelineItem>
@@ -80,7 +80,9 @@ export function EmptyHistory({ ctx }: PreviewProps) {
       <Timeline aria-label="Archive history" />
       <Empty size="s" align="start">
         <EmptyTitle>No archive events</EmptyTitle>
-        <EmptyDescription>Activity will appear when an export runs.</EmptyDescription>
+        <EmptyDescription>
+          <bdi>Activity will appear when an export runs.</bdi>
+        </EmptyDescription>
       </Empty>
     </div>
   );

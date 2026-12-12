@@ -58,7 +58,7 @@ export default defineComponent({
       rows: 'initialBold',
       cols: 'disableItalic',
       caption:
-        'Pinned selection and command states. Compare the pressed Bold and unavailable Italic treatments across materials.',
+        'Compare the pressed Bold and unavailable Italic treatments. Clear formatting is a separate command without a pressed state.',
     },
   ],
   cases: [

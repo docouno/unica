@@ -32,7 +32,9 @@ export function textareaCaret(
 
   const { ownerDocument, value, selectionEnd } = editor;
   const tail = ownerDocument.createElement('span');
-  tail.textContent = value.slice(selectionEnd) || '\u200b';
+  const remainder = value.slice(selectionEnd);
+  // A collapsed range just before a line break can have zero height.
+  tail.textContent = !remainder || remainder.startsWith('\n') ? '\u200b' + remainder : remainder;
   mirror.replaceChildren(value.slice(0, selectionEnd), tail);
 
   const range = ownerDocument.createRange();

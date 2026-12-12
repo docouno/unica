@@ -35,11 +35,11 @@ export default defineComponent({
   code: ({ text, query }) =>
     `import { HighlightText } from '../../prototypes/highlight-text/highlight-text.proto.js';
 
-<HighlightText text={${JSON.stringify(text)}} query={${JSON.stringify(query)}} />`,
+<HighlightText dir="auto" text={${JSON.stringify(text)}} query={${JSON.stringify(query)}} />`,
   render: withOverlaySurface(
     ({ values, ctx }) => (
       <Text as="p" size="body-m" style={{ maxInlineSize: '38ch', overflowWrap: 'anywhere' }}>
-        <HighlightText {...ctx.subject} {...values} />
+        <HighlightText {...ctx.subject} dir="auto" {...values} />
       </Text>
     ),
     'border-box',

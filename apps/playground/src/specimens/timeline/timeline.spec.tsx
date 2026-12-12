@@ -52,7 +52,7 @@ import { Timeline, TimelineItem } from '../../prototypes/timeline/timeline.proto
 <Timeline aria-label="Archive history">
   <TimelineItem title="Archive verified" status="success"${showTime ? ' time={<time dateTime="2026-03-19T09:32:00Z">09:32</time>}' : ''}>${
     showDetails
-      ? '\n    <Text size="body-s" color="secondary">All 48 documents passed verification and the archive can be downloaded.</Text>\n  '
+      ? '\n    <Text size="body-s" color="secondary"><bdi>All 48 documents passed verification and the archive can be downloaded.</bdi></Text>\n  '
       : ''
   }</TimelineItem>${
     count === 'sequence'

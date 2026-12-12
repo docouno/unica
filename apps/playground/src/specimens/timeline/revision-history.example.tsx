@@ -30,18 +30,20 @@ export function RevisionHistory({ subject = {} } = {}) {
             time={<time dateTime="2026-03-19T15:42:00Z">Mar 19, 15:42</time>}
           >
             <Text size="body-s" color="secondary">
-              The revised backup schedule is available to the workspace.
+              <bdi>The revised backup schedule is available to the workspace.</bdi>
             </Text>
             <Collapsible size="s">
               <CollapsibleTrigger>Show changed setting</CollapsibleTrigger>
               <CollapsibleContent>
-                <Code>backup_window = 03:00 UTC</Code>
+                <Code>
+                  <bdi>backup_window = 03:00 UTC</bdi>
+                </Code>
               </CollapsibleContent>
             </Collapsible>
           </TimelineItem>
           <TimelineItem title="Revision 17 reviewed" time="Yesterday">
             <Text size="body-s" color="secondary">
-              Infrastructure approved the schedule.
+              <bdi>Infrastructure approved the schedule.</bdi>
             </Text>
           </TimelineItem>
           <TimelineItem title="Revision 16 drafted" />

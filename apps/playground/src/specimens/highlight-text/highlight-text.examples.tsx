@@ -28,6 +28,7 @@ export function LiteralMatches({ ctx }: PreviewProps): ReactElement {
     <Text size="body-m" as="p">
       <HighlightText
         {...ctx.subject}
+        dir="auto"
         text="[A] aA <em>"
         query={query === 'clear' ? '' : typeof query === 'string' ? query : 'a'}
       />
@@ -87,11 +88,7 @@ function SearchCommands({ ctx }: PreviewProps): ReactElement {
   return (
     <>
       <Stack gap={8} align="start">
-        <CommandTrigger
-          ref={trigger}
-          placeholder="Search commands…"
-          onClick={() => setOpen(true)}
-        />
+        <CommandTrigger ref={trigger} placeholder="Search commands" onClick={() => setOpen(true)} />
         {selected && (
           <Text size="caption-l" role="status">
             {selected}
@@ -105,7 +102,7 @@ function SearchCommands({ ctx }: PreviewProps): ReactElement {
         aria-label="Release commands"
       >
         <CommandPaletteInput
-          placeholder="Search commands…"
+          placeholder="Search commands"
           value={query}
           onChange={(event) => setQuery(event.currentTarget.value)}
         />
@@ -153,7 +150,7 @@ export function SearchExcerpt({ ctx }: PreviewProps): ReactElement {
       </CardHeader>
       <CardBody>
         <Text size="body-s" color="secondary">
-          <HighlightText {...ctx.subject} text={excerpt} query="snapshot" />
+          <HighlightText {...ctx.subject} dir="auto" text={excerpt} query="snapshot" />
         </Text>
       </CardBody>
     </Card>
@@ -167,7 +164,7 @@ import { HighlightText } from '../../prototypes/highlight-text/highlight-text.pr
   <CardHeader><CardTitle>Backup retention guide</CardTitle></CardHeader>
   <CardBody>
     <Text size="body-s" color="secondary">
-      <HighlightText text=${JSON.stringify(excerpt)} query="snapshot" />
+      <HighlightText dir="auto" text=${JSON.stringify(excerpt)} query="snapshot" />
     </Text>
   </CardBody>
 </Card>`;
@@ -175,22 +172,25 @@ import { HighlightText } from '../../prototypes/highlight-text/highlight-text.pr
 export const activeCommandCode = `import { useState } from 'react';
 import { CommandPalette, CommandPaletteInput, CommandPaletteItem, CommandPaletteList, CommandTrigger } from '@docouno/unica';
 import { HighlightText } from '../../prototypes/highlight-text/highlight-text.proto.js';
+import { literalQuery } from '../../prototypes/highlight-text/literal-query.js';
 
 const commands = [
   { id: 'open', title: 'Open release notes' },
   { id: 'draft', title: 'Draft a release summary' },
+  { id: 'publish', title: 'Publish an update' },
 ];
 
 export function ReleaseCommands({ onSelect }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('release');
-  const results = commands.filter(({ title }) => title.toLowerCase().includes(query.toLowerCase()));
+  const pattern = literalQuery(query);
+  const results = commands.filter(({ title }) => title.search(pattern) >= 0);
 
   return (
     <>
-      <CommandTrigger placeholder="Search commands…" onClick={() => setOpen(true)} />
+      <CommandTrigger placeholder="Search commands" onClick={() => setOpen(true)} />
       <CommandPalette open={open} onOpenChange={setOpen} aria-label="Release commands">
-        <CommandPaletteInput value={query} onChange={(event) => setQuery(event.currentTarget.value)} />
+        <CommandPaletteInput placeholder="Search commands" value={query} onChange={(event) => setQuery(event.currentTarget.value)} />
         <CommandPaletteList>
           {results.map(({ id, title }) => (
             <CommandPaletteItem

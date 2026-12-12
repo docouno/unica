@@ -1,5 +1,5 @@
 import { Kbd, Text } from '@docouno/unica';
-import { TextBIcon, TextItalicIcon, TextUnderlineIcon } from '@phosphor-icons/react';
+import { EraserIcon, TextBIcon, TextItalicIcon, TextUnderlineIcon } from '@phosphor-icons/react';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, ReactElement } from 'react';
 import { useEditorPopover } from '../../prototypes/editor-anchor/editor-anchor.js';
@@ -33,11 +33,15 @@ function toolbarActions(
   pressed: Readonly<Record<string, boolean>>,
   disableItalic: boolean,
 ): FormattingAction[] {
-  return commands.map((action) => ({
+  const toggles = commands.map((action) => ({
     ...action,
     pressed: pressed[action.id] ?? false,
     disabled: action.id === 'italic' && disableItalic,
   }));
+  return [
+    ...toggles,
+    { id: 'removeFormat', label: 'Clear formatting', icon: EraserIcon, separatorBefore: true },
+  ];
 }
 
 function readTarget(editor: HTMLDivElement): SelectionTarget | null {
@@ -158,10 +162,10 @@ export function FormattingEditor({
       }
       const next = readTarget(editor);
       if (!next) {
-        dismissed.current = null;
         if (active.current) {
           close();
         }
+        dismissed.current = null;
         return;
       }
       if (!sameTarget(next, dismissed.current) && !sameTarget(next, active.current)) {

@@ -40,7 +40,7 @@ const blocks: readonly Candidate[] = [
     key: 'callout',
     label: 'Callout',
     icon: ChatCenteredTextIcon,
-    description: 'Emphasize a note or decision',
+    hint: '> [!NOTE]',
     insert: '[Callout]',
   },
   {
@@ -55,21 +55,21 @@ const blocks: readonly Candidate[] = [
     key: 'code',
     label: 'Code block',
     icon: CodeBlockIcon,
-    description: 'Add a source listing',
+    hint: '```',
     insert: '[Code block]',
   },
   {
     key: 'checklist',
     label: 'Checklist',
     icon: ListBulletsIcon,
-    description: 'Track individual tasks',
+    hint: '- [ ]',
     insert: '[Checklist]',
   },
   {
     key: 'table',
     label: 'Table',
     icon: TableIcon,
-    description: 'Arrange data in rows',
+    hint: '| |',
     insert: '[Table]',
   },
   {
@@ -232,9 +232,7 @@ export function SuggestionEditor({
       if (next && sameQuery(next, dismissedQuery.current)) {
         return;
       }
-      if (next) {
-        dismissedQuery.current = null;
-      }
+      dismissedQuery.current = null;
       setQuery((current) => (sameQuery(current, next) ? current : next));
     };
     const closeOnBlur = (): void => {

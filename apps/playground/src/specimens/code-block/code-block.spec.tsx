@@ -104,7 +104,7 @@ import { CodeBlock } from '../../prototypes/code-block/code-block.proto.js';
 <>
   <Alert size="s" status="warning" role="none">
     <AlertTitle>Archive transfer paused</AlertTitle>
-    <AlertDescription>Check that the archive directory is writable before retrying.</AlertDescription>
+    <AlertDescription><bdi>Check that the archive directory is writable before retrying.</bdi></AlertDescription>
   </Alert>
   <CodeBlock
     language="Shell"

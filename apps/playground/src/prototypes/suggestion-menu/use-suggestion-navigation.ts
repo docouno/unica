@@ -58,7 +58,15 @@ export function useSuggestionNavigation({ open, options, onChoose, onDismiss }: 
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       const offset = event.key === 'ArrowDown' ? 1 : -1;
       const next = Math.max(0, Math.min(available.length - 1, index + offset));
-      setStoredKey(available[next]?.key);
+      if (next === index) {
+        // Manual scrolling can hide the active option without changing the key.
+        const ownerDocument = event.view?.document ?? document;
+        ownerDocument
+          .getElementById(optionId(activeKey))
+          ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      } else {
+        setStoredKey(available[next]?.key);
+      }
       return true;
     }
     return false;
