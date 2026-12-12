@@ -76,6 +76,7 @@
   }
 
   .unica-date-picker-field > .unica-input-sizer {
+    min-inline-size: 1ch;
     direction: ltr;
   }
 

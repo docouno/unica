@@ -29,6 +29,8 @@ export function watchTrailWidth(
     return () => resize?.disconnect();
   }
 
+  const columnGap = (): string => view.getComputedStyle(list).columnGap;
+  let lastGap: string | undefined;
   let frame: number | undefined;
   const measure = (): void => {
     frame = undefined;
@@ -50,7 +52,8 @@ export function watchTrailWidth(
       nav.clientWidth -
       (Number.parseFloat(navStyle.paddingInlineStart) || 0) -
       (Number.parseFloat(navStyle.paddingInlineEnd) || 0);
-    const gap = Number.parseFloat(view.getComputedStyle(list).columnGap) || 0;
+    lastGap = columnGap();
+    const gap = Number.parseFloat(lastGap) || 0;
     const scrollLeft = list.scrollLeft;
     // Measure the actual items in the same one-line layout, including those in the panel.
     // Restoring styles before paint keeps the panel free to wrap long labels.
@@ -75,6 +78,9 @@ export function watchTrailWidth(
   const refresh = (): void => {
     resize?.disconnect();
     resize?.observe(nav);
+    if (panel) {
+      resize?.observe(panel);
+    }
     if (resize) {
       for (const item of nav.querySelectorAll(itemSelector)) {
         resize.observe(item);
@@ -82,6 +88,14 @@ export function watchTrailWidth(
     }
   };
   const mutations = new view.MutationObserver((records) => {
+    // Ignore our own measurement pass. Author attributes can hide a focused
+    // link without changing its size, even when the attribute name is custom.
+    if (records.every(({ attributeName }) => attributeName === measuring)) {
+      return;
+    }
+    if (!panel && records.every(({ target }) => !nav.contains(target)) && lastGap === columnGap()) {
+      return;
+    }
     if (records.some(({ type }) => type === 'childList')) {
       refresh();
     }
@@ -89,22 +103,19 @@ export function watchTrailWidth(
   });
   mutations.observe(nav, {
     attributes: true,
-    attributeFilter: [
-      'class',
-      'style',
-      'lang',
-      'dir',
-      'hidden',
-      'href',
-      'aria-disabled',
-      'inert',
-      'data-unica-breadcrumb-size',
-      'data-unica-breadcrumb-spacing-only',
-    ],
     childList: true,
     characterData: true,
     subtree: true,
   });
+  // Ancestors can change the inherited gap or hide a link in the open panel.
+  for (let parent = nav.parentElement; parent; parent = parent.parentElement) {
+    mutations.observe(
+      parent,
+      panel
+        ? { attributes: true }
+        : { attributes: true, attributeFilter: ['class', 'style', 'data-theme'] },
+    );
+  }
   refresh();
   view.addEventListener('resize', schedule);
   list.ownerDocument.fonts?.addEventListener('loadingdone', schedule);

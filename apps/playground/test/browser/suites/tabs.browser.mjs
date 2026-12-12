@@ -85,6 +85,36 @@ export default {
     assert.equal(await toolbar.getByRole('button').count(), 0);
   },
 
+  'Tabs preserve their natural width across a one-pixel breakpoint change': async ({
+    page,
+    mount,
+  }) => {
+    await page.setViewportSize({ width: 1580, height: 600 });
+    await mount('tabs');
+    await change(page, {
+      toolbar: true,
+      width: 1400,
+      order: Array.from('ABCDEFGHIJK'),
+      distribution: { mobile: 'equal', tablet: 'content', desktop: 'equal' },
+    });
+    const views = list(page);
+    await page.evaluate(() => document.fonts.ready);
+    // Eleven tabs and ten gaps put the natural width exactly at the tablet breakpoint.
+    await views.getByRole('tab').evaluateAll((buttons) => {
+      buttons.forEach((button, index) => {
+        button.style.inlineSize = index === 10 ? '70px' : '65px';
+      });
+    });
+    assert.equal((await getBox(views)).width, 768);
+    for (const limit of ['767px', '']) {
+      await views.evaluate(async (node, value) => {
+        node.parentElement.style.maxInlineSize = value;
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      }, limit);
+      assert.equal((await getBox(views)).width, limit ? 767 : 768);
+    }
+  },
+
   'Tabs keeps fine and coarse targets across all sizes in flush and ordinary lists': async ({
     page,
     mount,

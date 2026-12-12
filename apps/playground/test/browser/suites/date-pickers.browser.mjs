@@ -117,8 +117,11 @@ export default {
       await page.keyboard.press('Escape');
       await assertFocused(calendar);
 
+      await compact.fill('0');
+      const singleDigit = await width();
       await compact.fill('03/');
       assert.equal(await compact.inputValue(), '03/');
+      assert.ok((await width()) > singleDigit);
       assert.ok((await width()) < initialWidth);
       assert.deepEqual(await entries(form), []);
       await compact.blur();

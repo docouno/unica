@@ -130,7 +130,7 @@ function focusCrumb(list: HTMLOListElement, { key, index }: FocusMove): boolean 
   const position = matching >= 0 ? matching : index;
   const preferred =
     position === undefined
-      ? [...items.slice(1, -1), ...items]
+      ? [...items.slice(1), ...items.slice(0, 1)]
       : [...items].sort(
           (a, b) => Math.abs(items.indexOf(a) - position) - Math.abs(items.indexOf(b) - position),
         );
@@ -139,6 +139,7 @@ function focusCrumb(list: HTMLOListElement, { key, index }: FocusMove): boolean 
       if (
         link.tabIndex >= 0 &&
         link.getAttribute('aria-disabled') !== 'true' &&
+        isRendered(link) &&
         focusElement(link, list.ownerDocument)
       ) {
         return true;
@@ -217,14 +218,9 @@ export function CollapsingTrail({
   const captureDisappearingFocus = useCallback((element: HTMLElement) => {
     const active = getDeepActiveElement(element.ownerDocument);
     if (active && composedContains(element, active)) {
-      const firstAncestor =
-        panel.current?.querySelector('.unica-breadcrumb-ancestors a[href]') ??
-        list.current?.querySelector('[data-unica-breadcrumb-concealed] a[href]');
-      focusMove.current = {
-        from: active,
-        to: 'trail',
-        key: crumbKey(active) ?? crumbKey(firstAncestor),
-      };
+      // A disappearing disclosure has no item key. Try the restored links
+      // in reading order once they are visible and can actually receive focus.
+      focusMove.current = { from: active, to: 'trail', key: crumbKey(active) };
     }
   }, []);
   // Ref cleanup observes focus before React removes either half of the disclosure.
@@ -286,7 +282,7 @@ export function CollapsingTrail({
     if (!node) {
       return;
     }
-    return watchTrailWidth(node, panel.current, items.length, (overflows) => {
+    return watchTrailWidth(node, open ? panel.current : null, items.length, (overflows) => {
       const previous = crumbFocus.current;
       if (previous && lostCrumb(previous)) {
         crumbFocus.current = undefined;
@@ -307,6 +303,9 @@ export function CollapsingTrail({
         }
       }
       if (overflows === collapsed) {
+        if (open && panel.current) {
+          revealContentFocus(panel.current);
+        }
         if (node.scrollWidth > node.clientWidth) {
           const focused = getDeepActiveElement(node.ownerDocument);
           if (focused && node.contains(focused)) {

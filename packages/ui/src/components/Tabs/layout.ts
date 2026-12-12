@@ -163,12 +163,13 @@ function updateOverflow(list: HTMLDivElement): void {
   const frame = list.parentElement;
   const needed = list.scrollWidth;
   const intrinsic = Number.parseFloat(frame?.style.getPropertyValue(intrinsicWidthProperty) ?? '');
-  // Only raise the natural width if the frame has actually received it. A
-  // narrower slot can select a different breakpoint with a larger minimum.
+  // The intrinsic length can round down slightly when applied. Compare whole
+  // CSS pixels without rounding up across an integer container breakpoint.
   if (
     frame &&
-    Math.abs(list.clientWidth - intrinsic) <= scrollTolerance &&
-    needed > intrinsic + scrollTolerance
+    needed > intrinsic + scrollTolerance &&
+    Math.floor(Number.parseFloat(getComputedStyleSafe(list)?.inlineSize ?? '')) ===
+      Math.floor(intrinsic)
   ) {
     frame.style.setProperty(intrinsicWidthProperty, `${needed}px`);
   }

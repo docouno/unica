@@ -175,6 +175,10 @@ export default {
     const nav = page.getByRole('navigation', { name: 'Spaced path' });
     const trigger = nav.getByRole('button', { name: 'Ancestors', exact: true });
     await trigger.waitFor();
+    await nav.evaluate((node) => node.parentElement.style.setProperty('--space-12', '8px'));
+    await trigger.waitFor({ state: 'detached' });
+    await nav.evaluate((node) => node.parentElement.style.removeProperty('--space-12'));
+    await trigger.waitFor();
     await nav.evaluate((node) => {
       node.dataset.unicaBreadcrumbSize = 'm';
     });
@@ -215,26 +219,55 @@ export default {
     const first = nav.getByRole('link', { name: 'Systems' });
     const focused = page.locator(':focus');
     await first.and(focused).waitFor();
-    for (const attr of ['hidden', 'inert']) {
-      await first.evaluate((node, name) => node.setAttribute(name, ''), attr);
+    await page.addStyleTag({
+      content: '[data-concealed] a[href="#systems"] { visibility: hidden }',
+    });
+    for (const attr of ['hidden', 'inert', 'data-concealed']) {
+      const owner =
+        attr === 'data-concealed' ? nav.locator('..') : nav.locator('a[href="#systems"]');
+      await owner.evaluate((node, name) => node.setAttribute(name, ''), attr);
       await last.and(focused).waitFor();
-      assert.ok(
-        await last.evaluate((node) => {
-          const body = node.closest('.unica-popover-body');
-          const item = node.getBoundingClientRect();
-          const bounds = body.getBoundingClientRect();
-          return (
-            body.scrollTop > 0 && item.top >= bounds.top - 1 && item.bottom <= bounds.bottom + 1
-          );
-        }),
-      );
-      await nav
-        .locator('a[href="#systems"]')
-        .evaluate((node, name) => node.removeAttribute(name), attr);
+      if (attr === 'data-concealed') {
+        await page.setViewportSize({ width: 700, height: 240 });
+      }
+      await page.waitForFunction(() => {
+        const node = document.activeElement;
+        const body = node.closest('.unica-popover-body');
+        if (!body || body.scrollTop === 0) return false;
+        const item = node.getBoundingClientRect();
+        const bounds = body.getBoundingClientRect();
+        return (
+          item.top >= bounds.top - 1 && item.bottom <= Math.min(innerHeight, bounds.bottom) + 1
+        );
+      });
+      await owner.evaluate((node, name) => node.removeAttribute(name), attr);
       await first.focus();
     }
     await page.evaluate(() => document.dispatchEvent(new Event('remove-path-ancestor')));
     await nav.getByRole('link', { name: 'Recovery guides' }).and(page.locator(':focus')).waitFor();
+  },
+
+  'Breadcrumb skips an unavailable first ancestor when the closed disclosure disappears': async ({
+    page,
+    mount,
+  }) => {
+    await mount('breadcrumb-collapse');
+    const nav = page.getByRole('navigation', { name: 'Spaced path' });
+    const trigger = nav.getByRole('button', { name: 'Ancestors', exact: true });
+    await trigger.waitFor();
+    await nav.locator('a[href="#B"]').evaluate((node) => {
+      node.inert = true;
+    });
+    await trigger.press('Enter');
+    const restored = nav.getByRole('link', { name: 'C', exact: true });
+    await restored.and(page.locator(':focus')).waitFor();
+    await page.keyboard.press('Escape');
+    await trigger.and(page.locator(':focus')).waitFor();
+    await nav.evaluate((node) => {
+      node.parentElement.style.inlineSize = '400px';
+    });
+    await trigger.waitFor({ state: 'detached' });
+    await assertFocused(restored);
   },
 
   'Breadcrumb hydrates the SSR trail before measuring the compact path': async ({
