@@ -1,4 +1,3 @@
-import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { FileTextIcon, LockSimpleIcon } from '@phosphor-icons/react';
 import {
@@ -123,45 +122,13 @@ export function HoverOverflowExamples({ ctx }: PreviewProps) {
 }
 
 function LiveTeamLink({ ctx }: PreviewProps) {
-  const [open, setOpen] = useState(false);
-  const source = useRef<HTMLAnchorElement>(null);
   const controls = ctx.story?.controls;
   const side = placementSides.find((value) => value === controls?.side) ?? 'bottom';
   const align = placementAlignments.find((value) => value === controls?.align) ?? 'start';
-  useEffect(() => {
-    const frame = source.current?.ownerDocument.defaultView?.frameElement;
-    if (!open || !frame) {
-      return;
-    }
-    const host = frame.ownerDocument;
-    // A cold hover leaves keyboard focus in the surrounding document.
-    const dismiss = (event: KeyboardEvent) => {
-      if (
-        event.key !== 'Escape' ||
-        event.isComposing ||
-        event.defaultPrevented ||
-        !frame.matches(':hover')
-      ) {
-        return;
-      }
-      const select = host.activeElement?.closest('select');
-      if (select && (!CSS.supports('selector(:open)') || select.matches(':open'))) {
-        return;
-      }
-      setOpen(false);
-    };
-    host.addEventListener('keydown', dismiss);
-    return () => host.removeEventListener('keydown', dismiss);
-  }, [open]);
   return (
-    <HoverCard open={open} onOpenChange={setOpen}>
+    <HoverCard>
       <HoverCardTrigger asChild>
-        <Link
-          ref={source}
-          {...ctx.subject}
-          href="https://devguide.python.org/triage/triage-team/"
-          target="_top"
-        >
+        <Link {...ctx.subject} href="https://devguide.python.org/triage/triage-team/" target="_top">
           Python triage team
         </Link>
       </HoverCardTrigger>

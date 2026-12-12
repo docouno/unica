@@ -1,4 +1,4 @@
-import { getLiveView } from '../../core/dom.js';
+import { composedAncestors, getLiveView } from '../../core/dom.js';
 
 const itemSelector = '[data-unica-breadcrumb-crumb]';
 const measuring = 'data-unica-breadcrumb-measuring';
@@ -20,21 +20,21 @@ export function watchTrailWidth(
   if (!nav || !view) {
     return undefined;
   }
-  if (expectedCount < 3) {
-    // Short paths only need to keep an already focused link in view.
-    const resize = view.ResizeObserver
-      ? new view.ResizeObserver(() => onMeasure(false, true))
-      : undefined;
-    resize?.observe(list);
-    return () => resize?.disconnect();
-  }
-
   const columnGap = (): string => view.getComputedStyle(list).columnGap;
   let lastGap: string | undefined;
   let resized = false;
   let frame: number | undefined;
   const measure = (): void => {
     frame = undefined;
+    // A changed gap can displace a focused link without resizing any item.
+    const gap = columnGap();
+    const geometryChanged = resized || gap !== lastGap;
+    resized = false;
+    lastGap = gap;
+    if (expectedCount < 3) {
+      onMeasure(false, geometryChanged);
+      return;
+    }
     const ancestorList = panel?.querySelector<HTMLOListElement>('.unica-breadcrumb-ancestors');
     const items = [
       ...crumbElements(list),
@@ -53,14 +53,12 @@ export function watchTrailWidth(
       nav.clientWidth -
       (Number.parseFloat(navStyle.paddingInlineStart) || 0) -
       (Number.parseFloat(navStyle.paddingInlineEnd) || 0);
-    lastGap = columnGap();
-    const gap = Number.parseFloat(lastGap) || 0;
     const scrollLeft = list.scrollLeft;
     // Measure the actual items in the same one-line layout, including those in the panel.
     // Restoring styles before paint keeps the panel free to wrap long labels.
     list.setAttribute(measuring, '');
     ancestorList?.setAttribute(measuring, '');
-    let needed = gap * (items.length - 1);
+    let needed = (Number.parseFloat(gap) || 0) * (items.length - 1);
     for (const item of items) {
       needed += Number.parseFloat(view.getComputedStyle(item).inlineSize);
     }
@@ -69,8 +67,7 @@ export function watchTrailWidth(
     if (scrollLeft !== list.scrollLeft) {
       list.scrollLeft = scrollLeft;
     }
-    onMeasure(needed > available + 0.5, resized);
-    resized = false;
+    onMeasure(needed > available + 0.5, geometryChanged);
   };
 
   const schedule = (): void => {
@@ -85,6 +82,7 @@ export function watchTrailWidth(
   const refresh = (): void => {
     resize?.disconnect();
     resize?.observe(nav);
+    resize?.observe(list);
     if (panel) {
       resize?.observe(panel);
     }
@@ -123,7 +121,7 @@ export function watchTrailWidth(
     subtree: true,
   });
   // Ancestors can change the inherited gap or hide a link in the open panel.
-  for (let parent = nav.parentElement; parent; parent = parent.parentElement) {
+  for (const parent of composedAncestors(nav.parentElement)) {
     mutations.observe(parent, { attributes: true });
   }
   refresh();

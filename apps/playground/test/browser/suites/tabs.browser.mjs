@@ -69,7 +69,7 @@ export default {
     assert.equal((await getBox(views)).width, initial.width);
     await page.addStyleTag({
       content:
-        '@media (max-width: 1500px) { [data-testid="tabs-toolbar"] { --size-m-padding-x: 10px } }',
+        '@media (max-width: 1500px) { [data-testid="tabs-toolbar"] { --size-m-padding-x: 10px } } [data-density="dense"] { --size-m-padding-x: 10px }',
     });
     await page.setViewportSize({ width: 1480, height: 600 });
     await page.waitForFunction(
@@ -77,6 +77,10 @@ export default {
     );
     await page.setViewportSize({ width: 1580, height: 600 });
     await page.waitForFunction(() => document.querySelector('[role="tablist"]').clientWidth < 1024);
+    assert.equal((await getBox(views)).width, initial.width);
+    await toolbar.evaluate((node) => node.setAttribute('data-density', 'dense'));
+    assert.ok((await getBox(views)).width >= 1024);
+    await toolbar.evaluate((node) => node.removeAttribute('data-density'));
     assert.equal((await getBox(views)).width, initial.width);
     await change(page, {
       flush: true,

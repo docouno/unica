@@ -105,6 +105,13 @@ export default {
     await hint.waitFor({ state: 'hidden' });
     await assertFocused(filter);
     assert.equal(new URL(page.url()).searchParams.get('solo'), 'frost-dark');
+    await frame.getByRole('link', { name: 'Database reliability' }).hover();
+    const card = frame.locator('.unica-hover-card:popover-open');
+    await card.waitFor();
+    await page.keyboard.press('Escape');
+    await card.waitFor({ state: 'hidden' });
+    await assertFocused(filter);
+    assert.equal(new URL(page.url()).searchParams.get('solo'), 'frost-dark');
     for (const key of ['/', 'Control+k']) {
       await action.press(key);
       await assertFocused(search);

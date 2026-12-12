@@ -1208,14 +1208,20 @@ export function WorkbenchApp({ config }: WorkbenchAppProps): ReactElement {
         Array.from(doc.querySelectorAll('dialog[open]')).some(
           (dialog) => !dialog.matches('[role="presentation"], [role="none"]'),
         ) || Boolean(target?.closest('[role="dialog"], [role="alertdialog"]'));
-      if (editableTarget || hasOpenDialog || hasOpenLightDismissPopover(doc)) {
+      if (hasOpenDialog || hasOpenLightDismissPopover(doc)) {
         return;
       }
       // Hovering a preview does not move keyboard focus out of the catalog.
       // Give a visible hint in that frame the first chance to consume Escape.
       if (doc === document) {
         const preview = rootRef.current?.querySelector<HTMLIFrameElement>('iframe[srcdoc]:hover');
-        const hint = preview?.contentDocument?.querySelector('[role="tooltip"]:popover-open');
+        const select = target?.closest('select');
+        if (select && (!CSS.supports('selector(:open)') || select.matches(':open'))) {
+          return;
+        }
+        const hint = preview?.contentDocument?.querySelector(
+          '[popover="manual"][aria-hidden="true"]:popover-open',
+        );
         if (
           hint &&
           !hint.dispatchEvent(
@@ -1230,7 +1236,7 @@ export function WorkbenchApp({ config }: WorkbenchAppProps): ReactElement {
           return;
         }
       }
-      if (!route.solo) {
+      if (!route.solo || editableTarget) {
         return;
       }
       event.preventDefault();

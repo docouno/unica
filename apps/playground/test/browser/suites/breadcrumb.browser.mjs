@@ -33,15 +33,15 @@ function openWorkbench(page, origin, params) {
   return page.goto(url.href);
 }
 
-function waitForVisibleTrailFocus(page) {
-  return page.waitForFunction(() => {
+function waitForVisibleTrailFocus(page, width = 56) {
+  return page.waitForFunction((limit) => {
     const target = document.activeElement;
     const list = target.closest('ol');
-    if (!list || list.clientWidth > 56) return false;
+    if (!list || list.clientWidth > limit) return false;
     const item = target.getBoundingClientRect();
     const bounds = list.getBoundingClientRect();
     return item.left >= bounds.left - 1 && item.right <= bounds.right + 1;
-  });
+  }, width);
 }
 
 function resizeSlot(slot, width) {
@@ -178,7 +178,19 @@ export default {
     await page.addStyleTag({ content: '[data-density="compact"] { --space-12: 8px }' });
     await nav.evaluate((node) => node.parentElement.setAttribute('data-density', 'compact'));
     await trigger.waitFor({ state: 'detached' });
+    await nav.evaluate((node) => {
+      node.parentElement.style.inlineSize = '64px';
+    });
+    await trigger.waitFor();
+    const last = nav.getByRole('link', { name: 'D', exact: true });
+    await last.focus();
+    await waitForVisibleTrailFocus(page, 64);
     await nav.evaluate((node) => node.parentElement.removeAttribute('data-density'));
+    await waitForVisibleTrailFocus(page, 64);
+    await assertFocused(last);
+    await nav.evaluate((node) => {
+      node.parentElement.style.inlineSize = '150px';
+    });
     await trigger.waitFor();
     await nav.evaluate((node) => {
       node.dataset.unicaBreadcrumbSize = 'm';

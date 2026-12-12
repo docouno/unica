@@ -4,7 +4,7 @@ import { useRovingFocus } from '../../core/collections/useRovingFocus.js';
 import { composeEventHandlers } from '../../core/composeEventHandlers.js';
 import { cx, dataFlag } from '../../core/cx.js';
 import { warnOnce } from '../../core/devWarning.js';
-import { getDefaultView, matchesSafe } from '../../core/dom.js';
+import { composedAncestors, getDefaultView, matchesSafe } from '../../core/dom.js';
 import { observeFocusTransfer } from '../../core/focus-transfer.js';
 import { observeControlPath } from '../../core/forms/observeControlPath.js';
 import { defineGlyph } from '../../core/glyph.js';
@@ -34,16 +34,6 @@ const listReserved = /* @__PURE__ */ new Set([
   'role',
   'tabindex',
 ]);
-const layoutAttributes = [
-  'dir',
-  'class',
-  'style',
-  'data-theme',
-  'data-text-scale',
-  'data-unica-tabs-size',
-  'data-unica-tabs-flush',
-] as const;
-
 /** Names the tablist and provides roving focus and local horizontal scrolling. */
 export function TabsList({
   distribution,
@@ -125,6 +115,14 @@ export function TabsList({
       return;
     }
     const observe = (records: MutationRecord[]): void => {
+      // Density can be driven by any attribute, even when equal tracks
+      // keep every observed box the same size.
+      if (records.every(({ target }) => !list.contains(target))) {
+        if (metricsChanged()) {
+          sync();
+        }
+        return;
+      }
       // Positioned hints share the strip's DOM but never contribute to its width.
       if (
         records.every(
@@ -137,24 +135,8 @@ export function TabsList({
       publish();
       sync();
     };
-    // The path also catches disabled fieldsets and first-legend changes outside the list.
-    let observing = false;
-    const stopPath = observeControlPath(
-      list,
-      () => {
-        if (!observing) {
-          return;
-        }
-        publish();
-        // Installing or removing our own arrows changes the frame's children,
-        // but only inherited geometry changes should interrupt a browse.
-        if (metricsChanged()) {
-          sync();
-        }
-      },
-      layoutAttributes,
-    );
-    observing = true;
+    // Fieldset availability is independent of changes to inherited layout.
+    const stopPath = observeControlPath(list, publish);
     const content = new view.MutationObserver(observe);
     content.observe(list, {
       attributes: true,
@@ -163,6 +145,9 @@ export function TabsList({
       characterData: true,
       subtree: true,
     });
+    for (const parent of composedAncestors(list.parentElement)) {
+      content.observe(parent, { attributes: true });
+    }
     return () => {
       stopPath();
       content.disconnect();
