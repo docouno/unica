@@ -375,9 +375,10 @@
     color: inherit;
   }
 
-  .unica-command-item-trailing > .unica-kbd-group {
+  .unica-command-item-trailing .unica-kbd-group {
     max-inline-size: 100%;
     flex-wrap: wrap;
+    color: inherit;
   }
 
   .unica-command-item[data-unica-command-disabled]
@@ -468,6 +469,8 @@
     }
 
     .unica-command-item[data-unica-command-active]:not([data-unica-command-disabled]) {
+      /* Keep the system selection pair together without a Canvas backplate behind each glyph. */
+      forced-color-adjust: none;
       border-color: HighlightText;
       background: Highlight;
       color: HighlightText;

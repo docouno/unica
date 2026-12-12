@@ -66,7 +66,7 @@ const ITEMS: readonly CommandItemData[] = [
     title: 'Workspace settings',
     meta: 'Preferences',
     description: 'Themes, shortcuts, and members',
-    shortcut: '⌘,',
+    shortcut: 'S',
   },
 ];
 
@@ -182,6 +182,14 @@ export default function CommandPaletteFixture(): ReactElement {
                         <Kbd>Ctrl</Kbd>
                         <Kbd>Shift</Kbd>
                         <Kbd>{item.shortcut}</Kbd>
+                      </KbdGroup>
+                    ) : item.id === 'settings' ? (
+                      <KbdGroup size="s" separator="then">
+                        <Kbd>G</Kbd>
+                        <KbdGroup>
+                          <Kbd>Ctrl</Kbd>
+                          <Kbd>{item.shortcut}</Kbd>
+                        </KbdGroup>
                       </KbdGroup>
                     ) : (
                       <Kbd size="s">{item.shortcut}</Kbd>

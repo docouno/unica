@@ -124,6 +124,16 @@
   line-height: var(--text-size-caption-l-lh);
 }
 
+.record-frame-preview-title:enabled:active .record-frame-preview-meta {
+  color: var(--neutral-hover-fg);
+}
+
+@media (hover: hover) {
+  .record-frame-preview-title:enabled:hover .record-frame-preview-meta {
+    color: var(--neutral-hover-fg);
+  }
+}
+
 .record-frame-preview-details {
   padding: var(--space-4) var(--space-12) var(--space-12);
 }

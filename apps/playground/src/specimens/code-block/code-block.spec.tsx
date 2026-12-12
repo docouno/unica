@@ -13,10 +13,17 @@ export default defineComponent({
     'Present a source listing with a stable header, code scroll area and optional line numbers.',
   props: {
     source: {
-      kind: 'string',
+      kind: 'enum',
       group: 'Content',
+      label: 'Source sample',
+      demo: true,
+      choices: [
+        { value: configSource, label: 'Indented configuration' },
+        { value: configSource + '\n', label: 'With final newline' },
+        { value: 'interval = "15m"', label: 'Single setting' },
+      ],
       default: configSource,
-      description: 'Source text, including indentation and line breaks.',
+      description: 'Choose a complete source sample, including its original tabs and line breaks.',
     },
     language: {
       kind: 'string',

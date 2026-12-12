@@ -68,6 +68,13 @@ for (const [index, theme] of THEMES.entries()) {
       assert.ok(ratio >= 4.5, `${theme} ${part}: ${ratio.toFixed(2)}:1`);
     }
 
+    const separators = active.locator('.unica-kbd-separator');
+    assert.equal(await separators.count(), 2);
+    for (const separator of await separators.all()) {
+      const ratio = await textContrast(separator);
+      assert.ok(ratio >= 4.5, `${theme} key separator: ${ratio.toFixed(2)}:1`);
+    }
+
     const marker = await active.evaluate((row) => {
       const style = getComputedStyle(row);
       const mark = getComputedStyle(row, '::before');
@@ -518,18 +525,53 @@ export default {
     await page.getByTestId('trigger-s').click();
     const dialog = page.locator('dialog.unica-command-palette:modal');
     await dialog.waitFor();
-    const active = await dialog
-      .getByRole('option')
-      .first()
-      .evaluate((row) => {
-        const style = getComputedStyle(row);
-        const meta = getComputedStyle(row.querySelector('.unica-command-item-meta'));
-        return {
-          duration: style.transitionDuration,
-          visibleInk: meta.color !== style.backgroundColor,
-          visibleEdge: style.borderInlineStartColor !== style.backgroundColor,
-        };
-      });
-    assert.deepEqual(active, { duration: '0s', visibleInk: true, visibleEdge: true });
+    const active = dialog.locator('[data-unica-command-active]');
+    const style = await active.evaluate((row) => {
+      const css = getComputedStyle(row);
+      return {
+        duration: css.transitionDuration,
+        visibleEdge: css.borderInlineStartColor !== css.backgroundColor,
+        adjustment: css.forcedColorAdjust,
+      };
+    });
+    assert.deepEqual(style, { duration: '0s', visibleEdge: true, adjustment: 'none' });
+
+    // A Canvas backplate can cover the system highlight even when computed colors differ.
+    await page.getByRole('combobox').press('ArrowDown');
+    for (const colorScheme of ['light', 'dark']) {
+      await page.emulateMedia({ colorScheme, forcedColors: 'active', reducedMotion: 'reduce' });
+      for (const part of [
+        '.unica-command-item-title',
+        '.unica-command-item-meta',
+        '.unica-kbd-separator',
+      ]) {
+        const label = active.locator(part).first();
+        const pixels = await label.screenshot();
+        const visible = await label.evaluate(async (_, png) => {
+          const image = await createImageBitmap(
+            await (await fetch(`data:image/png;base64,${png}`)).blob(),
+          );
+          const context = new OffscreenCanvas(image.width, image.height).getContext('2d');
+          context.drawImage(image, 0, 0);
+          const { data } = context.getImageData(0, 0, image.width, image.height);
+          // A solid backplate has just two edges. Look for glyphs within a scanline.
+          const rgba = new Uint32Array(data.buffer);
+          for (let y = 0; y < image.height; y++) {
+            let edges = 0;
+            for (let x = 1; x < image.width; x++) {
+              const i = y * image.width + x;
+              if (rgba[i] !== rgba[i - 1]) {
+                edges++;
+              }
+            }
+            if (edges > 4) {
+              return true;
+            }
+          }
+          return false;
+        }, pixels.toString('base64'));
+        assert.ok(visible, `${colorScheme} ${part} must paint visible text`);
+      }
+    }
   },
 };
