@@ -282,50 +282,59 @@ export function CollapsingTrail({
     if (!node) {
       return;
     }
-    return watchTrailWidth(node, open ? panel.current : null, items.length, (overflows) => {
-      const previous = crumbFocus.current;
-      if (previous && lostCrumb(previous)) {
-        crumbFocus.current = undefined;
-        const carrier = panel.current;
+    return watchTrailWidth(
+      node,
+      open ? panel.current : null,
+      items.length,
+      (overflows, resized) => {
+        const previous = crumbFocus.current;
+        if (previous && lostCrumb(previous)) {
+          crumbFocus.current = undefined;
+          const carrier = panel.current;
+          const active = getDeepActiveElement(node.ownerDocument);
+          if (!active || active === previous.from || active === node.ownerDocument.body) {
+            if (previous.to === 'disclosure' && overflows) {
+              focusElement(trigger.current, node.ownerDocument);
+            } else if (overflows && carrier?.matches(':popover-open')) {
+              focusPanelCrumb(carrier, previous);
+            } else if (!overflows) {
+              focusMove.current = {
+                ...previous,
+                to: 'trail',
+                key: previous.key ?? crumbKey(previous.from),
+              };
+            }
+          }
+        }
+        if (overflows === collapsed) {
+          // A style change alone should not undo the user's manual scroll.
+          if (!resized) {
+            return;
+          }
+          if (open && panel.current) {
+            revealContentFocus(panel.current);
+          }
+          if (node.scrollWidth > node.clientWidth) {
+            const focused = getDeepActiveElement(node.ownerDocument);
+            if (focused && node.contains(focused)) {
+              revealInTrail(node, focused);
+            }
+          }
+          return;
+        }
         const active = getDeepActiveElement(node.ownerDocument);
-        if (!active || active === previous.from || active === node.ownerDocument.body) {
-          if (previous.to === 'disclosure' && overflows) {
-            focusElement(trigger.current, node.ownerDocument);
-          } else if (overflows && carrier?.matches(':popover-open')) {
-            focusPanelCrumb(carrier, previous);
-          } else if (!overflows) {
-            focusMove.current = {
-              ...previous,
-              to: 'trail',
-              key: previous.key ?? crumbKey(previous.from),
-            };
-          }
+        if (
+          active &&
+          overflows &&
+          crumbElements(node)
+            .slice(1, -1)
+            .some((item) => composedContains(item, active))
+        ) {
+          focusMove.current = { from: active, to: 'disclosure' };
         }
-      }
-      if (overflows === collapsed) {
-        if (open && panel.current) {
-          revealContentFocus(panel.current);
-        }
-        if (node.scrollWidth > node.clientWidth) {
-          const focused = getDeepActiveElement(node.ownerDocument);
-          if (focused && node.contains(focused)) {
-            revealInTrail(node, focused);
-          }
-        }
-        return;
-      }
-      const active = getDeepActiveElement(node.ownerDocument);
-      if (
-        active &&
-        overflows &&
-        crumbElements(node)
-          .slice(1, -1)
-          .some((item) => composedContains(item, active))
-      ) {
-        focusMove.current = { from: active, to: 'disclosure' };
-      }
-      setDisclosure({ collapsed: overflows, open: false });
-    });
+        setDisclosure({ collapsed: overflows, open: false });
+      },
+    );
   }, [collapsed, items.length, open]);
 
   useIsoLayoutEffect(() => {

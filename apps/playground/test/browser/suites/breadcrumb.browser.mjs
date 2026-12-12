@@ -175,9 +175,10 @@ export default {
     const nav = page.getByRole('navigation', { name: 'Spaced path' });
     const trigger = nav.getByRole('button', { name: 'Ancestors', exact: true });
     await trigger.waitFor();
-    await nav.evaluate((node) => node.parentElement.style.setProperty('--space-12', '8px'));
+    await page.addStyleTag({ content: '[data-density="compact"] { --space-12: 8px }' });
+    await nav.evaluate((node) => node.parentElement.setAttribute('data-density', 'compact'));
     await trigger.waitFor({ state: 'detached' });
-    await nav.evaluate((node) => node.parentElement.style.removeProperty('--space-12'));
+    await nav.evaluate((node) => node.parentElement.removeAttribute('data-density'));
     await trigger.waitFor();
     await nav.evaluate((node) => {
       node.dataset.unicaBreadcrumbSize = 'm';
@@ -219,6 +220,27 @@ export default {
     const first = nav.getByRole('link', { name: 'Systems' });
     const focused = page.locator(':focus');
     await first.and(focused).waitFor();
+    const body = nav.locator('.unica-popover-body');
+    await body.evaluate((node) => {
+      node.scrollTop = node.scrollHeight;
+    });
+    await page.waitForFunction(
+      () =>
+        document
+          .querySelector('.unica-popover-body')
+          ?.style.getPropertyValue('--_scrollbar-activity') === '1',
+    );
+    await page.waitForFunction(
+      () =>
+        !document
+          .querySelector('.unica-popover-body')
+          ?.style.getPropertyValue('--_scrollbar-activity'),
+    );
+    assert.ok(await body.evaluate((node) => node.scrollTop > 0));
+    await assertFocused(first);
+    await body.evaluate((node) => {
+      node.scrollTop = 0;
+    });
     await page.addStyleTag({
       content: '[data-concealed] a[href="#systems"] { visibility: hidden }',
     });

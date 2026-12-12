@@ -13,7 +13,7 @@ export function watchTrailWidth(
   list: HTMLOListElement,
   panel: HTMLDivElement | null,
   expectedCount: number,
-  onMeasure: (overflows: boolean) => void,
+  onMeasure: (overflows: boolean, resized: boolean) => void,
 ): (() => void) | undefined {
   const nav = list.parentElement;
   const view = getLiveView(list.ownerDocument);
@@ -23,7 +23,7 @@ export function watchTrailWidth(
   if (expectedCount < 3) {
     // Short paths only need to keep an already focused link in view.
     const resize = view.ResizeObserver
-      ? new view.ResizeObserver(() => onMeasure(false))
+      ? new view.ResizeObserver(() => onMeasure(false, true))
       : undefined;
     resize?.observe(list);
     return () => resize?.disconnect();
@@ -31,6 +31,7 @@ export function watchTrailWidth(
 
   const columnGap = (): string => view.getComputedStyle(list).columnGap;
   let lastGap: string | undefined;
+  let resized = false;
   let frame: number | undefined;
   const measure = (): void => {
     frame = undefined;
@@ -68,13 +69,19 @@ export function watchTrailWidth(
     if (scrollLeft !== list.scrollLeft) {
       list.scrollLeft = scrollLeft;
     }
-    onMeasure(needed > available + 0.5);
+    onMeasure(needed > available + 0.5, resized);
+    resized = false;
   };
 
   const schedule = (): void => {
     frame ??= view.requestAnimationFrame(measure);
   };
-  const resize = view.ResizeObserver ? new view.ResizeObserver(schedule) : undefined;
+  const resize = view.ResizeObserver
+    ? new view.ResizeObserver(() => {
+        resized = true;
+        schedule();
+      })
+    : undefined;
   const refresh = (): void => {
     resize?.disconnect();
     resize?.observe(nav);
@@ -88,9 +95,17 @@ export function watchTrailWidth(
     }
   };
   const mutations = new view.MutationObserver((records) => {
-    // Ignore our own measurement pass. Author attributes can hide a focused
-    // link without changing its size, even when the attribute name is custom.
-    if (records.every(({ attributeName }) => attributeName === measuring)) {
+    // Neither measuring nor fading the built-in scrollbars changes the path.
+    if (
+      records.every(
+        ({ attributeName, target }) =>
+          attributeName === measuring ||
+          (attributeName === 'style' &&
+            (target === list ||
+              target === panel ||
+              (target instanceof view.Element && target.classList.contains('unica-popover-body')))),
+      )
+    ) {
       return;
     }
     if (!panel && records.every(({ target }) => !nav.contains(target)) && lastGap === columnGap()) {
@@ -109,12 +124,7 @@ export function watchTrailWidth(
   });
   // Ancestors can change the inherited gap or hide a link in the open panel.
   for (let parent = nav.parentElement; parent; parent = parent.parentElement) {
-    mutations.observe(
-      parent,
-      panel
-        ? { attributes: true }
-        : { attributes: true, attributeFilter: ['class', 'style', 'data-theme'] },
-    );
+    mutations.observe(parent, { attributes: true });
   }
   refresh();
   view.addEventListener('resize', schedule);

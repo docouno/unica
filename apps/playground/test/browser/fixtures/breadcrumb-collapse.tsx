@@ -122,18 +122,20 @@ export default function BreadcrumbCollapseFixture(): JSX.Element {
           </Breadcrumb>
         </StrictMode>
       </div>
-      <div style={{ inlineSize: 182 }}>
-        <Breadcrumb aria-label="Growing path" overflow="collapse">
-          <BreadcrumbLink href="#workspace">Workspace</BreadcrumbLink>
-          <BreadcrumbLink href="#systems" disabled={!hasRoute}>
-            Systems
-          </BreadcrumbLink>
-          {hasCurrent &&
-            Array.from('ABCDEFGHIJKL', (name) => <span key={name}>Section {name}</span>)}
-          <BreadcrumbLink href="#guides">Recovery guides</BreadcrumbLink>
-          {hasCurrent && <BreadcrumbPage>Backup</BreadcrumbPage>}
-        </Breadcrumb>
-      </div>
+      <UnicaProvider scrollbars="auto-hide">
+        <div style={{ inlineSize: 182 }} data-unica-scrollbars="auto-hide">
+          <Breadcrumb aria-label="Growing path" overflow="collapse">
+            <BreadcrumbLink href="#workspace">Workspace</BreadcrumbLink>
+            <BreadcrumbLink href="#systems" disabled={!hasRoute}>
+              Systems
+            </BreadcrumbLink>
+            {hasCurrent &&
+              Array.from('ABCDEFGHIJKL', (name) => <span key={name}>Section {name}</span>)}
+            <BreadcrumbLink href="#guides">Recovery guides</BreadcrumbLink>
+            {hasCurrent && <BreadcrumbPage>Backup</BreadcrumbPage>}
+          </Breadcrumb>
+        </div>
+      </UnicaProvider>
       <div
         data-testid="static-slot"
         style={{ inlineSize: 'min(100%, var(--example-trail-width, 140px))' }}

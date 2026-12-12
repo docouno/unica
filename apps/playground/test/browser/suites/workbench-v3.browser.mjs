@@ -90,12 +90,21 @@ export default {
   }) => {
     await page.setViewportSize({ width: 1440, height: 940 });
     const frame = page.locator('iframe').first().contentFrame();
-    await page.goto(
-      new URL('/?item=04-document-reader&family=frost&scheme=dark&vp=1440', origin).href,
-    );
+    await page.goto(new URL('/?item=04-document-reader&solo=frost-dark&vp=1440', origin).href);
     const search = page.getByRole('searchbox', { name: 'Search components and scenes' });
     const action = frame.locator('button:visible').first();
     await action.waitFor({ timeout: 20_000 });
+    const filter = page
+      .getByRole('group', { name: 'Component status' })
+      .getByRole('button', { name: 'UI', exact: true });
+    await filter.focus();
+    await frame.getByRole('button', { name: 'Account', exact: true }).hover();
+    const hint = frame.locator('[role="tooltip"]:popover-open');
+    await hint.waitFor();
+    await page.keyboard.press('Escape');
+    await hint.waitFor({ state: 'hidden' });
+    await assertFocused(filter);
+    assert.equal(new URL(page.url()).searchParams.get('solo'), 'frost-dark');
     for (const key of ['/', 'Control+k']) {
       await action.press(key);
       await assertFocused(search);

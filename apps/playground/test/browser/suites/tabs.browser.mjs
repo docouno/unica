@@ -67,6 +67,17 @@ export default {
       }
     });
     assert.equal((await getBox(views)).width, initial.width);
+    await page.addStyleTag({
+      content:
+        '@media (max-width: 1500px) { [data-testid="tabs-toolbar"] { --size-m-padding-x: 10px } }',
+    });
+    await page.setViewportSize({ width: 1480, height: 600 });
+    await page.waitForFunction(
+      () => document.querySelector('[role="tablist"]').clientWidth >= 1024,
+    );
+    await page.setViewportSize({ width: 1580, height: 600 });
+    await page.waitForFunction(() => document.querySelector('[role="tablist"]').clientWidth < 1024);
+    assert.equal((await getBox(views)).width, initial.width);
     await change(page, {
       flush: true,
       width: 900,
@@ -75,6 +86,10 @@ export default {
       labels: ['Board', 'Table'],
     });
     const flush = await getBox(views);
+    await toolbar.evaluate((node) => node.style.setProperty('--space-2', '16px'));
+    assert.ok((await getBox(views)).width > flush.width);
+    await toolbar.evaluate((node) => node.style.removeProperty('--space-2'));
+    assert.equal((await getBox(views)).width, flush.width);
     await change(page, { flush: false });
     const ordinary = await getBox(views);
     assert.ok(ordinary.width > flush.width);

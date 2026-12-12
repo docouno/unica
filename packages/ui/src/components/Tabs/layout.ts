@@ -215,7 +215,29 @@ function measureItems(
   return { start, end, rtl, hints };
 }
 
+function readingArea(list: HTMLDivElement): string {
+  const css = getComputedStyleSafe(list);
+  const strip = list.firstElementChild;
+  const font = strip && getComputedStyleSafe(strip);
+  return [
+    css?.direction,
+    css?.scrollPaddingInlineStart,
+    list.parentElement?.dataset.unicaTabsSize,
+    list.parentElement?.hasAttribute('data-unica-tabs-flush'),
+    font?.getPropertyValue('--_tabs-padding'),
+    font?.getPropertyValue('--_tabs-icon'),
+    font?.getPropertyValue('--_tabs-gap'),
+    font?.columnGap,
+    font?.fontFamily,
+    font?.fontWeight,
+    font?.getPropertyValue('--text-size-caption-m'),
+    font?.fontSize,
+    font?.letterSpacing,
+  ].join(':');
+}
+
 interface TabsLayout extends Layout {
+  readonly metricsChanged: () => boolean;
   readonly sync: () => void;
   readonly update: () => void;
   readonly reveal: (node: HTMLButtonElement) => void;
@@ -283,7 +305,15 @@ export function useTabsLayout(
     update();
   }, [horizontal, items, listRef, selected, update]);
 
+  const lastArea = useRef<string | undefined>(undefined);
+  const metricsChanged = useCallback((): boolean => {
+    const list = listRef.current;
+    return !!list && lastArea.current !== readingArea(list);
+  }, [listRef]);
   const sync = useCallback((): void => {
+    if (listRef.current) {
+      lastArea.current = readingArea(listRef.current);
+    }
     if (horizontal && listRef.current) {
       updateIntrinsicWidth(listRef.current);
     }
@@ -306,15 +336,19 @@ export function useTabsLayout(
     }
     const frame = createFrameJob(list.ownerDocument, {
       // Resizing the slot does not change the natural width of the tabs.
-      measure: () => (list.parentElement?.hasAttribute(measuredAttribute) ? syncViewport : sync),
+      measure: () =>
+        list.parentElement?.hasAttribute(measuredAttribute) && !metricsChanged()
+          ? syncViewport
+          : sync,
     });
     const resize = view.ResizeObserver && new view.ResizeObserver(frame.schedule);
+    view.addEventListener('resize', frame.schedule);
     resize?.observe(list);
     if (list.firstElementChild) {
       resize?.observe(list.firstElementChild);
     }
     for (const { node } of items) {
-      resize?.observe(node);
+      resize?.observe(node, { box: 'border-box' });
       for (const slot of node.querySelectorAll(`${countSelector}, ${labelSelector}`)) {
         resize?.observe(slot);
       }
@@ -328,12 +362,13 @@ export function useTabsLayout(
 
     return () => {
       resize?.disconnect();
+      view.removeEventListener('resize', frame.schedule);
       frame.dispose();
       fonts?.removeEventListener('loadingdone', sync);
       contrast?.removeEventListener('change', sync);
       pointer?.removeEventListener('change', sync);
     };
-  }, [items, listRef, sync, syncViewport]);
+  }, [items, listRef, metricsChanged, sync, syncViewport]);
 
   const markBrowsing = useCallback((): void => {
     browsing.current = true;
@@ -368,5 +403,5 @@ export function useTabsLayout(
     update();
   }
 
-  return { ...layout, sync, update, reveal, markBrowsing, browse };
+  return { ...layout, sync, metricsChanged, update, reveal, markBrowsing, browse };
 }

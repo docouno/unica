@@ -4,7 +4,7 @@ import { useRovingFocus } from '../../core/collections/useRovingFocus.js';
 import { composeEventHandlers } from '../../core/composeEventHandlers.js';
 import { cx, dataFlag } from '../../core/cx.js';
 import { warnOnce } from '../../core/devWarning.js';
-import { getComputedStyleSafe, getDefaultView, matchesSafe } from '../../core/dom.js';
+import { getDefaultView, matchesSafe } from '../../core/dom.js';
 import { observeFocusTransfer } from '../../core/focus-transfer.js';
 import { observeControlPath } from '../../core/forms/observeControlPath.js';
 import { defineGlyph } from '../../core/glyph.js';
@@ -82,12 +82,8 @@ export function TabsList({
     };
     return mergeRefs(viewport, register, ref);
   }, [attachList, ref]);
-  const { start, end, rtl, hints, sync, update, reveal, markBrowsing, browse } = useTabsLayout(
-    viewport,
-    committedItems,
-    selected,
-    orientation,
-  );
+  const { start, end, rtl, hints, sync, metricsChanged, update, reveal, markBrowsing, browse } =
+    useTabsLayout(viewport, committedItems, selected, orientation);
   const entry = getEntryItem(items, selected)?.key ?? null;
   const roving = useRovingFocus<HTMLButtonElement>({
     items,
@@ -142,24 +138,6 @@ export function TabsList({
       sync();
     };
     // The path also catches disabled fieldsets and first-legend changes outside the list.
-    const readingArea = (): string => {
-      const css = getComputedStyleSafe(list);
-      const strip = list.firstElementChild;
-      const font = strip && getComputedStyleSafe(strip);
-      return [
-        css?.direction,
-        css?.scrollPaddingInlineStart,
-        list.parentElement?.dataset.unicaTabsSize,
-        list.parentElement?.hasAttribute('data-unica-tabs-flush'),
-        font?.getPropertyValue('--_tabs-padding'),
-        font?.getPropertyValue('--_tabs-icon'),
-        font?.getPropertyValue('--_tabs-gap'),
-        font?.fontFamily,
-        font?.fontSize,
-        font?.letterSpacing,
-      ].join(':');
-    };
-    let previousArea = readingArea();
     let observing = false;
     const stopPath = observeControlPath(
       list,
@@ -168,11 +146,9 @@ export function TabsList({
           return;
         }
         publish();
-        const nextArea = readingArea();
         // Installing or removing our own arrows changes the frame's children,
         // but only inherited geometry changes should interrupt a browse.
-        if (nextArea !== previousArea) {
-          previousArea = nextArea;
+        if (metricsChanged()) {
           sync();
         }
       },
@@ -191,7 +167,7 @@ export function TabsList({
       stopPath();
       content.disconnect();
     };
-  }, [publish, sync]);
+  }, [metricsChanged, publish, sync]);
 
   const label = nonBlank(ariaLabel);
   const labelledBy = nonBlank(ariaLabelledBy);

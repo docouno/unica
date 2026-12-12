@@ -754,7 +754,7 @@
     flex: none;
   }
 
-  .unica-app-shell-sheet-header {
+  .unica-app-shell-sheet-header:not([hidden]) {
     display: flex;
     flex: none;
     align-items: center;

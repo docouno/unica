@@ -1194,7 +1194,7 @@ export function WorkbenchApp({ config }: WorkbenchAppProps): ReactElement {
     const elementType = doc.defaultView?.HTMLElement;
     const target = elementType && event.target instanceof elementType ? event.target : null;
     if (event.key === 'Escape') {
-      if (!route.solo || event.ctrlKey || event.metaKey || event.shiftKey) {
+      if (event.ctrlKey || event.metaKey || event.shiftKey) {
         return;
       }
       const editableTarget =
@@ -1209,6 +1209,28 @@ export function WorkbenchApp({ config }: WorkbenchAppProps): ReactElement {
           (dialog) => !dialog.matches('[role="presentation"], [role="none"]'),
         ) || Boolean(target?.closest('[role="dialog"], [role="alertdialog"]'));
       if (editableTarget || hasOpenDialog || hasOpenLightDismissPopover(doc)) {
+        return;
+      }
+      // Hovering a preview does not move keyboard focus out of the catalog.
+      // Give a visible hint in that frame the first chance to consume Escape.
+      if (doc === document) {
+        const preview = rootRef.current?.querySelector<HTMLIFrameElement>('iframe[srcdoc]:hover');
+        const hint = preview?.contentDocument?.querySelector('[role="tooltip"]:popover-open');
+        if (
+          hint &&
+          !hint.dispatchEvent(
+            new KeyboardEvent('keydown', {
+              key: 'Escape',
+              bubbles: true,
+              cancelable: true,
+            }),
+          )
+        ) {
+          event.preventDefault();
+          return;
+        }
+      }
+      if (!route.solo) {
         return;
       }
       event.preventDefault();

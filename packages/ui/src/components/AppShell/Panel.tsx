@@ -598,19 +598,22 @@ export function Panel({
           data-unica-dialog-whole-scroll={dataFlag(wholeScroll)}
           tabIndex={-1}
         >
-          {!useAsideHeader && (
-            <div className="unica-app-shell-sheet-header">
-              <h2
-                id={`${id}-title`}
-                ref={heading}
-                className="unica-app-shell-sheet-title"
-                tabIndex={-1}
-              >
-                {name}
-              </h2>
-              {close}
-            </div>
-          )}
+          {/* Keep this slot before the host moved into the sheet, even if its owner changes. */}
+          <div className="unica-app-shell-sheet-header" hidden={useAsideHeader}>
+            {!useAsideHeader && (
+              <>
+                <h2
+                  id={`${id}-title`}
+                  ref={heading}
+                  className="unica-app-shell-sheet-title"
+                  tabIndex={-1}
+                >
+                  {name}
+                </h2>
+                {close}
+              </>
+            )}
+          </div>
           {rail && (
             <MobileRail
               visible={frame.railPresent}

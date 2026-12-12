@@ -184,6 +184,18 @@ export default {
     const heading = page.getByTestId('inspector-heading');
     await assertFocused(heading);
     const sheet = page.getByRole('dialog', { name: 'Параметры инспектора', exact: true });
+    const aside = page.locator('dialog[open] aside').filter({ has: heading });
+    await aside.evaluate((node) => {
+      node.inert = true;
+    });
+    const close = sheet.getByRole('button', { name: 'Закрыть инспектор' });
+    await close.waitFor();
+    assert.ok((await getBox(close)).y < (await getBox(aside)).y);
+    await aside.evaluate((node) => {
+      node.inert = false;
+    });
+    await page.getByRole('dialog', { name: 'Filters', exact: true }).waitFor();
+    await heading.focus();
     for (const target of [heading, page.getByTestId('shell')]) {
       await target.evaluate((node) => node.toggleAttribute('data-title-hidden', true));
       await sheet.waitFor();
