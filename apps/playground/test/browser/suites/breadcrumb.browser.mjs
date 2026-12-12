@@ -37,7 +37,9 @@ function waitForVisibleTrailFocus(page, width = 56) {
   return page.waitForFunction((limit) => {
     const target = document.activeElement;
     const list = target.closest('ol');
-    if (!list || list.clientWidth > limit) return false;
+    if (!list || list.clientWidth > limit) {
+      return false;
+    }
     const item = target.getBoundingClientRect();
     const bounds = list.getBoundingClientRect();
     return item.left >= bounds.left - 1 && item.right <= bounds.right + 1;
@@ -272,7 +274,9 @@ export default {
       await page.waitForFunction(() => {
         const node = document.activeElement;
         const body = node.closest('.unica-popover-body');
-        if (!body || body.scrollTop === 0) return false;
+        if (!body || body.scrollTop === 0) {
+          return false;
+        }
         const item = node.getBoundingClientRect();
         const bounds = body.getBoundingClientRect();
         return (

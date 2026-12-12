@@ -190,7 +190,15 @@ export default {
     await page.keyboard.press('Escape');
     await card.waitFor({ state: 'hidden' });
     await link.focus();
-    await link.press('/');
+    // Raw views have no search field to take focus. Check cancellation directly.
+    const allowed = await link.evaluate((node) =>
+      [{ key: '/' }, { key: 'k', ctrlKey: true }].map((shortcut) =>
+        node.dispatchEvent(
+          new KeyboardEvent('keydown', { ...shortcut, bubbles: true, cancelable: true }),
+        ),
+      ),
+    );
+    assert.deepEqual(allowed, [true, true]);
     await assertFocused(link);
     assert.equal(new URL(page.url()).searchParams.get('raw'), '1');
   },
