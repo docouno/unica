@@ -12,27 +12,50 @@
   inset: auto;
   margin: 0;
   max-inline-size: var(--editor-popover-max-width, calc(100vw - 24px));
-  /* Six single-line options, their gaps, panel padding and border. */
-  --suggestion-panel-height: calc(
-    6 * var(--size-s-height) + 5 * var(--space-2) + 2 * var(--space-4) + 2px
-  );
+  overflow: hidden;
+}
+
+.suggestion-menu-preview-scroll {
+  /* Keep the native thumb away from the surface, and hint at the next result on overlay scrollbars. */
+  margin: var(--space-4);
   max-block-size: min(
-    var(--suggestion-panel-height),
-    var(--editor-popover-max-height, calc(100vh - 24px))
+    calc(6.5 * var(--size-s-height) + 6 * var(--space-2)),
+    calc(var(--editor-popover-max-height, 100dvh - 24px) - 2 * var(--space-4) - 2px)
   );
+  border-radius: var(--size-s-radius);
   overflow: auto;
   overscroll-behavior: contain;
+  scroll-padding-block: var(--space-12);
+}
+
+@media (forced-colors: none) {
+  .suggestion-menu-preview-scroll[data-more-above] {
+    --suggestion-fade-start: var(--space-12);
+  }
+
+  .suggestion-menu-preview-scroll[data-more-below] {
+    --suggestion-fade-end: var(--space-12);
+  }
+
+  .suggestion-menu-preview-scroll:is([data-more-above], [data-more-below]) {
+    mask-image: linear-gradient(
+      to bottom,
+      transparent,
+      black var(--suggestion-fade-start, 0px),
+      black calc(100% - var(--suggestion-fade-end, 0px)),
+      transparent
+    );
+  }
 }
 
 .suggestion-menu-preview-options {
   position: relative;
   display: grid;
   gap: var(--space-2);
-  padding: var(--space-4);
 }
 
-.suggestion-menu-preview-options:empty {
-  padding: 0;
+.suggestion-menu-preview:not([popover]) > .suggestion-menu-preview-options:not(:empty) {
+  margin: var(--space-4);
 }
 
 .suggestion-menu-preview-row {
@@ -47,6 +70,7 @@
 }
 
 .suggestion-menu-preview-hint {
+  position: relative;
   grid-area: 1 / 1;
   align-self: center;
   justify-self: end;
@@ -60,8 +84,33 @@
   pointer-events: none;
 }
 
-.suggestion-menu-preview-options [data-suggestion-active] {
-  border-inline-start-color: var(--fg-secondary);
+.suggestion-menu-preview-row > [role='option'] {
+  position: relative;
+}
+
+.suggestion-menu-preview-row > [data-suggestion-active] + .suggestion-menu-preview-hint {
+  color: var(--neutral-hover-fg);
+}
+
+@media (hover: hover) {
+  .suggestion-menu-preview-row
+    > [role='option']:not([aria-disabled='true']):hover
+    + .suggestion-menu-preview-hint {
+    color: var(--neutral-hover-fg);
+  }
+}
+
+.suggestion-menu-preview-options [data-suggestion-active]::before {
+  position: absolute;
+  inset-inline-start: calc((var(--space-8) - var(--space-2)) / 2);
+  inset-block: 0;
+  margin-block: auto;
+  inline-size: var(--space-2);
+  block-size: var(--size-s-icon);
+  border-radius: var(--radius-full);
+  background: var(--fg-muted);
+  pointer-events: none;
+  content: '';
 }
 
 .suggestion-menu-preview-empty {
@@ -70,6 +119,10 @@
 }
 
 @media (forced-colors: active) {
+  .suggestion-menu-preview-options [data-suggestion-active]::before {
+    display: none;
+  }
+
   .suggestion-menu-preview-options [data-suggestion-active] {
     outline: 2px solid Highlight;
     outline-offset: -2px;

@@ -7,6 +7,9 @@ import {
   SourceCheck,
 } from './disclosure-list.examples.js';
 
+import { NestedChecks } from './nested-checks.example.js';
+import nestedChecksSource from './nested-checks.example.tsx?raw';
+
 export default defineComponent({
   id: 'disclosure-list',
   title: 'DisclosureList & CollapsibleRow',
@@ -115,6 +118,15 @@ import { CollapsibleRow, DisclosureList, RecordFrameItem } from '../../prototype
     },
   ],
   compositions: [
+    {
+      id: 'nested-checks',
+      title: 'Nested checks and source files',
+      mode: 'live',
+      caption:
+        'Open each level independently. The summary and status share one trigger. Source icons belong to the inner list.',
+      code: nestedChecksSource,
+      render: withOverlaySurface(({ ctx }) => <NestedChecks subject={ctx.subject} />, 'border-box'),
+    },
     {
       id: 'source-check',
       title: 'Technical evidence',

@@ -138,11 +138,6 @@
     padding-inline: var(--space-16);
     border-block-end: 1px solid var(--border-subtle);
     cursor: text;
-    transition: border-color var(--_btn-state-duration) ease;
-  }
-
-  .unica-command-input-bar:focus-within {
-    border-block-end-color: color-mix(in srgb, var(--focus-ring-color) 42%, var(--border-subtle));
   }
 
   .unica-command-input-icon {
@@ -244,9 +239,11 @@
     --_command-item-active-bg: color-mix(in srgb, var(--fg-primary) 11%, transparent);
     --_command-item-press-bg: color-mix(in srgb, var(--fg-primary) 16%, transparent);
 
+    position: relative;
     box-sizing: border-box;
+    flex-wrap: wrap;
     align-items: flex-start;
-    gap: var(--space-12);
+    gap: var(--space-4) var(--space-12);
     min-inline-size: 0;
     min-block-size: var(--size-m-height);
     padding-block: var(--space-8);
@@ -271,8 +268,21 @@
 
   .unica-command-item[data-unica-command-active]:not([data-unica-command-disabled]) {
     --_command-item-secondary: var(--fg-secondary);
-    border-inline-start-color: var(--_command-item-secondary);
     background: var(--_command-item-active-bg);
+  }
+
+  /* The keyboard marker sits inside the gutter, clear of the row corners. */
+  .unica-command-item[data-unica-command-active]:not([data-unica-command-disabled])::before {
+    position: absolute;
+    inset-inline-start: calc((var(--space-12) - var(--space-2)) / 2);
+    inset-block: 0;
+    margin-block: auto;
+    inline-size: var(--space-2);
+    block-size: var(--size-s-icon);
+    border-radius: var(--radius-full);
+    background: var(--fg-muted);
+    pointer-events: none;
+    content: '';
   }
 
   .unica-command-item:not([data-unica-command-disabled]):active {
@@ -301,7 +311,8 @@
 
   .unica-command-item-body {
     display: flex;
-    flex: 1 1 auto;
+    /* Give the title room before a wide shortcut moves to the next line. */
+    flex: 1 1 min(36%, 7em);
     flex-direction: column;
     gap: var(--space-2);
     min-inline-size: 0;
@@ -328,10 +339,14 @@
 
   .unica-command-item-aside {
     display: inline-flex;
-    flex: 0 1 auto;
+    flex: none;
+    flex-wrap: wrap;
+    align-self: center;
     align-items: center;
-    gap: var(--space-8);
+    justify-content: flex-end;
+    gap: var(--space-4) var(--space-8);
     min-inline-size: 0;
+    max-inline-size: 100%;
     min-block-size: var(--text-size-body-s-lh);
     margin-inline-start: auto;
     color: var(--_command-item-secondary);
@@ -353,9 +368,16 @@
   .unica-command-item-trailing {
     display: inline-flex;
     flex: none;
+    max-inline-size: 100%;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-4);
     color: inherit;
+  }
+
+  .unica-command-item-trailing > .unica-kbd-group {
+    max-inline-size: 100%;
+    flex-wrap: wrap;
   }
 
   .unica-command-item[data-unica-command-disabled]
@@ -414,7 +436,6 @@
 
   @media (prefers-reduced-motion: reduce) {
     .unica-command-trigger,
-    .unica-command-input-bar,
     .unica-command-input-icon,
     .unica-command-item {
       transition: none;
@@ -447,10 +468,13 @@
     }
 
     .unica-command-item[data-unica-command-active]:not([data-unica-command-disabled]) {
-      border-color: Highlight;
-      border-inline-start-color: HighlightText;
+      border-color: HighlightText;
       background: Highlight;
       color: HighlightText;
+    }
+
+    .unica-command-item[data-unica-command-active]::before {
+      display: none;
     }
 
     .unica-command-item[data-unica-command-active]:not([data-unica-command-disabled])

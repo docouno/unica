@@ -1,6 +1,8 @@
 import { defineComponent } from '../../workbench/types.js';
 import type { PropSchema } from '../../workbench/types.js';
 import { withOverlaySurface } from '../shared/with-overlay-surface.js';
+import { CompareVersions } from './compare-versions.example.js';
+import compareVersionsSource from './compare-versions.example.tsx?raw';
 import { DeliveryLog } from './delivery-log.example.js';
 import deliveryLogSource from './delivery-log.example.tsx?raw';
 import { RevisionHistory } from './revision-history.example.js';
@@ -97,6 +99,18 @@ import { Timeline, TimelineItem } from '../../prototypes/timeline/timeline.proto
     },
   ],
   compositions: [
+    {
+      id: 'compare-versions',
+      title: 'Choose versions to compare',
+      mode: 'live',
+      caption:
+        'Toggle any version with the keyboard or pointer. The example owns the set of pressed buttons.',
+      code: compareVersionsSource,
+      render: withOverlaySurface(
+        ({ ctx }) => <CompareVersions subject={ctx.subject} />,
+        'border-box',
+      ),
+    },
     {
       id: 'revision-history',
       title: 'Document revisions',

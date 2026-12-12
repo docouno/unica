@@ -96,6 +96,7 @@ export function SuggestionMenu({
   ...props
 }: SuggestionMenuProps): ReactElement {
   const [panel, setPanel] = useState<HTMLDivElement | null>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
   const dismiss = useRef(onDismiss);
   useLayoutEffect(() => {
     dismiss.current = onDismiss;
@@ -127,24 +128,42 @@ export function SuggestionMenu({
     return () => ownerDocument.removeEventListener('pointerdown', outside, true);
   }, [open, editor, panel]);
 
-  const activeId = props.activeKey ? props.optionId(props.activeKey) : undefined;
   useLayoutEffect(() => {
-    if (!open || !panel || !activeId) {
+    const scroll = scrollRef.current;
+    const list = scroll?.firstElementChild;
+    if (!open || !scroll || !list) {
       return;
     }
-    const active = panel.ownerDocument.getElementById(activeId);
-    if (!active || !panel.contains(active)) {
+    const updateEdges = (): void => {
+      scroll.toggleAttribute('data-more-above', scroll.scrollTop > 1);
+      scroll.toggleAttribute(
+        'data-more-below',
+        scroll.scrollHeight - scroll.clientHeight - scroll.scrollTop > 1,
+      );
+    };
+    const observer = new ResizeObserver(updateEdges);
+    observer.observe(scroll);
+    observer.observe(list);
+    scroll.addEventListener('scroll', updateEdges);
+    updateEdges();
+    return () => {
+      observer.disconnect();
+      scroll.removeEventListener('scroll', updateEdges);
+    };
+  }, [open, panel]);
+
+  const activeId = props.activeKey ? props.optionId(props.activeKey) : undefined;
+  useLayoutEffect(() => {
+    const scroll = scrollRef.current;
+    if (!open || !scroll || !activeId) {
+      return;
+    }
+    const active = scroll.ownerDocument.getElementById(activeId);
+    if (!active || !scroll.contains(active)) {
       return;
     }
 
-    const viewport = panel.getBoundingClientRect();
-    const row = active.getBoundingClientRect();
-    const scale = viewport.height / panel.offsetHeight || 1;
-    const delta =
-      row.bottom > viewport.bottom
-        ? row.bottom - viewport.bottom
-        : Math.min(0, row.top - viewport.top);
-    panel.scrollBy(0, delta / scale);
+    active.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [open, panel, activeId, props.options]);
 
   return (
@@ -154,7 +173,7 @@ export function SuggestionMenu({
         popover="manual"
         tabIndex={-1}
         data-surface="overlay"
-        className="suggestion-menu-preview unica-overlay-surface unica-scrollbar"
+        className="suggestion-menu-preview unica-overlay-surface"
         onMouseDown={(event) => {
           // Keep the editor focused through row clicks and native scrollbar drags.
           if (event.button === 0) {
@@ -162,7 +181,14 @@ export function SuggestionMenu({
           }
         }}
       >
-        {open && <SuggestionOptions {...props} />}
+        <div
+          ref={scrollRef}
+          className="suggestion-menu-preview-scroll unica-scrollbar"
+          data-unica-scrollbar="always"
+          tabIndex={-1}
+        >
+          {open && <SuggestionOptions {...props} />}
+        </div>
       </div>
       <span className="unica-visually-hidden" role="status">
         {open && !props.options.length ? props.emptyMessage : ''}

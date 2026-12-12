@@ -25,6 +25,19 @@ export function Timeline({ className, children, ...props }: TimelineProps): Reac
   );
 }
 
+export function TimelineAction({
+  className,
+  ...props
+}: Omit<ComponentPropsWithoutRef<'button'>, 'type'>): ReactElement {
+  return (
+    <button
+      {...props}
+      type="button"
+      className={['timeline-preview-action', className].filter(Boolean).join(' ')}
+    />
+  );
+}
+
 export function TimelineItem({
   title,
   time,

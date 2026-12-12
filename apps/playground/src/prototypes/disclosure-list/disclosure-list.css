@@ -50,7 +50,7 @@
 
 .record-frame-preview-main {
   display: flex;
-  flex: 1 1 13rem;
+  flex: 1 1 12rem;
   align-items: center;
   gap: var(--space-4);
   min-inline-size: 0;
@@ -62,6 +62,25 @@
 
 .record-frame-preview-title {
   min-inline-size: 0;
+}
+
+.record-frame-preview-summary {
+  display: flex;
+  min-inline-size: 0;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-12);
+}
+
+.record-frame-preview-name {
+  flex: 1 1 10rem;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.record-frame-preview-summary > .record-frame-preview-meta {
+  font-weight: 400;
+  max-inline-size: 100%;
 }
 
 .record-frame-preview-label {
@@ -99,6 +118,7 @@
 
 .record-frame-preview-meta {
   min-inline-size: 0;
+  overflow-wrap: anywhere;
   color: var(--fg-muted);
   font-size: var(--text-size-caption-l);
   line-height: var(--text-size-caption-l-lh);
@@ -106,6 +126,21 @@
 
 .record-frame-preview-details {
   padding: var(--space-4) var(--space-12) var(--space-12);
+}
+
+/* A child group shares the parent frame. Only the caret column adds depth. */
+.record-frame-preview-details:has(> .record-frame-preview) {
+  padding: 0 var(--space-8) var(--space-8);
+  padding-inline-start: calc(var(--space-8) + var(--size-m-icon) + var(--size-m-gap));
+}
+
+.record-frame-preview-details > .record-frame-preview {
+  border: 0;
+  border-radius: 0;
+}
+
+.record-frame-preview-details .record-frame-preview-header {
+  padding: var(--space-2) 0;
 }
 
 @media (forced-colors: active) {

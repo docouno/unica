@@ -67,13 +67,7 @@ export function ExpandQuery({ ctx }: PreviewProps): ReactElement {
     <Collapsible defaultOpen size="s" style={{ inlineSize: 'min(100%, 36rem)' }}>
       <CollapsibleTrigger>Show the source query</CollapsibleTrigger>
       <CollapsibleContent>
-        <CodeBlock
-          {...ctx.subject}
-          language="SQL"
-          source={longSource}
-          lineNumbers
-          renderLine={decorateLine}
-        />
+        <CodeBlock {...ctx.subject} language="SQL" source={longSource} lineNumbers />
       </CollapsibleContent>
     </Collapsible>
   );

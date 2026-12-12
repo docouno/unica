@@ -8,9 +8,11 @@ import {
   ListItemTitle,
 } from '@docouno/unica';
 import type { CollapsibleProps, ListItemProps, ListProps } from '@docouno/unica';
-import { useId } from 'react';
+import { createContext, useContext, useId } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 import './disclosure-list.css';
+
+const RowSize = createContext<'s' | 'm'>('m');
 
 type FrameProps = ListProps & {
   readonly dividers?: never;
@@ -20,7 +22,7 @@ type FrameProps = ListProps & {
 };
 
 interface RecordSlots {
-  readonly label: string;
+  readonly label: ReactNode;
   readonly selection?: ReactNode;
   readonly meta?: ReactNode;
   readonly actions?: ReactNode;
@@ -41,7 +43,7 @@ export function DisclosureList({ className, ...props }: FrameProps): ReactElemen
       {...props}
       className={['record-frame-preview', className].filter(Boolean).join(' ')}
       markers={false}
-      size="m"
+      size={useContext(RowSize)}
     />
   );
 }
@@ -50,11 +52,9 @@ function RecordHeader({
   selection,
   title,
   meta,
-  metaId,
   actions,
 }: Omit<RecordSlots, 'label'> & {
   readonly title: ReactNode;
-  readonly metaId?: string;
 }): ReactElement {
   const hasMeta = Boolean(meta) || meta === 0;
   return (
@@ -66,7 +66,7 @@ function RecordHeader({
       {(hasMeta || actions) && (
         <div className="record-frame-preview-tail">
           {hasMeta && (
-            <div className="record-frame-preview-meta" id={metaId}>
+            <div className="record-frame-preview-meta">
               {typeof meta === 'string' ? <bdi>{meta}</bdi> : meta}
             </div>
           )}
@@ -90,6 +90,8 @@ export function CollapsibleRow({
   className,
   ...props
 }: CollapsibleRowProps): ReactElement {
+  const size = useContext(RowSize);
+  const labelId = useId();
   const metaId = useId();
   const hasMeta = Boolean(meta) || meta === 0;
   return (
@@ -99,6 +101,7 @@ export function CollapsibleRow({
     >
       <Collapsible
         className="record-frame-preview-body"
+        size={size}
         disabled={disabled}
         open={open}
         defaultOpen={defaultOpen}
@@ -106,20 +109,30 @@ export function CollapsibleRow({
       >
         <RecordHeader
           selection={selection}
-          meta={meta}
-          metaId={metaId}
           actions={actions}
           title={
             <CollapsibleTrigger
               className="record-frame-preview-title"
+              aria-labelledby={labelId}
               aria-describedby={hasMeta ? metaId : undefined}
             >
-              <bdi>{label}</bdi>
+              <span className="record-frame-preview-summary">
+                <span className="record-frame-preview-name" id={labelId}>
+                  {typeof label === 'string' ? <bdi>{label}</bdi> : label}
+                </span>
+                {hasMeta && (
+                  <span className="record-frame-preview-meta" id={metaId}>
+                    {typeof meta === 'string' ? <bdi>{meta}</bdi> : meta}
+                  </span>
+                )}
+              </span>
             </CollapsibleTrigger>
           }
         />
         <CollapsibleContent padded={false}>
-          <div className="record-frame-preview-details">{children}</div>
+          <RowSize value="s">
+            <div className="record-frame-preview-details">{children}</div>
+          </RowSize>
         </CollapsibleContent>
       </Collapsible>
     </ListItem>

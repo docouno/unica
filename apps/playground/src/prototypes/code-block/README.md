@@ -2,7 +2,7 @@
 
 Readers can inspect, select and copy a source listing in a document, an editor preview or a technical detail panel. Use inline Code for a literal inside a sentence.
 
-The low-emphasis surface has one border and the small surface radius. The optional header contains a wrapping monospace language or file label at inline start and the compact CopyButton at inline end. A divider sits between the header and the code. Without either slot, the header and divider disappear. The header inherits the page direction. The code and the numbering gutter read left to right.
+The low-emphasis surface has one border and the small surface radius. The optional header contains a wrapping monospace language or file label at inline start and the compact CopyButton at inline end. The header has 4 px of padding above, below and at the logical end. The copy target stays vertically centered when the label or feedback wraps. The label starts 12 px inside the frame and keeps that inset at both ends when used alone. A divider sits between the header and the code. Without either slot, the header and divider disappear. The header inherits the page direction. The code and the numbering gutter read left to right.
 
 One named scroll area holds the code, including its indentation, blank lines and trailing line break. Its horizontal scrollbar handles long lines. A consumer can bound its height so it also scrolls vertically. The header remains in place. Tab focuses the viewport and shows a two-pixel inset ring. The arrow keys scroll the focused viewport. The language label provides its accessible name when present. A caller can name the viewport explicitly, and an unnamed listing defaults to “Code listing.” Text selection follows the browser's native behavior.
 

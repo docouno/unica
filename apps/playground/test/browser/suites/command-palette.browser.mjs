@@ -68,20 +68,30 @@ for (const [index, theme] of THEMES.entries()) {
       assert.ok(ratio >= 4.5, `${theme} ${part}: ${ratio.toFixed(2)}:1`);
     }
 
-    // Sample the edge ink against the same painted row behind its metadata.
-    const edgeInk = await active.evaluate((row) => {
+    const marker = await active.evaluate((row) => {
       const style = getComputedStyle(row);
-      return style.borderInlineStartStyle === 'solid' &&
-        parseFloat(style.borderInlineStartWidth) >= 1
-        ? style.borderInlineStartColor
-        : 'transparent';
+      const mark = getComputedStyle(row, '::before');
+      return {
+        uniform: [style.borderTopColor, style.borderRightColor, style.borderBottomColor].every(
+          (ink) => ink === style.borderLeftColor,
+        ),
+        inset: parseFloat(mark.insetInlineStart),
+        width: parseFloat(mark.width),
+        height: parseFloat(mark.height),
+        rowHeight: row.clientHeight,
+        ink: mark.backgroundColor,
+      };
     });
+    assert.ok(marker.uniform && marker.inset > 0 && marker.width >= 2);
+    assert.ok(marker.height > 0 && marker.height < marker.rowHeight);
+
+    // Measure the independent marker against the painted active surface.
     const meta = active.locator('.unica-command-item-meta');
     await meta.evaluate((node, color) => {
       node.style.color = color;
-    }, edgeInk);
+    }, marker.ink);
     const signalContrast = await textContrast(meta);
-    assert.ok(signalContrast >= 3, `${theme} active edge: ${signalContrast.toFixed(2)}:1`);
+    assert.ok(signalContrast >= 3, `${theme} active marker: ${signalContrast.toFixed(2)}:1`);
   };
   const direction = index % 2 ? 'rtl' : 'ltr';
   themeCases[`CommandTrigger aligns shortcut concentrically in ${theme} ${direction}`] = async ({
@@ -445,6 +455,59 @@ export default {
         assert.ok(labelledBy, `${config.theme} group should declare aria-labelledby`);
       }
     },
+
+  'CommandPalette reserves metadata and badges beside long results on narrow screens': async ({
+    page,
+    mount,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    for (const direction of ['ltr', 'rtl']) {
+      await mount('command-palette', { theme: 'frost-dark', direction, textScale: 120 });
+      await page.getByTestId('trigger-s').click();
+      const dialog = page.locator('dialog.unica-command-palette:modal');
+      await dialog.waitFor();
+      await assertFocused(page.getByRole('combobox'));
+      const rules = await dialog.evaluate((node) => [
+        getComputedStyle(node.querySelector('.unica-command-input-bar')).borderBlockEndColor,
+        getComputedStyle(node.querySelector('.unica-command-footer')).borderBlockStartColor,
+      ]);
+      assert.equal(rules[0], rules[1]);
+      for (const name of [/Create a new workspace/, /Q4 Release Notes/, /Archive workspace/]) {
+        const option = dialog.getByRole('option', { name });
+        const layout = await option.evaluate((row) => {
+          const part = (slot) => row.querySelector('.unica-command-item-' + slot);
+          const body = part('body').getBoundingClientRect();
+          const aside = part('aside').getBoundingClientRect();
+          const trailing = part('trailing').getBoundingClientRect();
+          const meta = part('meta').getBoundingClientRect();
+          const box = row.getBoundingClientRect();
+          const gap = (a, b) => Math.max(a.left, b.left) - Math.min(a.right, b.right);
+          return {
+            separated: gap(body, aside) >= 8 || aside.top - body.bottom >= 3,
+            keys: [...part('trailing').querySelectorAll('kbd')].map((key) => {
+              const cap = key.getBoundingClientRect();
+              return cap.left >= box.left && cap.right <= box.right && cap.bottom <= box.bottom;
+            }),
+            innerGap: gap(meta, trailing),
+            metaWidth: meta.width,
+            inside: trailing.left > box.left && trailing.right < box.right,
+            intact: part('trailing').scrollWidth <= part('trailing').clientWidth,
+            clipped: part('description').scrollWidth > part('description').clientWidth,
+          };
+        });
+        assert.ok(
+          layout.separated && layout.innerGap >= 4 && layout.metaWidth >= 24,
+          JSON.stringify(layout),
+        );
+        assert.ok(layout.inside && layout.intact, JSON.stringify(layout));
+        if (name.test('Archive workspace')) {
+          assert.deepEqual(layout.keys, [true, true, true]);
+        } else {
+          assert.ok(layout.clipped, JSON.stringify(layout));
+        }
+      }
+    }
+  },
 
   'CommandPalette honors forced-colors and reduced-motion': async ({ page, mount }) => {
     await mount('command-palette', {
