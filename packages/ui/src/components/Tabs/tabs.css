@@ -373,15 +373,32 @@
     outline-offset: -2px;
   }
 
+  /* Keep the native target stretched to the rail, independently of its feedback. */
+  @media (forced-colors: none) {
+    .unica-tabs-trigger:not([aria-selected='true'], :disabled)::before {
+      content: '';
+      position: absolute;
+      inset-inline: 0;
+      inset-block: max(0px, calc((100% - var(--_tabs-height)) / 2));
+      border-radius: var(--size-s-radius);
+      pointer-events: none;
+      transition: inherit;
+    }
+  }
+
   @media (hover: hover) {
     .unica-tabs-trigger:not([aria-selected='true'], :disabled):hover {
-      background: color-mix(in srgb, var(--fg-primary) 4%, transparent);
+      &::before {
+        background-color: var(--neutral-hover-bg);
+      }
       color: var(--fg-primary);
     }
   }
 
   .unica-tabs-trigger:not([aria-selected='true'], :disabled):active {
-    background: color-mix(in srgb, var(--fg-primary) 8%, transparent);
+    &::before {
+      background-color: color-mix(in srgb, var(--fg-primary) 16%, transparent);
+    }
     color: var(--fg-primary);
   }
 

@@ -161,3 +161,39 @@ it('keeps accessible override and description precedence on the native elements'
     'Select one',
   ]);
 });
+
+it('keeps expansion controlled and the ref on the checkbox across disclosure changes', () => {
+  const ref = createRef<HTMLInputElement>();
+  const onExpandedChange = vi.fn();
+  const disclosure = { label: 'Techniques', expanded: false, onExpandedChange };
+  const { getByRole, rerender } = render(
+    <Chip ref={ref} defaultChecked>
+      Art
+    </Chip>,
+  );
+  const input = getByRole('checkbox', { name: 'Art' });
+  rerender(
+    <Chip ref={ref} disclosure={disclosure}>
+      Art
+    </Chip>,
+  );
+  const button = getByRole('button', { name: 'Techniques' });
+  expect(ref.current).toBe(input);
+  expect(input.closest('label')).toBeNull();
+  expect(button.closest('label')).toBeNull();
+  fireEvent.click(button);
+  expect(onExpandedChange).toHaveBeenCalledWith(true);
+  expect(button.getAttribute('aria-expanded')).toBe('false');
+  expect(ref.current?.checked).toBe(true);
+  rerender(
+    <Chip ref={ref} disabled disclosure={{ ...disclosure, expanded: true }}>
+      Art
+    </Chip>,
+  );
+  expect(button.getAttribute('aria-expanded')).toBe('true');
+  expect(button.matches(':disabled')).toBe(true);
+  expect(input.matches(':disabled')).toBe(true);
+  rerender(<Chip ref={ref}>Art</Chip>);
+  expect(ref.current).toBe(input);
+  expect(button.isConnected).toBe(false);
+});

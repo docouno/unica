@@ -301,7 +301,7 @@
   .unica-button:where(
     [data-unica-button-variant='ghost'][data-unica-button-tone='neutral']:not([aria-pressed='true'])
   ) {
-    --_button-tint: var(--_button-context-bg, var(--_btn-ghost-neutral-bg-hover));
+    --_button-tint: var(--_button-context-bg, var(--neutral-hover-bg));
   }
 
   .unica-button:where([aria-expanded='true'][data-unica-button-variant='secondary']) {

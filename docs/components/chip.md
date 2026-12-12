@@ -42,11 +42,43 @@ export function CollectionFilters() {
 | --- | --- | --- |
 | Chip | `children`, `textValue`, `iconLeft`, `size` | Supply a nonempty visible label. Noninteractive rich labels require a nonempty `textValue` equivalent to the visible text. The optional `GlyphSource` is decorative. Sizes are `s`, `m`, or `l` and default to `m`. |
 | Chip | `checked`, `defaultChecked`, `onCheckedChange`, `onChange` | An independent native checkbox. Omit `checked` for an uncontrolled value. `onCheckedChange(next)` receives the proposed state. The subsequent React `onChange` sees the committed checkbox in `event.currentTarget`. |
-| Chip | `ref`, `id`, `form`, `name`, `value`, `required`, `disabled` | The ref, native input attributes, ARIA attributes and input events address the checkbox. `className`, `style`, `hidden` and `data-*` apply to the visible root. |
+| Chip | `ref`, `id`, `form`, `name`, `value`, `required`, `disabled` | The ref, native input attributes, ARIA attributes and input events address the checkbox. `className`, `style`, `dir`, `hidden` and `data-*` apply to the visible root. |
+| Chip | `disclosure` | Optional controlled button beside the checkbox. Supply `label`, `expanded`, `onExpandedChange(next)`, and optional `controls` for the related element's ID. |
 | ChipGroup | `items`, `size` | Each item has a unique string `value`, a visible `label`, and optional `iconLeft` and `disabled`. Rich labels also require `textValue`. Item order is reading and submission order. The group sets a shared size. |
 | ChipGroup | `label`, `aria-label`, `aria-labelledby`, `description`, `message`, `status` | Provide a visible legend through `label` or name the group through ARIA. Native accessible-name precedence applies. Description and message are appended to the supplied description ID list. `status="danger"` marks the available group invalid. Selections retain their ordinary materials. |
 | ChipGroup | `multiple`, `value`, `defaultValue`, `onValueChange` | Single mode is the default. Its value is a string or `null`, starts unanswered by default and proposes a string. With `multiple`, the value is a readonly string array, starts empty by default and proposes an array. A new React key starts a new group when changing modes. |
 | ChipGroup | `ref`, `form`, `name`, `required`, `disabled` | The ref addresses the native fieldset. All options share one native form owner. A group marked required needs one checked, enabled option whenever the group has enabled options. |
+
+## Reveal related choices
+
+Use a standalone Chip when a choice can also reveal other content. Tab moves from the checkbox to a separate button. Space toggles a focused checkbox. Enter and Space on the button request a change to `expanded`. The button exposes `aria-expanded` and optional `aria-controls`. Give it a name that identifies the related content. The button never submits the form. Disabling the Chip or its fieldset disables both targets. Form reset affects the choice and leaves expansion to the owner.
+
+```jsx
+import { useId, useState } from 'react';
+import { Chip } from '@docouno/unica';
+
+export function Topic() {
+  const panel = useId();
+  const [expanded, setExpanded] = useState(false);
+  return (
+    <>
+      <Chip name="topic" value="drawing" disclosure={{
+        label: 'Drawing techniques',
+        expanded,
+        onExpandedChange: setExpanded,
+        controls: panel,
+      }}>
+        Drawing
+      </Chip>
+      <div id={panel} hidden={!expanded}>
+        <Chip name="technique" value="ink">Ink</Chip>
+      </div>
+    </>
+  );
+}
+```
+
+The example keeps Ink mounted and eligible for submission when collapsed. Choose whether related values remain active in your application. Keep the two targets together as the row wraps. The button reserves 24px, or 44px on coarse pointers. The choice reserves space for the check and at least an ellipsis. Allow the row to wrap or scroll when its choices cannot shrink further, including with a small `--chip-max-width`. The active theme supplies the outer contour and the selected face. In a compact cloud of size S choices, 4px row gaps and 8px column gaps give the 20px faces breathing room inside 24px targets. See [Related choices](/?item=chip&tab=compositions&block=disclosure).
 
 ## Forms and keyboard
 

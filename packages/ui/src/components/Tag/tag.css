@@ -209,15 +209,21 @@
   }
 
   @media (hover: hover) {
-    .unica-tag-disclosure:hover:not(:disabled)::before {
-      border-color: var(--border-strong);
-      background: var(--neutral-soft-bg);
+    .unica-tag-disclosure:hover:not(:disabled) {
+      color: var(--neutral-hover-fg);
+      &::before {
+        border-color: var(--border-strong);
+        background: var(--neutral-hover-bg);
+      }
     }
   }
 
-  .unica-tag-disclosure:active:not(:disabled)::before {
-    border-color: var(--border-strong);
-    background: var(--neutral-soft-bg);
+  .unica-tag-disclosure:active:not(:disabled) {
+    color: var(--neutral-hover-fg);
+    &::before {
+      border-color: var(--border-strong);
+      background: var(--neutral-hover-bg);
+    }
   }
 
   .unica-tag-disclosure:focus-visible {

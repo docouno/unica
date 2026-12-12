@@ -135,8 +135,14 @@ export function TabsList({
       publish();
       sync();
     };
-    // Fieldset availability is independent of changes to inherited layout.
-    const stopPath = observeControlPath(list, publish);
+    // The root publishes the initial collection once sibling panel refs have attached.
+    let observing = false;
+    const stopPath = observeControlPath(list, () => {
+      if (observing) {
+        publish();
+      }
+    });
+    observing = true;
     const content = new view.MutationObserver(observe);
     content.observe(list, {
       attributes: true,

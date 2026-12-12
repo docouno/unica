@@ -61,11 +61,12 @@
     border-radius: var(--radius-full);
     --_chip-face-bg: var(--_chip-bg);
     --_chip-face-fg: var(--_chip-fg);
-    background: color-mix(
+    --_chip-fill: color-mix(
       in oklab,
       var(--_chip-face-bg),
       var(--_chip-face-fg) var(--_chip-state-mix, 0%)
     );
+    background: var(--_chip-fill);
     color: var(--_chip-face-fg);
     transition:
       background-color var(--_btn-state-duration) ease,
@@ -127,6 +128,95 @@
   .unica-chip-native:disabled:checked ~ .unica-chip-face {
     color: color-mix(in oklab, var(--_chip-selected-fg) 62%, var(--_chip-bg));
   }
+  /* One painted outline, two adjacent native targets. Only the choice carries selection. */
+  .unica-chip:has(> .unica-chip-disclosure) {
+    isolation: isolate;
+    /* Keep room for the check, both borders and at least an ellipsis.
+       Otherwise the face padding can push the button over the next choice. */
+    min-inline-size: calc(
+      var(--_chip-target) +
+        max(
+          var(--_chip-target),
+          2 * var(--_chip-padding) + var(--_chip-icon) + var(--_chip-gap) + 2px + 1em
+        )
+    );
+
+    & > .unica-chip-native {
+      inline-size: calc(100% - var(--_chip-target));
+    }
+
+    @media (forced-colors: none) {
+      & > .unica-chip-face {
+        background: linear-gradient(var(--_chip-fill), var(--_chip-fill)), var(--_chip-bg);
+      }
+    }
+  }
+
+  .unica-chip-disclosure {
+    display: grid;
+    place-items: center;
+    flex: none;
+    inline-size: var(--_chip-target);
+    block-size: max(var(--_chip-target), var(--_chip-paint));
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-full);
+    background: transparent;
+    color: inherit;
+    font-size: var(--_chip-icon);
+    cursor: inherit;
+  }
+
+  .unica-chip-disclosure::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset-inline: 0;
+    inset-block-start: 50%;
+    translate: 0 -50%;
+    block-size: var(--_chip-paint);
+    border: var(--_pill-border-width) solid var(--_chip-border);
+    border-radius: var(--radius-full);
+    background: color-mix(in srgb, var(--_chip-bg), var(--_chip-fg) 6%);
+    transition: background-color var(--_btn-state-duration) ease;
+    pointer-events: none;
+  }
+
+  @media (forced-colors: none) {
+    .unica-chip-disclosure[aria-expanded='true']::before {
+      background: color-mix(in srgb, var(--_chip-bg), var(--_chip-fg) 11%);
+    }
+  }
+
+  .unica-chip-disclosure[aria-expanded='false'] > svg {
+    scale: var(--_dir-scale, none);
+  }
+
+  @media (hover: hover) and (forced-colors: none) {
+    .unica-chip-disclosure:enabled:hover {
+      color: var(--fg-primary);
+
+      &::before {
+        background:
+          linear-gradient(var(--neutral-hover-bg), var(--neutral-hover-bg)),
+          color-mix(in srgb, var(--_chip-bg), var(--_chip-fg) 6%);
+      }
+    }
+  }
+
+  .unica-chip-disclosure:enabled:active::before {
+    background: color-mix(in srgb, var(--_chip-bg), var(--fg-primary) 22%);
+  }
+
+  .unica-chip-disclosure:focus-visible {
+    outline: 2px solid var(--_chip-focus-ring, var(--focus-ring-color));
+    outline-offset: -1px;
+  }
+
+  .unica-chip-disclosure:disabled {
+    color: var(--fg-disabled);
+  }
+
   .unica-chip-group {
     min-inline-size: 0;
     margin: 0;
@@ -172,7 +262,8 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .unica-chip-face {
+    .unica-chip-face,
+    .unica-chip-disclosure::before {
       transition: none;
     }
   }
@@ -185,6 +276,10 @@
       --_chip-selected-fg: HighlightText;
       --_chip-selected-border: Highlight;
       --_chip-focus-ring: Highlight;
+    }
+    .unica-chip-disclosure::before {
+      border: 1px solid ButtonText;
+      background: Canvas;
     }
     .unica-chip-face {
       forced-color-adjust: none;

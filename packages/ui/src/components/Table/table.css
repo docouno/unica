@@ -260,20 +260,17 @@
       @media (forced-colors: none) {
         &[data-unica-select-status='neutral']:enabled {
           &[data-unica-select-open] {
+            --_select-hover-ink: var(--neutral-hover-fg);
             border-color: transparent;
-            background: var(--_btn-ghost-neutral-bg-hover);
+            background: var(--neutral-hover-bg);
           }
 
           @media (hover: hover) and (pointer: fine) {
             &:hover {
-              background: var(--_btn-ghost-neutral-bg-hover);
+              background: var(--neutral-hover-bg);
             }
             &[data-unica-select-open]:hover {
-              background: color-mix(
-                in oklab,
-                var(--_btn-ghost-neutral-bg-hover) 95%,
-                var(--fg-primary)
-              );
+              background: color-mix(in oklab, var(--neutral-hover-bg) 95%, var(--fg-primary));
             }
           }
         }

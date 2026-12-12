@@ -68,6 +68,8 @@ it('exports all 6 canonical theme presets with symmetric, self-contained CSS tok
     '--neutral-solid-hover',
     '--neutral-solid-active',
     '--neutral-soft-bg',
+    '--neutral-hover-bg',
+    '--neutral-hover-fg',
     '--neutral-soft-fg',
     '--neutral-border',
     '--neutral-signal',

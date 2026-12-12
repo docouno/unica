@@ -1,3 +1,5 @@
+import { ProjectViews } from './project-views.js';
+import projectViewsSource from './project-views.tsx?raw';
 import { defineComponent } from '../../workbench/types.js';
 import { ExampleSurface } from '../shared/example-surface.js';
 import { withOverlaySurface } from '../shared/with-overlay-surface.js';
@@ -152,6 +154,18 @@ export default defineComponent({
     },
   ],
   compositions: [
+    {
+      id: 'cards',
+      title: 'Card and list views',
+      mode: 'live',
+      caption:
+        'Switch views to compare the shared space below the tab strip. The inner card radius follows the column padding and border.',
+      render: withOverlaySurface(
+        ({ ctx }) => <ProjectViews tabsProps={ctx.subject} />,
+        'border-box',
+      ),
+      code: projectViewsSource,
+    },
     {
       id: 'views',
       title: 'Switch between related views',

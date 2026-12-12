@@ -426,7 +426,10 @@
     min-inline-size: 0;
   }
 
-  .unica-app-shell-sheet-surface[data-unica-dialog-whole-scroll]
+  :is(
+      .unica-app-shell-sheet-surface[data-unica-dialog-whole-scroll],
+      .unica-app-shell-dock[data-unica-app-shell-whole-scroll]
+    )
     .unica-app-shell-aside[data-unica-app-shell-aside-layout='panes']
     > .unica-app-shell-aside-body {
     overflow: visible;
@@ -567,7 +570,8 @@
   }
 
   :is(
-      .unica-app-shell[data-unica-app-shell-contained] .unica-app-shell-dock,
+      .unica-app-shell[data-unica-app-shell-contained]
+        .unica-app-shell-dock:not([data-unica-app-shell-whole-scroll]),
       .unica-app-shell-sheet-surface:not([data-unica-dialog-whole-scroll])
     )
     .unica-app-shell-aside[data-unica-app-shell-floating-header]
@@ -578,7 +582,8 @@
   }
 
   :is(
-      .unica-app-shell[data-unica-app-shell-contained] .unica-app-shell-dock,
+      .unica-app-shell[data-unica-app-shell-contained]
+        .unica-app-shell-dock:not([data-unica-app-shell-whole-scroll]),
       .unica-app-shell-sheet-surface:not([data-unica-dialog-whole-scroll])
     )
     .unica-app-shell-aside[data-unica-app-shell-floating-header]
@@ -592,6 +597,19 @@
       flex: 0 0 var(--_shell-aside-header-height);
       margin-block-end: calc(-1 * var(--app-shell-aside-body-gap, 10px));
     }
+  }
+
+  /* A shared scroller can have several sticky headers of different heights.
+     Give each focus target clearance for the header of its own section. */
+  :where(
+      .unica-app-shell:not([data-unica-app-shell-contained]) .unica-app-shell-dock,
+      .unica-app-shell-dock[data-unica-app-shell-whole-scroll],
+      .unica-app-shell-sheet-surface[data-unica-dialog-whole-scroll]
+    )
+    .unica-app-shell-aside[data-unica-app-shell-floating-header]
+    > :is(.unica-app-shell-aside-body, .unica-app-shell-aside-footer)
+    :focus {
+    scroll-margin-block-start: calc(var(--_shell-aside-header-height) + var(--space-8));
   }
 
   @supports not (backdrop-filter: blur(1px)) {
@@ -715,10 +733,20 @@
     );
   }
 
+  /* A secondary header can reach the inspector toggle only when the dock
+     scrolls as a whole or the document keeps the toggle pinned. */
+  .unica-app-shell-inspector-rail[data-unica-app-shell-floating-inspector]
+    + .unica-app-shell-side
+    > .unica-app-shell-dock
+    .unica-app-shell-aside-header,
+  .unica-app-shell-side[data-unica-app-shell-side='inspector']
+    > .unica-app-shell-dock[data-unica-app-shell-whole-scroll]
+    .unica-app-shell-aside-header,
   .unica-app-shell-aside-header:has(> .unica-app-shell-inspector-control),
   .unica-app-shell-stage[data-unica-app-shell-inspector-dock='open']
     > .unica-app-shell-side[data-unica-app-shell-side='inspector']
-    .unica-app-shell-aside-header {
+    .unica-app-shell-aside:not([data-unica-app-shell-pane])
+    > .unica-app-shell-aside-header {
     padding-inline-end: calc(var(--space-12) + var(--_shell-inspector-target) + var(--space-8));
   }
 
@@ -749,9 +777,30 @@
     --_shell-aside-fill: transparent;
   }
 
+  .unica-app-shell-dock[data-unica-app-shell-whole-scroll] {
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    > .unica-app-shell-host {
+      inline-size: 100%;
+      min-inline-size: 0;
+    }
+  }
+
+  .unica-app-shell-dock[data-unica-app-shell-whole-scroll] > .unica-app-shell-host,
   .unica-app-shell-sheet-surface[data-unica-dialog-whole-scroll] > .unica-app-shell-host {
     --_shell-plane-overflow: visible;
     flex: none;
+  }
+
+  /* Without a bounded scrollport each section, including a wrapping tab root,
+     takes its natural height. Equal flex shares would overlap unequal bodies. */
+  :is(
+      .unica-app-shell:not([data-unica-app-shell-contained]) .unica-app-shell-dock,
+      .unica-app-shell-dock[data-unica-app-shell-whole-scroll],
+      .unica-app-shell-sheet-surface[data-unica-dialog-whole-scroll]
+    )
+    > .unica-app-shell-host:has([data-unica-app-shell-pane]) {
+    display: block;
   }
 
   .unica-app-shell-sheet-header:not([hidden]) {
@@ -779,6 +828,12 @@
     min-block-size: 44px;
     margin-block: calc(-1 * var(--space-4));
     margin-inline-end: calc(-1 * var(--space-4));
+  }
+
+  @media (forced-colors: none) {
+    .unica-app-shell-sheet-close > .unica-button-face {
+      inset: calc((100% - var(--size-s-height)) / 2);
+    }
   }
 
   .unica-app-shell-aside-header[data-unica-app-shell-aside-sheet-header]
@@ -1303,6 +1358,14 @@
 
     .unica-app-shell-rail-item[data-unica-app-shell-rail-item-mode='navigation'] {
       min-block-size: 44px;
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .unica-app-shell-aside-header[data-unica-app-shell-lifted] {
+      background-color: var(--bg-aside);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
     }
   }
 

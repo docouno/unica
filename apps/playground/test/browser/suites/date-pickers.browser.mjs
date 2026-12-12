@@ -40,6 +40,37 @@ async function mountDateWidths(page, mount, fallback, options) {
 }
 
 export default {
+  'Date actions keep the gap beside the editor and the two targets adjacent': async ({
+    page,
+    mount,
+  }) => {
+    for (const direction of ['ltr', 'rtl']) {
+      await mountDateWidths(page, mount, false, { direction });
+      for (const id of ['inline-date', 'inline-range']) {
+        const field = dateField(page.locator('#' + id));
+        const [clear, calendar] = await field.locator('.unica-date-picker-action').all();
+        const a = await getBox(clear);
+        const b = await getBox(calendar);
+        const editor = await getBox(page.locator('#' + id));
+        assert.ok(a.width >= 24 && b.width >= 24);
+        assert.equal(
+          direction === 'ltr' ? a.x + a.width : b.x + b.width,
+          direction === 'ltr' ? b.x : a.x,
+        );
+        assert.ok(
+          (direction === 'ltr' ? a.x - editor.x - editor.width : editor.x - a.x - a.width) >= 4,
+        );
+        assert.deepEqual(
+          await clear.evaluate((node) => [
+            getComputedStyle(node).backgroundClip,
+            getComputedStyle(node).borderWidth,
+          ]),
+          ['padding-box', '2px'],
+        );
+      }
+    }
+  },
+
   'Date width fills a flex row and preserves the first calendar click during normalization':
     async ({ page, mount }) => {
       for (const fallback of [false, true]) {

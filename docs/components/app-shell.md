@@ -63,6 +63,7 @@ A standalone frame needs only `<AppShell><AppShellStage>…</AppShellStage></App
 | `AppShellRailItem` · `button` / slotted element | `icon`, `label`, optional `shortcut`, `active`, `badge`, `disabled`, `asChild`, `mode`, and `tooltipSide` (`'start' \| 'end'`, default `'end'`). Automatically adapts from `AppShellLeftRail` context: renders a 36×36 icon trigger with a `Tooltip` in `'rail'` mode and a full-width labeled row with optional shortcut keycap and badge in `'navigation'` mode. Sets `aria-current="page"` when `active`. A disabled slotted destination renders a native anchor without a URL, including when its child is a router link. |
 | `AppShellStage` · `div` | `navigation` and `inspector` each take an `AppShellAside` or a component that renders one. `header`, `subbar`, and `children` hold the workspace header, tools, and canvas content. `floatingHeader` enables scroll-progressive floating header chrome. `canvasAs` defaults to `main`. `canvasLabel` names the canvas and `canvasRef` points to it. `navigationKey` accepts a string or number. Resizing props (`navigationResizable`, `navigationWidth`, `defaultNavigationWidth`, `navigationMinWidth`, `navigationMaxWidth`, `onNavigationWidthChange`, `onNavigationResizeEnd`, and matching `inspector*` props) add accessible split-seam resizing. |
 | `AppShellAside` · `aside` | `title` accepts text or content such as a tablist. `leading`, `actions`, and `footer` are optional. `bodyLayout` (`'scroll'` default or `'panes'`) lets the aside host either a single scrolling body or multi-pane split containers that manage their own scroll regions. In `panes` layout, the header stays in flow while individual panes scroll. With `floatingHeader`, it becomes sticky when the page or the entire compact sheet owns scrolling. `floatingHeader` floats the aside header over its scrolling body in contained/drawer mode or sticks it at the viewport edge in document mode with scroll-progressive surface lift. `onPresentationChange` reports when the panel and its contents are ready. |
+| `AppShellPane` · `section` | A secondary section beside the primary aside. Accepts `title`, `leading`, `actions`, `footer`, `floatingHeader`, and section attributes. Its ref points to the section. |
 | `AppShellHeader` · `div` | `children` and `actions`. The stage embeds both desktop dock toggles and compact sheet triggers directly inside `AppShellHeader` when present. If `header` is omitted, the stage falls back to a controls row on desktop or a compact trigger bar on narrow viewports. |
 | `AppShellSubbar` · `div` | `children` and `actions`. Place page-level filters or formatting controls here to keep them above the canvas. |
 
@@ -104,6 +105,27 @@ When a focused panel becomes a dock, focus moves to the canvas. When a focused d
 ## Geometry and scrolling
 
 The default document mode lets the page scroll the canvas. For an editor with stationary rails, header and subbar, set `scrollMode="contained"` and give the shell a definite block size, for example `style={{ blockSize: '100dvh' }}`. The canvas and each aside body then scroll independently. Pass `floatingHeader` on `AppShellStage` or `AppShellAside` to float the header over its scroll owner: at rest (`scrollTop === 0`) it stays quiet with no border or shadow, and over `0..28px` of scroll it progressively reveals the active theme's elevated or frosted surface, hairline bottom edge, and shadow. A compact panel scrolls as a whole if less than 96px remains for its body. The shell uses the package's [scrollbar treatment](../concepts/scrollbars.md).
+
+### Multiple sections in one panel
+
+Place one `AppShellAside` first, followed by `AppShellPane` siblings inside the same stage slot. The primary aside owns the panel controls and supplies the compact inspector title. Each section owns a separate scrolling body in contained mode. With `floatingHeader`, each header responds to its own scroll position. With equal-height sections, the compact sheet or contained dock scrolls as a whole when the tallest header and footer leave less than 96px for a section body. In document mode, sections follow their natural heights. A reduced transparency preference makes lifted section headers opaque. Name a secondary region with `aria-label` or `aria-labelledby`.
+
+```jsx
+<AppShellStage
+  inspector={
+    <>
+      <AppShellAside title="Publication" floatingHeader>{details}</AppShellAside>
+      <AppShellPane title="Files" aria-label="Files" floatingHeader>{files}</AppShellPane>
+    </>
+  }
+>
+  {article}
+</AppShellStage>
+```
+
+Keep wrapping tab roots flexible with `display: flex`, `flex: 1` and `min-block-size: 0`. Use `bodyLayout="panes"` when an application supplies the scroll containers under a single shared header. Split ratios and resizing between sections belong to the layout. See [Two scrolling sections](/?item=app-shell&tab=compositions&block=panes).
+
+### Rail and panel dimensions
 
 The top rail starts at 46px high. Its 56px brand cell aligns with the 56px side rail. Navigation starts at 243px wide and Inspector at 296px. When both rails meet, the stage has a 1px `--border-subtle` seam with a 14px outer and 13px inner corner in Soft and Frost. It mirrors in RTL and is square in Pixel. Stationary docked surfaces are opaque. The theme steps up in luminance from rail to aside to canvas to card.
 

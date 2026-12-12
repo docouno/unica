@@ -113,8 +113,13 @@ function viewportGeometry(list: HTMLDivElement, horizontal: boolean, keyboardWid
   };
 }
 
+function canScroll(list: HTMLDivElement): boolean {
+  const width = list.clientWidth;
+  return width > 0 && list.scrollWidth - width > scrollTolerance;
+}
+
 function revealTab(list: HTMLDivElement, tab: HTMLButtonElement): void {
-  if (!list.clientWidth || list.scrollWidth - list.clientWidth <= scrollTolerance) {
+  if (!canScroll(list)) {
     return;
   }
   const target = tab.getBoundingClientRect();
@@ -157,8 +162,12 @@ function updateIntrinsicWidth(list: HTMLDivElement): void {
   frame.toggleAttribute(measuredAttribute, !!width?.endsWith('px'));
 }
 
-function updateOverflow(list: HTMLDivElement): void {
+function updateOverflow(list: HTMLDivElement, measureWidth: boolean): void {
+  // Measuring the natural width can temporarily collapse an overflowing equal strip.
   const position = list.scrollLeft;
+  if (measureWidth) {
+    updateIntrinsicWidth(list);
+  }
   list.removeAttribute(overflowAttribute);
   const frame = list.parentElement;
   const needed = list.scrollWidth;
@@ -173,8 +182,7 @@ function updateOverflow(list: HTMLDivElement): void {
   ) {
     frame.style.setProperty(intrinsicWidthProperty, `${needed}px`);
   }
-  const width = list.clientWidth;
-  const overflows = width > 0 && list.scrollWidth - width > scrollTolerance;
+  const overflows = canScroll(list);
   list.toggleAttribute(overflowAttribute, overflows);
   if (overflows && position !== list.scrollLeft) {
     list.scrollLeft = position;
@@ -253,17 +261,41 @@ export function useTabsLayout(
 ): TabsLayout {
   const items = committedItems ?? emptyItems;
   const horizontal = orientation === 'horizontal';
-  const browsing = useRef(false);
+  // The compositor may have scrolled before the wheel handler runs. Compare with
+  // the last rendered position so a stationary gesture leaves keyboard focus in charge.
+  const scroll = useRef<{
+    offset: number;
+    range: number;
+    mode: 'idle' | 'pending' | 'manual';
+  }>({ offset: 0, range: 0, mode: 'idle' });
   const [layout, setLayout] = useState(initialLayout);
+
+  const readScroll = useCallback((list: HTMLDivElement): void => {
+    const offset = list.scrollLeft;
+    const range = list.scrollWidth - list.clientWidth;
+    const previous = scroll.current;
+    if (previous.mode === 'pending') {
+      // Resizing can clamp the offset before the browser delivers its scroll event.
+      if (range !== previous.range) {
+        previous.mode = 'idle';
+      } else if (offset !== previous.offset) {
+        previous.mode = 'manual';
+      }
+    }
+    previous.offset = offset;
+    previous.range = range;
+  }, []);
 
   const update = useCallback((): void => {
     const list = listRef.current;
     if (!list) {
       return;
     }
-    const keyboardTarget = browsing.current
-      ? undefined
-      : items.find(({ node }) => matchesSafe(node, ':focus-visible'))?.node;
+    readScroll(list);
+    const keyboardTarget =
+      scroll.current.mode === 'manual'
+        ? undefined
+        : items.find(({ node }) => matchesSafe(node, ':focus-visible'))?.node;
     const next = measureItems(
       list,
       items,
@@ -279,31 +311,36 @@ export function useTabsLayout(
         ? current
         : next,
     );
-  }, [horizontal, items, listRef]);
+  }, [horizontal, items, listRef, readScroll]);
 
-  const syncViewport = useCallback((): void => {
-    const list = listRef.current;
-    if (!list) {
-      return;
-    }
-    if (horizontal) {
-      updateOverflow(list);
-    } else {
-      list.removeAttribute(overflowAttribute);
-    }
-    if (horizontal && list.clientWidth) {
-      const focused = items.find(({ node }) => matchesSafe(node, ':focus-visible'));
-      if (focused) {
-        browsing.current = false;
+  const syncViewport = useCallback(
+    (measureWidth = false): void => {
+      const list = listRef.current;
+      if (!list) {
+        return;
       }
-      const target =
-        focused ?? (browsing.current ? undefined : items.find(({ key }) => selected === key));
-      if (target) {
-        revealTab(list, target.node);
+      if (horizontal) {
+        updateOverflow(list, measureWidth);
+      } else {
+        list.removeAttribute(overflowAttribute);
       }
-    }
-    update();
-  }, [horizontal, items, listRef, selected, update]);
+      readScroll(list);
+      // Applying the overflow styles can shrink long labels enough to fit the strip.
+      if (!horizontal || scroll.current.range <= scrollTolerance) {
+        scroll.current.mode = 'idle';
+      } else if (scroll.current.mode !== 'manual') {
+        const target =
+          items.find(({ node }) => matchesSafe(node, ':focus-visible')) ??
+          items.find(({ key }) => selected === key);
+        if (target) {
+          revealTab(list, target.node);
+          scroll.current.offset = list.scrollLeft;
+        }
+      }
+      update();
+    },
+    [horizontal, items, listRef, readScroll, selected, update],
+  );
 
   const lastArea = useRef<string | undefined>(undefined);
   const metricsChanged = useCallback((): boolean => {
@@ -314,14 +351,11 @@ export function useTabsLayout(
     if (listRef.current) {
       lastArea.current = readingArea(listRef.current);
     }
-    if (horizontal && listRef.current) {
-      updateIntrinsicWidth(listRef.current);
-    }
-    syncViewport();
-  }, [horizontal, listRef, syncViewport]);
+    syncViewport(true);
+  }, [listRef, syncViewport]);
 
   useIsoLayoutEffect(() => {
-    browsing.current = false;
+    scroll.current.mode = 'idle';
   }, [orientation, selected]);
 
   useIsoLayoutEffect(() => {
@@ -371,14 +405,23 @@ export function useTabsLayout(
   }, [items, listRef, metricsChanged, sync, syncViewport]);
 
   const markBrowsing = useCallback((): void => {
-    browsing.current = true;
-  }, []);
+    const list = listRef.current;
+    if (
+      horizontal &&
+      list &&
+      scroll.current.mode === 'idle' &&
+      scroll.current.range > scrollTolerance
+    ) {
+      scroll.current.mode = 'pending';
+      readScroll(list);
+    }
+  }, [horizontal, listRef, readScroll]);
 
   const reveal = useCallback(
     (node: HTMLButtonElement): void => {
       const list = listRef.current;
       if (horizontal && list?.contains(node)) {
-        browsing.current = false;
+        scroll.current.mode = 'idle';
         revealTab(list, node);
         update();
       }
@@ -395,7 +438,7 @@ export function useTabsLayout(
     const { rtl, inset } = viewportGeometry(list, true);
     const direction = (edge === 'end') !== rtl ? 1 : -1;
     const distance = Math.max(browseContext, list.clientWidth - 2 * inset - browseContext);
-    markBrowsing();
+    scroll.current.mode = 'manual';
     list.scrollBy({
       left: direction * distance,
       behavior: view.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',

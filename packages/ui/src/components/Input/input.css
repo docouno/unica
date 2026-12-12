@@ -156,9 +156,11 @@
   @media (forced-colors: none) {
     @media (hover: hover) {
       .unica-input[data-unica-input-variant='ghost']:where(
-          :hover:not(:has(> .unica-input-native:disabled, > .unica-input-native[readonly]))
+          :hover:not(:has(> .unica-input-native:is(:disabled, [readonly], :focus)))
         ) {
-        background: var(--neutral-soft-bg);
+        --fg-muted: var(--neutral-hover-fg);
+        --_affix: var(--neutral-hover-fg);
+        background: var(--neutral-hover-bg);
       }
     }
 
@@ -345,7 +347,7 @@
       :hover,
       [aria-expanded='true']
     ) {
-    background: var(--_btn-ghost-neutral-bg-hover);
+    background: var(--neutral-hover-bg);
     color: var(--fg-primary);
   }
 

@@ -82,7 +82,11 @@
       .unica-tags-input-shell[data-unica-tags-input-variant='ghost']:where(
           :hover:not([data-unica-tags-input-disabled], [data-unica-tags-input-readonly])
         ) {
-        background: var(--neutral-soft-bg);
+        background: var(--neutral-hover-bg);
+
+        &:not(:focus-within) .unica-tags-input-editor::placeholder {
+          color: var(--neutral-hover-fg);
+        }
       }
     }
 

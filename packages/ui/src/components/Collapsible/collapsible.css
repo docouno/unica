@@ -73,12 +73,15 @@
 
   @media (hover: hover) {
     .unica-disclosure-trigger:hover:not(:disabled) {
-      background: var(--_btn-ghost-neutral-bg-hover);
+      background: var(--neutral-hover-bg);
+      & .unica-disclosure-caret {
+        color: var(--neutral-hover-fg);
+      }
     }
   }
 
   .unica-disclosure-trigger:active:not(:disabled) {
-    background: color-mix(in oklab, var(--_btn-ghost-neutral-bg-hover) 94%, var(--fg-primary));
+    background: color-mix(in oklab, var(--neutral-hover-bg) 94%, var(--fg-primary));
   }
 
   .unica-disclosure-trigger:disabled {

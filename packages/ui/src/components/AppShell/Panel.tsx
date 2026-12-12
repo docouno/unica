@@ -26,7 +26,7 @@ import { AsideContext, RailContext } from './context.js';
 import type { DockFocusTransfer, ShellFrame } from './context.js';
 import type { AppShellPanel, AppShellPresentation } from './types.js';
 import { useInspectorHeader } from './useInspectorHeader.js';
-import { useSheetGeometry } from './useSheetGeometry.js';
+import { usePanelGeometry } from './usePanelGeometry.js';
 
 const closeGlyph = /* @__PURE__ */ defineGlyph(CloseGlyph, 'native');
 
@@ -331,7 +331,7 @@ export function Panel({
   const dockHidden = !present || !docked;
   const showResizeHandle = resize.enabled && present && mode === 'dock-open';
   const inheritedPortal = use(PortalContext);
-  const dock = useRef<HTMLDivElement>(null);
+  const [dock, setDock] = useState<HTMLDivElement | null>(null);
   const host = useRef<HTMLDivElement>(null);
   const assignHost = useMemo(() => mergeRefs(host, inspect), [inspect]);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -381,11 +381,11 @@ export function Panel({
   }, [staticHeading]);
 
   useIsoLayoutEffect(() => {
-    if (!open || !headerReady || !dialog || !surface || !host.current || !dock.current) {
+    if (!open || !headerReady || !dialog || !surface || !host.current || !dock) {
       return;
     }
     const stableHost = host.current;
-    const home = dock.current;
+    const home = dock;
     placeHost(stableHost, surface);
     const initialFocus = (): HTMLElement =>
       (current.current.useAsideHeader ? current.current.staticHeading : heading.current) ?? surface;
@@ -440,7 +440,7 @@ export function Panel({
       layer.dispose();
       placeHost(stableHost, home);
     };
-  }, [open, dialog, surface, canvas, trigger, transfer, headerReady]);
+  }, [open, dialog, surface, dock, canvas, trigger, transfer, headerReady]);
 
   useIsoLayoutEffect(() => {
     const previous = focusedChrome.current;
@@ -467,8 +467,10 @@ export function Panel({
       setPresentation(mode);
     }
   }, [range, mode, open]);
-  const wholeScroll = useSheetGeometry(root, dialog, surface, open);
-  const sheetScroller = wholeScroll ? surface : null;
+  const boundedDock = frame.contained && present && mode === 'dock-open' ? dock : null;
+  const panelSurface = open ? surface : boundedDock;
+  const wholeScroll = usePanelGeometry(root, open ? dialog : null, panelSurface);
+  const panelScroller = wholeScroll ? panelSurface : null;
   const close = useMemo(
     () => (
       <IconButton
@@ -491,7 +493,7 @@ export function Panel({
       name,
       control,
       hasDockControl,
-      sheetScroller,
+      panelScroller,
       inspectorSheet:
         open && !navigation
           ? { header: inspectorHeader, register: registerInspectorAside, close }
@@ -503,7 +505,7 @@ export function Panel({
       name,
       control,
       hasDockControl,
-      sheetScroller,
+      panelScroller,
       open,
       navigation,
       inspectorHeader,
@@ -553,8 +555,9 @@ export function Panel({
     >
       {!navigation && handle}
       <div
-        ref={dock}
-        className="unica-app-shell-dock"
+        ref={setDock}
+        className="unica-app-shell-dock unica-scrollbar"
+        data-unica-app-shell-whole-scroll={dataFlag(!open && wholeScroll)}
         id={id}
         style={dockStyle}
         hidden={dockHidden}
@@ -565,7 +568,7 @@ export function Panel({
         data-unica-app-shell-resizing={dataFlag(activeResizing)}
         onTransitionEnd={(event) => {
           if (
-            event.target === dock.current &&
+            event.target === dock &&
             (event.propertyName === 'inline-size' || event.propertyName === 'flex-basis') &&
             transitionState.animated
           ) {
@@ -595,7 +598,7 @@ export function Panel({
         <div
           ref={setSurface}
           className="unica-dialog-surface unica-app-shell-sheet-surface unica-scrollbar"
-          data-unica-dialog-whole-scroll={dataFlag(wholeScroll)}
+          data-unica-dialog-whole-scroll={dataFlag(open && wholeScroll)}
           tabIndex={-1}
         >
           {/* Keep this slot before the host moved into the sheet, even if its owner changes. */}

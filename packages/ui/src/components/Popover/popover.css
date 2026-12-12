@@ -148,7 +148,7 @@
 
   @media (hover: hover) {
     .unica-popover-close:enabled:hover {
-      background: var(--neutral-soft-bg);
+      background: var(--neutral-hover-bg);
     }
   }
 

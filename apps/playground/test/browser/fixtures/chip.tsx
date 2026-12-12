@@ -25,6 +25,7 @@ function data(form: HTMLFormElement | null): string {
 
 export default function ChipFixture(): ReactElement {
   const [value, setValue] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState(false);
   const [accept, setAccept] = useState(false);
   const [log, setLog] = useState<string[]>([]);
   const [catalog, setCatalog] = useState<ChipGroupProps['items']>(items);
@@ -242,6 +243,54 @@ export default function ChipFixture(): ReactElement {
           </Chip>
         </div>
       ))}
+      {(['s', 'm', 'l'] satisfies ControlSize[]).map((size) => (
+        <div
+          key={size}
+          data-testid={'tight-' + size}
+          style={{ display: 'flex', gap: 4, inlineSize: 104 }}
+        >
+          {['Pen', 'Pencil'].map((tool) => (
+            <Chip
+              key={tool}
+              size={size}
+              disclosure={{ label: tool + ' options', expanded, onExpandedChange: setExpanded }}
+            >
+              {tool}
+            </Chip>
+          ))}
+        </div>
+      ))}
+      <form id="topics">
+        <fieldset>
+          <Chip
+            size="s"
+            name="topic"
+            disclosure={{
+              label: 'Drawing techniques',
+              expanded,
+              controls: 'techniques',
+              onExpandedChange: setExpanded,
+            }}
+          >
+            Drawing
+          </Chip>
+          <div id="techniques" hidden={!expanded}>
+            Ink and charcoal
+          </div>
+        </fieldset>
+      </form>
+      <div dir="ltr">
+        <Chip
+          dir="rtl"
+          disclosure={{
+            label: 'Local direction',
+            expanded,
+            onExpandedChange: setExpanded,
+          }}
+        >
+          فن
+        </Chip>
+      </div>
     </TooltipProvider>
   );
 }

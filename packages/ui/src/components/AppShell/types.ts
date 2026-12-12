@@ -120,6 +120,8 @@ export interface AppShellAsideProps extends Omit<
   readonly onPresentationChange?: ((mode: AppShellPresentation) => void) | undefined;
 }
 
+export type AppShellPaneProps = Omit<AppShellAsideProps, 'bodyLayout' | 'onPresentationChange'>;
+
 export interface AppShellHeaderProps extends Omit<
   ComponentPropsWithRef<'div'>,
   'dangerouslySetInnerHTML'

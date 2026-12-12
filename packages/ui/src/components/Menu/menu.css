@@ -9,7 +9,6 @@
     --_menu-row-radius: max(0px, calc(var(--surface-s-radius) - var(--space-4) - 1px));
     --_menu-label-size: var(--text-size-body-s);
     --_menu-label-lh: var(--text-size-body-s-lh);
-    --_menu-highlight: color-mix(in srgb, var(--fg-primary) 10%, transparent);
     --_menu-pressed: color-mix(in srgb, var(--fg-primary) 17%, transparent);
     --_menu-danger-highlight: var(--status-danger-soft-bg);
     --_menu-danger-pressed: color-mix(
@@ -104,7 +103,7 @@
   }
 
   .unica-menu-description {
-    color: var(--fg-secondary);
+    color: var(--_menu-description-ink, var(--fg-secondary));
     font-size: var(--text-size-caption-l);
     line-height: var(--text-size-caption-l-lh);
     font-weight: 400;
@@ -260,15 +259,18 @@
   }
 
   .unica-menu-row[data-unica-menu-expanded]:not([aria-disabled='true']) {
-    background: var(--_menu-highlight);
+    --_menu-description-ink: var(--neutral-hover-fg);
+    background: var(--neutral-hover-bg);
   }
 
   @media (hover: hover) {
     .unica-menu-row:is(button, a):hover:not([aria-disabled='true']) {
-      background: var(--_menu-highlight);
+      --_menu-description-ink: var(--neutral-hover-fg);
+      background: var(--neutral-hover-bg);
     }
 
     .unica-menu-row[data-unica-menu-tone='danger']:is(button, a):hover:not([aria-disabled='true']) {
+      --_menu-description-ink: initial;
       background: var(--_menu-danger-highlight);
     }
   }
@@ -388,7 +390,8 @@
   }
 
   button.unica-menu-back:hover {
-    background: var(--_menu-highlight);
+    color: var(--neutral-hover-fg);
+    background: var(--neutral-hover-bg);
   }
 
   .unica-menu-back:focus-visible {

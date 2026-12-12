@@ -262,6 +262,7 @@
     --_overlay-control-border: #403e3c;
     --_base-control-border-hover: #5f5c59;
     --_overlay-control-border-hover: #53514e;
+    --_overlay-neutral-hover-fg: var(--fg-secondary);
     --fg-disabled: #615e5c;
     --fg-muted: #a4a19e;
     --fg-on-accent: #1f1207;
@@ -490,6 +491,7 @@
     --_overlay-control-border: #ccc3b6;
     --_base-control-border-hover: #9c9284;
     --_overlay-control-border-hover: #b8aea0;
+    --_overlay-neutral-hover-fg: var(--fg-secondary);
     --fg-disabled: #91887d;
     --fg-muted: #5b544c;
     --fg-on-accent: #fffaf5;
@@ -728,6 +730,7 @@
     --_overlay-control-border: rgb(255 255 255 / 0.11);
     --_base-control-border-hover: #545565;
     --_overlay-control-border-hover: rgb(255 255 255 / 0.2);
+    --_overlay-neutral-hover-fg: var(--fg-secondary);
     --fg-disabled: #585964;
     --fg-muted: #a2a4af;
     --fg-on-accent: #ffffff;
@@ -969,6 +972,7 @@
     --_overlay-control-border: rgb(15 23 42 / 0.11);
     --_base-control-border-hover: #8a97b3;
     --_overlay-control-border-hover: rgb(15 23 42 / 0.188);
+    --_overlay-neutral-hover-fg: color-mix(in srgb, var(--fg-primary) 60%, var(--fg-secondary));
     --fg-disabled: #8490ab;
     --fg-muted: #444f66;
     --fg-on-accent: #ffffff;
@@ -1232,6 +1236,7 @@
     --_overlay-control-border: #524c5c;
     --_base-control-border-hover: #6b6478;
     --_overlay-control-border-hover: #6b6478;
+    --_overlay-neutral-hover-fg: var(--fg-secondary);
     --fg-disabled: #5f5c65;
     --fg-muted: #a5a1ac;
     --fg-on-accent: #240b14;
@@ -1495,6 +1500,7 @@
     --_overlay-control-border: #9b90ab;
     --_base-control-border-hover: #756a87;
     --_overlay-control-border-hover: #756a87;
+    --_overlay-neutral-hover-fg: var(--fg-secondary);
     --fg-disabled: #948aa3;
     --fg-muted: #5c526b;
     --fg-on-accent: #fff8fa;
@@ -1541,7 +1547,7 @@
 
   :root,
   [data-theme] {
-    --_btn-ghost-neutral-bg-hover: color-mix(in srgb, var(--fg-primary) 10%, transparent);
+    --neutral-hover-bg: color-mix(in srgb, var(--fg-primary) 10%, transparent);
   }
 
   :root,
@@ -1571,6 +1577,7 @@
     --choice-card-bg-selected: var(--_base-choice-card-bg-selected);
     --choice-card-border: var(--_base-choice-card-border);
     --choice-card-border-selected: var(--_base-choice-card-border-selected);
+    --neutral-hover-fg: var(--fg-secondary);
     --control-bg: var(--_base-control-bg);
     --control-border: var(--_base-control-border);
     --control-border-hover: var(--_base-control-border-hover);
@@ -1601,6 +1608,7 @@
     --choice-card-bg-selected: var(--_overlay-choice-card-bg-selected);
     --choice-card-border: var(--_overlay-choice-card-border);
     --choice-card-border-selected: var(--_overlay-choice-card-border-selected);
+    --neutral-hover-fg: var(--_overlay-neutral-hover-fg);
     --control-bg: var(--_overlay-control-bg);
     --control-border: var(--_overlay-control-border);
     --control-border-hover: var(--_overlay-control-border-hover);

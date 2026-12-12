@@ -69,10 +69,14 @@ Every pair keeps a stable `tabpanel` shell. Inactive panels use native `hidden` 
 
 Trigger and overflow buttons use `type="button"`. Mounted native fields in hidden panels still participate in form submission, validation and reset. Form reset updates the fields while keeping the current tab selection. When an invalid field belongs to a hidden panel, open that panel before focusing the field. If panels manage different forms, place each form in its own panel.
 
+## Feedback and spacing
+
+A stretched trigger keeps the full height of its row for pointer input and keyboard focus. Hover and press on an available, unselected tab paint a centered area up to the control height for its size. Selection keeps the edge marker steady. The containing layout supplies spacing between the strip and its panels. An 8px stack gap works for compact [card and list views](/?item=tabs&tab=compositions&block=cards). Use a flush strip in a header that provides its own divider.
+
 ## Distribution and overflow
 
 Horizontal `content` cells use their natural width up to the label cap. A list in a flex row takes its natural space and can shrink beside adjacent actions or metadata. `equal` cells share the assigned width and reserve room for the label, icon and count. Distribution resolves against the list's own width at 768, 1024 and 1440 CSS px. Omitted steps inherit the preceding value. Vertical triggers always fill their rail.
 
-An overflowing horizontal strip can be browsed with a swipe, trackpad or chevrons while the selected panel stays open. Keyboard navigation reveals the target and its focus ring within the strip. A narrow strip clears its chevrons when the focused tab needs the full viewport. The controls return when the tab fits or focus leaves. Counts crossing an overflow edge disappear as a whole while their accessible wording stays available. Tabs show tooltips for truncated text and icon-only labels when available. Escape dismisses the tooltip and keeps focus on the tab.
+An overflowing horizontal strip can be browsed with a swipe, trackpad or chevrons while the selected panel stays open. Remeasuring the strip preserves manual scrolling until all tabs fit. Keyboard navigation reveals the target and its focus ring within the strip. A narrow strip clears its chevrons when the focused tab needs the full viewport. The controls return when the tab fits or focus leaves. Counts crossing an overflow edge disappear as a whole while their accessible wording stays available. Tabs show tooltips for truncated text and icon-only labels when available. Escape dismisses the tooltip and keeps focus on the tab.
 
 Selection uses a 2px edge rule. Soft and Frost fade the strip beside each visible chevron. Pixel, increased contrast and forced colors use a straight edge. Reduced motion makes chevron steps and pointer feedback immediate. The surrounding layout owns the surface and any dividers.

@@ -1,3 +1,5 @@
+import { Publication } from './inspector-panes.js';
+import publicationSource from './inspector-panes.tsx?raw';
 import { OverlayExampleFrame } from '../../examples/OverlayExampleFrame.js';
 import { defineComponent } from '../../workbench/types.js';
 import { choice, toggle } from '../control-props.js';
@@ -95,6 +97,19 @@ export default defineComponent({
     },
   ],
   compositions: [
+    {
+      id: 'panes',
+      title: 'Two scrolling sections in one inspector',
+      mode: 'live',
+      caption:
+        'Open the inspector on narrow screens. Scroll Details and Files separately, then switch tabs. The inspector has one close control.',
+      render: ({ ctx }) => (
+        <OverlayExampleFrame ctx={ctx} title="Publication inspector" height={480} modal>
+          <Publication shellProps={ctx.subject} />
+        </OverlayExampleFrame>
+      ),
+      code: publicationSource,
+    },
     {
       id: 'inspector-form',
       title: 'Find an invalid field in a closed inspector',

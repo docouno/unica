@@ -1541,8 +1541,138 @@ export default {
         return Math.abs(node.scrollLeft - start);
       }, initial);
       assert.ok(travelled >= 75, `${theme} retained ${travelled}px of the 85px wheel step`);
+      // A late measurement can arrive after the wheel event while the tab still has focus.
+      const [browsed, remeasured] = await viewport.evaluate(async (node) => {
+        const start = node.scrollLeft;
+        window.dispatchEvent(new Event('resize'));
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        return [start, node.scrollLeft];
+      });
+      assert.equal(remeasured, browsed);
       assert.equal(await counted.getAttribute('aria-selected'), 'true');
       await assertFocused(counted);
+      await pressKeys(page, 'Home');
+      assert.equal(await viewport.evaluate((node) => node.scrollLeft), 0);
+    }
+  },
+
+  'Tabs reveal the focused tab when a fitting strip becomes narrow again': async ({
+    page,
+    mount,
+  }) => {
+    for (const [distribution, labels, wide, tight] of [
+      ['equal', ['Overview', 'Activity', 'Members', 'Settings'], 1000, 200],
+      ['content', ['A very long workspace review agenda', 'B', 'C'], 230, 110],
+    ]) {
+      await mount('tabs', { reducedMotion: 'reduce' });
+      await change(page, {
+        distribution,
+        labels,
+        order: order.slice(0, labels.length),
+        width: wide,
+      });
+      const viewport = list(page);
+      const last = viewport.getByRole('tab').last();
+      const narrow = async () => {
+        assert.equal(await viewport.evaluate((node) => node.scrollWidth - node.clientWidth), 0);
+        await change(page, { width: tight });
+        await page.waitForFunction(() => document.querySelector('[role="tablist"]').scrollLeft > 0);
+        await assertFocused(last);
+        const rail = await getBox(viewport);
+        const cell = await getBox(last);
+        assert.ok(cell.x >= rail.x && cell.x + cell.width <= rail.x + rail.width);
+      };
+
+      await before(page).focus();
+      await pressKeys(page, 'Tab', 'End');
+      await viewport.dispatchEvent('wheel', { deltaX: 85 });
+      await narrow();
+      await viewport.hover();
+      await page.mouse.wheel(-85, 0);
+      await page.getByRole('button', { name: 'More views' }).waitFor();
+      await change(page, { width: wide });
+      await page.getByRole('button', { name: 'More views' }).waitFor({ state: 'hidden' });
+      await narrow();
+    }
+  },
+
+  'Tabs follow keyboard focus after stationary gestures at the scroll limit': async ({
+    page,
+    mount,
+  }) => {
+    for (const direction of ['ltr', 'rtl']) {
+      await mount('tabs', { direction, reducedMotion: 'reduce' });
+      await change(page, {
+        order: ['A', 'B', 'C', 'D'],
+        labels: ['Overview', 'Activity', 'Members', 'Settings'],
+        distribution: 'equal',
+        width: 330,
+      });
+      await before(page).focus();
+      await pressKeys(page, 'Tab', 'End');
+      const viewport = list(page);
+      const position = await viewport.evaluate((node) => node.scrollLeft);
+      assert.ok(Math.abs(position) > 0);
+      const last = viewport.getByRole('tab').last();
+      for (const expand of [false, true]) {
+        await viewport.dispatchEvent('wheel', { deltaX: direction === 'rtl' ? -85 : 85 });
+        await viewport.dispatchEvent('touchmove');
+        assert.equal(await viewport.evaluate((node) => node.scrollLeft), position);
+        if (expand) {
+          await change(page, { width: 360 });
+          await page.waitForFunction((start) => {
+            const offset = Math.abs(document.querySelector('[role="tablist"]').scrollLeft);
+            return offset > 0 && offset < start;
+          }, Math.abs(position));
+        }
+        await change(page, { width: 190 });
+        await page.waitForFunction(
+          (start) => Math.abs(document.querySelector('[role="tablist"]').scrollLeft) > start,
+          Math.abs(position),
+        );
+        await assertFocused(last);
+        const rail = await getBox(viewport);
+        const cell = await getBox(last);
+        assert.ok(cell.x >= rail.x && cell.x + cell.width <= rail.x + rail.width);
+        await change(page, { width: 330 });
+        await page.waitForFunction(
+          (start) => document.querySelector('[role="tablist"]').scrollLeft === start,
+          position,
+        );
+      }
+    }
+  },
+
+  'Tabs preserve manual scrolling while measuring responsive labels': async ({ page, mount }) => {
+    await page.setViewportSize({ width: 360, height: 700 });
+    for (const direction of ['ltr', 'rtl']) {
+      await mount('tabs', { direction, reducedMotion: 'reduce' });
+      await change(page, {
+        order: ['A', 'B', 'C', 'D', 'E'],
+        distribution: { mobile: 'equal', tablet: 'content' },
+        width: 240,
+      });
+      const viewport = list(page);
+      await viewport.hover();
+      await page.mouse.wheel(direction === 'rtl' ? -85 : 85, 0);
+      await page.waitForFunction(
+        () => Math.abs(document.querySelector('[role="tablist"]').scrollLeft) >= 75,
+      );
+      const [before, after] = await viewport.evaluate(async (node) => {
+        const start = node.scrollLeft;
+        document.fonts.dispatchEvent(new Event('loadingdone'));
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        return [start, node.scrollLeft];
+      });
+      assert.equal(after, before);
+      for (const width of [280, 240]) {
+        await change(page, { width });
+        await viewport.evaluate(
+          () =>
+            new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+        );
+        assert.equal(await viewport.evaluate((node) => node.scrollLeft), before);
+      }
     }
   },
 

@@ -21,6 +21,7 @@ export type {
   AppShellHeaderProps,
   AppShellLeftRailProps,
   AppShellMessages,
+  AppShellPaneProps,
   AppShellPanel,
   AppShellPresentation,
   AppShellProps,
