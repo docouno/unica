@@ -33,6 +33,58 @@ function openWorkbench(page, origin, params) {
   return page.goto(url.href);
 }
 
+function waitForVisibleTrailFocus(page, width = 56) {
+  return page.waitForFunction((limit) => {
+    const target = document.activeElement;
+    const list = target.closest('ol');
+    if (!list || list.clientWidth > limit) {
+      return false;
+    }
+    const item = target.getBoundingClientRect();
+    const bounds = list.getBoundingClientRect();
+    return item.left >= bounds.left - 1 && item.right <= bounds.right + 1;
+  }, width);
+}
+
+function resizeSlot(slot, width) {
+  return slot.evaluate((element, size) => {
+    element.style.setProperty('--example-trail-width', size + 'px');
+  }, width);
+}
+
+function renameAncestor(page, label, href = '#runbooks') {
+  return page.evaluate(
+    (detail) => {
+      document.dispatchEvent(new CustomEvent('change-ancestor-label', { detail }));
+    },
+    { label, href },
+  );
+}
+
+function naturalTrailWidth(nav) {
+  return nav.locator(':scope > ol').evaluate((list) => {
+    const gap = Number.parseFloat(getComputedStyle(list).columnGap);
+    return (
+      [...list.children].reduce((width, item) => width + item.getBoundingClientRect().width, 0) +
+      gap * (list.children.length - 1)
+    );
+  });
+}
+
+async function assertCompactGeometry(nav, controls, minimum) {
+  const rail = await getBox(nav.locator(':scope > ol'));
+  const targets = await Promise.all(controls.map((control) => getBox(control)));
+  const byPosition = targets.toSorted((a, b) => a.x - b.x);
+  for (const [index, target] of byPosition.entries()) {
+    assert.ok(target.width >= minimum && target.height >= minimum, JSON.stringify(target));
+    assert.ok(target.x >= rail.x - 0.5 && target.x + target.width <= rail.x + rail.width + 0.5);
+    assert.ok(Math.abs(target.y - targets[0].y) <= 0.5, 'All targets share one row');
+    if (index > 0) {
+      assert.ok(byPosition[index - 1].x + byPosition[index - 1].width <= target.x + 0.5);
+    }
+  }
+}
+
 async function assertGeometry(page, target, direction) {
   const nav = page.getByRole('navigation', { name: 'Long trail' });
   await nav.waitFor();
@@ -117,6 +169,580 @@ async function assertGeometry(page, target, direction) {
 }
 
 export default {
+  'Breadcrumb responds to a gap change with unchanged item and container sizes': async ({
+    page,
+    mount,
+  }) => {
+    await mount('breadcrumb-collapse');
+    const nav = page.getByRole('navigation', { name: 'Spaced path' });
+    const trigger = nav.getByRole('button', { name: 'Ancestors', exact: true });
+    await trigger.waitFor();
+    await page.addStyleTag({ content: '[data-density="compact"] { --space-12: 8px }' });
+    await nav.evaluate((node) => node.parentElement.setAttribute('data-density', 'compact'));
+    await trigger.waitFor({ state: 'detached' });
+    await nav.evaluate((node) => {
+      node.parentElement.style.inlineSize = '64px';
+    });
+    await trigger.waitFor();
+    const last = nav.getByRole('link', { name: 'D', exact: true });
+    await last.focus();
+    await waitForVisibleTrailFocus(page, 64);
+    await nav.evaluate((node) => node.parentElement.removeAttribute('data-density'));
+    await waitForVisibleTrailFocus(page, 64);
+    await assertFocused(last);
+    for (const dir of ['rtl', 'ltr']) {
+      await nav.evaluate((node, value) => node.parentElement.setAttribute('dir', value), dir);
+      await waitForVisibleTrailFocus(page, 64);
+      await assertFocused(last);
+    }
+    await nav.evaluate((node) => {
+      node.parentElement.style.inlineSize = '150px';
+    });
+    await trigger.waitFor();
+    await nav.evaluate((node) => {
+      node.dataset.unicaBreadcrumbSize = 'm';
+    });
+    await trigger.waitFor({ state: 'detached' });
+    assert.equal(await nav.getByRole('link').count(), 4);
+  },
+
+  'Breadcrumb transfers focus when a retained link becomes concealed or unavailable': async ({
+    page,
+    mount,
+  }) => {
+    await page.setViewportSize({ width: 700, height: 370 });
+    await mount('breadcrumb-collapse');
+    const nav = page.getByRole('navigation', { name: 'Growing path' });
+    const setCurrent = (detail) =>
+      page.evaluate(
+        (value) => document.dispatchEvent(new CustomEvent('change-path-count', { detail: value })),
+        detail,
+      );
+    await setCurrent(false);
+    const last = nav.getByRole('link', { name: 'Recovery guides' });
+    await nav.evaluate((node) => {
+      node.parentElement.style.width = '500px';
+    });
+    await nav.getByRole('link', { name: 'Systems' }).waitFor();
+    await last.focus();
+    await nav.evaluate((node) => {
+      node.parentElement.style.width = '56px';
+    });
+    await waitForVisibleTrailFocus(page);
+    await nav.evaluate((node) => {
+      node.parentElement.style.width = '182px';
+    });
+    await setCurrent(true);
+    const trigger = nav.getByRole('button', { name: 'Ancestors', exact: true });
+    await trigger.and(page.locator(':focus')).waitFor();
+    await trigger.press('Enter');
+    const first = nav.getByRole('link', { name: 'Systems' });
+    const focused = page.locator(':focus');
+    await first.and(focused).waitFor();
+    const body = nav.locator('.unica-popover-body');
+    await body.evaluate((node) => {
+      node.scrollTop = node.scrollHeight;
+    });
+    await page.waitForFunction(
+      () =>
+        document
+          .querySelector('.unica-popover-body')
+          ?.style.getPropertyValue('--_scrollbar-activity') === '1',
+    );
+    await page.waitForFunction(
+      () =>
+        !document
+          .querySelector('.unica-popover-body')
+          ?.style.getPropertyValue('--_scrollbar-activity'),
+    );
+    assert.ok(await body.evaluate((node) => node.scrollTop > 0));
+    await assertFocused(first);
+    await body.evaluate((node) => {
+      node.scrollTop = 0;
+    });
+    await page.addStyleTag({
+      content: '[data-concealed] a[href="#systems"] { visibility: hidden }',
+    });
+    for (const attr of ['hidden', 'inert', 'data-concealed']) {
+      const owner =
+        attr === 'data-concealed' ? nav.locator('..') : nav.locator('a[href="#systems"]');
+      await owner.evaluate((node, name) => node.setAttribute(name, ''), attr);
+      await last.and(focused).waitFor();
+      if (attr === 'data-concealed') {
+        await page.setViewportSize({ width: 700, height: 240 });
+      }
+      await page.waitForFunction(() => {
+        const node = document.activeElement;
+        const body = node.closest('.unica-popover-body');
+        if (!body || body.scrollTop === 0) {
+          return false;
+        }
+        const item = node.getBoundingClientRect();
+        const bounds = body.getBoundingClientRect();
+        return (
+          item.top >= bounds.top - 1 && item.bottom <= Math.min(innerHeight, bounds.bottom) + 1
+        );
+      });
+      await owner.evaluate((node, name) => node.removeAttribute(name), attr);
+      await first.focus();
+    }
+    await page.evaluate(() => document.dispatchEvent(new Event('remove-path-ancestor')));
+    await nav.getByRole('link', { name: 'Recovery guides' }).and(page.locator(':focus')).waitFor();
+  },
+
+  'Breadcrumb skips an unavailable first ancestor when the closed disclosure disappears': async ({
+    page,
+    mount,
+  }) => {
+    await mount('breadcrumb-collapse');
+    const nav = page.getByRole('navigation', { name: 'Spaced path' });
+    const trigger = nav.getByRole('button', { name: 'Ancestors', exact: true });
+    await trigger.waitFor();
+    await nav.locator('a[href="#B"]').evaluate((node) => {
+      node.inert = true;
+    });
+    await trigger.press('Enter');
+    const restored = nav.getByRole('link', { name: 'C', exact: true });
+    await restored.and(page.locator(':focus')).waitFor();
+    await page.keyboard.press('Escape');
+    await trigger.and(page.locator(':focus')).waitFor();
+    await nav.evaluate((node) => {
+      node.parentElement.style.inlineSize = '400px';
+    });
+    await trigger.waitFor({ state: 'detached' });
+    await assertFocused(restored);
+  },
+
+  'Breadcrumb hydrates the SSR trail before measuring the compact path': async ({
+    page,
+    mount,
+    renderFixture,
+  }) => {
+    const markup = await renderFixture('breadcrumb-collapse-ssr');
+    await mount('breadcrumb-collapse-hydration');
+    const host = page.getByTestId('hydration-root');
+    await host.evaluate((element, html) => {
+      element.innerHTML = html;
+    }, markup);
+    const nav = host.getByRole('navigation', { name: 'Engineering path' });
+    const disclosure = nav.getByRole('button', { name: 'Ancestors', exact: true });
+    const ancestor = nav.getByRole('link', { name: 'Runbooks', exact: true });
+    await ancestor.waitFor();
+    assert.equal(await disclosure.count(), 0);
+    const serverNav = await nav.elementHandle();
+    try {
+      await page.getByRole('button', { name: 'Connect breadcrumb' }).click();
+      await disclosure.waitFor();
+      assert.equal(await nav.evaluate((element, server) => element === server, serverNav), true);
+      assert.equal(await ancestor.count(), 0);
+      assert.equal(await nav.locator('#compact-runbooks').count(), 1);
+    } finally {
+      await serverNav.dispose();
+    }
+  },
+
+  'Breadcrumb collapses within its slot and returns focus as the path changes shape': async ({
+    page,
+    mount,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await mount('breadcrumb-collapse');
+    const slot = page.getByTestId('compact-slot');
+    const nav = page.getByRole('navigation', { name: 'Engineering path' });
+    const disclosure = nav.getByRole('button', { name: 'Ancestors', exact: true });
+    const panel = nav.getByRole('dialog', { name: 'Ancestors' });
+    const ancestor = nav.getByRole('link', { name: 'Runbooks', exact: true });
+    const root = nav.getByRole('link', { name: 'Engineering', exact: true });
+    const current = nav.locator('[aria-current="page"]');
+    await disclosure.waitFor();
+    assert.equal(await ancestor.count(), 0);
+    assert.equal(await nav.locator('#compact-runbooks').count(), 1);
+    assert.equal(await nav.getByRole('listitem').count(), 3);
+    await assertCompactGeometry(nav, [root, disclosure], 24);
+    const last = await getBox(current);
+    const button = await getBox(disclosure);
+    assert.ok(last.x >= button.x + button.width);
+    assert.equal(await current.textContent(), 'Restore from snapshot backup');
+
+    await resizeSlot(slot, 610);
+    await ancestor.waitFor();
+    assert.equal(await disclosure.count(), 0);
+    await ancestor.focus();
+    await resizeSlot(slot, 205);
+    await disclosure.waitFor();
+    await assertFocused(disclosure);
+    await pressKeys(page, 'Space');
+    await panel.waitFor();
+    await assertFocused(ancestor);
+    assert.equal(await nav.locator('#compact-runbooks').count(), 1);
+    await resizeSlot(slot, 610);
+    await panel.waitFor({ state: 'hidden' });
+    await assertFocused(ancestor);
+
+    await resizeSlot(slot, 205);
+    await disclosure.waitFor();
+    await pressKeys(page, 'Enter');
+    await panel.waitFor();
+    await pressKeys(page, 'Escape');
+    await panel.waitFor({ state: 'hidden' });
+    await disclosure.and(nav.locator(':focus')).waitFor();
+    await resizeSlot(slot, 610);
+    await ancestor.waitFor();
+    await assertFocused(ancestor);
+
+    await resizeSlot(slot, 205);
+    await disclosure.click();
+    await ancestor.click();
+    await page.waitForURL((url) => url.hash === '#runbooks');
+    await panel.waitFor({ state: 'hidden' });
+
+    await disclosure.focus();
+    await resizeSlot(slot, 56);
+    await waitForVisibleTrailFocus(page);
+    await assertFocused(disclosure);
+    const scroll = nav.locator(':scope > ol');
+    assert.ok(await scroll.evaluate((element) => element.scrollWidth > element.clientWidth));
+    await root.focus();
+    await pressKeys(page, 'Tab');
+    await assertFocused(disclosure);
+    assert.ok(await scroll.evaluate((element) => element.scrollLeft > 0));
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 1440);
+  },
+
+  'Breadcrumb remeasures concealed text and font changes in an unchanged slot': async ({
+    page,
+    mount,
+  }) => {
+    await mount('breadcrumb-collapse');
+    const slot = page.getByTestId('compact-slot');
+    const nav = page.getByRole('navigation', { name: 'Engineering path' });
+    const disclosure = nav.getByRole('button', { name: 'Ancestors', exact: true });
+    const short = nav.getByRole('link', { name: 'iiiiiiiiiiiiiiiiii', exact: true });
+    await resizeSlot(slot, 650);
+    await renameAncestor(page, 'iiiiiiiiiiiiiiiiii');
+    await short.waitFor();
+    await nav.evaluate((element) => {
+      element.style.fontFamily = 'Arial, sans-serif';
+    });
+    const proportional = await naturalTrailWidth(nav);
+    await nav.evaluate((element) => {
+      element.style.fontFamily = 'monospace';
+    });
+    const monospaced = await naturalTrailWidth(nav);
+    assert.ok(monospaced > proportional + 5);
+    await nav.evaluate((element) => {
+      element.style.fontFamily = 'Arial, sans-serif';
+    });
+    await resizeSlot(slot, Math.ceil((proportional + monospaced) / 2));
+    await short.waitFor();
+    const initialWidth = (await getBox(slot)).width;
+
+    await renameAncestor(page, 'CrossRegionalDisasterRecoveryAndRestorationRunbooks');
+    await disclosure.waitFor();
+    await renameAncestor(page, 'iiiiiiiiiiiiiiiiii');
+    await disclosure.waitFor({ state: 'hidden' });
+    await short.waitFor();
+    await nav.evaluate((element) => {
+      element.style.fontFamily = 'monospace';
+    });
+    await disclosure.waitFor();
+    await nav.evaluate((element) => {
+      element.style.fontFamily = 'Arial, sans-serif';
+    });
+    await disclosure.waitFor({ state: 'hidden' });
+    assert.equal((await getBox(slot)).width, initialWidth);
+    assert.equal(await short.count(), 1);
+  },
+
+  'Breadcrumb keeps the live authored link, ref and state across disclosure and expansion': async ({
+    page,
+    mount,
+  }) => {
+    await mount('breadcrumb-collapse');
+    const slot = page.getByTestId('compact-slot');
+    const nav = page.getByRole('navigation', { name: 'Engineering path' });
+    const disclosure = nav.getByRole('button', { name: 'Ancestors', exact: true });
+    const panel = nav.getByRole('dialog', { name: 'Ancestors' });
+    const anchor = nav.locator('#compact-runbooks');
+    const original = await anchor.elementHandle();
+    assert.ok(original);
+    const attachments = await anchor.getAttribute('data-ref-attachments');
+    const assertLive = async (label, href) => {
+      assert.equal(await anchor.count(), 1);
+      assert.equal(await anchor.evaluate((link, before) => link === before, original), true);
+      assert.equal(await anchor.getAttribute('data-ref-attachments'), attachments);
+      assert.equal(await anchor.getAttribute('href'), href);
+      assert.equal(await anchor.textContent(), label);
+    };
+    try {
+      await disclosure.waitFor();
+      await renameAncestor(page, 'Published recovery runbooks', '#published');
+      await disclosure.click();
+      const link = panel.getByRole('link', { name: 'Published recovery runbooks' });
+      await link.waitFor();
+      await assertLive('Published recovery runbooks', '#published');
+
+      await renameAncestor(page, 'Updated recovery runbooks', '#updated');
+      await panel.getByRole('link', { name: 'Updated recovery runbooks' }).waitFor();
+      await pressKeys(page, 'Escape');
+      await panel.waitFor({ state: 'hidden' });
+      await disclosure.and(nav.locator(':focus')).waitFor();
+      await assertLive('Updated recovery runbooks', '#updated');
+
+      await pressKeys(page, 'Enter');
+      await panel.waitFor();
+      await resizeSlot(slot, 610);
+      await panel.waitFor({ state: 'hidden' });
+      await assertFocused(anchor);
+      await assertLive('Updated recovery runbooks', '#updated');
+    } finally {
+      await original.dispose();
+    }
+  },
+
+  'Breadcrumb transfers focus to a surviving link when an open ancestor is removed': async ({
+    page,
+    mount,
+  }) => {
+    await mount('breadcrumb-collapse');
+    const form = page.getByRole('form', { name: 'Document form' });
+    const disclosure = form.getByRole('button', { name: 'Ancestors', exact: true });
+    const panel = form.getByRole('dialog', { name: 'Ancestors' });
+    const removed = panel.getByRole('link', { name: 'Accept new location' });
+    const surviving = panel.getByRole('link', { name: 'Download guide' });
+    await disclosure.click();
+    await removed.focus();
+    await assertFocused(removed);
+    const original = await surviving.elementHandle();
+    try {
+      await page.evaluate(() => document.dispatchEvent(new Event('remove-path-ancestor')));
+      await removed.waitFor({ state: 'detached' });
+      await assertFocused(surviving);
+      assert.equal(await surviving.evaluate((link, before) => link === before, original), true);
+      await pressKeys(page, 'Escape');
+      await panel.waitFor({ state: 'hidden' });
+      await disclosure.and(form.locator(':focus')).waitFor();
+    } finally {
+      await original.dispose();
+    }
+  },
+
+  'Breadcrumb restores lost focus when authored content replaces an open ancestor link': async ({
+    page,
+    mount,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await mount('breadcrumb-collapse');
+    const form = page.getByRole('form', { name: 'Document form' });
+    const nav = form.getByRole('navigation', { name: 'Document path' });
+    const disclosure = nav.getByRole('button', { name: 'Ancestors', exact: true });
+    const panel = nav.getByRole('dialog', { name: 'Ancestors' });
+    const first = panel.getByRole('link', { name: 'Unconfirmed guide' });
+    const staticLabel = panel.getByText('Guide unavailable', { exact: true });
+    const next = nav.getByRole('link', { name: 'Accept new location' });
+    const focus = page.locator(':focus');
+    const replace = (label, link) =>
+      page.evaluate(
+        (detail) => {
+          document.dispatchEvent(new CustomEvent('replace-ancestor-link', { detail }));
+        },
+        { label, link },
+      );
+
+    await disclosure.click();
+    await first.and(focus).waitFor();
+    const originalItem = await first.evaluateHandle((anchor) => anchor.closest('li'));
+    try {
+      await replace('Guide unavailable', false);
+      await staticLabel.waitFor();
+      assert.equal(
+        await staticLabel.evaluate(
+          (label, original) => label.closest('li') === original,
+          originalItem,
+        ),
+        true,
+      );
+      await next.and(focus).waitFor();
+      await panel.waitFor();
+    } finally {
+      await originalItem.dispose();
+    }
+
+    await replace('Unconfirmed guide', true);
+    await first.focus();
+    const outside = form.getByRole('button', { name: 'Submit document' });
+    await outside.focus();
+    await replace('Guide unavailable', false);
+    await staticLabel.waitFor();
+    await page.evaluate(
+      () =>
+        new Promise((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(resolve));
+        }),
+    );
+    await assertFocused(outside);
+    await panel.waitFor();
+
+    await resizeSlot(form, 1200);
+    await disclosure.waitFor({ state: 'hidden' });
+    await resizeSlot(form, Math.ceil(await naturalTrailWidth(nav)) + 16);
+    const long = 'Cross-regional guide to reporting, verification, and disaster recovery';
+    await replace(long, true);
+    await disclosure.focus();
+    await pressKeys(page, 'Enter');
+    await panel.getByRole('link', { name: long }).and(focus).waitFor();
+    await replace('Guide unavailable', false);
+    await disclosure.waitFor({ state: 'hidden' });
+    await next.and(focus).waitFor();
+  },
+
+  'Breadcrumb restores an available ancestor when children remove the disclosure': async ({
+    page,
+    mount,
+  }) => {
+    await mount('breadcrumb-collapse');
+    const nav = page.getByRole('navigation', { name: 'Engineering path' });
+    const disclosure = nav.getByRole('button', { name: 'Ancestors', exact: true });
+    const ancestor = nav.getByRole('link', { name: 'Runbooks', exact: true });
+    const changePath = (hasPage) =>
+      page.evaluate((detail) => {
+        document.dispatchEvent(new CustomEvent('change-path-count', { detail }));
+      }, hasPage);
+    for (const open of [false, true]) {
+      await disclosure.focus();
+      if (open) {
+        await pressKeys(page, 'Enter');
+        await ancestor.waitFor();
+        await assertFocused(ancestor);
+      }
+      await changePath(false);
+      await disclosure.waitFor({ state: 'hidden' });
+      assert.equal(
+        await ancestor.evaluate((element) => element === document.activeElement),
+        true,
+        `Expected focus on the restored link after removing the ${open ? 'open' : 'closed'} disclosure`,
+      );
+      assert.equal(await nav.locator('[aria-current]').count(), 0);
+      await changePath(true);
+      await disclosure.waitFor();
+    }
+  },
+
+  'Breadcrumb keeps native links and a static focus fallback in the disclosure': async ({
+    page,
+    mount,
+    watchPage,
+  }) => {
+    await mount('breadcrumb-collapse');
+    const form = page.getByRole('form', { name: 'Document form' });
+    const disclosure = form.getByRole('button', { name: 'Ancestors', exact: true });
+    const panel = form.getByRole('dialog', { name: 'Ancestors' });
+    const close = panel.getByRole('button', { name: 'Close ancestors' });
+    await disclosure.click();
+    await panel.waitFor();
+    await assertFocused(panel.getByRole('link', { name: 'Unconfirmed guide' }));
+    assert.equal(await panel.locator('[role="menuitem"]').count(), 0);
+    assert.equal(
+      await panel.getByRole('link', { name: 'Archived guides' }).getAttribute('href'),
+      null,
+    );
+    await pressKeys(page, 'Shift+Tab');
+    await assertFocused(close);
+    await pressKeys(page, 'Tab', 'Tab');
+    const routed = panel.getByRole('link', { name: 'Accept new location' });
+    await assertFocused(routed);
+    const [modified] = await Promise.all([
+      page.context().waitForEvent('page'),
+      routed.click({ modifiers: ['Control'] }),
+    ]);
+    watchPage(modified);
+    await modified.waitForURL((url) => url.hash === '#routed');
+    await modified.close();
+    await panel.waitFor();
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'Download guide' }).click(),
+    ]);
+    assert.equal(download.suggestedFilename(), 'guide.html');
+    await panel.getByRole('link', { name: 'Unconfirmed guide' }).click();
+    await panel.waitFor();
+    await panel.getByRole('link', { name: 'Restricted guide' }).click();
+    await panel.waitFor();
+    assert.equal(new URL(page.url()).hash, '');
+    await routed.click();
+    await panel.waitFor({ state: 'hidden' });
+    assert.equal(await form.locator('[aria-current="page"]').textContent(), 'New guide');
+    assert.equal(new URL(page.url()).hash, '');
+    assert.equal(await page.getByTestId('compact-submits').textContent(), '0');
+
+    const staticTrail = page.getByRole('navigation', { name: 'Static path' });
+    const staticButton = staticTrail.getByRole('button', { name: 'Ancestors', exact: true });
+    const staticPanel = staticTrail.getByRole('dialog', { name: 'Ancestors' });
+    await staticButton.focus();
+    await pressKeys(page, 'Enter');
+    await staticPanel.waitFor();
+    await assertFocused(staticPanel);
+    await pressKeys(page, 'Escape');
+    await staticPanel.waitFor({ state: 'hidden' });
+    await staticButton.and(staticTrail.locator(':focus')).waitFor();
+    await resizeSlot(page.getByTestId('static-slot'), 610);
+    await staticButton.waitFor({ state: 'hidden' });
+    await assertFocused(staticTrail);
+
+    const one = page.getByRole('navigation', { name: 'One location' });
+    const two = page.getByRole('navigation', { name: 'Two locations' });
+    for (const nav of [one, two]) {
+      assert.equal(await nav.getByRole('button').count(), 0);
+    }
+    assert.equal(await one.getByRole('listitem').count(), 1);
+    assert.equal(await two.getByRole('link').count(), 2);
+    assert.equal(await two.locator('[aria-current]').count(), 0);
+    assert.equal(await page.getByRole('navigation', { name: 'No location' }).count(), 0);
+  },
+
+  'Breadcrumb stays within a mobile header next to three actions at 120 percent in RTL': async ({
+    page,
+    mount,
+    watchPage,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 760 });
+    await mount('breadcrumb-collapse', { theme: 'frost-dark', textScale: 120, direction: 'rtl' });
+    const touch = await page
+      .context()
+      .browser()
+      .newContext({
+        viewport: { width: 390, height: 760 },
+        hasTouch: true,
+      });
+    try {
+      const mobile = watchPage(await touch.newPage());
+      await mobile.goto(page.url());
+      const header = mobile.getByTestId('compact-header');
+      const nav = header.getByRole('navigation', { name: 'Расположение' });
+      const disclosure = nav.getByRole('button', { name: 'Разделы пути', exact: true });
+      const root = nav.getByRole('link', { name: 'Инженерный отдел' });
+      await disclosure.waitFor();
+      await assertCompactGeometry(nav, [root, disclosure], 48);
+      assert.deepEqual(await computed(nav, 'direction'), ['rtl']);
+      assert.deepEqual(await computed(root, 'direction'), ['ltr']);
+      const trail = await getBox(nav);
+      const pageWidth = await mobile.evaluate(() => document.documentElement.scrollWidth);
+      assert.equal(pageWidth, 390);
+      for (const name of ['Search', 'Favorite', 'Settings']) {
+        const action = await getBox(header.getByRole('button', { name }));
+        assert.ok(action.x + action.width <= trail.x + 0.5);
+      }
+      await disclosure.tap();
+      const dialog = nav.getByRole('dialog', { name: 'Разделы пути' });
+      await dialog.waitFor();
+      await dialog.getByRole('link', { name: 'Инструкции' }).waitFor();
+      await dialog.getByRole('button', { name: 'Закрыть разделы' }).tap();
+      await dialog.waitFor({ state: 'hidden' });
+    } finally {
+      await touch.close();
+    }
+  },
+
   'Breadcrumb ships its Usage and current-location examples in the Workbench': async ({
     page,
     origin,
@@ -157,12 +783,14 @@ export default {
       vp: '1280',
       raw: '1',
     });
-    const runbooks = page
+    const workspace = page.frameLocator('iframe.folio-workspace-frame');
+    const runbooks = workspace
       .getByRole('navigation', { name: 'Breadcrumb', exact: true })
       .getByRole('link', { name: 'Runbooks', exact: true });
     await runbooks.click({ timeout: 15_000 });
     await page.waitForURL((url) => url.searchParams.get('item') === '03-document-collection');
-    const collectionTrail = page.getByRole('navigation', { name: 'Breadcrumb', exact: true });
+    await page.locator('html[data-wb-ready="1"]').waitFor({ timeout: 20_000 });
+    const collectionTrail = workspace.getByRole('navigation', { name: 'Breadcrumb', exact: true });
     assert.equal(await collectionTrail.locator('[aria-current="page"]').textContent(), 'Runbooks');
 
     await openWorkbench(page, origin, {
@@ -174,7 +802,8 @@ export default {
       dir: 'rtl',
       raw: '1',
     });
-    const editorTrail = page.getByRole('navigation', { name: 'Breadcrumb', exact: true });
+    await page.locator('html[data-wb-ready="1"]').waitFor({ timeout: 20_000 });
+    const editorTrail = workspace.getByRole('navigation', { name: 'Breadcrumb', exact: true });
     assert.equal(
       await editorTrail.locator('[aria-current="page"]').textContent(),
       'ADR-014 Traffic Draining',
@@ -182,6 +811,11 @@ export default {
     assert.ok(
       await editorTrail.getByRole('link', { name: 'Platform Eng', exact: true }).isVisible(),
     );
+    await editorTrail.getByRole('button', { name: 'Ancestors', exact: true }).click();
+    await editorTrail
+      .getByRole('dialog', { name: 'Ancestors' })
+      .getByText('Architecture', { exact: true })
+      .waitFor();
   },
 
   'Breadcrumb keeps an ordered landmark and native link activation inside forms': async ({

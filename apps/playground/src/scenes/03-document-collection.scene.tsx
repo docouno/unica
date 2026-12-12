@@ -35,7 +35,6 @@ import {
 } from '@docouno/unica';
 import { TagGroup, Text, Title } from '@docouno/unica';
 import type { TagGroupItem } from '@docouno/unica';
-import { defineScene } from '../workbench/types.js';
 import { DatabaseTopology, IngressTopology } from './folio/folio.diagrams.js';
 import {
   DocumentName,
@@ -44,6 +43,7 @@ import {
   InspectorSection,
   Person,
 } from './folio/folio.shared.js';
+import { defineFolioWorkspaceScene } from './folio/folio.workbench.js';
 
 const rows = [
   {
@@ -655,13 +655,15 @@ function CollectionScene(): ReactElement {
   );
 }
 
-export default defineScene({
+export default defineFolioWorkspaceScene({
   id: '03-document-collection',
   title: '03 · Document Collection & Date Filter',
   group: 'Folio',
   defaultViewport: 1440,
   uses: [
     'app-shell',
+    'workspace-rail',
+    'tree-view',
     'avatar',
     'badge',
     'breadcrumb',

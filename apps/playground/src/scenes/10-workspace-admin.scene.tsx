@@ -2,7 +2,6 @@ import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { folioSceneHref } from './folio/folio.routes.js';
 import type { ReactElement } from 'react';
 import { ArrowLeftIcon } from '@phosphor-icons/react';
-import { defineScene } from '../workbench/types.js';
 import {
   Breadcrumb,
   BreadcrumbLink,
@@ -32,6 +31,7 @@ import {
 import type { FileIntakeResult, FileListItemState, ToastId } from '@docouno/unica';
 import { FolioToastRegion } from './folio/folio.toast.js';
 import { FolioScene, FolioWorkspace, PageIntro } from './folio/folio.shared.js';
+import { defineFolioWorkspaceScene } from './folio/folio.workbench.js';
 import './folio/folio.settings.css';
 
 interface StagedArchive {
@@ -560,7 +560,7 @@ function WorkspaceAdminScene(): ReactElement {
   );
 }
 
-export default defineScene({
+export default defineFolioWorkspaceScene({
   id: '10-workspace-admin',
   title: 'Workspace Admin & Batch Import',
   group: 'Folio',
@@ -570,6 +570,7 @@ export default defineScene({
   uses: [
     'alert',
     'app-shell',
+    'workspace-rail',
     'badge',
     'breadcrumb',
     'button',

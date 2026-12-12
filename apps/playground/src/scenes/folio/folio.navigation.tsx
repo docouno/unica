@@ -7,8 +7,9 @@ import {
   NavItem,
   NavList,
   Popover,
-  PopoverBody,
+  PopoverClose,
   PopoverContent,
+  PopoverHeader,
   PopoverTrigger,
   Tooltip,
   TreeItem,
@@ -134,16 +135,17 @@ function RailAccount({ inNavigation }: { readonly inNavigation: boolean }): Reac
       )}
       <PopoverContent
         size="s"
+        width="auto"
         side={inNavigation ? 'bottom' : 'end'}
         align="end"
         aria-label="Account details"
-        className="folio-account-popover"
       >
-        <PopoverBody>
+        <PopoverHeader>
           <span className="folio-account-label">
             <Icon usage="slot" icon={UserCircleGlyph} /> Platform engineer
           </span>
-        </PopoverBody>
+          <PopoverClose />
+        </PopoverHeader>
       </PopoverContent>
     </Popover>
   );

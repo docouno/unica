@@ -12,7 +12,7 @@ interface PlaygroundProps extends PreviewProps {
 
 export function BreadcrumbPlayground({
   ctx,
-  values: { size, underline, separator, page, current },
+  values: { size, overflow, underline, separator, page, current },
 }: PlaygroundProps): ReactElement {
   const label = page.trim() ? <bdi>{page}</bdi> : null;
   return (
@@ -20,6 +20,7 @@ export function BreadcrumbPlayground({
       {...ctx.subject}
       data-breadcrumb-comparison={ctx.tab === 'states' ? '' : undefined}
       size={size}
+      overflow={overflow}
       underline={underline}
       separator={
         separator === 'none' ? null : separator === 'chevron' ? (

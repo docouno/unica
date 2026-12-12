@@ -37,7 +37,6 @@ import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '@docoun
 import { IconButton } from '@docouno/unica';
 import { TeamPreview } from '../examples/hover-card-content.js';
 import { Tabs, TabsPanel, TabsList, TabsTrigger } from '@docouno/unica';
-import { defineScene } from '../workbench/types.js';
 import {
   DocumentActions,
   FolioScene,
@@ -46,6 +45,7 @@ import {
   Person,
   RunbookArticle,
 } from './folio/folio.shared.js';
+import { defineFolioWorkspaceScene } from './folio/folio.workbench.js';
 
 function ReaderScene(): ReactElement {
   const [tab, setTab] = useState('details');
@@ -233,7 +233,7 @@ function ReaderScene(): ReactElement {
   );
 }
 
-export default defineScene({
+export default defineFolioWorkspaceScene({
   id: '04-document-reader',
   title: '04 · Document Reader & Overlays',
   group: 'Folio',
@@ -241,6 +241,9 @@ export default defineScene({
   uses: [
     'alert',
     'app-shell',
+    'workspace-rail',
+    'tree-view',
+    'document-tabs',
     'avatar',
     'badge',
     'blockquote',

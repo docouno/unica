@@ -209,6 +209,11 @@ interface ComponentMetadata {
   readonly summary?: string;
   readonly componentName?: string;
   readonly defaultSurface?: Surface;
+  readonly preview?: {
+    readonly defaultTheme?: string;
+    readonly fitViewport?: boolean;
+    readonly caption?: string;
+  };
   readonly overlayStage?: boolean;
   readonly form?: 'wrap' | 'owned' | 'inline';
   readonly constraints?: readonly Constraint[];

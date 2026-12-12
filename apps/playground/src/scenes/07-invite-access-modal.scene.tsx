@@ -371,6 +371,8 @@ export default defineScene({
   defaultViewport: 1440,
   uses: [
     'app-shell',
+    'workspace-rail',
+    'nav-list',
     'avatar',
     'badge',
     'breadcrumb',

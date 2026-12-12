@@ -7,14 +7,14 @@ export default {
     origin,
   }) => {
     await page.setViewportSize({ width: 1500, height: 900 });
-    for (const [item, width] of [
-      ['03-document-collection', 360],
-      ['04-document-reader', 320],
+    for (const [item, width, dialogName] of [
+      ['03-document-collection', 360, 'Collection scope'],
+      ['04-document-reader', 320, 'Inspector'],
     ]) {
       await page.goto(
         new URL('/?item=' + item + '&family=frost&scheme=light&vp=1280&dir=rtl', origin).href,
       );
-      const scene = page.locator('[data-wb-scene]');
+      const scene = page.frameLocator('iframe.folio-workspace-frame');
       const section = scene.locator('.folio-inspector-section:visible').first();
       await section.waitFor({ timeout: 20_000 });
       const measure = () =>
@@ -42,7 +42,11 @@ export default {
 
       await page.getByRole('combobox', { name: 'Width', exact: true }).selectOption('360');
       await scene.getByRole('button', { name: 'Inspector', exact: true }).click();
-      await scene.getByRole('dialog', { name: 'Inspector' }).waitFor();
+      const dialog = scene.getByRole('dialog', { name: dialogName, exact: true });
+      await dialog.waitFor();
+      assert.ok(await dialog.evaluate((node) => node.matches(':modal')));
+      assert.equal(await dialog.evaluate((node) => node.ownerDocument.defaultView.innerWidth), 360);
+      assert.equal(await page.locator('dialog:modal').count(), 0);
       const sheet = await measure();
       assert.equal(sheet.background, 'rgba(0, 0, 0, 0)');
       assert.ok(
@@ -60,7 +64,7 @@ export default {
           origin,
         ).href,
       );
-      const scene = page.locator('[data-wb-scene]');
+      const scene = page.frameLocator('iframe.folio-workspace-frame');
       const open = scene.getByRole('button', { name: 'Navigation', exact: true });
       const panel = scene.getByRole('dialog', { name: 'Navigation' });
       const canvas = scene.getByRole('region', { name: 'Workspace canvas' });
@@ -90,7 +94,7 @@ export default {
         origin,
       ).href,
     );
-    const scene = page.locator('[data-wb-scene]');
+    const scene = page.frameLocator('iframe.folio-workspace-frame');
     const save = scene.getByRole('button', { name: 'Save preferences' });
     const discard = scene.getByRole('button', { name: 'Discard' });
     const dark = scene.getByRole('radio', { name: 'Dark', exact: true });
@@ -99,14 +103,14 @@ export default {
     await dark.press('Space');
     assert.equal(await dark.isChecked(), true);
     await save.press('Enter');
-    await dark.and(page.locator(':focus')).waitFor();
+    await dark.and(scene.locator(':focus')).waitFor();
     assert.equal(await discard.isDisabled(), true);
     await scene.getByText('Your preferences have been saved.', { exact: true }).waitFor();
 
     await light.press('Space');
     assert.equal(await light.isChecked(), true);
     await discard.press('Enter');
-    await light.and(page.locator(':focus')).waitFor();
+    await light.and(scene.locator(':focus')).waitFor();
     assert.equal(await dark.isChecked(), true);
     assert.equal(await save.isDisabled(), true);
   },

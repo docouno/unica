@@ -33,7 +33,7 @@ export function ContactField() {
 | --- | --- |
 | `type` | `text` (default), `search`, `email`, `url`, `tel`, or `password`. |
 | `size` | `s`, `m` (default), or `l` for 30, 40, or 48 CSS pixels. |
-| `variant` | `default` for a framed field, `ghost` for quiet borderless inline editing (transparent at rest, subtle status border when `status !== 'neutral'`, soft plate on hover, full frame on focus), or `plain` for a borderless, transparent input without hover plate or outer focus ring inside a host surface that owns framing (such as a command palette or custom search bar). |
+| `variant` | `default` for a framed field, `ghost` for quiet borderless inline editing (transparent at rest, subtle status border when `status !== 'neutral'`, neutral layer on hover, full frame on focus), or `plain` for a borderless, transparent input without hover plate or outer focus ring inside a host surface that owns framing (such as a command palette or custom search bar). |
 | `status` | `neutral` (default), `info`, `success`, `warning`, or `danger`. An enabled danger field sets `aria-invalid="true"`. An explicit status does not set native validity. |
 | `width` | `full` (default) fills the container. `auto` fits the value or placeholder, including in browsers without native `field-sizing: content`. Before hydration, fallback sizing uses the email form value or estimates password width with one mask per grapheme. After hydration, the field fits the browser’s own password masking and display of email domains and unfinished edits. The available container width caps the frame. Set its bounds with `--input-min-width` (default `8ch`) and `--input-max-width` (default `20rem`). |
 | `iconLeft`, `iconRight` | Decorative `GlyphSource` values at logical start and end. Validation and loading take priority over the trailing icon. |
@@ -47,6 +47,8 @@ export function ContactField() {
 Native text input attributes and events go to the input. These include `id`, `name`, `form`, `required`, `readOnly`, `disabled`, `autoComplete`, `inputMode`, `pattern`, `minLength`, `maxLength`, `multiple` for email, accessible naming and description attributes, and author-defined `data-*` attributes. Input owns `aria-invalid` and `aria-busy`. Provide a native label or accessible name for each control and connect instructions with `aria-describedby`.
 
 Give editable Ghost and Plain fields a visible, descriptive `placeholder` whenever they can be empty. The hint identifies what belongs in the editing area before entry and after Clear. Keep an accessible name for the field throughout editing, and provide outer focus framing around a Plain input when it lives inside a composite search bar.
+
+For compact property values, combine `width="auto"` with `size="s"` and `variant="ghost"`. When a separate reading control opens the editor, give both controls the same type scale, horizontal padding and minimum width. For example, set `--input-min-width: calc(4ch + 2 * var(--size-s-padding-x) + 2px)` on their container and use `min-inline-size: min(100%, var(--input-min-width))` on the reading control. The editor can grow with the draft up to the available space.
 
 ## Editing and forms
 

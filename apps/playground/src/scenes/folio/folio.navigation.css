@@ -105,10 +105,6 @@
   cursor: pointer;
 }
 
-.folio-account-popover {
-  inline-size: 186px;
-}
-
 .folio-account-label {
   color: var(--fg-secondary);
 }

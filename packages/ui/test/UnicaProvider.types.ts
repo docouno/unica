@@ -2,9 +2,11 @@ import type {
   AppShellMessages,
   AppShellProps,
   BuiltinIconAdapterName,
+  ButtonSize,
   CardVariant,
   CommandPaletteMessages,
   CommandPaletteProps,
+  IconButtonSize,
   MessageOverrides,
   PaginationProps,
   ThemeConfig,
@@ -13,11 +15,18 @@ import type {
   UnicaMessages,
   UnicaProviderProps,
 } from '../src/index.js';
-import type { MessageOverrides as ServerMessageOverrides } from '../src/server.js';
+import type {
+  IconButtonSize as ServerIconButtonSize,
+  MessageOverrides as ServerMessageOverrides,
+} from '../src/server.js';
+
+const actionSize: ButtonSize = 's';
+const squareSize: IconButtonSize = 'l';
+export const serverSquareSize: ServerIconButtonSize = squareSize;
 
 export const supportedTheme = {
   preset: 'soft-dark',
-  defaults: { Icon: { size: 'm' } },
+  defaults: { Button: { size: actionSize }, IconButton: { size: squareSize }, Icon: { size: 'm' } },
 } satisfies ThemeConfig;
 
 export const lucideAdapter: BuiltinIconAdapterName = 'lucide';
@@ -62,6 +71,8 @@ export const treePropCheck: TreeViewProps['messages'] = {
 };
 export const providerProps: UnicaProviderProps = {
   children: null,
+  theme: supportedTheme,
+  overrides: { Button: { size: 'l' }, IconButton: { size: undefined } },
   iconAdapter: 'lucide',
   locale: 'en-US',
   messages: providerMessages,
@@ -86,3 +97,25 @@ export const unknownSize = {
     size: 'xl',
   },
 } satisfies UnicaComponentDefaults;
+
+export const invalidActionDefaults = {
+  Button: {
+    size: 's',
+    // @ts-expect-error Button defaults expose only size.
+    tone: 'neutral',
+  },
+  IconButton: {
+    // @ts-expect-error IconButton shares the s/m/l action sizes.
+    size: 'xl',
+  },
+} satisfies UnicaComponentDefaults;
+
+export const invalidButtonTheme = {
+  preset: 'frost-dark',
+  defaults: {
+    Button: {
+      // @ts-expect-error Theme defaults cannot configure refs.
+      ref: (): void => {},
+    },
+  },
+} satisfies ThemeConfig;

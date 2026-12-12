@@ -23,6 +23,117 @@ async function formData(page) {
 }
 
 export default {
+  'Tabs fit short equal targets before switching to content distribution': async ({
+    page,
+    mount,
+  }) => {
+    await mount('tabs');
+    await change(page, {
+      toolbar: true,
+      width: 900,
+      order: ['A', 'B'],
+      labels: ['Board', 'Table'],
+      distribution: { mobile: 'equal', tablet: 'content' },
+    });
+    const views = list(page);
+    await page.evaluate(() => document.fonts.ready);
+    assert.equal(await views.evaluate((node) => node.scrollWidth > node.clientWidth), false);
+    const toolbar = page.getByTestId('tabs-toolbar');
+    assert.equal(await toolbar.getByRole('button').count(), 0);
+
+    await page.setViewportSize({ width: 1580, height: 600 });
+    const many = Array.from('ABCDEFGHIJ');
+    await change(page, {
+      width: 1400,
+      order: many,
+      labels: many.map((_, i) => (i % 2 ? 'Table' : 'Board')),
+      distribution: { mobile: 'content', tablet: 'equal' },
+    });
+    assert.equal(await views.evaluate((node) => node.scrollWidth > node.clientWidth), false);
+    assert.equal(await toolbar.getByRole('button').count(), 0);
+    const alternating = [...many, 'K'];
+    await change(page, {
+      order: alternating,
+      labels: alternating.map((_, i) => (i % 2 ? 'Table' : 'Board')),
+      distribution: { mobile: 'equal', tablet: 'content', desktop: 'equal' },
+    });
+    const initial = await getBox(views);
+    assert.ok(initial.width >= 768 && initial.width < 1024);
+    // Resize the parent without rendering the list or changing its selection.
+    await toolbar.evaluate(async (node) => {
+      for (const width of ['500px', '1400px']) {
+        node.style.inlineSize = width;
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      }
+    });
+    assert.equal((await getBox(views)).width, initial.width);
+    await page.addStyleTag({
+      content:
+        '@media (max-width: 1500px) { [data-testid="tabs-toolbar"] { --size-m-padding-x: 10px } } [data-density="dense"] { --size-m-padding-x: 10px }',
+    });
+    await page.setViewportSize({ width: 1480, height: 600 });
+    await page.waitForFunction(
+      () => document.querySelector('[role="tablist"]').clientWidth >= 1024,
+    );
+    await page.setViewportSize({ width: 1580, height: 600 });
+    await page.waitForFunction(() => document.querySelector('[role="tablist"]').clientWidth < 1024);
+    assert.equal((await getBox(views)).width, initial.width);
+    await toolbar.evaluate((node) => node.setAttribute('data-density', 'dense'));
+    assert.ok((await getBox(views)).width >= 1024);
+    await toolbar.evaluate((node) => node.removeAttribute('data-density'));
+    assert.equal((await getBox(views)).width, initial.width);
+    await change(page, {
+      flush: true,
+      width: 900,
+      distribution: 'content',
+      order: ['A', 'B'],
+      labels: ['Board', 'Table'],
+    });
+    const flush = await getBox(views);
+    await toolbar.evaluate((node) => node.style.setProperty('--space-2', '16px'));
+    assert.ok((await getBox(views)).width > flush.width);
+    await toolbar.evaluate((node) => node.style.removeProperty('--space-2'));
+    assert.equal((await getBox(views)).width, flush.width);
+    await change(page, { flush: false });
+    const ordinary = await getBox(views);
+    assert.ok(ordinary.width > flush.width);
+    await tab(page, 'Board').evaluate((node) => {
+      node.style.fontSize = '24px';
+    });
+    assert.ok((await getBox(views)).width > ordinary.width);
+    assert.equal(await toolbar.getByRole('button').count(), 0);
+  },
+
+  'Tabs preserve their natural width across a one-pixel breakpoint change': async ({
+    page,
+    mount,
+  }) => {
+    await page.setViewportSize({ width: 1580, height: 600 });
+    await mount('tabs');
+    await change(page, {
+      toolbar: true,
+      width: 1400,
+      order: Array.from('ABCDEFGHIJK'),
+      distribution: { mobile: 'equal', tablet: 'content', desktop: 'equal' },
+    });
+    const views = list(page);
+    await page.evaluate(() => document.fonts.ready);
+    // Eleven tabs and ten gaps put the natural width exactly at the tablet breakpoint.
+    await views.getByRole('tab').evaluateAll((buttons) => {
+      buttons.forEach((button, index) => {
+        button.style.inlineSize = index === 10 ? '70px' : '65px';
+      });
+    });
+    assert.equal((await getBox(views)).width, 768);
+    for (const limit of ['767px', '']) {
+      await views.evaluate(async (node, value) => {
+        node.parentElement.style.maxInlineSize = value;
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      }, limit);
+      assert.equal((await getBox(views)).width, limit ? 767 : 768);
+    }
+  },
+
   'Tabs keeps fine and coarse targets across all sizes in flush and ordinary lists': async ({
     page,
     mount,
@@ -1430,9 +1541,314 @@ export default {
         return Math.abs(node.scrollLeft - start);
       }, initial);
       assert.ok(travelled >= 75, `${theme} retained ${travelled}px of the 85px wheel step`);
+      // A late measurement can arrive after the wheel event while the tab still has focus.
+      const [browsed, remeasured] = await viewport.evaluate(async (node) => {
+        const start = node.scrollLeft;
+        window.dispatchEvent(new Event('resize'));
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        return [start, node.scrollLeft];
+      });
+      assert.equal(remeasured, browsed);
       assert.equal(await counted.getAttribute('aria-selected'), 'true');
       await assertFocused(counted);
+      await pressKeys(page, 'Home');
+      assert.equal(await viewport.evaluate((node) => node.scrollLeft), 0);
     }
+  },
+
+  'Tabs reveal the focused tab when a fitting strip becomes narrow again': async ({
+    page,
+    mount,
+  }) => {
+    for (const [distribution, labels, wide, tight] of [
+      ['equal', ['Overview', 'Activity', 'Members', 'Settings'], 1000, 200],
+      ['content', ['A very long workspace review agenda', 'B', 'C'], 230, 110],
+    ]) {
+      await mount('tabs', { reducedMotion: 'reduce' });
+      await change(page, {
+        distribution,
+        labels,
+        order: order.slice(0, labels.length),
+        width: wide,
+      });
+      const viewport = list(page);
+      const last = viewport.getByRole('tab').last();
+      const narrow = async () => {
+        assert.equal(await viewport.evaluate((node) => node.scrollWidth - node.clientWidth), 0);
+        await change(page, { width: tight });
+        await page.waitForFunction(() => document.querySelector('[role="tablist"]').scrollLeft > 0);
+        await assertFocused(last);
+        const rail = await getBox(viewport);
+        const cell = await getBox(last);
+        assert.ok(cell.x >= rail.x && cell.x + cell.width <= rail.x + rail.width);
+      };
+
+      await before(page).focus();
+      await pressKeys(page, 'Tab', 'End');
+      await viewport.dispatchEvent('wheel', { deltaX: 85 });
+      await narrow();
+      await viewport.hover();
+      await page.mouse.wheel(-85, 0);
+      await page.getByRole('button', { name: 'More views' }).waitFor();
+      await change(page, { width: wide });
+      await page.getByRole('button', { name: 'More views' }).waitFor({ state: 'hidden' });
+      await narrow();
+    }
+  },
+
+  'Tabs follow keyboard focus after stationary gestures at the scroll limit': async ({
+    page,
+    mount,
+  }) => {
+    for (const direction of ['ltr', 'rtl']) {
+      await mount('tabs', { direction, reducedMotion: 'reduce' });
+      await change(page, {
+        order: ['A', 'B', 'C', 'D'],
+        labels: ['Overview', 'Activity', 'Members', 'Settings'],
+        distribution: 'equal',
+        width: 330,
+      });
+      await before(page).focus();
+      await pressKeys(page, 'Tab', 'End');
+      const viewport = list(page);
+      const position = await viewport.evaluate((node) => node.scrollLeft);
+      assert.ok(Math.abs(position) > 0);
+      const last = viewport.getByRole('tab').last();
+      for (const expand of [false, true]) {
+        await viewport.dispatchEvent('wheel', { deltaX: direction === 'rtl' ? -85 : 85 });
+        await viewport.dispatchEvent('touchmove');
+        assert.equal(await viewport.evaluate((node) => node.scrollLeft), position);
+        if (expand) {
+          await change(page, { width: 360 });
+          await page.waitForFunction((start) => {
+            const offset = Math.abs(document.querySelector('[role="tablist"]').scrollLeft);
+            return offset > 0 && offset < start;
+          }, Math.abs(position));
+        }
+        await change(page, { width: 190 });
+        await page.waitForFunction(
+          (start) => Math.abs(document.querySelector('[role="tablist"]').scrollLeft) > start,
+          Math.abs(position),
+        );
+        await assertFocused(last);
+        const rail = await getBox(viewport);
+        const cell = await getBox(last);
+        assert.ok(cell.x >= rail.x && cell.x + cell.width <= rail.x + rail.width);
+        await change(page, { width: 330 });
+        await page.waitForFunction(
+          (start) => document.querySelector('[role="tablist"]').scrollLeft === start,
+          position,
+        );
+      }
+    }
+  },
+
+  'Tabs preserve manual scrolling while measuring responsive labels': async ({ page, mount }) => {
+    await page.setViewportSize({ width: 360, height: 700 });
+    for (const direction of ['ltr', 'rtl']) {
+      await mount('tabs', { direction, reducedMotion: 'reduce' });
+      await change(page, {
+        order: ['A', 'B', 'C', 'D', 'E'],
+        distribution: { mobile: 'equal', tablet: 'content' },
+        width: 240,
+      });
+      const viewport = list(page);
+      await viewport.hover();
+      await page.mouse.wheel(direction === 'rtl' ? -85 : 85, 0);
+      await page.waitForFunction(
+        () => Math.abs(document.querySelector('[role="tablist"]').scrollLeft) >= 75,
+      );
+      const [before, after] = await viewport.evaluate(async (node) => {
+        const start = node.scrollLeft;
+        document.fonts.dispatchEvent(new Event('loadingdone'));
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        return [start, node.scrollLeft];
+      });
+      assert.equal(after, before);
+      for (const width of [280, 240]) {
+        await change(page, { width });
+        await viewport.evaluate(
+          () =>
+            new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+        );
+        assert.equal(await viewport.evaluate((node) => node.scrollLeft), before);
+      }
+    }
+  },
+
+  'Tabs keep their intrinsic width beside a dynamic count and resolve the local distribution':
+    async ({ page, mount }) => {
+      await page.setViewportSize({ width: 390, height: 600 });
+      await mount('tabs', { direction: 'rtl', textScale: 120, reducedMotion: 'reduce' });
+      const toolbar = page.getByTestId('tabs-toolbar');
+      const views = list(page);
+      const forward = toolbar.getByRole('button', { name: 'More views' });
+      const back = toolbar.getByRole('button', { name: 'Previous views' });
+      const bounds = () =>
+        views.evaluate((node) => {
+          const { left, right, width } = node.getBoundingClientRect();
+          const counter = node.closest('[data-testid="tabs-toolbar"]').querySelector('output');
+          return {
+            left,
+            right,
+            width,
+            counterRight: counter.getBoundingClientRect().right,
+            scrolls: node.scrollWidth > node.clientWidth,
+          };
+        });
+      await change(page, {
+        toolbar: true,
+        width: 350,
+        order: ['A', 'B'],
+        labels: ['Обзор', 'История'],
+        direction: 'rtl',
+      });
+      const short = await bounds();
+      assert.ok(short.width > 100 && short.width < 300);
+      assert.equal(short.scrolls, false);
+      assert.ok(short.left - short.counterRight >= 7);
+      assert.equal(await forward.isVisible(), false);
+      assert.equal(await back.isVisible(), false);
+      await toolbar.evaluate((node) => {
+        node.style.setProperty('--font-family-base', 'monospace');
+      });
+      await page.waitForFunction(async (width) => {
+        await document.fonts.ready;
+        const node = document.querySelector('[data-testid="tabs-toolbar"] [role="tablist"]');
+        return Math.abs(node.getBoundingClientRect().width - width) > 1;
+      }, short.width);
+      assert.equal((await bounds()).scrolls, false);
+      await toolbar.evaluate((node) => {
+        node.style.removeProperty('--font-family-base');
+      });
+
+      await change(page, {
+        order: ['A', 'B', 'C', 'D'],
+        labels: ['Настройки коллекции', 'Экспорт и архивы', 'Доступные проекты', 'Классификация'],
+        count: '987 654',
+      });
+      assert.equal((await bounds()).scrolls, true);
+      await forward.click();
+      await back.waitFor();
+      await tab(page, 'Настройки коллекции').focus();
+      const pageScroll = await page.evaluate(() => [scrollX, scrollY]);
+      await pressKeys(page, 'End');
+      const last = tab(page, 'Классификация');
+      await assertFocused(last);
+      assert.equal(await last.getAttribute('aria-selected'), 'true');
+      const narrowed = await bounds();
+      const lastBounds = await getBox(last);
+      assert.ok(lastBounds.x >= narrowed.left && lastBounds.x + lastBounds.width <= narrowed.right);
+      assert.deepEqual(await page.evaluate(() => [scrollX, scrollY]), pageScroll);
+
+      await page.setViewportSize({ width: 1110, height: 600 });
+      await change(page, {
+        width: 900,
+        selected: 'A',
+        count: '9',
+        direction: 'ltr',
+        labels: [
+          'Collection configuration',
+          'Export and archiving tools',
+          'Available workspaces',
+          'Classification metadata',
+        ],
+      });
+      const sample = () =>
+        views.evaluate(async (node) => {
+          await document.fonts.ready;
+          const frames = [];
+          for (let frame = 0; frame < 5; frame++) {
+            await new Promise((resolve) => requestAnimationFrame(resolve));
+            const widths = [...node.querySelectorAll('[role="tab"]')].map((tab) => tab.offsetWidth);
+            frames.push({
+              width: node.clientWidth,
+              equal: Math.max(...widths) - Math.min(...widths) <= 1,
+              overflow: node.scrollWidth > node.clientWidth,
+            });
+          }
+          return frames;
+        });
+      const wide = await sample();
+      assert.ok(wide.every((frame) => frame.width >= 768 && frame.equal && !frame.overflow));
+      const peer = page.getByRole('tablist', { name: 'Comparison views' });
+      const peerWidths = await peer
+        .getByRole('tab')
+        .evaluateAll((nodes) => nodes.map((node) => node.offsetWidth));
+      assert.ok(Math.max(...peerWidths) - Math.min(...peerWidths) > 1);
+      await change(page, { width: 690, count: '928 734' });
+      const narrow = await sample();
+      assert.ok(narrow.every((frame) => frame.width < 768 && !frame.equal && frame.overflow));
+      await change(page, { width: 900, count: '9' });
+      assert.deepEqual(await sample(), wide);
+      assert.equal(await forward.isVisible(), false);
+      assert.equal(await back.isVisible(), false);
+
+      await change(page, { flush: true, width: 690, count: '928 734' });
+      const narrowFlush = await sample();
+      assert.ok(narrowFlush.every((frame) => frame.width < 768 && !frame.equal && frame.overflow));
+      await change(page, { width: 900, count: '9' });
+      const wideFlush = await sample();
+      assert.ok(
+        wideFlush.every((frame) => frame.width >= 768 && frame.equal && !frame.overflow),
+        `Flush distribution after widening: ${JSON.stringify(wideFlush)}`,
+      );
+      await change(page, { width: 690, count: '928 734' });
+      assert.deepEqual(await sample(), narrowFlush);
+      await change(page, { width: 900, count: '9' });
+      assert.deepEqual(await sample(), wideFlush);
+      assert.equal(await forward.isVisible(), false);
+      assert.equal(await back.isVisible(), false);
+
+      await change(page, {
+        distribution: 'equal',
+        flush: false,
+        width: 350,
+        order: ['A', 'B'],
+        labels: ['Overview', 'Activity'],
+      });
+      const equal = await sample();
+      assert.ok(equal.every((frame) => frame.equal && !frame.overflow));
+      await change(page, {
+        flush: true,
+        width: 240,
+        order: ['A', 'B', 'C', 'D'],
+        labels: ['Overview', 'Activity', 'Access', 'History'],
+      });
+      assert.equal((await bounds()).scrolls, true);
+      assert.equal(
+        await views.evaluate((node) => getComputedStyle(node.firstElementChild).paddingInlineStart),
+        '0px',
+      );
+    },
+
+  'Tabs restore the intrinsic width when a flush strip is repopulated': async ({ page, mount }) => {
+    await page.setViewportSize({ width: 1100, height: 600 });
+    await mount('tabs');
+    const order = ['A', 'B'];
+    await change(page, {
+      toolbar: true,
+      width: 900,
+      flush: true,
+      distribution: 'content',
+      order,
+      labels: ['Overview', 'Activity'],
+    });
+    const width = () =>
+      list(page).evaluate(async (node) => {
+        await document.fonts.ready;
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        return node.clientWidth;
+      });
+
+    const populated = await width();
+    assert.ok(populated > 100 && populated < 300);
+    await change(page, { order: [] });
+    assert.equal(await width(), 0);
+    await change(page, { order });
+    assert.equal(await width(), populated);
+    await tab(page, 'Activity').click();
+    assert.equal(await selected(page), 'Activity');
   },
 
   'Tabs resolves distribution at list breakpoints and gives every vertical row the rail width':

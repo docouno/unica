@@ -14,6 +14,7 @@ import {
 import type { AppShellPanel, AppShellPresentation } from '@docouno/unica';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { FormEvent, ReactElement } from 'react';
+import type { PreviewContext } from '../../workbench/types.js';
 
 function firstInvalid(form: HTMLFormElement): HTMLInputElement | undefined {
   const InputElement = form.ownerDocument.defaultView!.HTMLInputElement;
@@ -26,8 +27,10 @@ function firstInvalid(form: HTMLFormElement): HTMLInputElement | undefined {
 /** A form owner can reveal its first invalid editor across a responsive inspector. */
 export function InspectorFormExample({
   allowAutomaticReveal = true,
+  subject,
 }: {
   readonly allowAutomaticReveal?: boolean;
+  readonly subject?: PreviewContext['subject'];
 }): ReactElement {
   const id = useId();
   const shellRef = useRef<HTMLDivElement>(null);
@@ -134,7 +137,7 @@ export function InspectorFormExample({
   }
 
   return (
-    <AppShell ref={shellRef} scrollMode="contained" style={{ blockSize: 400 }}>
+    <AppShell {...subject} ref={shellRef} scrollMode="contained" style={{ blockSize: 400 }}>
       <AppShellStage
         canvasAs="section"
         canvasLabel="Document metadata"

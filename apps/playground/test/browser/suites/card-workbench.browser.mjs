@@ -55,10 +55,7 @@ async function folioScenes(page, mount) {
   return async (item) => {
     await navigate(page, { item, family: 'frost', scheme: 'dark', vp: '1280' });
     const scene = page.locator('[data-wb-scene]');
-    const workspace =
-      item === '07-invite-access-modal'
-        ? scene.locator('iframe[title="Folio invitations"]').contentFrame()
-        : scene;
+    const workspace = item === '01-sign-in' ? scene : scene.frameLocator('iframe');
     await workspace.locator('[data-unica-card-variant]').first().waitFor();
     return workspace;
   };

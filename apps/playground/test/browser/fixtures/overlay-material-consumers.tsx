@@ -6,6 +6,7 @@ import {
   Popover,
   PopoverClose,
   PopoverContent,
+  PopoverDescription,
   PopoverTitle,
   PopoverTrigger,
   Select,
@@ -29,13 +30,21 @@ export default function OverlayMaterialConsumersFixture(): JSX.Element {
         padding: 24,
       }}
     >
+      <div
+        id="overlay-backdrop"
+        aria-hidden="true"
+        style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: -1 }}
+      />
       <Select aria-label="Workspace role" options={roles} />
       <Select aria-label="Project role" options={roles} searchable />
       <Combobox aria-label="Assigned role" options={roles} />
       <Popover>
         <PopoverTrigger>Open note</PopoverTrigger>
         <PopoverContent>
-          <PopoverTitle>Project note</PopoverTitle>
+          <PopoverTitle>
+            <span>Project note</span>
+          </PopoverTitle>
+          <PopoverDescription>See the latest changes to this project.</PopoverDescription>
           <PopoverClose />
         </PopoverContent>
       </Popover>

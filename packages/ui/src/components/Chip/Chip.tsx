@@ -8,7 +8,7 @@ import type { FormInputProps } from '../../core/forms/carriers.js';
 import { useFormValue } from '../../core/forms/useFormValue.js';
 import { mergeRefs } from '../../core/mergeRefs.js';
 import { useIsoLayoutEffect } from '../../core/useIsoLayoutEffect.js';
-import { Glyph } from '../../internal/glyphs/index.js';
+import { CaretGlyph, Glyph } from '../../internal/glyphs/index.js';
 import { Icon } from '../Icon/index.js';
 import { Tooltip } from '../Tooltip/index.js';
 import type { ChipProps } from './types.js';
@@ -19,6 +19,7 @@ interface ChipControlProps extends Omit<FormInputProps, 'children' | 'size'> {
   readonly textValue?: string | undefined;
   readonly size: NonNullable<ChipProps['size']>;
   readonly iconLeft?: ChipProps['iconLeft'];
+  readonly disclosure?: ChipProps['disclosure'];
   readonly rootData?: Record<string, unknown> | undefined;
   readonly settleReset: () => void;
   readonly repair: () => void;
@@ -36,11 +37,13 @@ export function ChipControl({
   textValue,
   size,
   iconLeft,
+  disclosure,
   settleReset,
   repair,
   select,
   controlled,
   className,
+  dir,
   style,
   hidden,
   rootData,
@@ -165,6 +168,7 @@ export function ChipControl({
     <span
       {...rootData}
       className={cx('unica-chip', className)}
+      dir={dir}
       style={style}
       hidden={hidden}
       data-unica-chip-size={size}
@@ -203,6 +207,19 @@ export function ChipControl({
           {children}
         </span>
       </label>
+      {disclosure && (
+        <button
+          type="button"
+          className="unica-chip-disclosure"
+          disabled={attrs.disabled}
+          aria-label={disclosure.label}
+          aria-controls={disclosure.controls}
+          aria-expanded={disclosure.expanded}
+          onClick={() => disclosure.onExpandedChange(!disclosure.expanded)}
+        >
+          <CaretGlyph direction={disclosure.expanded ? 'down' : 'right'} />
+        </button>
+      )}
     </span>
   );
 }
@@ -228,6 +245,7 @@ export function Chip({
   children,
   textValue,
   iconLeft,
+  disclosure,
   checked,
   defaultChecked = false,
   onCheckedChange,
@@ -266,6 +284,7 @@ export function Chip({
       size={size}
       textValue={textValue}
       iconLeft={iconLeft}
+      disclosure={disclosure}
       controlled={state.controlled}
       defaultChecked={state.controlled ? state.value : state.defaultValue}
       settleReset={state.settleReset}

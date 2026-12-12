@@ -5,6 +5,23 @@
     font-family: var(--font-family-base);
   }
 
+  .unica-date-picker[data-unica-date-picker-width='full'] {
+    inline-size: -moz-available;
+    inline-size: -webkit-fill-available;
+    inline-size: stretch;
+  }
+
+  .unica-date-picker[data-unica-date-picker-width='auto'] {
+    inline-size: fit-content;
+    max-inline-size: 100%;
+  }
+
+  .unica-date-picker[data-unica-date-picker-width='auto'] > .unica-date-picker-error {
+    /* Supporting copy wraps to the field without contributing to its intrinsic width. */
+    contain: inline-size;
+    overflow-wrap: anywhere;
+  }
+
   .unica-date-picker-field {
     --_date-picker-height: var(--size-m-height);
     --_date-picker-padding: var(--size-m-padding-x);
@@ -39,18 +56,41 @@
     --_date-picker-icon: var(--size-l-icon);
   }
 
-  .unica-date-picker-editor {
+  .unica-date-picker[data-unica-date-picker-width='auto'] > .unica-date-picker-field {
+    /* The fallback grid reserves complete action and indicator tracks. */
+    grid-auto-columns: max-content;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+
+  @supports (field-sizing: content) {
+    .unica-date-picker[data-unica-date-picker-width='auto'] .unica-date-picker-editor {
+      min-inline-size: 1ch;
+    }
+  }
+
+  .unica-date-picker-editor,
+  .unica-date-picker-field > .unica-input-sizer {
     unicode-bidi: isolate;
     font-variant-numeric: tabular-nums;
+  }
+
+  .unica-date-picker-field > .unica-input-sizer {
+    min-inline-size: 1ch;
+    direction: ltr;
   }
 
   .unica-date-picker-actions {
     display: inline-flex;
     flex: none;
     align-items: center;
-    gap: var(--space-2);
     margin-inline-start: calc(-1 * var(--_date-picker-bleed));
     margin-inline-end: calc(-1 * var(--_date-picker-bleed));
+  }
+
+  /* Reserve the gap before the pair, keeping the calendar and intrinsic width stable. */
+  .unica-date-picker-actions:has(> button + button) {
+    margin-inline-start: calc(var(--space-2) - var(--_date-picker-bleed));
   }
 
   .unica-date-picker-field > .unica-date-picker-actions:last-child {
@@ -79,7 +119,8 @@
   }
 
   .unica-date-picker-action:enabled:hover {
-    background-color: color-mix(in oklab, var(--fg-primary) 8%, transparent);
+    background-color: var(--neutral-hover-bg);
+    color: var(--neutral-hover-fg);
   }
 
   .unica-date-picker-action:enabled:active {
@@ -116,6 +157,11 @@
   }
 
   @media (forced-colors: none) {
+    .unica-date-picker-action {
+      border-width: var(--space-2);
+      background-clip: padding-box;
+    }
+
     .unica-date-picker[data-unica-date-picker-open]
       > .unica-date-picker-field[data-unica-input-variant='ghost'] {
       background: var(--control-bg);

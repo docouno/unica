@@ -5,7 +5,9 @@ import { renderToString } from 'react-dom/server';
 import { afterEach, expect, it, vi } from 'vitest';
 import {
   AppShell,
+  AppShellAside,
   AppShellStage,
+  Button,
   Calendar,
   Combobox,
   DatePicker,
@@ -16,6 +18,7 @@ import {
   FileListItem,
   getUnicaRootProps,
   Icon,
+  IconButton,
   Link,
   Listbox,
   Pagination,
@@ -34,6 +37,8 @@ import {
   UnicaProvider,
   usePortalContainer,
   defineGlyph,
+  type ButtonSize,
+  type IconButtonSize,
   type IconSize,
   type LinkSize,
   type ThemeConfig,
@@ -165,6 +170,85 @@ it('keeps explicit slot sizes and ignores extra properties on structural config 
   expect(ref).not.toHaveBeenCalled();
 });
 
+it('resolves independent action sizes across themes, overrides, and library-owned controls', () => {
+  const Mark = defineGlyph((props) => <svg {...props} viewBox="0 0 16 16" />);
+  const onClick = vi.fn();
+  const ref = vi.fn();
+  const dirtyActionDefaults = { size: 'm', onClick, ref } as const;
+  const sizeAttribute = 'data-unica-button-size';
+
+  function Actions({
+    theme,
+    explicit,
+  }: {
+    theme: ThemeConfig;
+    explicit?: ButtonSize;
+  }): JSX.Element {
+    return (
+      <UnicaProvider theme={theme}>
+        <Button iconLeft={Mark} loading>
+          Edit record
+        </Button>
+        <IconButton aria-label="Edit title" icon={Mark} />
+        <Button size={explicit}>Explicit action</Button>
+        <UnicaProvider overrides={{ Button: dirtyActionDefaults, IconButton: { size: undefined } }}>
+          <Button>Local action</Button>
+          <IconButton aria-label="Local editor" icon={Mark} />
+        </UnicaProvider>
+        <UnicaProvider theme="pixel-light">
+          <Button>Replacement action</Button>
+          <IconButton aria-label="Replacement editor" icon={Mark} />
+        </UnicaProvider>
+        <AppShell>
+          <AppShellStage inspector={<AppShellAside title="Record details">Details</AppShellAside>}>
+            Canvas
+          </AppShellStage>
+        </AppShell>
+      </UnicaProvider>
+    );
+  }
+
+  const theme: ThemeConfig = {
+    preset: 'frost-dark',
+    defaults: { Button: { size: 's' }, IconButton: { size: 'l' }, Icon: { size: 'l' } },
+  };
+  const { rerender } = render(<Actions theme={theme} explicit="m" />);
+  const button = (name: string) => screen.getByRole('button', { name });
+  const explicitAction = button('Explicit action');
+  const iconButton = button('Edit title');
+  const loading = button('Edit record');
+  expect(loading.getAttribute(sizeAttribute)).toBe('s');
+  expect(
+    loading.querySelector('[data-unica-icon-size]')?.getAttribute('data-unica-icon-size'),
+  ).toBe('s');
+  expect(
+    loading.querySelector('[data-unica-activity-size]')?.getAttribute('data-unica-activity-size'),
+  ).toBe('s');
+  expect(iconButton.getAttribute(sizeAttribute)).toBe('l');
+  expect(explicitAction.getAttribute(sizeAttribute)).toBe('m');
+  expect(button('Local action').getAttribute(sizeAttribute)).toBe('m');
+  expect(button('Local editor').getAttribute(sizeAttribute)).toBe('l');
+  expect(button('Replacement action').getAttribute(sizeAttribute)).toBe('m');
+  expect(button('Replacement editor').getAttribute(sizeAttribute)).toBe('m');
+  expect(button('Inspector').getAttribute(sizeAttribute)).toBe('s');
+  fireEvent.click(button('Local action'));
+  expect(onClick).not.toHaveBeenCalled();
+  expect(ref).not.toHaveBeenCalled();
+
+  rerender(
+    <Actions
+      theme={{
+        preset: 'soft-light',
+        defaults: { Button: { size: 'l' }, IconButton: { size: 's' } },
+      }}
+    />,
+  );
+  expect(button('Explicit action')).toBe(explicitAction);
+  expect(explicitAction.getAttribute(sizeAttribute)).toBe('l');
+  expect(button('Local action').getAttribute(sizeAttribute)).toBe('m');
+  expect(button('Local editor').getAttribute(sizeAttribute)).toBe('s');
+});
+
 it('hydrates the existing host and resolved defaults with the same config', () => {
   const theme: ThemeConfig = { preset: 'pixel-light', defaults: { Icon: { size: 'm' } } };
   const app = (
@@ -213,6 +297,9 @@ it('isolates split contexts with zero fan-out rerenders under React Profiler', (
     iconDefault: 0,
     iconExplicit: 0,
     linkDefault: 0,
+    buttonDefault: 0,
+    squareDefault: 0,
+    squareExplicit: 0,
     portalRead: 0,
   };
   const onRender = (id: string) => {
@@ -253,23 +340,49 @@ it('isolates split contexts with zero fan-out rerenders under React Profiler', (
     );
   });
 
+  const ActionLeaves = memo(function ActionLeaves() {
+    return (
+      <>
+        <Profiler id="buttonDefault" onRender={onRender}>
+          <Button>Action</Button>
+        </Profiler>
+        <Profiler id="squareDefault" onRender={onRender}>
+          <IconButton icon={Mark} aria-label="Square action" />
+        </Profiler>
+        <Profiler id="squareExplicit" onRender={onRender}>
+          <IconButton icon={Mark} size="m" aria-label="Fixed square action" />
+        </Profiler>
+      </>
+    );
+  });
+
   function Harness({
     tick,
     iconOverride,
     linkOverride,
+    buttonOverride,
+    squareOverride,
   }: {
     readonly tick: number;
     readonly iconOverride: IconSize;
     readonly linkOverride?: LinkSize | undefined;
+    readonly buttonOverride?: ButtonSize | undefined;
+    readonly squareOverride?: IconButtonSize | undefined;
   }) {
     return (
       <UnicaProvider
         theme={{
           preset: 'frost-dark',
-          defaults: { Icon: { size: 'm' }, Link: { size: 'body-s' } },
+          defaults: {
+            Icon: { size: 'm' },
+            Link: { size: 'body-s' },
+            IconButton: { size: 'l' },
+          },
         }}
         overrides={{
           Icon: { size: iconOverride },
+          Button: { size: buttonOverride },
+          IconButton: { size: squareOverride },
           ...(linkOverride ? { Link: { size: linkOverride } } : {}),
         }}
       >
@@ -277,6 +390,7 @@ it('isolates split contexts with zero fan-out rerenders under React Profiler', (
         <IconDefaultLeaf />
         <IconExplicitLeaf />
         <LinkDefaultLeaf />
+        <ActionLeaves />
         <PortalReadLeaf />
       </UnicaProvider>
     );
@@ -287,25 +401,42 @@ it('isolates split contexts with zero fan-out rerenders under React Profiler', (
   expect(baseline.iconDefault).toBe(1);
   expect(baseline.iconExplicit).toBe(1);
   expect(baseline.linkDefault).toBe(1);
+  expect(baseline.buttonDefault).toBe(1);
+  expect(baseline.squareDefault).toBe(1);
+  expect(baseline.squareExplicit).toBe(1);
 
   // Equivalent inline theme + overrides literals must cause 0 extra rerenders anywhere.
   rerender(<Harness tick={2} iconOverride="s" />);
   expect(commits).toEqual(baseline);
 
+  rerender(<Harness tick={2} iconOverride="s" buttonOverride="m" />);
+  expect(commits).toEqual(baseline);
+
   // Changing Icon.size rerenders ONLY IconDefaultLeaf, never explicit Icon, Link, or Portal consumers.
   rerender(<Harness tick={3} iconOverride="l" />);
-  expect(commits.iconDefault).toBe(baseline.iconDefault + 1);
-  expect(commits.iconExplicit).toBe(baseline.iconExplicit);
-  expect(commits.linkDefault).toBe(baseline.linkDefault);
-  expect(commits.portalRead).toBe(baseline.portalRead);
+  const afterIcon = { ...baseline, iconDefault: baseline.iconDefault + 1 };
+  expect(commits).toEqual(afterIcon);
   expect(screen.getByTestId('prof-icon-default').getAttribute('data-unica-icon-size')).toBe('l');
 
   // Changing Link.size rerenders ONLY LinkDefaultLeaf.
   rerender(<Harness tick={4} iconOverride="l" linkOverride="body-l" />);
-  expect(commits.iconDefault).toBe(baseline.iconDefault + 1);
-  expect(commits.iconExplicit).toBe(baseline.iconExplicit);
-  expect(commits.linkDefault).toBe(baseline.linkDefault + 1);
-  expect(commits.portalRead).toBe(baseline.portalRead);
+  const afterLink = { ...afterIcon, linkDefault: baseline.linkDefault + 1 };
+  expect(commits).toEqual(afterLink);
+
+  rerender(<Harness tick={5} iconOverride="l" linkOverride="body-l" buttonOverride="l" />);
+  const afterButton = { ...afterLink, buttonDefault: baseline.buttonDefault + 1 };
+  expect(commits).toEqual(afterButton);
+
+  rerender(
+    <Harness
+      tick={6}
+      iconOverride="l"
+      linkOverride="body-l"
+      buttonOverride="l"
+      squareOverride="s"
+    />,
+  );
+  expect(commits).toEqual({ ...afterButton, squareDefault: baseline.squareDefault + 1 });
 });
 
 it('preserves child Fiber identity when toggling portalContainer or iconAdapter', () => {

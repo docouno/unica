@@ -69,13 +69,7 @@ export function RequestCounts({
         aria-labelledby={captionId}
         style={{ maxBlockSize: stickyHeader ? '9rem' : undefined }}
       >
-        <Table
-          {...subject}
-          size={density}
-          striped={striped}
-          stickyHeader={stickyHeader}
-          style={{ minInlineSize: 'max-content' }}
-        >
+        <Table {...subject} size={density} striped={striped} stickyHeader={stickyHeader}>
           <TableCaption id={captionId}>
             <bdi>
               {densityName}{' '}
@@ -94,7 +88,7 @@ export function RequestCounts({
                 <TableHead>Service</TableHead>
               )}
               <TableHead align="center">Region</TableHead>
-              <TableHead align={countAlign}>Requests</TableHead>
+              <TableHead align={countAlign}>Request count</TableHead>
               {control === 'action' && <TableHead aria-label="Actions" />}
             </TableRow>
           </TableHeader>
@@ -102,9 +96,11 @@ export function RequestCounts({
             {rows.map((service) => (
               <TableRow key={service.id} selected={selected && service.id === 'store'}>
                 {scope === 'row' ? (
-                  <TableHead scope="row">{service.name}</TableHead>
+                  <TableHead scope="row" style={{ overflowWrap: 'normal' }}>
+                    {service.name}
+                  </TableHead>
                 ) : (
-                  <TableCell>{service.name}</TableCell>
+                  <TableCell style={{ overflowWrap: 'normal' }}>{service.name}</TableCell>
                 )}
                 {control === 'field' ? (
                   <TableCell control="field">
@@ -117,7 +113,7 @@ export function RequestCounts({
                   </TableCell>
                 ) : (
                   <TableCell align="center">
-                    <bdi>{service.region}</bdi>
+                    <bdi style={{ whiteSpace: 'nowrap' }}>{service.region}</bdi>
                   </TableCell>
                 )}
                 <TableCell align={countAlign}>

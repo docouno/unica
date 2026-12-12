@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { assertFocused, getBox } from '../helpers.mjs';
+import { assertFocused, getBox, textContrast } from '../helpers.mjs';
 
 const openSurface = '[popover]:popover-open.unica-overlay-surface[data-surface="overlay"]';
 
@@ -48,6 +48,32 @@ async function assertRadius(panel, radius) {
 }
 
 const scenarios = {
+  'Frost Dark popover text meets 4.5:1 on the composited backdrop': async ({ page, mount }) => {
+    await page.setViewportSize({ width: 390, height: 600 });
+    await mount('overlay-material-consumers', { theme: 'frost-dark', reducedMotion: 'reduce' });
+    await page.getByRole('button', { name: 'Open note' }).click();
+    const note = page.getByRole('dialog', { name: 'Project note' });
+    await note.waitFor();
+    const title = note.getByRole('heading', { name: 'Project note' }).getByText('Project note');
+    const description = note.getByText('See the latest changes to this project.');
+    const backdrop = page.locator('#overlay-backdrop');
+    assert.notEqual(await note.evaluate((node) => getComputedStyle(node).backdropFilter), 'none');
+
+    for (const background of [
+      'white',
+      'black',
+      'repeating-linear-gradient(110deg, white 0 42px, black 42px 95px, yellow 95px 115px)',
+    ]) {
+      await backdrop.evaluate((node, value) => {
+        node.style.background = value;
+      }, background);
+      for (const text of [title, description]) {
+        const ratio = await textContrast(text);
+        assert.ok(ratio >= 4.5, `${await text.textContent()} on ${background}: ${ratio}:1`);
+      }
+    }
+  },
+
   'Shared overlay material preserves Select and Combobox focus and semantics': async ({
     page,
     mount,
@@ -403,8 +429,10 @@ const scenarios = {
       ['all', 'dark', '360', '120', 'rtl'],
     );
     await page
-      .locator('[data-wb-scene] .folio-content-collection')
+      .locator('[data-wb-scene] iframe.folio-workspace-frame')
       .first()
+      .contentFrame()
+      .locator('.folio-content-collection')
       .waitFor({ timeout: 20_000 });
     assert.equal(await page.locator('iframe[title="Folio page properties"]').count(), 0);
   },

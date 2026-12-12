@@ -27,8 +27,12 @@
     --_tabs-clip-right: var(--_tabs-mask-end);
     position: relative;
     min-inline-size: 0;
-    container: unica-tabs-list / inline-size;
     font-family: var(--font-family-base);
+  }
+
+  .unica-tabs-frame[data-unica-tabs-orientation='horizontal'][data-unica-tabs-measured] {
+    container: unica-tabs-list / inline-size;
+    contain-intrinsic-inline-size: var(--_tabs-intrinsic-width);
   }
 
   .unica-tabs-frame[data-unica-tabs-size='s'] {
@@ -126,7 +130,8 @@
     --_tabs-inline-padding: var(--_tabs-mobile-padding);
     --_tabs-trigger-max: var(--_tabs-mobile-trigger-max);
     --_tabs-equal-padding: var(--_tabs-padding);
-    --_tabs-content-max: calc(100cqi - 2 * var(--_tabs-clearance));
+    --_tabs-content-max: none;
+    --_tabs-strip-padding: var(--_tabs-clearance);
     --_tabs-label-reserve: 7ch;
     --_tabs-slot-reserve: 0px;
     --_tabs-equal-min: max(
@@ -139,14 +144,16 @@
     inline-size: var(--_tabs-width);
     min-inline-size: 100%;
     gap: var(--_tabs-clearance);
-    padding: var(--_tabs-clearance);
+    padding: var(--_tabs-strip-padding);
     font-size: var(--_tabs-font);
   }
 
+  :where(.unica-tabs-frame[data-unica-tabs-measured]) > .unica-tabs-list > .unica-tabs-strip {
+    --_tabs-content-max: calc(100cqi - 2 * var(--_tabs-clearance));
+  }
+
   @container unica-tabs-list (max-width: 360px) {
-    .unica-tabs-frame[data-unica-tabs-orientation='horizontal']
-      .unica-tabs-list
-      > .unica-tabs-strip {
+    .unica-tabs-frame[data-unica-tabs-measured] > .unica-tabs-list > .unica-tabs-strip {
       --_tabs-equal-padding: min(var(--_tabs-padding), var(--space-12));
     }
   }
@@ -178,7 +185,7 @@
   }
 
   @container unica-tabs-list (min-width: 768px) {
-    .unica-tabs-strip {
+    .unica-tabs-frame[data-unica-tabs-measured] > .unica-tabs-list > .unica-tabs-strip {
       --_tabs-columns: var(--_tabs-tablet-columns);
       --_tabs-width: var(--_tabs-tablet-width);
       --_tabs-inline-padding: var(--_tabs-tablet-padding);
@@ -187,7 +194,7 @@
   }
 
   @container unica-tabs-list (min-width: 1024px) {
-    .unica-tabs-strip {
+    .unica-tabs-frame[data-unica-tabs-measured] > .unica-tabs-list > .unica-tabs-strip {
       --_tabs-columns: var(--_tabs-desktop-columns);
       --_tabs-width: var(--_tabs-desktop-width);
       --_tabs-inline-padding: var(--_tabs-desktop-padding);
@@ -196,7 +203,7 @@
   }
 
   @container unica-tabs-list (min-width: 1440px) {
-    .unica-tabs-strip {
+    .unica-tabs-frame[data-unica-tabs-measured] > .unica-tabs-list > .unica-tabs-strip {
       --_tabs-columns: var(--_tabs-wide-columns);
       --_tabs-width: var(--_tabs-wide-width);
       --_tabs-inline-padding: var(--_tabs-wide-padding);
@@ -235,7 +242,9 @@
     cursor: pointer;
   }
 
-  .unica-tabs-list[data-unica-tabs-overflow] > .unica-tabs-strip {
+  :where(.unica-tabs-frame[data-unica-tabs-measured])
+    > .unica-tabs-list[data-unica-tabs-overflow]
+    > .unica-tabs-strip {
     --_tabs-content-max: max(44px, calc(100cqi - 2 * var(--_tabs-overflow-inset)));
     padding-inline: var(--_tabs-reveal-clearance);
   }
@@ -332,7 +341,21 @@
   .unica-tabs-frame[data-unica-tabs-flush] > .unica-tabs-list > .unica-tabs-strip {
     align-items: stretch;
     gap: var(--space-2);
-    padding: 0;
+    --_tabs-strip-padding: 0px;
+    padding: var(--_tabs-strip-padding);
+  }
+
+  .unica-tabs-frame[data-unica-tabs-orientation='horizontal']
+    > .unica-tabs-list
+    > .unica-tabs-strip[data-unica-tabs-measuring] {
+    --_tabs-inline-padding: var(--_tabs-padding);
+    --_tabs-trigger-max: none;
+    /* A flush list lays out the strip as a flex item. */
+    flex-shrink: 0;
+    grid-auto-columns: var(--_tabs-measure-columns);
+    inline-size: var(--_tabs-measure-width);
+    min-inline-size: 0;
+    padding-inline: var(--_tabs-strip-padding);
   }
 
   .unica-tabs-frame[data-unica-tabs-flush] .unica-tabs-trigger {
@@ -350,15 +373,32 @@
     outline-offset: -2px;
   }
 
+  /* Keep the native target stretched to the rail, independently of its feedback. */
+  @media (forced-colors: none) {
+    .unica-tabs-trigger:not([aria-selected='true'], :disabled)::before {
+      content: '';
+      position: absolute;
+      inset-inline: 0;
+      inset-block: max(0px, calc((100% - var(--_tabs-height)) / 2));
+      border-radius: var(--size-s-radius);
+      pointer-events: none;
+      transition: inherit;
+    }
+  }
+
   @media (hover: hover) {
     .unica-tabs-trigger:not([aria-selected='true'], :disabled):hover {
-      background: color-mix(in srgb, var(--fg-primary) 4%, transparent);
+      &::before {
+        background-color: var(--neutral-hover-bg);
+      }
       color: var(--fg-primary);
     }
   }
 
   .unica-tabs-trigger:not([aria-selected='true'], :disabled):active {
-    background: color-mix(in srgb, var(--fg-primary) 8%, transparent);
+    &::before {
+      background-color: color-mix(in srgb, var(--fg-primary) 16%, transparent);
+    }
     color: var(--fg-primary);
   }
 

@@ -351,8 +351,8 @@ const contracts = {
     page,
     origin,
   }) => {
-    await page.setViewportSize({ width: 1540, height: 900 });
-    const usage = new URL('/?item=list&tab=usage', origin);
+    await page.setViewportSize({ width: 2160, height: 900 });
+    const usage = new URL('/?item=list&tab=usage&family=soft&scheme=dark', origin);
     await page.goto(usage.href);
     const reference = page.getByRole('region', { name: 'Reference documentation' });
     await reference
@@ -361,7 +361,7 @@ const contracts = {
     const scenes = page.getByRole('navigation', { name: 'Consuming scenes' });
     assert.equal(await scenes.getByRole('link').count(), 3);
     await scenes.getByRole('link', { name: /Workspace Overview/ }).click();
-    const scene = page.locator('[data-wb-scene][data-theme="soft-dark"]');
+    const scene = page.locator('[data-wb-scene][data-theme="soft-dark"]').frameLocator('iframe');
     const activity = scene.getByRole('list', { name: 'Recent activity' });
     await activity.getByRole('listitem').first().waitFor();
     assert.ok((await activity.getByRole('listitem').count()) > 1);

@@ -6,4 +6,5 @@ export type {
   ButtonTone,
   ButtonVariant,
   IconButtonProps,
+  IconButtonSize,
 } from './types.js';

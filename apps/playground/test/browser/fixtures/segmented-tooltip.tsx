@@ -42,7 +42,7 @@ export default function SegmentedTooltipFixture(): JSX.Element {
         />
       </div>
       <button type="button">After layout</button>
-      <div style={{ width: 160 }}>
+      <div data-testid="density-slot" style={{ width: 160 }}>
         <SegmentedControl
           aria-label="Density"
           name="density"

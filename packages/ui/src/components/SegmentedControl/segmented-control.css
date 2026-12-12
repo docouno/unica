@@ -6,6 +6,7 @@
     --_segmented-font-size: var(--text-size-body-s);
     --_segmented-content-gap: var(--size-m-gap);
     --_segmented-inset: 3px;
+    --_segmented-plate-min: calc(var(--_segmented-height) - 2 * var(--_segmented-inset));
     display: inline-grid;
     grid-auto-flow: column;
     grid-auto-columns: minmax(max-content, 1fr);
@@ -49,6 +50,26 @@
     inline-size: 100%;
   }
 
+  .unica-segmented-control[data-unica-segmented-width='full'][data-unica-segmented-orientation='horizontal'] {
+    grid-auto-columns: minmax(var(--_segmented-plate-min), 1fr);
+
+    .unica-segmented-control-item {
+      min-inline-size: 0;
+    }
+
+    .unica-segmented-control-plate {
+      padding-inline: min(var(--_segmented-padding-x), max(var(--space-4), 12%));
+      column-gap: min(var(--_segmented-content-gap), max(var(--space-4), 8%));
+    }
+
+    .unica-segmented-control-label {
+      min-inline-size: 0;
+      overflow: hidden;
+      text-align: start;
+      text-overflow: ellipsis;
+    }
+  }
+
   .unica-segmented-control[data-unica-segmented-overflow] {
     /* Native scroll extents can round down: keep the outer focus edge intact. */
     padding-inline-end: calc(var(--_segmented-inset) + 1px);
@@ -88,7 +109,7 @@
     gap: var(--_segmented-content-gap);
     inline-size: 100%;
     min-inline-size: 0;
-    min-block-size: calc(var(--_segmented-height) - 2 * var(--_segmented-inset));
+    min-block-size: var(--_segmented-plate-min);
     padding: 0 var(--_segmented-padding-x);
     border: 1px solid transparent;
     border-radius: min(
@@ -191,7 +212,7 @@
   }
 
   .unica-segmented-control-item[data-unica-segmented-icon-only] .unica-segmented-control-plate {
-    min-inline-size: calc(var(--_segmented-height) - 2 * var(--_segmented-inset));
+    min-inline-size: var(--_segmented-plate-min);
     padding-inline: var(--_segmented-content-gap);
   }
 
@@ -214,7 +235,7 @@
     }
 
     .unica-segmented-control-plate {
-      min-inline-size: calc(var(--_segmented-height) - 2 * var(--_segmented-inset));
+      min-inline-size: var(--_segmented-plate-min);
     }
 
     .unica-segmented-control-item > input {

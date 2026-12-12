@@ -13,7 +13,6 @@ import {
   PlusIcon,
   SlackLogoIcon,
 } from '@phosphor-icons/react';
-import { defineScene } from '../workbench/types.js';
 import { ConnectorNavigation } from './folio/folio.navigation.js';
 import {
   AppShellAside,
@@ -46,6 +45,7 @@ import {
   ListItemMedia,
 } from '@docouno/unica';
 import { FolioScene, FolioWorkspace, PageIntro, SectionHeading } from './folio/folio.shared.js';
+import { defineFolioWorkspaceScene } from './folio/folio.workbench.js';
 import { FolioToastRegion } from './folio/folio.toast.js';
 import './folio/folio.settings.css';
 
@@ -398,7 +398,7 @@ function ExtensionsScene(): ReactElement {
   );
 }
 
-export default defineScene({
+export default defineFolioWorkspaceScene({
   id: '08-extensions-empty',
   title: 'Extensions & Empty Sandbox',
   group: 'Folio',
@@ -406,6 +406,8 @@ export default defineScene({
   defaultViewport: 1440,
   uses: [
     'app-shell',
+    'workspace-rail',
+    'nav-list',
     'badge',
     'breadcrumb',
     'button',

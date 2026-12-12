@@ -2,6 +2,7 @@ import { useContext, useEffect, useMemo, useRef } from 'react';
 import type { ReactElement } from 'react';
 import { cx } from '../../core/cx.js';
 import { mergeRefs } from '../../core/mergeRefs.js';
+import { useUnicaMessages } from '../../core/messages.js';
 import { StickyCanvasContext } from './canvas.js';
 import { observeActionBar } from './layout.js';
 import type { StickyActionBarProps } from './types.js';
@@ -23,6 +24,7 @@ export function StickyActionBar({
   const context = useContext(StickyCanvasContext);
   const canvasRef = context?.ref;
   const contained = context?.contained;
+  const messages = useUnicaMessages('stickyActionBar');
 
   useEffect(() => {
     const bar = barRef.current;
@@ -35,8 +37,8 @@ export function StickyActionBar({
     <div
       {...props}
       role="region"
-      aria-label={label ?? (labelledBy ? undefined : 'Unsaved changes')}
-      aria-labelledby={labelledBy}
+      aria-label={label?.trim() || messages?.label?.trim() || 'Unsaved changes'}
+      aria-labelledby={labelledBy?.trim() || undefined}
       className={cx('unica-sticky-action-bar', className)}
       data-unica-sticky-action-bar-state={state}
       ref={mergedRef}

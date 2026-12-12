@@ -1,6 +1,7 @@
 import { Tabs, TabsList, TabsPanel, TabsTrigger, UnicaProvider } from '@docouno/unica';
 import type {
   TabsActivationMode,
+  Responsive,
   TabsDistribution,
   TabsMountStrategy,
   TabsOrientation,
@@ -25,7 +26,7 @@ interface Options {
   readonly width: number;
   readonly size?: TabsSize;
   readonly flush?: boolean;
-  readonly distribution?: TabsDistribution;
+  readonly distribution?: Responsive<TabsDistribution>;
   readonly long: boolean;
   readonly fieldsetDisabled: boolean;
   readonly inLegend: boolean;
@@ -42,6 +43,9 @@ interface Options {
   readonly focusOutside: boolean;
   readonly nested: boolean;
   readonly nullAdapter: boolean;
+  readonly toolbar?: boolean;
+  readonly labels?: readonly string[];
+  readonly count?: string;
 }
 
 declare global {
@@ -160,17 +164,15 @@ export default function TabsFixture(): JSX.Element {
       inert={options.listInert}
       aria-hidden={options.listAriaHidden}
       onBlur={options.redirectOnBlur === 'owner' ? refocusOnBlur : undefined}
-      style={{ inlineSize: options.width, maxInlineSize: '100%' }}
+      style={options.toolbar ? undefined : { inlineSize: options.width, maxInlineSize: '100%' }}
       distribution={
-        options.distribution ?? {
-          mobile: 'equal',
-          tablet: 'content',
-          desktop: 'equal',
-          wide: 'content',
-        }
+        options.distribution ??
+        (options.toolbar
+          ? { mobile: 'content', tablet: 'equal' }
+          : { mobile: 'equal', tablet: 'content', desktop: 'equal', wide: 'content' })
       }
     >
-      {options.order.map((key) =>
+      {options.order.map((key, index) =>
         options.long && key === 'H' ? (
           <TabsTrigger
             key={key}
@@ -214,11 +216,31 @@ export default function TabsFixture(): JSX.Element {
             count={options.long && key === 'D' ? '99+' : undefined}
             countLabel={options.long && key === 'D' ? '104 reviews' : undefined}
           >
-            {options.long ? `${key} Quarterly workspace review agenda` : key}
+            {options.labels?.[index] ??
+              (options.long ? `${key} Quarterly workspace review agenda` : key)}
           </TabsTrigger>
         ),
       )}
     </TabsList>
+  );
+  const bar = options.toolbar ? (
+    <div
+      data-testid="tabs-toolbar"
+      dir={options.direction}
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        columnGap: 8,
+        inlineSize: options.width,
+        maxInlineSize: '100%',
+      }}
+    >
+      {strip}
+      <output style={{ flex: 'none' }}>{options.count ?? '9'}</output>
+    </div>
+  ) : (
+    strip
   );
 
   return (
@@ -271,7 +293,7 @@ export default function TabsFixture(): JSX.Element {
             disabled={options.fieldsetDisabled}
             style={{ padding: 0, border: 0, margin: 0, minInlineSize: 0 }}
           >
-            {options.inLegend ? <legend style={{ padding: 0 }}>{strip}</legend> : strip}
+            {options.inLegend ? <legend style={{ padding: 0 }}>{bar}</legend> : bar}
           </fieldset>
           <input aria-label="After" />
           <ExternalFocus active={options.focusOutside} />
@@ -337,6 +359,20 @@ export default function TabsFixture(): JSX.Element {
             </TabsPanel>
           ))}
         </Tabs>
+        {options.toolbar && (
+          <Tabs defaultValue="overview">
+            <TabsList
+              aria-label="Comparison views"
+              distribution={{ mobile: 'content', tablet: 'equal' }}
+              style={{ inlineSize: 580, maxInlineSize: '100%' }}
+            >
+              <TabsTrigger value="overview">Overview</TabsTrigger>
+              <TabsTrigger value="history">Activity and publishing history</TabsTrigger>
+            </TabsList>
+            <TabsPanel value="overview">Overview panel</TabsPanel>
+            <TabsPanel value="history">Activity panel</TabsPanel>
+          </Tabs>
+        )}
       </UnicaProvider>
       <div ref={external} data-testid="external-shadow" />
       <output data-testid="proposals">{proposals.join(',')}</output>

@@ -1,12 +1,32 @@
 import { DateRangePicker, FormField, Stack } from '@docouno/unica';
 import type { DateRange, DateRangePickerProps } from '@docouno/unica';
+import { useId } from 'react';
 import { OverlayExampleFrame } from '../../examples/OverlayExampleFrame.js';
 import type { PreviewContext, PreviewProps } from '../../workbench/types.js';
+import { DatePropertyEditor } from '../shared/date-property-editor.js';
 import '../shared/date-picker-preview.css';
 
 const today = '2026-09-16';
 const period: DateRange = ['2026-09-14', '2026-09-23'];
 const unavailable = ['2026-09-18', '2026-09-19', '2026-09-20'];
+
+export function CompactProperty({ ctx }: PreviewProps) {
+  const id = useId();
+  return (
+    <div style={{ inlineSize: 'min(100%, 28rem)' }}>
+      <DatePropertyEditor id={id} label="Reporting period">
+        <DateRangePicker
+          {...ctx.subject}
+          id={id}
+          width="auto"
+          defaultValue={period}
+          today={today}
+          clearable
+        />
+      </DatePropertyEditor>
+    </div>
+  );
+}
 
 function Field({
   label,

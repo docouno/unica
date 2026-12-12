@@ -32,6 +32,7 @@ const themeConfigs = new Map<string, ThemeConfig>(
 );
 
 const categories = [
+  'Workspace',
   'Layout',
   'Typography',
   'Actions',

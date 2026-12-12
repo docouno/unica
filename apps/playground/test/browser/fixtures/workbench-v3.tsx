@@ -1,6 +1,7 @@
 import type { JSX } from 'react';
 import alertSpec from '../../../src/specimens/alert/alert.spec.js';
 import appShellSpec from '../../../src/specimens/app-shell/app-shell.spec.js';
+import stickyActionBarSpec from '../../../src/specimens/sticky-action-bar/sticky-action-bar.spec.js';
 import avatarGroupSpec from '../../../src/specimens/avatar/avatar-group.spec.js';
 import avatarSpec from '../../../src/specimens/avatar/avatar.spec.js';
 import blockquoteSpec from '../../../src/specimens/blockquote/blockquote.spec.js';
@@ -35,6 +36,7 @@ const config: WorkbenchConfig = {
     buttonSpec,
     progressSpec,
     appShellSpec,
+    stickyActionBarSpec,
     alertSpec,
     avatarSpec,
     avatarGroupSpec,

@@ -24,7 +24,7 @@ import {
   ListItemMedia,
 } from '@docouno/unica';
 import { SegmentedControl } from '@docouno/unica';
-import { defineScene } from '../workbench/types.js';
+import { folioSceneHref } from './folio/folio.routes.js';
 import {
   FolioScene,
   FolioWorkspace,
@@ -33,6 +33,7 @@ import {
   SectionHeading,
   TeamMembers,
 } from './folio/folio.shared.js';
+import { defineFolioWorkspaceScene } from './folio/folio.workbench.js';
 
 const documents = [
   {
@@ -162,7 +163,11 @@ function OverviewScene(): ReactElement {
             </Badge>
           </PageIntro>
           <section className="folio-stack">
-            <SectionHeading action={<Link href="#documents">Browse all documents →</Link>}>
+            <SectionHeading
+              action={
+                <Link href={folioSceneHref('03-document-collection')}>Browse all documents →</Link>
+              }
+            >
               Continue reading & editing
             </SectionHeading>
             <div className="folio-grid-3">
@@ -302,7 +307,7 @@ function OverviewScene(): ReactElement {
   );
 }
 
-export default defineScene({
+export default defineFolioWorkspaceScene({
   id: '02-workspace-overview',
   title: '02 · Workspace Overview',
   group: 'Folio',
@@ -310,6 +315,8 @@ export default defineScene({
   uses: [
     'alert',
     'app-shell',
+    'workspace-rail',
+    'tree-view',
     'avatar',
     'avatar-group',
     'badge',

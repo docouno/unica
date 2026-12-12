@@ -27,6 +27,7 @@ import type { DateAnswer, DateMode } from '../Calendar/civil-date.js';
 import { answerPlaceholder, formatAnswer, useDateModel } from '../Calendar/date-model.js';
 import { createDateParser } from '../Calendar/locale.js';
 import type { DateRangeConstraints, DateValueProps } from '../Calendar/types.js';
+import { useInputSizer } from '../Input/InputSizer.js';
 import { Spinner } from '../Progress/index.js';
 import { DateReset } from './date-reset.js';
 import type { DateEditorProps } from './types.js';
@@ -59,6 +60,7 @@ export function DatePickerField({
   defaultValue = null,
   onValueChange,
   size: sizeProp,
+  width = 'full',
   variant = 'default',
   status: statusProp,
   disabled: disabledProp,
@@ -170,10 +172,20 @@ export function DatePickerField({
     issue: model.rules.answerIssue(initial),
   }));
   const initialParser = useMemo(() => createDateParser(projection.format), [projection.format]);
+  const placeholder = answerPlaceholder(mode, projection.format);
+  const { sizer, syncSizer } = useInputSizer({
+    input,
+    width,
+    type: 'text',
+    multiple: undefined,
+    value: projection.text,
+    placeholder,
+  });
   const editor = useDateEditor({
     mode,
     initialParser,
     input,
+    syncSizer,
     from,
     to,
     model,
@@ -238,6 +250,7 @@ export function DatePickerField({
       inert={inert}
       title={title}
       data-unica-date-picker-open={dataFlag(popover.open)}
+      data-unica-date-picker-width={width}
       onPointerDownCapture={(event) => {
         const target = event.target;
         if (isElementNode(target) && target !== input.current) {
@@ -255,6 +268,7 @@ export function DatePickerField({
         ref={field}
         className="unica-input unica-date-picker-field"
         data-unica-input-size={size}
+        data-unica-input-width={width}
         data-unica-input-variant={variant}
         data-unica-input-status={effectiveStatus}
         data-unica-form-field-glyph={
@@ -277,7 +291,7 @@ export function DatePickerField({
           dir="ltr"
           className="unica-input-native unica-date-picker-editor"
           defaultValue={projectionNode ? projection.text : editor.resetText}
-          placeholder={answerPlaceholder(mode, projection.format)}
+          placeholder={placeholder}
           disabled={disabled}
           readOnly={readOnly}
           required={required}
@@ -355,6 +369,7 @@ export function DatePickerField({
           onCut={onCut}
           onPaste={onPaste}
         />
+        {sizer}
         <span className="unica-date-picker-actions">
           {clearable && !readOnly && !unavailableField && editor.hasText && (
             <button
@@ -401,7 +416,13 @@ export function DatePickerField({
             aria-haspopup="dialog"
             aria-expanded={popover.open}
             aria-controls={popover.open ? panelId : undefined}
-            onPointerDown={popover.beginPointerPress}
+            onPointerDown={(event) => {
+              popover.beginPointerPress();
+              // Keep blur normalization from moving the trigger before the click lands.
+              if (event.button === 0 && input.current?.matches(':focus') && !editor.isComposing()) {
+                event.preventDefault();
+              }
+            }}
             onClick={(event) => {
               if (event.defaultPrevented || event.button !== 0) {
                 return;

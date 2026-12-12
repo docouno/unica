@@ -252,7 +252,7 @@ export default {
       const paint = (node) =>
         getComputedStyle(node.querySelector('.unica-button-face') ?? node).backgroundColor;
       const fills = [];
-      for (const control of [picker, menu]) {
+      for (const control of [picker, menu, outside]) {
         await control.hover();
         const hover = await control.evaluate(paint);
         await page.mouse.move(0, 0);
@@ -262,11 +262,14 @@ export default {
         await control.hover();
         const openHover = await control.evaluate(paint);
         await page.keyboard.press('Escape');
-        fills.push([hover, open, openHover]);
+        fills.push({ hover, open, openHover });
       }
-      assert.deepEqual(fills[0], fills[1]);
-      await outside.hover();
-      assert.notEqual(await outside.evaluate(paint), fills[0][0]);
+      const [inline, action, standalone] = fills;
+      assert.deepEqual(inline, action);
+      assert.notEqual(inline.hover, 'rgba(0, 0, 0, 0)');
+      assert.equal(standalone.hover, inline.hover);
+      assert.notEqual(standalone.open, inline.open);
+      assert.equal(standalone.openHover, standalone.open);
     }
   },
 

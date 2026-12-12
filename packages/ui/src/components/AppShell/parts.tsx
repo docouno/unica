@@ -1,4 +1,4 @@
-import { use, useMemo, useRef, useState } from 'react';
+import { use, useId, useMemo, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import { cx, dataFlag } from '../../core/cx.js';
 import { mergeRefs } from '../../core/mergeRefs.js';
@@ -7,6 +7,7 @@ import { AsideContext, FrameContext, HeaderContext } from './context.js';
 import type {
   AppShellAsideProps,
   AppShellHeaderProps,
+  AppShellPaneProps,
   AppShellPresentation,
   AppShellSubbarProps,
 } from './types.js';
@@ -14,7 +15,17 @@ import { useFloatingHeaderHeight, useScrollLift } from './useScrollLift.js';
 import './app-shell.css';
 
 /** Keeps panel actions and footer in view around a separately scrolling body. */
-export function AppShellAside({
+export function AppShellAside(props: AppShellAsideProps): ReactElement {
+  return <AsideFrame {...props} pane={false} />;
+}
+
+/** Adds a scrolling section beside the shell's primary aside without repeating its controls. */
+export function AppShellPane(props: AppShellPaneProps): ReactElement {
+  return <AsideFrame {...props} pane />;
+}
+
+function AsideFrame({
+  pane,
   title,
   leading,
   actions,
@@ -26,25 +37,38 @@ export function AppShellAside({
   onPresentationChange,
   ref,
   ...props
-}: AppShellAsideProps): ReactElement {
+}: AppShellAsideProps & { readonly pane: boolean }): ReactElement {
+  const Root = pane ? 'section' : 'aside';
   const frame = use(FrameContext);
   const panel = use(AsideContext);
+  const titleId = useId();
+  const asideRef = useRef<HTMLElement>(null);
+  const titleRef = useRef<HTMLDivElement>(null);
   const previous = useRef<AppShellPresentation | null>(null);
   const [asideEl, setAsideEl] = useState<HTMLElement | null>(null);
   const [asideHeaderEl, setAsideHeaderEl] = useState<HTMLDivElement | null>(null);
   const [asideBodyEl, setAsideBodyEl] = useState<HTMLDivElement | null>(null);
-  const assignAside = useMemo(() => mergeRefs<HTMLElement>(setAsideEl, ref), [ref]);
+  const assignAside = useMemo(() => mergeRefs<HTMLElement>(asideRef, setAsideEl, ref), [ref]);
   const mode = panel?.presentation;
-  const hasDockControl = Boolean(panel?.control || panel?.hasDockControl);
+  const inspector = pane ? undefined : panel?.inspectorSheet;
+  const sheetHeader = inspector?.header?.id === titleId ? inspector.header : undefined;
+  const register = inspector?.register;
+  const hasDockControl = !pane && Boolean(panel?.control || panel?.hasDockControl);
   const hasHeader = Boolean(
-    (title !== undefined && title !== null) || leading || actions || hasDockControl,
+    (title !== undefined && title !== null) || leading || actions || hasDockControl || sheetHeader,
   );
-  const sheetScroller = panel?.sheetScroller;
+  const panelScroller = panel?.panelScroller;
   const asideUsesWindowScroll = Boolean(frame && !frame.contained && mode !== 'drawer-open');
   const activeFloatingHeader =
     floatingHeader &&
     hasHeader &&
-    (bodyLayout === 'scroll' || asideUsesWindowScroll || Boolean(sheetScroller));
+    (bodyLayout === 'scroll' || asideUsesWindowScroll || Boolean(panelScroller));
+
+  useIsoLayoutEffect(() => {
+    if (register && asideRef.current && titleRef.current) {
+      return register({ aside: asideRef.current, title: titleRef.current });
+    }
+  }, [register]);
 
   useIsoLayoutEffect(() => {
     if (mode && mode !== previous.current) {
@@ -55,39 +79,65 @@ export function AppShellAside({
 
   useScrollLift({
     enabled: activeFloatingHeader,
-    source: sheetScroller ?? asideBodyEl,
+    source: panelScroller ?? asideBodyEl,
     target: asideHeaderEl,
     windowScroll: asideUsesWindowScroll,
   });
   useFloatingHeaderHeight({
-    enabled: activeFloatingHeader && !asideUsesWindowScroll && !sheetScroller,
+    enabled: activeFloatingHeader,
     header: asideHeaderEl,
     target: asideEl,
     property: '--_shell-aside-header-height',
   });
 
+  const leadingContent = leading && (
+    <div key="leading" className="unica-app-shell-aside-leading">
+      {leading}
+    </div>
+  );
+  const titleContent = (
+    <div
+      key="title"
+      ref={titleRef}
+      id={titleId}
+      role={sheetHeader?.supplyHeadingRole ? 'heading' : undefined}
+      aria-level={sheetHeader?.supplyHeadingRole ? 2 : undefined}
+      className="unica-app-shell-aside-title-content"
+      hidden={sheetHeader?.kind === 'empty' || undefined}
+    >
+      {title}
+    </div>
+  );
+
   return (
-    <aside
-      aria-label={panel?.name}
+    <Root
+      aria-label={pane ? undefined : panel?.name}
       {...props}
       ref={assignAside}
       className={cx('unica-app-shell-aside', className)}
       data-unica-app-shell-floating-header={dataFlag(activeFloatingHeader)}
+      data-unica-app-shell-pane={dataFlag(pane)}
       data-unica-app-shell-aside-layout={bodyLayout === 'panes' ? 'panes' : undefined}
     >
-      {hasHeader && (
+      {(hasHeader || inspector) && (
         <div
           ref={setAsideHeaderEl}
           className="unica-app-shell-aside-header"
+          hidden={!hasHeader || undefined}
           data-unica-app-shell-floating-header={dataFlag(activeFloatingHeader)}
-          data-unica-app-shell-has-dock-control={dataFlag(hasDockControl)}
+          data-unica-app-shell-has-dock-control={dataFlag(hasDockControl || Boolean(sheetHeader))}
+          data-unica-app-shell-aside-sheet-header={dataFlag(Boolean(sheetHeader))}
         >
           <div className="unica-app-shell-aside-title">
-            {leading}
-            {title}
+            {sheetHeader?.kind === 'static'
+              ? [titleContent, inspector?.close, leadingContent]
+              : [sheetHeader && inspector?.close, leadingContent, titleContent]}
+            {sheetHeader?.kind === 'empty' && (
+              <h2 className="unica-app-shell-sheet-title">{panel?.name}</h2>
+            )}
           </div>
           {actions && <div className="unica-app-shell-aside-actions">{actions}</div>}
-          {panel?.control}
+          {!pane && panel?.control}
         </div>
       )}
       <div
@@ -97,7 +147,7 @@ export function AppShellAside({
         {children}
       </div>
       {footer && <div className="unica-app-shell-aside-footer">{footer}</div>}
-    </aside>
+    </Root>
   );
 }
 

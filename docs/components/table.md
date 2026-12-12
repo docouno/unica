@@ -128,6 +128,8 @@ For bulk selection, put a named Checkbox in a header **data cell**. Compute chec
 
 ## Scrolling, focus, and surfaces
 
+Column and column-group headings stay on one line, including the text and glyph in sortable headings. Regular cells and row or row-group headings can wrap. A named `TableContainer` keeps wide columns reachable by local horizontal scrolling.
+
 A container with actual overflow on either axis becomes a named, keyboard-focusable region after layout. A fitting table stays in the ordinary reading order. Give focus outlines space at the edge of the container. Tab and Shift+Tab move between the native controls inside cells.
 
 For a sticky header, place `Table` directly inside `TableContainer`. The entire header sticks while there is room beneath it for a baseline row (32/44/56 px at S/M/L, at least 48 px on touch-primary devices). A taller header or shorter viewport releases it into normal flow. Resizing can enable it again. The caption scrolls away, totals stay in flow, and the header travels with the columns during horizontal scrolling.

@@ -19,6 +19,10 @@ export default defineConfig({
         { name: 'forms', test: /[/\\]src[/\\]core[/\\]forms[/\\][\w-]+\.tsx?$/ },
         { name: 'overlay', test: /[/\\]src[/\\]core[/\\]overlay[/\\][\w-]+\.ts$/ },
         {
+          name: 'app-shell-hooks',
+          test: /[/\\]src[/\\]components[/\\]AppShell[/\\]use[\w-]+\.ts$/,
+        },
+        {
           name: 'date-pickers',
           test: /[/\\]src[/\\]components[/\\](?:Calendar|DatePicker|DateRangePicker)[/\\][\w-]+\.tsx?$/,
         },

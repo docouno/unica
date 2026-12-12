@@ -56,31 +56,35 @@ export default {
       });
       await page.goto(url.href);
     };
+    const workspace = page.frameLocator('iframe.folio-workspace-frame');
     await open('04-document-reader');
-    const details = page.getByRole('tab', { name: 'Details', exact: true });
-    const history = page.getByRole('tab', { name: /History.*3 revisions/u });
+    const details = workspace.getByRole('tab', { name: 'Details', exact: true });
+    const history = workspace.getByRole('tab', { name: /History.*3 revisions/u });
     await details.waitFor({ timeout: 20_000 });
     await details.press('ArrowRight');
     assert.equal(await history.getAttribute('aria-selected'), 'true');
-    assert.equal(await page.getByRole('tabpanel', { name: /History/u }).count(), 1);
+    assert.equal(await workspace.getByRole('tabpanel', { name: /History/u }).count(), 1);
     await history.press('ArrowRight');
-    assert.equal(await page.getByRole('tabpanel', { name: 'Links', exact: true }).count(), 1);
+    assert.equal(await workspace.getByRole('tabpanel', { name: 'Links', exact: true }).count(), 1);
 
     await open('05-rich-editor');
-    const write = page.getByRole('tab', { name: 'Write', exact: true });
-    const diff = page.getByRole('tab', { name: /Diff.*42 changed lines/u });
-    const split = page.getByRole('tab', { name: 'Split', exact: true });
+    const write = workspace.getByRole('tab', { name: 'Write', exact: true });
+    const diff = workspace.getByRole('tab', { name: /Diff.*42 changed lines/u });
+    const split = workspace.getByRole('tab', { name: 'Split', exact: true });
     await write.waitFor({ timeout: 20_000 });
     await write.press('Tab');
-    const bold = page.getByRole('button', { name: 'Bold', exact: true });
+    const bold = workspace.getByRole('button', { name: 'Bold', exact: true });
     assert.equal(await bold.evaluate((node) => node === document.activeElement), true);
-    const reference = page.getByRole('button', { name: 'Edit document reference', exact: true });
-    const dialog = page.getByRole('dialog', { name: 'Edit document reference' });
+    const reference = workspace.getByRole('button', {
+      name: 'Edit document reference',
+      exact: true,
+    });
+    const dialog = workspace.getByRole('dialog', { name: 'Edit document reference' });
     await reference.click();
     await dialog.waitFor();
     await diff.click();
     await dialog.waitFor({ state: 'hidden' });
-    assert.equal(await page.getByRole('tabpanel', { name: /Diff/u }).count(), 1);
+    assert.equal(await workspace.getByRole('tabpanel', { name: /Diff/u }).count(), 1);
     await diff.press('ArrowRight');
     assert.equal(await split.getAttribute('aria-selected'), 'true');
     await split.press('Home');

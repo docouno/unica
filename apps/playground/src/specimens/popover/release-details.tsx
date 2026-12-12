@@ -30,7 +30,7 @@ export function ReleaseDetails({ subject = {} } = {}) {
           <PopoverTrigger {...subject} asChild>
             <Button variant="secondary">Release details</Button>
           </PopoverTrigger>
-          <PopoverContent {...subject} size="s">
+          <PopoverContent {...subject} size="s" width="s">
             <PopoverHeader>
               <PopoverTitle>Release details</PopoverTitle>
               <PopoverClose />

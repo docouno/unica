@@ -83,6 +83,10 @@
     text-align: start;
     vertical-align: middle;
   }
+  .unica-table > :is(thead, tbody, tfoot) > tr > th:is([scope='col'], [scope='colgroup']) {
+    overflow-wrap: normal;
+    white-space: nowrap;
+  }
   .unica-table > :is(thead, tbody, tfoot) > tr > [data-unica-table-align='center'] {
     text-align: center;
   }
@@ -178,6 +182,7 @@
     color: inherit;
     font: inherit;
     text-align: inherit;
+    white-space: inherit;
     cursor: pointer;
   }
   .unica-table-sort svg {
@@ -255,20 +260,17 @@
       @media (forced-colors: none) {
         &[data-unica-select-status='neutral']:enabled {
           &[data-unica-select-open] {
+            --_select-hover-ink: var(--neutral-hover-fg);
             border-color: transparent;
-            background: var(--_btn-ghost-neutral-bg-hover);
+            background: var(--neutral-hover-bg);
           }
 
           @media (hover: hover) and (pointer: fine) {
             &:hover {
-              background: var(--_btn-ghost-neutral-bg-hover);
+              background: var(--neutral-hover-bg);
             }
             &[data-unica-select-open]:hover {
-              background: color-mix(
-                in oklab,
-                var(--_btn-ghost-neutral-bg-hover) 95%,
-                var(--fg-primary)
-              );
+              background: color-mix(in oklab, var(--neutral-hover-bg) 95%, var(--fg-primary));
             }
           }
         }

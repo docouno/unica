@@ -65,9 +65,9 @@ export default {
     async ({ page, mount }) => {
       await mount('app-shell-modal-resize');
       await page.getByRole('button', { name: 'Mount fractional shell' }).click();
-      const sheet = page.getByRole('dialog', { name: 'Inspector' });
+      const sheet = page.getByRole('dialog', { name: 'Properties' });
       await sheet.waitFor();
-      await assertFocused(sheet.getByRole('heading', { name: 'Inspector' }));
+      await assertFocused(sheet.getByRole('heading', { name: 'Properties', exact: true }));
       assert.equal(await page.getByTestId('editor-modes').textContent(), 'drawer-open');
       assert.equal(await page.getByTestId('requests').textContent(), '[]');
     },

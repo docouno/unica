@@ -43,8 +43,8 @@ import {
 import { AppShellSubbar, Button, IconButton, Listbox } from '@docouno/unica';
 import { ToastProvider, useToast } from '@docouno/unica';
 import { FolioToastRegion } from './folio/folio.toast.js';
-import { defineScene } from '../workbench/types.js';
 import { FolioScene, FolioWorkspace, Person, TeamMembers } from './folio/folio.shared.js';
+import { defineFolioWorkspaceScene } from './folio/folio.workbench.js';
 
 const blocks = [
   {
@@ -89,7 +89,7 @@ function EditorScene(): ReactElement {
   const workspace = (
     <FolioWorkspace
       breadcrumb={
-        <Breadcrumb size="s">
+        <Breadcrumb size="s" overflow="collapse">
           <BreadcrumbLink href={folioSceneHref('02-workspace-overview')}>
             Platform Eng
           </BreadcrumbLink>
@@ -459,13 +459,16 @@ function EditorScene(): ReactElement {
   );
 }
 
-export default defineScene({
+export default defineFolioWorkspaceScene({
   id: '05-rich-editor',
   title: '05 · Rich Editor & Slash Autocomplete',
   group: 'Folio',
   defaultViewport: 1440,
   uses: [
     'app-shell',
+    'workspace-rail',
+    'tree-view',
+    'document-tabs',
     'avatar',
     'avatar-group',
     'badge',

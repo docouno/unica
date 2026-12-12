@@ -281,16 +281,18 @@ export function FieldExample({ ctx }: PreviewProps) {
 export function OverflowExamples({ ctx }: PreviewProps) {
   return (
     <Stack gap={24} style={{ minInlineSize: 0 }}>
-      <Example label="Translation · 280 px container">
-        <div style={{ inlineSize: 'min(280px, 100%)', minInlineSize: 0 }}>
+      <Example label="Four choices in a 260 px slot">
+        <div style={{ inlineSize: 'min(260px, 100%)', minInlineSize: 0 }}>
           <SegmentedControl
             {...ctx.subject}
-            aria-label="Localized date range"
-            defaultValue="week"
+            aria-label="Collection filter"
+            width="full"
+            orientation="horizontal"
             items={[
-              { value: 'day', label: 'Heute' },
-              { value: 'week', label: 'Diese Woche' },
-              { value: 'month', label: 'Dieser Monat' },
+              { value: 'all', label: 'All' },
+              { value: 'mine', label: 'Mine' },
+              { value: 'system', label: 'System collections' },
+              { value: 'catalog', label: 'Catalog' },
             ]}
           />
         </div>
@@ -311,14 +313,18 @@ export function OverflowExamples({ ctx }: PreviewProps) {
           />
         </div>
       </Example>
-      <Example label="Mixed lengths · no truncation">
+      <Example label="Minimum targets in a 90 px slot">
         <SegmentedControl
           {...ctx.subject}
           width="full"
-          aria-label="Notification scope"
+          orientation="horizontal"
+          aria-label="Compact publishing filter"
+          style={{ maxInlineSize: 90 }}
           items={[
-            { value: 'all', label: 'Everything' },
-            { value: 'mentions', label: 'Mentions only' },
+            { value: 'all', label: 'All' },
+            { value: 'mine', label: 'Mine' },
+            { value: 'live', label: 'Live' },
+            { value: 'draft', label: 'Draft' },
           ]}
         />
       </Example>

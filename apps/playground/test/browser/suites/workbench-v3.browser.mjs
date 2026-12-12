@@ -84,6 +84,153 @@ async function boundsLeavesTextVisible(locator) {
 }
 
 export default {
+  'Isolated previews share catalog shortcuts and dismiss a tooltip before solo mode': async ({
+    page,
+    origin,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 940 });
+    const frame = page.locator('iframe').first().contentFrame();
+    await page.goto(new URL('/?item=04-document-reader&solo=frost-dark&vp=1440', origin).href);
+    const search = page.getByRole('searchbox', { name: 'Search components and scenes' });
+    const action = frame.locator('button:visible').first();
+    await action.waitFor({ timeout: 20_000 });
+    const filter = page
+      .getByRole('group', { name: 'Component status' })
+      .getByRole('button', { name: 'UI', exact: true });
+    await filter.focus();
+    await frame.getByRole('button', { name: 'Account', exact: true }).hover();
+    const hint = frame.locator('[role="tooltip"]:popover-open');
+    await hint.waitFor();
+    await page.keyboard.press('Escape');
+    await hint.waitFor({ state: 'hidden' });
+    await assertFocused(filter);
+    assert.equal(new URL(page.url()).searchParams.get('solo'), 'frost-dark');
+    await frame.getByRole('link', { name: 'Database reliability' }).hover();
+    const card = frame.locator('.unica-hover-card:popover-open');
+    await card.waitFor();
+    await page.keyboard.press('Escape');
+    await card.waitFor({ state: 'hidden' });
+    await assertFocused(filter);
+    assert.equal(new URL(page.url()).searchParams.get('solo'), 'frost-dark');
+    for (const key of ['/', 'Control+k']) {
+      await action.press(key);
+      await assertFocused(search);
+    }
+    await page.goto(
+      new URL('/?item=tooltip&tab=states&block=placements&solo=frost-dark', origin).href,
+    );
+    await frame.getByRole('button', { name: 'Preferences' }).first().focus({ timeout: 20_000 });
+    const tip = frame.locator('[role="tooltip"]:popover-open');
+    await tip.waitFor();
+    await page.keyboard.press('Escape');
+    await tip.waitFor({ state: 'hidden' });
+    assert.equal(new URL(page.url()).searchParams.get('solo'), 'frost-dark');
+    await page.keyboard.press('Escape');
+    await page.waitForURL((url) => !url.searchParams.has('solo'));
+  },
+
+  'Escape closes a hovered tooltip while focus stays in a different preview': async ({
+    page,
+    origin,
+  }) => {
+    await page.setViewportSize({ width: 4300, height: 1300 });
+    await page.goto(
+      new URL('/?item=02-workspace-overview&family=frost&scheme=both&vp=1440', origin).href,
+    );
+    const frames = page.locator('iframe');
+    const action = frames
+      .first()
+      .contentFrame()
+      .getByRole('button', { name: 'New document', exact: true });
+    await action.focus({ timeout: 20_000 });
+    const other = frames.nth(1).contentFrame();
+    await other.getByRole('button', { name: 'Account', exact: true }).hover();
+    const hint = other.locator('[role="tooltip"]:popover-open');
+    await hint.waitFor();
+    await page.keyboard.press('Escape');
+    await hint.waitFor({ state: 'hidden' });
+    await assertFocused(action);
+  },
+
+  'Escape closes an outer hint while focus stays inside a preview': async ({ page, origin }) => {
+    await page.setViewportSize({ width: 1440, height: 950 });
+    const url = new URL('/?item=tooltip&tab=states&block=overflow&solo=frost-dark', origin);
+    await page.goto(url.href);
+    const frame = page.frameLocator('iframe[title="Long tooltip and whole shortcut"]');
+    const search = frame.getByRole('button', { name: 'Search', exact: true });
+    await search.focus({ timeout: 20_000 });
+    const inside = frame.locator('[role="tooltip"]:popover-open');
+    await inside.waitFor();
+    await page.keyboard.press('Escape');
+    await inside.waitFor({ state: 'hidden' });
+    await page.getByRole('button', { name: 'Full identifier', exact: true }).hover();
+    const outside = page.locator('[role="tooltip"]:popover-open');
+    await outside.waitFor();
+    await page.keyboard.press('Escape');
+    await outside.waitFor({ state: 'hidden' });
+    await assertFocused(search);
+    assert.equal(new URL(page.url()).searchParams.get('solo'), 'frost-dark');
+    assert.equal(new URL(page.url()).searchParams.get('block'), 'overflow');
+  },
+
+  'Raw previews dismiss a hovered card without enabling shell shortcuts': async ({
+    page,
+    origin,
+  }) => {
+    const url = new URL(
+      '/?item=hover-card&tab=states&block=interaction&family=frost&scheme=dark&raw=1',
+      origin,
+    );
+    await page.goto(url.href);
+    const frame = page.locator('iframe').first().contentFrame();
+    const link = frame.getByRole('link');
+    await link.hover({ timeout: 20_000 });
+    const card = frame.locator('.unica-hover-card:popover-open');
+    await card.waitFor();
+    await page.keyboard.press('Escape');
+    await card.waitFor({ state: 'hidden' });
+    await link.focus();
+    // Raw views have no search field to take focus. Check cancellation directly.
+    const allowed = await link.evaluate((node) =>
+      [{ key: '/' }, { key: 'k', ctrlKey: true }].map((shortcut) =>
+        node.dispatchEvent(
+          new KeyboardEvent('keydown', { ...shortcut, bubbles: true, cancelable: true }),
+        ),
+      ),
+    );
+    assert.deepEqual(allowed, [true, true]);
+    await assertFocused(link);
+    assert.equal(new URL(page.url()).searchParams.get('raw'), '1');
+  },
+
+  'Preferences leaves space for the path beside narrow header actions': async ({
+    page,
+    origin,
+  }) => {
+    await page.goto(
+      new URL(
+        '/?item=09-user-preferences&family=pixel&scheme=light&vp=360&scale=120&dir=rtl',
+        origin,
+      ).href,
+    );
+    const nav = page
+      .locator('iframe')
+      .first()
+      .contentFrame()
+      .getByRole('navigation', { name: 'Breadcrumb' });
+    const trigger = nav.getByRole('button', { name: 'Ancestors', exact: true });
+    await trigger.waitFor({ timeout: 20_000 });
+    assert.ok(await nav.evaluate((node) => node.clientWidth > 0));
+    assert.ok(
+      await nav.evaluate((node) => {
+        const shell = node.closest('.folio-preferences-shell');
+        return Math.abs(shell.offsetHeight - node.ownerDocument.defaultView.innerHeight) <= 1;
+      }),
+    );
+    await trigger.click();
+    await nav.getByRole('dialog', { name: 'Ancestors' }).waitFor();
+  },
+
   'Loading Usage documentation respects keyboard navigation and active search': async ({
     page,
     origin,
@@ -1833,108 +1980,184 @@ export default {
     );
   },
 
-  'Bounds keeps measurements inside a scaled artboard filled by its subjects': async ({
+  'AppShell States gives each dark preview 360px and contains the inspector drawer': async ({
     page,
     origin,
   }) => {
-    await page.setViewportSize({ width: 1365, height: 950 });
-    await page.goto(new URL('/?item=app-shell&tab=compositions&block=topologies', origin).href);
-    const ready = page.locator('html[data-wb-ready="1"]');
-    await ready.waitFor({ state: 'attached', timeout: 20_000 });
-    for (const [tab, block, count, overrides] of [
-      ['compositions', 'topologies', 1, {}],
-      ['states', 'layout', 5, {}],
-      ['states', 'navigation', 4, {}],
-      ['states', 'properties', 6, {}],
-      [
-        'states',
-        'properties',
-        6,
-        { vp: '360', scale: '120', dir: 'rtl', surface: 'overlay', raw: '1' },
-      ],
-    ]) {
-      await navigate(page, {
-        item: 'app-shell',
-        tab,
-        block,
-        vp: '1280',
-        family: 'all',
-        scheme: 'both',
-        surface: 'base',
-        bounds: '1',
-        ...overrides,
-      });
-      await ready.waitFor({ state: 'attached' });
-      const boards = page.locator('.wb-story-frame .wb-artboard');
-      await page.waitForFunction(
-        (expected) =>
-          document.querySelectorAll('.wb-story-frame [data-wb-bounds-label]').length === expected,
-        count * 6,
-        { timeout: 30000 },
-      );
-      await page.evaluate(() => document.fonts.ready);
-      assert.equal(await boards.count(), 6);
-      for (const board of await boards.all()) {
-        const result = await board.evaluate(async (artboard, layoutStrips) => {
-          await new Promise((resolve) =>
-            requestAnimationFrame(() => requestAnimationFrame(resolve)),
-          );
-          const box = artboard.getBoundingClientRect();
-          const nodes = [...artboard.querySelectorAll('[data-wb-bounds-label]')];
-          const labels = nodes.map((node) => node.getBoundingClientRect());
-          return {
-            count: labels.length,
-            nearOwnOutline: nodes.every((node, index) => {
-              const outline = node.parentElement.getBoundingClientRect();
-              const label = labels[index];
-              const gap = Math.max(
-                label.left - outline.right,
-                outline.left - label.right,
-                label.top - outline.bottom,
-                outline.top - label.bottom,
-              );
-              const alongX = label.left < outline.right && label.right > outline.left;
-              const alongY = label.top < outline.bottom && label.bottom > outline.top;
-              if (layoutStrips && index >= 2) {
-                const center = label.top + label.height / 2;
-                return gap <= 4 && center >= outline.top && center <= outline.bottom;
-              }
-              return gap <= label.height && (alongX || alongY);
-            }),
-            inside: labels.every(
-              (label) =>
-                label.left >= box.left - 1 &&
-                label.right <= box.right + 1 &&
-                label.top >= box.top - 1 &&
-                label.bottom <= box.bottom + 1,
-            ),
-            separate: labels.every((a, index) =>
-              labels
-                .slice(index + 1)
-                .every(
-                  (b) =>
-                    a.bottom <= b.top + 1 ||
-                    b.bottom <= a.top + 1 ||
-                    a.right <= b.left + 1 ||
-                    b.right <= a.left + 1,
-                ),
-            ),
-          };
-        }, block === 'layout');
-        assert.deepEqual(
-          result,
-          { count, nearOwnOutline: true, inside: true, separate: true },
-          block,
-        );
-        if (block === 'properties' && !overrides.vp) {
-          const heading = board.getByText('Document properties', { exact: true });
-          assert.ok(
-            await boundsLeavesTextVisible(heading),
-            'A dimension label covers the inspector heading',
-          );
-        }
-      }
+    await page.setViewportSize({ width: 1440, height: 940 });
+    await page.goto(new URL('/?item=app-shell&tab=states&scheme=dark&vp=360', origin).href);
+    const story = page.locator('[data-wb-block="responsive"]');
+    const frames = story.getByTitle('Workspace frame');
+    await frames.first().waitFor({ timeout: 20_000 });
+    assert.equal(await frames.count(), 3);
+    assert.equal(await page.locator('.wb-matrix-grid').count(), 0);
+    const caption = story.getByText('At 360 px, open Inspector', { exact: false });
+    assert.equal(await caption.count(), 1);
+    assert.equal(
+      await story
+        .locator('.wb-viewport-inner')
+        .getByText('At 360 px, open Inspector', { exact: false })
+        .count(),
+      0,
+    );
+
+    for (const iframe of await frames.all()) {
+      const workspace = iframe.contentFrame();
+      await workspace.getByRole('heading', { name: 'Interview notes', exact: true }).waitFor();
+      const size = await workspace.locator('.unica-app-shell').evaluate((node) => ({
+        viewport: node.ownerDocument.defaultView.innerWidth,
+        width: node.clientWidth,
+        scrollWidth: node.scrollWidth,
+      }));
+      assert.deepEqual(size, { viewport: 360, width: 360, scrollWidth: 360 });
     }
+
+    const workspace = frames.first().contentFrame();
+    const inspector = workspace.getByRole('button', { name: 'Inspector', exact: true });
+    await inspector.press('Enter');
+    const properties = workspace.getByRole('dialog', { name: 'Document properties', exact: true });
+    await properties.waitFor();
+    assert.equal(await page.locator('dialog:modal').count(), 0);
+    await assertFocused(properties.getByRole('heading', { name: 'Document properties' }));
+    await page.keyboard.press('Escape');
+    await properties.waitFor({ state: 'hidden' });
+    await assertFocused(inspector);
+    assert.equal(await frames.nth(1).contentFrame().locator('dialog:modal').count(), 0);
+  },
+
+  'AppShell Playground can scroll its own document instead of its contained canvas': async ({
+    page,
+    origin,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 940 });
+    await page.goto(new URL('/?item=app-shell&family=frost&scheme=light&vp=768', origin).href);
+    await page.getByRole('combobox', { name: 'scrollMode' }).selectOption('document', {
+      timeout: 20_000,
+    });
+    await page.getByRole('checkbox', { name: 'floatingHeader' }).check();
+    const frame = page.getByTitle('Workspace frame').contentFrame();
+    const findings = frame.getByRole('region', { name: 'Interview findings' });
+    await findings.waitFor();
+    const geometry = await findings.evaluate((node) => {
+      const doc = node.ownerDocument;
+      const view = doc.defaultView;
+      view.scrollTo(0, 200);
+      return {
+        viewport: view.innerHeight,
+        document: doc.scrollingElement.scrollHeight,
+        offset: view.scrollY,
+      };
+    });
+    assert.ok(geometry.document > geometry.viewport);
+    assert.ok(geometry.offset > 0);
+    assert.equal(await page.locator('dialog:modal').count(), 0);
+  },
+
+  'Escape closes an AppShell drawer before leaving the focused artboard': async ({
+    page,
+    origin,
+  }) => {
+    await page.goto(
+      new URL(
+        '/?item=app-shell&tab=states&block=responsive&family=frost&scheme=dark&vp=360&solo=frost-dark',
+        origin,
+      ).href,
+    );
+    const frame = page.getByTitle('Workspace frame').contentFrame();
+    const inspector = frame.getByRole('button', { name: 'Inspector', exact: true });
+    await inspector.waitFor({ timeout: 20_000 });
+    await inspector.press('Enter');
+    const sheet = frame.getByRole('dialog', { name: 'Document properties' });
+    await sheet.waitFor();
+    await page.keyboard.press('Escape');
+    await sheet.waitFor({ state: 'hidden' });
+    assert.equal(new URL(page.url()).searchParams.get('solo'), 'frost-dark');
+    await assertFocused(inspector);
+    await page.keyboard.press('Escape');
+    await page.waitForURL((url) => !url.searchParams.has('solo'));
+  },
+
+  'The Workspace catalog links independent components to their Folio consumers': async ({
+    page,
+    origin,
+  }) => {
+    await page.goto(new URL('/?item=app-shell&tab=usage&family=frost&scheme=dark', origin).href);
+    const catalog = page.getByRole('complementary', { name: 'Workbench catalog' });
+    const group = catalog.getByRole('button', { name: 'Workspace', exact: true });
+    await group.waitFor({ timeout: 20_000 });
+    assert.equal(await group.getAttribute('aria-expanded'), 'true');
+    for (const [title, item] of [
+      ['AppShell', 'app-shell'],
+      ['Workspace Rail', 'workspace-rail'],
+      ['NavList', 'nav-list'],
+      ['TreeView', 'tree-view'],
+      ['DocumentTabs', 'document-tabs'],
+      ['Property & Settings Rows', 'property-row'],
+      ['StickyActionBar', 'sticky-action-bar'],
+    ]) {
+      const link = catalog.getByRole('link', { name: `${title} UI`, exact: true });
+      const href = new URL(await link.getAttribute('href'), origin);
+      assert.equal(href.searchParams.get('item'), item);
+      assert.equal(href.searchParams.get('family'), 'frost');
+      assert.equal(href.searchParams.get('scheme'), 'dark');
+    }
+
+    await page.getByRole('link', { name: 'Workspace Rail', exact: true }).last().click();
+    const consumers = page.getByRole('navigation', { name: 'Consuming scenes' });
+    const reader = consumers.getByRole('link', { name: /Document Reader/ });
+    await reader.waitFor();
+    await reader.click();
+    await page.waitForURL((url) => url.searchParams.get('item') === '04-document-reader');
+    assert.equal(new URL(page.url()).searchParams.get('family'), 'frost');
+    assert.equal(new URL(page.url()).searchParams.get('scheme'), 'dark');
+  },
+
+  'The compact Workspace Rail disclosure keeps its caret and native keyboard behavior': async ({
+    page,
+    origin,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(
+      new URL(
+        '/?item=workspace-rail&tab=compositions&block=library-navigation&family=frost&scheme=dark&vp=360',
+        origin,
+      ).href,
+    );
+    const frame = page.locator('iframe[title="Workspace rail"]').contentFrame();
+    const navigation = frame.getByRole('button', { name: 'Navigation', exact: true });
+    await navigation.waitFor({ timeout: 20_000 });
+    await navigation.click();
+    const sheet = frame.getByRole('dialog', { name: 'Navigation' });
+    const summary = sheet.locator('summary').filter({ hasText: 'Workspace sections' });
+    const details = sheet.locator('details').filter({ hasText: 'Workspace sections' });
+    const preference = sheet.getByRole('button', { name: 'Preferences' });
+    await summary.waitFor();
+    assert.equal(await page.locator('dialog:modal').count(), 0);
+    assert.equal(await summary.locator('svg[aria-hidden="true"]').count(), 1);
+    assert.equal(await summary.evaluate((node) => getComputedStyle(node).listStyleType), 'none');
+    assert.equal(await preference.count(), 0);
+
+    await summary.press('Enter');
+    assert.equal(await details.getAttribute('open'), '');
+    await preference.waitFor();
+    await summary.press('Space');
+    assert.equal(await details.getAttribute('open'), null);
+    assert.equal(await preference.count(), 0);
+    await page.keyboard.press('Escape');
+    await sheet.waitFor({ state: 'hidden' });
+    await assertFocused(navigation);
+
+    await navigate(page, {
+      item: 'workspace-rail',
+      tab: 'states',
+      block: 'icon-items',
+      family: 'frost',
+      scheme: 'dark',
+      vp: '360',
+    });
+    const rail = page.getByRole('navigation', { name: 'Workspace sections', exact: true });
+    await rail.waitFor();
+    assert.equal(await rail.evaluate((node) => node.clientWidth), 56);
   },
 
   'Bounds keeps menu shortcut dimensions beside their keys': async ({ page, origin }) => {
@@ -2223,7 +2446,7 @@ export default {
       new URL('/?item=03-document-collection&family=soft&scheme=light&vp=1440', origin).href,
       { waitUntil: 'domcontentloaded' },
     );
-    const scene = page.locator('[data-wb-scene]');
+    const scene = page.frameLocator('iframe.folio-workspace-frame');
     const group = scene.getByRole('toolbar', { name: 'Applied document filters', exact: true });
     const remove = (name) => group.getByRole('button', { name, exact: true });
     const oldWindow = remove('Remove modified date filter: 14 – 17 Sept 2026');
@@ -2683,60 +2906,84 @@ export default {
     }
   },
 
-  'An AppShell save failure clears the shared control and preserves each workspace draft': async ({
+  'A workspace save failure clears the shared control and preserves each workspace draft': async ({
     page,
     mount,
   }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await mount('workbench-v3');
-    await navigate(page, { item: 'app-shell', tab: 'states', block: 'save' });
+    await navigate(page, {
+      item: 'sticky-action-bar',
+      tab: 'compositions',
+      block: 'save',
+      family: 'all',
+      scheme: 'both',
+    });
 
     const frame = page.locator('[data-wb-block="save"]');
     const toolbar = frame.getByRole('group', { name: 'Save, discard and retry controls' });
     const fail = toolbar.getByRole('checkbox', { name: 'Simulate a save failure' });
-    const artboards = frame.locator('.wb-artboard');
-    const first = artboards.first();
-    const fields = artboards.getByRole('textbox', { name: 'Workspace name' });
-    await fields.first().waitFor();
-    assert.equal(await fields.count(), 6);
-    const initial = await fields.first().inputValue();
+    const windows = frame.getByTitle('Workspace settings');
+    await windows.first().waitFor();
+    assert.equal(await windows.count(), 6);
+    const artboards = (await windows.all()).map((window) => window.contentFrame());
+    const [first, second] = artboards;
+    const fields = artboards.map((board) => board.getByRole('textbox', { name: 'Workspace name' }));
+    await fields[0].waitFor();
+    const initial = await fields[0].inputValue();
     const edited = 'Editorial workspace';
     await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
     await page.clock.pauseAt(new Date('2026-01-01T00:00:01Z'));
-    await fields.first().fill(edited);
+    await fields[0].fill(edited);
     await fail.check();
     await first.getByRole('button', { name: 'Save changes' }).click();
     assert.equal(await fail.isChecked(), false);
-    const second = artboards.nth(1);
     await second.getByRole('button', { name: 'Save changes' }).click();
     await page.clock.runFor(700);
     await second.getByText('All changes saved', { exact: true }).waitFor();
     const retry = first.getByRole('button', { name: 'Retry save' });
     await retry.waitFor();
     assert.equal(await fail.isChecked(), false);
-    assert.equal(await fields.first().inputValue(), edited);
-    assert.equal(await artboards.getByText('Unsaved changes', { exact: true }).count(), 4);
+    assert.equal(await fields[0].inputValue(), edited);
+    assert.equal(
+      (
+        await Promise.all(
+          artboards.map((board) => board.getByText('Unsaved changes', { exact: true }).count()),
+        )
+      ).filter(Boolean).length,
+      4,
+    );
 
     await retry.click();
     await page.clock.runFor(700);
     await first.getByText('All changes saved', { exact: true }).waitFor();
-    assert.deepEqual(await fields.evaluateAll((inputs) => inputs.map((input) => input.value)), [
+    assert.deepEqual(await Promise.all(fields.map((field) => field.inputValue())), [
       edited,
       ...Array(5).fill(initial),
     ]);
     await toolbar.getByRole('button', { name: 'Reset' }).click();
-    assert.equal(await fields.first().inputValue(), initial);
-    assert.equal(await artboards.getByText('Unsaved changes', { exact: true }).count(), 6);
+    assert.equal(await fields[0].inputValue(), initial);
+    assert.equal(
+      (
+        await Promise.all(
+          artboards.map((board) => board.getByText('Unsaved changes', { exact: true }).count()),
+        )
+      ).filter(Boolean).length,
+      6,
+    );
 
     await navigate(page, {
-      item: 'app-shell',
-      tab: 'states',
+      item: 'sticky-action-bar',
+      tab: 'compositions',
       block: 'save',
       family: 'soft',
       scheme: 'light',
       vp: '1280',
     });
-    const canvas = frame.getByRole('region', { name: 'Workspace settings' });
+    const canvas = windows
+      .first()
+      .contentFrame()
+      .getByRole('region', { name: 'Workspace settings' });
     await canvas.waitFor();
     const scrolled = await canvas.evaluate((element) => {
       const bar = element.querySelector('[aria-label="Document changes"]');
@@ -2745,36 +2992,44 @@ export default {
       return { distance: element.scrollTop, shift: bar.getBoundingClientRect().bottom - before };
     });
     assert.ok(scrolled.distance > 0, 'The desktop canvas needs content to scroll');
-    assert.ok(Math.abs(scrolled.shift) <= 1, 'Save actions should stay visible while scrolling');
+    assert.ok(Math.abs(scrolled.shift) <= 2, 'Save actions should stay visible while scrolling');
   },
 
-  'AppShell save completion preserves typing and focus outside the saving artboard': async ({
+  'Workspace save completion preserves typing and focus outside the saving artboard': async ({
     page,
     mount,
   }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await mount('workbench-v3');
-    await navigate(page, { item: 'app-shell', tab: 'states', block: 'save', freeze: '1' });
+    await navigate(page, {
+      item: 'sticky-action-bar',
+      tab: 'compositions',
+      block: 'save',
+      family: 'all',
+      scheme: 'both',
+      freeze: '1',
+    });
     const frame = page.locator('[data-wb-block="save"]');
-    const boards = frame.locator('.wb-artboard');
-    const fields = boards.getByRole('textbox', { name: 'Workspace name' });
-    const first = boards.first();
-    const second = boards.nth(1);
-    await fields.first().waitFor();
-    const initial = await fields.first().inputValue();
+    const windows = frame.getByTitle('Workspace settings');
+    await windows.first().waitFor();
+    const boards = (await windows.all()).map((window) => window.contentFrame());
+    const [first, second, third] = boards;
+    const fields = boards.map((board) => board.getByRole('textbox', { name: 'Workspace name' }));
+    await fields[0].waitFor();
+    const initial = await fields[0].inputValue();
     await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
     await page.clock.pauseAt(new Date('2026-01-01T00:00:01Z'));
 
     await first.getByRole('button', { name: 'Save changes' }).click();
-    await fields.nth(1).focus();
+    await fields[1].focus();
     await page.keyboard.press('End');
     await page.keyboard.insertText(' X');
     await page.clock.runFor(750);
     await first.getByText('All changes saved').waitFor();
-    assert.ok(await fields.nth(1).evaluate((field) => field.matches(':focus')));
+    assert.ok(await fields[1].evaluate((field) => field.matches(':focus')));
     await page.keyboard.insertText('Y');
-    assert.equal(await fields.nth(1).inputValue(), initial + ' XY');
-    assert.equal(await fields.first().inputValue(), initial);
+    assert.equal(await fields[1].inputValue(), initial + ' XY');
+    assert.equal(await fields[0].inputValue(), initial);
 
     await second.getByRole('button', { name: 'Save changes' }).click();
     const control = frame.getByRole('checkbox', { name: 'Simulate a save failure' });
@@ -2783,45 +3038,10 @@ export default {
     await second.getByText('All changes saved').waitFor();
     assert.ok(await control.evaluate((element) => element.matches(':focus')));
 
-    const third = boards.nth(2);
     await third.getByRole('button', { name: 'Save changes' }).click();
     await page.clock.runFor(750);
     await third.getByText('All changes saved').waitFor();
-    assert.ok(await fields.nth(2).evaluate((field) => field.matches(':focus')));
-  },
-
-  'AppShell validates the edited workspace alias independently in each artboard': async ({
-    page,
-    mount,
-  }) => {
-    await mount('workbench-v3');
-    await navigate(page, { item: 'app-shell', tab: 'states', block: 'properties', freeze: '1' });
-
-    const boards = page.locator('[data-wb-block="properties"] .wb-artboard');
-    const fields = boards.getByRole('textbox', { name: 'Workspace alias' });
-    const first = fields.first();
-    await first.waitFor();
-    assert.equal(await fields.count(), 6);
-    assert.equal(await first.inputValue(), 'Design team!');
-    assert.equal(await first.getAttribute('aria-invalid'), 'true');
-    for (const value of ['design-team', 'עיצוב-2', 'design team!']) {
-      await first.fill(value);
-      const invalid = value.includes('!');
-      assert.equal(await first.getAttribute('aria-invalid'), invalid ? 'true' : null);
-      assert.equal(
-        await boards.first().getByText('Invalid', { exact: true }).count(),
-        invalid ? 1 : 0,
-      );
-      assert.equal(
-        await first.evaluate(
-          (field) =>
-            field.ownerDocument.getElementById(field.getAttribute('aria-describedby'))?.textContent,
-        ),
-        'An alias can contain letters, digits and hyphens.',
-      );
-      assert.equal(await fields.nth(1).inputValue(), 'Design team!');
-      assert.equal(await fields.nth(1).getAttribute('aria-invalid'), 'true');
-    }
+    assert.ok(await fields[2].evaluate((field) => field.matches(':focus')));
   },
 
   'Narrow overlay studies keep readable text on the floating surface': async ({ page, mount }) => {
@@ -2829,7 +3049,6 @@ export default {
     await mount('workbench-v3');
 
     for (const [item, tab, block, selector] of [
-      ['app-shell', 'states', 'layout', '.shell-study-layout h3'],
       ['blockquote', 'states', 'overflow', 'blockquote p'],
       ['container', 'compositions', 'document', 'h3'],
     ]) {

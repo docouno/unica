@@ -1,3 +1,7 @@
+import { useState } from 'react';
+import type { ChipProps } from '@docouno/unica';
+import { TopicFilters } from './topic-filters.js';
+import topicFiltersSource from './topic-filters.tsx?raw';
 import { FolderIcon } from '@phosphor-icons/react';
 import { Chip } from '@docouno/unica';
 import { defineComponent } from '../../workbench/types.js';
@@ -16,6 +20,31 @@ import {
 } from './chip.examples.js';
 import { FilterFit } from './filter-fit.js';
 import fitSource from './filter-fit.tsx?raw';
+
+function CollectionChip({ reveal, ...props }: ChipProps & { reveal: boolean }) {
+  const [expanded, setExpanded] = useState(false);
+  return (
+    <div style={{ display: 'grid', justifyItems: 'center', gap: 'var(--space-8)' }}>
+      <Chip
+        {...props}
+        disclosure={
+          reveal
+            ? {
+                label: 'Collection formats',
+                expanded,
+                onExpandedChange: setExpanded,
+              }
+            : undefined
+        }
+      />
+      {reveal && expanded && (
+        <Chip size={props.size} disabled={props.disabled}>
+          Albums
+        </Chip>
+      )}
+    </div>
+  );
+}
 
 export default defineComponent({
   id: 'chip',
@@ -40,6 +69,17 @@ export default defineComponent({
         { value: 'folder', label: 'Folder', code: 'FolderIcon' },
       ],
     },
+    disclosure: {
+      kind: 'slot',
+      group: 'Interaction',
+      publicType: "ChipProps['disclosure']",
+      description: 'A separate button with its own name and controlled expansion state.',
+      default: 'none',
+      choices: [
+        { value: 'none', label: 'None', omit: true },
+        { value: 'formats', label: 'Collection formats', code: 'disclosure' },
+      ],
+    },
     onCheckedChange: eventProp(
       'Receives a proposed checked value. The controlled owner decides whether to accept it.',
       '(checked) => console.log(checked)',
@@ -60,9 +100,10 @@ export default defineComponent({
     },
   ],
   render: withOverlaySurface(({ values, ctx }) => {
-    const { iconLeft, ...control } = values;
+    const { iconLeft, disclosure, ...control } = values;
     return (
-      <Chip
+      <CollectionChip
+        reveal={disclosure === 'formats'}
         {...control}
         {...ctx.subject}
         key={String(values.defaultChecked)}
@@ -74,7 +115,7 @@ export default defineComponent({
         onChange={(event) => ctx.action('onChange')(event.currentTarget.checked)}
       >
         Collections
-      </Chip>
+      </CollectionChip>
     );
   }, 'border-box'),
   code: (values) => {
@@ -83,19 +124,20 @@ export default defineComponent({
       { size, disabled, required, defaultChecked },
       { size: 'm', disabled: false, required: false, defaultChecked: false },
     );
-    return `import { Chip } from '@docouno/unica';
+    const reveal = values.disclosure === 'formats';
+    return `${reveal ? "import { useState } from 'react';\n" : ''}import { Chip } from '@docouno/unica';
 ${iconLeft === 'folder' ? "import { FolderIcon } from '@phosphor-icons/react';\n" : ''}import '@docouno/unica/styles.css';
 
 export function CollectionFilter() {
-  return (
+  ${reveal ? 'const [expanded, setExpanded] = useState(false);\n  ' : ''}return (${reveal ? '\n    <>' : ''}
     <Chip
       name="formats"
-      value="collections"${attrs}${iconLeft === 'folder' ? ' iconLeft={FolderIcon}' : ''}
+      value="collections"${reveal ? "\n      disclosure={{ label: 'Collection formats', expanded, onExpandedChange: setExpanded }}" : ''}${attrs}${iconLeft === 'folder' ? ' iconLeft={FolderIcon}' : ''}
       onCheckedChange={(checked) => console.log(checked)}
       onChange={(event) => console.log(event.currentTarget.checked)}
     >
       Collections
-    </Chip>
+    </Chip>${reveal ? '\n    {expanded && <Chip size="' + size + '"' + (disabled ? ' disabled' : '') + '>Albums</Chip>}\n    </>' : ''}
   );
 }`;
   },
@@ -205,6 +247,19 @@ export function CollectionFilter() {
     },
   ],
   compositions: [
+    {
+      id: 'disclosure',
+      title: 'Related choices',
+      mode: 'live',
+      reset: true,
+      caption:
+        'Select Drawing, then open its techniques using the arrow. Collapsing the row keeps selections. Search across all topics or reset the filters.',
+      render: withOverlaySurface(
+        ({ ctx }) => <TopicFilters chipProps={ctx.subject} />,
+        'border-box',
+      ),
+      code: topicFiltersSource,
+    },
     {
       id: 'fit',
       title: 'Compact geometry and neighboring controls',

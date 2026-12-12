@@ -20,6 +20,7 @@ export type {
   PopoverProps,
   PopoverSide,
   PopoverSize,
+  PopoverWidth,
   PopoverTitleProps,
   PopoverTriggerProps,
 } from './types.js';
