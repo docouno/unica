@@ -1,0 +1,29 @@
+.assigned-tags-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.assigned-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.assigned-tags li {
+  max-inline-size: 100%;
+}
+
+.tag-example-destination:not(:target) {
+  display: none;
+}
+
+.tag-picker-results {
+  max-block-size: 176px;
+  overflow: auto;
+}

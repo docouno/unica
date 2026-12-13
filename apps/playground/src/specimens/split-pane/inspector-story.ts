@@ -19,8 +19,7 @@ export const inspectorComposition = {
   caption:
     'Edit values and tags in the upper pane. Move the divider with the pointer or arrow keys. Scroll the revision history independently.',
   render: Inspector,
-  code: `import { AppShellAside, useAdaptivePanelSize } from '@docouno/unica';
-import { SplitPanePreview } from '../../prototypes/split-pane/split-pane.proto.js';
+  code: `import { AppShellAside, useAdaptivePanelSize, SplitPane } from '@docouno/unica';
 
 export function DocumentInspector({ properties, tags, history }) {
   const sizing = useAdaptivePanelSize({
@@ -33,7 +32,7 @@ export function DocumentInspector({ properties, tags, history }) {
   return (
     <AppShellAside title="Document properties" bodyLayout="panes"
       style={{ blockSize: 480, inlineSize: 300, maxInlineSize: '100%' }}>
-      <SplitPanePreview axis="vertical" firstLabel="Properties"
+      <SplitPane axis="vertical" firstLabel="Properties"
         secondLabel="Revision history" first={<>{properties}{tags}</>} second={history}
         defaultSize={268} firstMin={96} firstMax={360} secondMin={96}
         size={sizing.size} onResize={sizing.onResize} onResizeEnd={sizing.onResizeEnd} />

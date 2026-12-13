@@ -1,6 +1,6 @@
 import { AppShellAside, Stack, Text, useAdaptivePanelSize } from '@docouno/unica';
 import type { PanelResizeDetail } from '@docouno/unica';
-import { SplitPanePreview } from '../../prototypes/split-pane/split-pane.proto.js';
+import { SplitPane } from '@docouno/unica';
 import type { PreviewProps } from '../../workbench/types.js';
 import { AssignedTags } from '../tag/assigned-tags.js';
 import { MetadataFields } from '../inline-field/metadata-fields.js';
@@ -46,7 +46,7 @@ export function Inspector({ ctx }: PreviewProps) {
       data-surface={ctx.surface}
       style={{ inlineSize: width, maxInlineSize: '100%', blockSize: 480, marginInline: 'auto' }}
     >
-      <SplitPanePreview
+      <SplitPane
         {...ctx.subject}
         axis="vertical"
         firstLabel="Properties"

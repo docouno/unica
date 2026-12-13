@@ -1,7 +1,6 @@
-import { Divider, Stack, Text } from '@docouno/unica';
+import { FacetList, FacetItem, Divider, Stack, Text } from '@docouno/unica';
 import { useState } from 'react';
-import { FacetListPreview } from '../../prototypes/facet-list/facet-list.proto.js';
-import type { Facet } from '../../prototypes/facet-list/facet-list.proto.js';
+import type { Facet } from '../facet-list/facet.js';
 import { defineComponent } from '../../workbench/types.js';
 import { withOverlaySurface } from '../shared/with-overlay-surface.js';
 import { filterSidebarComposition } from '../filter-section/filter-sidebar-story.js';
@@ -18,17 +17,23 @@ function Facets({
 }) {
   const [selected, setSelected] = useState<readonly string[]>(initial ? ['reference'] : []);
   return (
-    <FacetListPreview
-      {...subject}
-      aria-label="Formats"
-      items={items}
-      selected={selected}
-      onToggle={(id) =>
-        setSelected((current) =>
-          current.includes(id) ? current.filter((value) => value !== id) : [...current, id],
-        )
-      }
-    />
+    <FacetList {...subject} aria-label="Formats">
+      {items.map(({ id, label, count, disabled }) => (
+        <FacetItem
+          key={id}
+          pressed={selected.includes(id)}
+          count={count}
+          disabled={disabled}
+          onClick={() =>
+            setSelected((current) =>
+              current.includes(id) ? current.filter((value) => value !== id) : [...current, id],
+            )
+          }
+        >
+          {label}
+        </FacetItem>
+      ))}
+    </FacetList>
   );
 }
 
@@ -37,10 +42,20 @@ export default defineComponent({
   title: 'FacetList',
   componentName: 'FacetList',
   category: 'Selection & Pickers',
-  status: 'Proto',
+  status: 'UI',
   summary: 'Compact filter rows with a stable name, pressed state and a count at inline-end.',
   props: {
+    children: {
+      kind: 'slot',
+      group: 'Content',
+      publicType: 'ReactNode',
+      default: 'formats',
+      choices: [{ value: 'formats', label: 'Format options', code: 'formatOptions' }],
+      description:
+        'Render one FacetItem per option. Give each a pressed value, optional count and click handler.',
+    },
     label: {
+      demo: true,
       kind: 'string',
       group: 'Content',
       default: 'References',
@@ -69,6 +84,7 @@ export default defineComponent({
       demo: true,
     },
     disabled: {
+      demo: true,
       kind: 'boolean',
       group: 'Availability',
       default: false,
@@ -95,17 +111,11 @@ export default defineComponent({
     ),
     'border-box',
   ),
-  code: ({
-    label,
-    count,
-    disabled,
-  }) => `import { FacetListPreview } from '../../prototypes/facet-list/facet-list.proto.js';
+  code: ({ label, count, disabled }) => `import { FacetList, FacetItem } from '@docouno/unica';
 
-<FacetListPreview
-  items={[{ id: 'reference', label: ${JSON.stringify(label)}${count === 'absent' ? '' : `, count: ${JSON.stringify(count)}`}${disabled ? ', disabled: true' : ''} }]}
-  selected={selected}
-  onToggle={toggleFacet}
-/>`,
+<FacetList aria-label="Formats">
+  <FacetItem pressed={selected.includes('reference')}${count === 'absent' ? '' : ` count={${JSON.stringify(count)}}`}${disabled ? ' disabled' : ''} onClick={() => toggleFacet('reference')}>{${JSON.stringify(label)}}</FacetItem>
+</FacetList>`,
   states: [
     { id: 'availability', title: 'Selection and availability', rows: 'selected', cols: 'disabled' },
     { id: 'counts', title: 'Optional and changing counts', rows: 'count' },
@@ -159,7 +169,7 @@ export default defineComponent({
         );
       },
       code: `import { useState } from 'react';
-import { FacetListPreview } from '../../prototypes/facet-list/facet-list.proto.js';
+import { FacetList, FacetItem } from '@docouno/unica';
 
 export function FormatFacets() {
   const [selected, setSelected] = useState([]);
@@ -168,9 +178,11 @@ export function FormatFacets() {
     { id: 'reference', label: 'Cross-disciplinary reference material', count: '1,000' },
     { id: 'archive', label: 'Archive', count: 0 },
   ];
-  return <FacetListPreview aria-label="Collection formats" items={items} selected={selected}
-    onToggle={(id) => setSelected(selected.includes(id)
-      ? selected.filter((item) => item !== id) : [...selected, id])} />;
+  return <FacetList aria-label="Collection formats">
+    {items.map(({ id, label, count }) => <FacetItem key={id} count={count} pressed={selected.includes(id)}
+      onClick={() => setSelected(selected.includes(id)
+        ? selected.filter((item) => item !== id) : [...selected, id])}>{label}</FacetItem>)}
+  </FacetList>;
 }`,
     },
   ],

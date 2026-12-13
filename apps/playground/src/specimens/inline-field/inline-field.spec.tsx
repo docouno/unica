@@ -1,4 +1,5 @@
 import {
+  InlineField,
   Drawer,
   DrawerBody,
   DrawerClose,
@@ -10,7 +11,6 @@ import {
 } from '@docouno/unica';
 import { useState } from 'react';
 import { OverlayExampleFrame } from '../../examples/OverlayExampleFrame.js';
-import { InlineFieldPreview } from '../../prototypes/inline-field/inline-field.proto.js';
 import { defineComponent } from '../../workbench/types.js';
 import type { PreviewProps } from '../../workbench/types.js';
 import { panelWidth } from '../filter-section/filter-sidebar-controls.js';
@@ -27,7 +27,7 @@ function SingleField({
   const [value, setValue] = useState(initial);
   return (
     <div style={{ maxInlineSize: 300, marginInline: 'auto' }}>
-      <InlineFieldPreview
+      <InlineField
         {...ctx.subject}
         label="Collection title"
         value={value}
@@ -42,19 +42,11 @@ function SingleField({
   );
 }
 
-const inlineCode = `import { useState } from 'react';
-import { InlineFieldPreview } from '../../prototypes/inline-field/inline-field.proto.js';
-
-export function CollectionTitle() {
-  const [value, setValue] = useState('Field research');
-  return <InlineFieldPreview label="Collection title" value={value} onCommit={setValue} />;
-}`;
-
 export default defineComponent({
   id: 'inline-field',
   title: 'InlineField',
   category: 'Forms',
-  status: 'Proto',
+  status: 'UI',
   summary: 'Read an existing value in place and explicitly activate its single-line editor.',
   props: {
     value: {
@@ -84,13 +76,17 @@ export default defineComponent({
     ),
     'border-box',
   ),
-  code: ({ value, availability }) =>
-    inlineCode
-      .replace("'Field research'", JSON.stringify(value))
-      .replace(
-        'onCommit={setValue}',
-        `onCommit={setValue}${availability === 'read-only' ? ' readOnly' : availability === 'disabled' ? ' disabled' : ''}`,
-      ),
+  code: ({ value, availability }) => {
+    const state =
+      availability === 'read-only' ? ' readOnly' : availability === 'disabled' ? ' disabled' : '';
+    return `import { useState } from 'react';
+import { InlineField } from '@docouno/unica';
+
+export function CollectionTitle() {
+  const [value, setValue] = useState(${JSON.stringify(value)});
+  return <InlineField label="Collection title" value={value} onCommit={setValue}${state} />;
+}`;
+  },
   states: [
     { id: 'availability', title: 'Content and availability', rows: 'availability', cols: 'value' },
   ],
@@ -137,22 +133,20 @@ export default defineComponent({
         'Tab to a property without opening it. Activate, type, then compare Enter, Escape, Tab and Shift+Tab. Check where the long label, description and empty value fit beside the real Select.',
       render: PropertiesStudy,
       code: `import { useState } from 'react';
-import { Select, Stack } from '@docouno/unica';
-import { InlineFieldPreview } from '../../prototypes/inline-field/inline-field.proto.js';
-import { CompactPropertyRowPreview } from '../../prototypes/property-row/property-row.proto.js';
+import { Select, Stack, InlineField, PropertyRow } from '@docouno/unica';
 
 export function DocumentProperties() {
   const [title, setTitle] = useState('Field research');
   return (
-    <Stack className="compact-properties-preview" gap={4}>
-      <CompactPropertyRowPreview label="Title">
-        {({ id, labelId }) => <InlineFieldPreview id={id} label="Title" labelledBy={labelId}
+    <Stack className="compact-properties" gap={4}>
+      <PropertyRow layout="compact" label="Title">
+        {({ id, labelId }) => <InlineField id={id} label="Title" aria-labelledby={labelId}
           value={title} onCommit={setTitle} />}
-      </CompactPropertyRowPreview>
-      <CompactPropertyRowPreview label="Visibility">
+      </PropertyRow>
+      <PropertyRow layout="compact" label="Visibility">
         {({ id, labelId }) => <Select id={id} aria-labelledby={labelId} variant="ghost"
           size="s" width="auto" options={[{ value: 'workspace', label: 'Workspace' }]} defaultValue="workspace" />}
-      </CompactPropertyRowPreview>
+      </PropertyRow>
     </Stack>
   );
 }`,

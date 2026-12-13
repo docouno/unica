@@ -1,8 +1,8 @@
 import { Stack, Tag, Text } from '@docouno/unica';
 import { useId, useLayoutEffect, useRef, useState } from 'react';
-import { LinkedTagPreview } from '../../prototypes/tag/tag.proto.js';
-import { TagPickerPreview } from '../../prototypes/tag/tag-picker.preview.js';
-import type { TagOption } from '../../prototypes/tag/tag-picker.preview.js';
+import './assigned-tags.css';
+import { TagPicker } from './tag-picker.js';
+import type { TagOption } from './tag-picker.js';
 
 const initialCatalog = [
   { value: 'public', label: 'International research publication guidelines' },
@@ -72,11 +72,11 @@ export function AssignedTags({
 
   return (
     <Stack gap={4}>
-      <div className="assigned-tags-preview-heading">
+      <div className="assigned-tags-heading">
         <Text as="p" color="muted" size="caption-l" id={`${id}-heading`}>
           Tags
         </Text>
-        <TagPickerPreview
+        <TagPicker
           addRef={add}
           catalog={catalog}
           assigned={assigned}
@@ -85,7 +85,7 @@ export function AssignedTags({
         />
       </div>
       {assigned.length > 0 && (
-        <ul className="assigned-tags-preview" role="list" aria-labelledby={`${id}-heading`}>
+        <ul className="assigned-tags" role="list" aria-labelledby={`${id}-heading`}>
           {assigned.map((value) => {
             const option = catalog.find((item) => item.value === value);
             if (!option) {
@@ -94,16 +94,20 @@ export function AssignedTags({
             const href = `#${id}-${value}`;
             return (
               <li key={value}>
-                <LinkedTagPreview
-                  label={option.label}
-                  href={href}
-                  anchor={
-                    value === 'internal' ? (
-                      <a href={href}>
-                        <bdi>{option.label}</bdi>
-                      </a>
-                    ) : undefined
-                  }
+                <Tag
+                  size="s"
+                  {...(value === 'internal'
+                    ? {
+                        asChild: true as const,
+                        textValue: option.label,
+                        children: (
+                          <a href={href}>
+                            <bdi>{option.label}</bdi>
+                          </a>
+                        ),
+                      }
+                    : { href, children: option.label })}
+                  removeLabel={`Remove ${option.label}`}
                   removeRef={(button) => {
                     if (button) {
                       removals.current.set(value, button);
@@ -123,7 +127,7 @@ export function AssignedTags({
       </span>
       {catalog.map((option) => (
         <section
-          className="tag-preview-destination"
+          className="tag-example-destination"
           tabIndex={-1}
           key={option.value}
           id={`${id}-${option.value}`}
@@ -147,15 +151,20 @@ export function TagActions() {
   return (
     <Stack gap={8}>
       <div>
-        <LinkedTagPreview label="Linked references" href={`#${id}`} />
+        <Tag size="s" href={`#${id}`}>
+          Linked references
+        </Tag>
       </div>
       <div>
-        <LinkedTagPreview
-          label="Read-only assignment"
+        <Tag
+          size="s"
+          removeLabel="Remove read-only assignment"
           href={`#${id}`}
           onRemove={() => {}}
-          removalDisabled
-        />
+          disabled
+        >
+          Read-only assignment
+        </Tag>
       </div>
       {assigned && (
         <div>
@@ -168,7 +177,7 @@ export function TagActions() {
         as="p"
         size="body-xs"
         color="secondary"
-        className="tag-preview-destination"
+        className="tag-example-destination"
         id={id}
         tabIndex={-1}
       >

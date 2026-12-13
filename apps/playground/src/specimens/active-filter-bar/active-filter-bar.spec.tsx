@@ -1,17 +1,33 @@
-import { Chip, Stack } from '@docouno/unica';
+import { ActiveFilterBar, Chip, Stack } from '@docouno/unica';
 import { useRef, useState } from 'react';
-import { ActiveFilterBarPreview } from '../../prototypes/active-filter-bar/active-filter-bar.proto.js';
+import { previewText } from '../preview-code.js';
 import { defineComponent } from '../../workbench/types.js';
 import { withOverlaySurface } from '../shared/with-overlay-surface.js';
 import { filterSidebarComposition } from '../filter-section/filter-sidebar-story.js';
 
-function Topic({ initial = true, ...subject }: { initial?: boolean; 'data-wb-subject'?: '' }) {
+function Topic({
+  initial = true,
+  groupLabel,
+  clearLabel,
+  onClear,
+  onRemove,
+  ...subject
+}: {
+  initial?: boolean;
+  groupLabel?: string;
+  clearLabel?: string;
+  onClear?: () => void;
+  onRemove?: (id: string) => void;
+  'data-wb-subject'?: '';
+}) {
   const [selected, setSelected] = useState(initial);
   const target = useRef<HTMLInputElement>(null);
   return (
     <Stack gap={8}>
-      <ActiveFilterBarPreview
+      <ActiveFilterBar
         {...subject}
+        groupLabel={groupLabel || undefined}
+        clearLabel={clearLabel || undefined}
         items={
           selected
             ? [
@@ -23,8 +39,14 @@ function Topic({ initial = true, ...subject }: { initial?: boolean; 'data-wb-sub
               ]
             : []
         }
-        onRemove={() => setSelected(false)}
-        onClear={() => setSelected(false)}
+        onRemove={(id) => {
+          setSelected(false);
+          onRemove?.(id);
+        }}
+        onClear={() => {
+          setSelected(false);
+          onClear?.();
+        }}
         emptyFocusRef={target}
       />
       <Chip ref={target} size="s" checked={selected} onCheckedChange={setSelected}>
@@ -38,9 +60,50 @@ export default defineComponent({
   id: 'active-filter-bar',
   title: 'ActiveFilterBar',
   category: 'Selection & Pickers',
-  status: 'Proto',
+  status: 'UI',
   summary: 'Remove active filters individually or clear the current selection in one action.',
   props: {
+    items: {
+      kind: 'slot',
+      group: 'Content',
+      default: 'guides',
+      choices: [{ value: 'guides', label: 'Reading guides', code: 'activeFilters' }],
+      publicType: 'readonly TagGroupItem[]',
+      description: 'Controlled list of active filters. Pass an empty array after clearing.',
+    },
+    emptyFocusRef: {
+      kind: 'action',
+      group: 'References',
+      code: 'firstFilter',
+      publicType: 'RefObject<HTMLElement | null>',
+      description: 'Where focus returns after the last keyboard removal.',
+    },
+    onClear: {
+      kind: 'action',
+      group: 'Interaction',
+      code: 'clearFilters',
+      publicType: '() => void',
+      description: 'Request clearing all filters.',
+    },
+    onRemove: {
+      kind: 'action',
+      group: 'Interaction',
+      code: 'removeFilter',
+      publicType: '(id: string) => void',
+      description: 'Request removal by stable ID.',
+    },
+    clearLabel: {
+      kind: 'string',
+      group: 'Accessibility',
+      default: 'Clear all',
+      description: 'Action text for clearing the selection.',
+    },
+    groupLabel: {
+      kind: 'string',
+      group: 'Accessibility',
+      default: 'Active filters',
+      description: 'Accessible name for the group of removable filters.',
+    },
     selected: {
       kind: 'boolean',
       group: 'Preview',
@@ -51,14 +114,22 @@ export default defineComponent({
   },
   render: withOverlaySurface(
     ({ values, ctx }) => (
-      <Topic {...ctx.subject} key={String(values.selected)} initial={values.selected} />
+      <Topic
+        {...ctx.subject}
+        groupLabel={values.groupLabel}
+        clearLabel={values.clearLabel}
+        onClear={ctx.action('onClear')}
+        onRemove={ctx.action('onRemove')}
+        key={String(values.selected)}
+        initial={values.selected}
+      />
     ),
     'border-box',
   ),
-  code: () => `import { ActiveFilterBarPreview } from '../../prototypes/active-filter-bar/active-filter-bar.proto.js';
+  code: ({ clearLabel, groupLabel }) => `import { ActiveFilterBar } from '@docouno/unica';
 
-<ActiveFilterBarPreview
-  items={activeFilters}
+<ActiveFilterBar
+  items={activeFilters}${clearLabel && clearLabel !== 'Clear all' ? ' clearLabel=' + previewText(clearLabel) : ''}${groupLabel && groupLabel !== 'Active filters' ? ' groupLabel=' + previewText(groupLabel) : ''}
   onRemove={removeFilter}
   onClear={clearFilters}
   emptyFocusRef={firstFilter}
@@ -75,15 +146,14 @@ export default defineComponent({
         'Use the keyboard to activate × or Clear all. Focus moves to the choice below. A pointer click leaves that choice unfocused.',
       render: withOverlaySurface(() => <Topic />, 'border-box'),
       code: `import { useRef, useState } from 'react';
-import { Chip, Stack } from '@docouno/unica';
-import { ActiveFilterBarPreview } from '../../prototypes/active-filter-bar/active-filter-bar.proto.js';
+import { Chip, Stack, ActiveFilterBar } from '@docouno/unica';
 
 export function GuideFilter() {
   const target = useRef(null);
   const [selected, setSelected] = useState(true);
   return (
     <Stack gap={8}>
-      <ActiveFilterBarPreview items={selected
+      <ActiveFilterBar items={selected
         ? [{ id: 'guides', label: 'Reading guides', removeLabel: 'Remove Reading guides filter' }]
         : []} emptyFocusRef={target}
         onRemove={() => setSelected(false)} onClear={() => setSelected(false)} />

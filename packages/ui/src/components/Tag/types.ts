@@ -3,6 +3,7 @@ import type {
   CSSProperties,
   HTMLAttributes,
   ReactNode,
+  ReactElement,
   Ref,
   RefObject,
 } from 'react';
@@ -72,16 +73,46 @@ interface TagPresentation {
   readonly removeLabel: string;
 }
 
-export type TagProps = TagRoot<HTMLSpanElement> &
-  TagPresentation &
-  TagLabel<'children'> & {
-    readonly style?:
-      (CSSProperties & { readonly '--tag-max-width'?: string | undefined }) | undefined;
-    readonly size?: TagSize | undefined;
-    readonly onRemove: () => void;
-    readonly removeRef?: Ref<HTMLButtonElement> | undefined;
-    readonly removeTabIndex?: 0 | -1 | undefined;
-  };
+interface TagRemoval extends TagPresentation {
+  readonly onRemove: () => void;
+  readonly removeRef?: Ref<HTMLButtonElement> | undefined;
+  readonly removeTabIndex?: 0 | -1 | undefined;
+}
+
+type TagDestination =
+  | {
+      readonly href: string;
+      readonly asChild?: false | undefined;
+      readonly children: string;
+      readonly textValue?: string | undefined;
+    }
+  | {
+      readonly asChild: true;
+      readonly href?: never;
+      readonly children: ReactElement;
+      readonly textValue: string;
+    };
+
+export type TagProps = TagRoot<HTMLSpanElement> & {
+  readonly style?:
+    (CSSProperties & { readonly '--tag-max-width'?: string | undefined }) | undefined;
+  readonly size?: TagSize | undefined;
+} & (
+    | (TagLabel<'children'> & TagRemoval & { readonly href?: never; readonly asChild?: never })
+    | (TagDestination &
+        (
+          | TagRemoval
+          | (Pick<TagPresentation, 'status' | 'iconLeft'> & {
+              readonly onRemove?: never;
+              readonly removeLabel?: never;
+              readonly removeIcon?: never;
+              readonly removeRef?: never;
+              readonly removeTabIndex?: never;
+              readonly disabled?: never;
+              readonly loading?: never;
+            })
+        ))
+  );
 
 export type TagGroupItem = TagPresentation &
   TagLabel<'label'> & {

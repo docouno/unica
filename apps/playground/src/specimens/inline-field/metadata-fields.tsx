@@ -1,7 +1,7 @@
+import './metadata-fields.css';
 import { Select, Text } from '@docouno/unica';
 import { useState } from 'react';
-import { InlineFieldPreview } from '../../prototypes/inline-field/inline-field.proto.js';
-import { CompactPropertyRowPreview } from '../../prototypes/property-row/property-row.proto.js';
+import { InlineField, PropertyRow } from '@docouno/unica';
 import type { PreviewProps } from '../../workbench/types.js';
 
 const visibility = [
@@ -26,46 +26,47 @@ export function MetadataFields({ ctx, long = false }: PreviewProps & { long?: bo
   }
 
   return (
-    <div className="compact-properties-preview">
-      <CompactPropertyRowPreview label="Title">
+    <div className="compact-properties">
+      <PropertyRow layout="compact" label="Title">
         {({ id, labelId }) => (
-          <InlineFieldPreview
+          <InlineField
             id={id}
             label="Title"
-            labelledBy={labelId}
+            aria-labelledby={labelId}
             value={title}
             onCommit={(value) => commit('title', value, setTitle)}
           />
         )}
-      </CompactPropertyRowPreview>
-      <CompactPropertyRowPreview
+      </PropertyRow>
+      <PropertyRow
+        layout="compact"
         label={sourceLabel}
         {...(long ? { description: 'Used in collection exports.' } : {})}
       >
         {({ id, labelId, descriptionId }) => (
-          <InlineFieldPreview
+          <InlineField
             id={id}
             label={sourceLabel}
-            labelledBy={labelId}
-            describedBy={descriptionId}
+            aria-labelledby={labelId}
+            aria-describedby={descriptionId}
             value={source}
             onCommit={(value) => commit('source reference', value, setSource)}
           />
         )}
-      </CompactPropertyRowPreview>
-      <CompactPropertyRowPreview label="Alias">
+      </PropertyRow>
+      <PropertyRow layout="compact" label="Alias">
         {({ id, labelId }) => (
-          <InlineFieldPreview
+          <InlineField
             id={id}
             label="Alias"
-            labelledBy={labelId}
+            aria-labelledby={labelId}
             value={alias}
             placeholder="Add alias"
             onCommit={(value) => commit('alias', value, setAlias)}
           />
         )}
-      </CompactPropertyRowPreview>
-      <CompactPropertyRowPreview label="Visibility">
+      </PropertyRow>
+      <PropertyRow layout="compact" label="Visibility">
         {({ id, labelId }) => (
           <Select
             id={id}
@@ -77,12 +78,12 @@ export function MetadataFields({ ctx, long = false }: PreviewProps & { long?: bo
             defaultValue="workspace"
           />
         )}
-      </CompactPropertyRowPreview>
-      <CompactPropertyRowPreview label="Revision">
+      </PropertyRow>
+      <PropertyRow layout="compact" label="Revision">
         {({ id }) => (
-          <InlineFieldPreview id={id} label="Revision" value="R-024" readOnly onCommit={() => {}} />
+          <InlineField id={id} label="Revision" value="R-024" readOnly onCommit={() => {}} />
         )}
-      </CompactPropertyRowPreview>
+      </PropertyRow>
     </div>
   );
 }

@@ -33,7 +33,7 @@ function useRemovedTags() {
 }
 
 interface SampleProps extends Omit<
-  TagProps,
+  Extract<TagProps, { href?: never; asChild?: never }>,
   'children' | 'onRemove' | 'removeLabel' | 'textValue'
 > {
   readonly label: string;

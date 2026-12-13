@@ -158,6 +158,19 @@
     }
   }
 
+  /* Preserve the label and count before making a compact equal pair scroll. */
+  @container unica-tabs-list (max-width: 240px) {
+    .unica-tabs-frame[data-unica-tabs-size='s'][data-unica-tabs-flush]
+      > .unica-tabs-list
+      > .unica-tabs-strip:has(
+        > .unica-tabs-trigger:nth-child(2 of .unica-tabs-trigger):nth-last-child(
+            1 of .unica-tabs-trigger
+          )
+      ) {
+      --_tabs-equal-padding: var(--space-4);
+    }
+  }
+
   .unica-tabs-strip:has(
     > .unica-tabs-trigger > .unica-tabs-body > :is(.unica-tabs-glyph, .unica-tabs-count)
   ) {

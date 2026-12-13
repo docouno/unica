@@ -98,3 +98,7 @@ The example keeps Ink mounted and eligible for submission when collapsed. Choose
 Use short, distinguishable labels where possible. When touch users must choose between long names with a shared prefix, give them a way to read the complete labels before choosing. An alternate chooser can share the same controlled values and leave form submission to the primary group.
 
 Result loading and failure belong beside the results. Keep the choices available, preserve their checks and give the user a way to retry. Apply only the latest result when requests complete out of order.
+
+## Counts
+
+Pass an optional `count` string or number to Chip or each ChipGroup item. The count follows the label and stays visible when the label shortens. Zero is visible. A narrow width cap yields to the selection mark, an ellipsis, the optional disclosure and up to ten digit widths of count. Use compact number formatting for large values. The control references the count as a description alongside any existing descriptions. Counts leave the accessible name, typeahead text, checked state and form value unchanged. Use [FacetList](facet-list.md) to align counts across rows.

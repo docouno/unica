@@ -1,10 +1,8 @@
 import { Badge, Divider, Stack } from '@docouno/unica';
 import { useEffect, useRef, useState } from 'react';
-import { ActiveFilterBarPreview } from '../../prototypes/active-filter-bar/active-filter-bar.proto.js';
-import { FacetListPreview } from '../../prototypes/facet-list/facet-list.proto.js';
-import type { Facet } from '../../prototypes/facet-list/facet-list.proto.js';
-import { FilterSectionPreview } from '../../prototypes/filter-section/filter-section.proto.js';
-import { StatTilePreview } from '../../prototypes/stat-tile/stat-tile.proto.js';
+import { ActiveFilterBar, FacetList, FacetItem } from '@docouno/unica';
+import type { Facet } from '../facet-list/facet.js';
+import { FilterSection, StatTile } from '@docouno/unica';
 import type { PreviewProps } from '../../workbench/types.js';
 import { filterOwner } from './filter-sidebar-controls.js';
 import './filter-sidebar.css';
@@ -103,7 +101,7 @@ export function FilterSidebar({ ctx }: PreviewProps) {
       style={{ inlineSize: width, maxInlineSize: '100%', marginInline: 'auto' }}
     >
       <Stack gap={12}>
-        <StatTilePreview
+        <StatTile
           label="Matching documents"
           value={number.format(shown)}
           total={number.format(matching([]))}
@@ -115,7 +113,7 @@ export function FilterSidebar({ ctx }: PreviewProps) {
             ) : undefined
           }
         />
-        <FilterSectionPreview
+        <FilterSection
           title="Document format"
           onClear={
             formats.some(({ id }) => selected.includes(id))
@@ -126,15 +124,26 @@ export function FilterSidebar({ ctx }: PreviewProps) {
               : undefined
           }
         >
-          <FacetListPreview
-            firstRef={firstFacet}
-            items={formats.map((item) => resultsFor(item, stages, selected))}
-            selected={selected}
-            onToggle={toggle}
-          />
-        </FilterSectionPreview>
+          <FacetList>
+            {formats.map((item, index) => {
+              const facet = resultsFor(item, stages, selected);
+              return (
+                <FacetItem
+                  key={facet.id}
+                  ref={index === 0 ? firstFacet : undefined}
+                  pressed={selected.includes(facet.id)}
+                  count={facet.count}
+                  disabled={facet.disabled}
+                  onClick={() => toggle(facet.id)}
+                >
+                  {facet.label}
+                </FacetItem>
+              );
+            })}
+          </FacetList>
+        </FilterSection>
         <Divider />
-        <FilterSectionPreview
+        <FilterSection
           title="Review stage"
           onClear={
             stages.some(({ id }) => selected.includes(id))
@@ -145,14 +154,25 @@ export function FilterSidebar({ ctx }: PreviewProps) {
               : undefined
           }
         >
-          <FacetListPreview
-            items={stages.map((item) => resultsFor(item, formats, selected))}
-            selected={selected}
-            onToggle={toggle}
-          />
-        </FilterSectionPreview>
+          <FacetList>
+            {stages.map((item) => {
+              const facet = resultsFor(item, formats, selected);
+              return (
+                <FacetItem
+                  key={facet.id}
+                  pressed={selected.includes(facet.id)}
+                  count={facet.count}
+                  disabled={facet.disabled}
+                  onClick={() => toggle(facet.id)}
+                >
+                  {facet.label}
+                </FacetItem>
+              );
+            })}
+          </FacetList>
+        </FilterSection>
         {tags.length > 0 && <Divider />}
-        <ActiveFilterBarPreview
+        <ActiveFilterBar
           items={tags}
           onRemove={(id) =>
             propose('Remove filter', (current) => current.filter((value) => value !== id))

@@ -1,5 +1,5 @@
-import { Badge, Stack, Text } from '@docouno/unica';
-import { StatTilePreview } from '../../prototypes/stat-tile/stat-tile.proto.js';
+import { Badge, Stack, Text, StatTile } from '@docouno/unica';
+import { previewText } from '../preview-code.js';
 import { defineComponent } from '../../workbench/types.js';
 import { withOverlaySurface } from '../shared/with-overlay-surface.js';
 import { filterSidebarComposition } from '../filter-section/filter-sidebar-story.js';
@@ -8,7 +8,7 @@ export default defineComponent({
   id: 'stat-tile',
   title: 'StatTile',
   category: 'Feedback & Status',
-  status: 'Proto',
+  status: 'UI',
   summary: 'A passive readout with a label, a formatted value and optional supporting context.',
   props: {
     label: {
@@ -18,6 +18,7 @@ export default defineComponent({
       description: 'Names the value.',
     },
     value: {
+      publicType: 'string | number',
       kind: 'string',
       group: 'Content',
       default: '80',
@@ -25,6 +26,7 @@ export default defineComponent({
       description: 'Formatted number, ratio or other short metric supplied by the caller.',
     },
     total: {
+      publicType: 'string | number',
       kind: 'string',
       group: 'Content',
       default: '120',
@@ -32,6 +34,7 @@ export default defineComponent({
         'Optional formatted total shown beside the value. Leave empty for a single number.',
     },
     detail: {
+      publicType: 'ReactNode',
       kind: 'slot',
       group: 'Content',
       default: 'none',
@@ -53,7 +56,7 @@ export default defineComponent({
   },
   render: withOverlaySurface(
     ({ ctx, values }) => (
-      <StatTilePreview
+      <StatTile
         {...ctx.subject}
         label={values.label}
         value={values.value}
@@ -73,10 +76,14 @@ export default defineComponent({
     ),
     'border-box',
   ),
-  code: ({ label, value, total, detail }) => `import { Badge, Text } from '@docouno/unica';
-import { StatTilePreview } from '../../prototypes/stat-tile/stat-tile.proto.js';
+  code: ({
+    label,
+    value,
+    total,
+    detail,
+  }) => `import { Badge, Text, StatTile } from '@docouno/unica';
 
-<StatTilePreview label=${JSON.stringify(label)} value=${JSON.stringify(value)}${total ? ` total=${JSON.stringify(total)}` : ''}${detail === 'status' ? ' detail={<Badge size="s" status="success">On track</Badge>}' : detail === 'change' ? ' detail={<Text size="caption-l">12 more this week</Text>}' : ''} />`,
+<StatTile label=${previewText(label)} value=${previewText(value)}${total ? ` total=${previewText(total)}` : ''}${detail === 'status' ? ' detail={<Badge size="s" status="success">On track</Badge>}' : detail === 'change' ? ' detail={<Text size="caption-l">12 more this week</Text>}' : ''} />`,
   states: [{ id: 'context', title: 'Value and optional context', rows: 'value', cols: 'detail' }],
   compositions: [
     filterSidebarComposition,
@@ -89,7 +96,7 @@ import { StatTilePreview } from '../../prototypes/stat-tile/stat-tile.proto.js';
       render: withOverlaySurface(
         () => (
           <Stack gap={8} style={{ maxInlineSize: 300, marginInline: 'auto' }}>
-            <StatTilePreview
+            <StatTile
               label="Reviewed this month"
               value={80}
               total={120}
@@ -99,7 +106,7 @@ import { StatTilePreview } from '../../prototypes/stat-tile/stat-tile.proto.js';
                 </Text>
               }
             />
-            <StatTilePreview
+            <StatTile
               label="Blocked reviews"
               value={0}
               detail={
@@ -112,15 +119,14 @@ import { StatTilePreview } from '../../prototypes/stat-tile/stat-tile.proto.js';
         ),
         'border-box',
       ),
-      code: `import { Badge, Stack, Text } from '@docouno/unica';
-import { StatTilePreview } from '../../prototypes/stat-tile/stat-tile.proto.js';
+      code: `import { Badge, Stack, Text, StatTile } from '@docouno/unica';
 
 export function ReviewSummary() {
   return (
     <Stack gap={8}>
-      <StatTilePreview label="Reviewed this month" value={80} total={120}
+      <StatTile label="Reviewed this month" value={80} total={120}
         detail={<Text size="caption-l">12 more than last month</Text>} />
-      <StatTilePreview label="Blocked reviews" value={0}
+      <StatTile label="Blocked reviews" value={0}
         detail={<Badge size="s" status="success">None blocked</Badge>} />
     </Stack>
   );

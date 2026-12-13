@@ -692,3 +692,16 @@ export type {
   TreeViewMessages,
   TreeViewProps,
 } from './components/TreeView/index.js';
+export { ActiveFilterBar } from './components/ActiveFilterBar/index.js';
+export type { ActiveFilterBarProps } from './components/ActiveFilterBar/index.js';
+export { FilterSection } from './components/FilterSection/index.js';
+export type { FilterSectionProps } from './components/FilterSection/index.js';
+export { InlineField } from './components/InlineField/index.js';
+export type { InlineFieldProps } from './components/InlineField/index.js';
+export { StatTile } from './components/StatTile/index.js';
+export type { StatTileProps } from './components/StatTile/index.js';
+export { FacetList, FacetItem } from './components/FacetList/index.js';
+export type { FacetItemProps, FacetListProps } from './components/FacetList/index.js';
+export { SplitPane } from './components/SplitPane/index.js';
+export type { SplitPaneProps, SplitPaneAxis } from './components/SplitPane/index.js';
+export type { PropertyRowControl } from './components/PropertyRow/index.js';

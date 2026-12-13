@@ -30,3 +30,7 @@ export function RevisionTitle() {
 Each row measures its own width. With two columns, the control gets 44% of the width and a 16px gap separates it from the label. Below 248px, or below 285px with a description, the control stacks below with an 8px gap and a 220px maximum width. Read-only, disabled, validation, submission and reset belong to the editor and its native form.
 
 When an editor lives in an [AppShell inspector](app-shell.md#an-invalid-field-in-a-closed-inspector), associate it with the form in the canvas.
+
+## Compact properties
+
+Set `layout="compact"` on PropertyRow to pair short names and values across a narrow panel. The columns stack below 220 px. A child function receives `{ id, labelId, descriptionId }` of type `PropertyRowControl`. Pass these to the editor as `id`, `aria-labelledby` and `aria-describedby`. A provided `controlId` sets the ID and makes the label a native label. Omit it for passive text and controls that switch element types. See [InlineField](inline-field.md) for the complete pairing. The default layout and SettingsRow keep their ordinary settings geometry.

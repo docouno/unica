@@ -1,5 +1,4 @@
-import { Badge, Stack, Text } from '@docouno/unica';
-import { SplitPanePreview } from '../../prototypes/split-pane/split-pane.proto.js';
+import { Badge, Stack, Text, SplitPane } from '@docouno/unica';
 import { defineComponent } from '../../workbench/types.js';
 import type { PreviewProps } from '../../workbench/types.js';
 import { withOverlaySurface } from '../shared/with-overlay-surface.js';
@@ -55,7 +54,7 @@ function Comparison({
       className="split-pane-example-frame"
       style={{ maxInlineSize: width, marginInline: 'auto' }}
     >
-      <SplitPanePreview
+      <SplitPane
         {...ctx.subject}
         axis={axis}
         firstLabel="Current collection"
@@ -72,12 +71,12 @@ function Comparison({
 }
 
 function comparisonCode(axis: 'horizontal' | 'vertical', width: string) {
-  return `import { SplitPanePreview } from '../../prototypes/split-pane/split-pane.proto.js';
+  return `import { SplitPane } from '@docouno/unica';
 
 export function CollectionComparison({ current, earlier }) {
   return (
     <div style={{ display: 'grid', blockSize: 292, maxInlineSize: ${width} }}>
-      <SplitPanePreview axis="${axis}" first={current} second={earlier}
+      <SplitPane axis="${axis}" first={current} second={earlier}
         firstLabel="Current collection" secondLabel="Earlier collection"
         defaultSize={${axis === 'horizontal' ? 206 : 132}} firstMin={128} secondMin={112} />
     </div>
@@ -89,7 +88,7 @@ export default defineComponent({
   id: 'split-pane',
   title: 'SplitPane',
   category: 'Layout',
-  status: 'Proto',
+  status: 'UI',
   summary: 'Two separately scrolling panes share one pointer- and keyboard-resizable boundary.',
   props: {
     axis: {

@@ -266,6 +266,7 @@ export function ChipGroup(props: ChipGroupProps): ReactElement {
             form={form}
             value={item.value}
             size={size}
+            count={item.count}
             iconLeft={item.iconLeft}
             disabled={item.disabled}
             tabIndex={multiple ? undefined : item === entry ? 0 : -1}

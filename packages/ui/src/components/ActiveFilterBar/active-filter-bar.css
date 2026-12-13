@@ -1,0 +1,22 @@
+@layer unica.components {
+  .unica-active-filter-bar[hidden]:not([hidden='until-found' i]) {
+    display: none;
+  }
+
+  .unica-active-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-4) var(--space-8);
+    min-inline-size: 0;
+  }
+
+  .unica-active-filter-bar > * {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+
+  .unica-active-filter-bar > :first-child {
+    flex: 0 1 auto;
+  }
+}

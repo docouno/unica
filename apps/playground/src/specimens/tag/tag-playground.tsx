@@ -42,7 +42,19 @@ export function TagPlayground({
       {...(values.iconLeft === 'tag' ? { iconLeft: TagIcon } : {})}
       disabled={values.disabled}
       loading={values.loading}
-      textValue={values.textValue.trim() || undefined}
+      {...(values.asChild
+        ? {
+            asChild: true as const,
+            children: <a href="#guide">{label}</a>,
+            textValue: values.textValue.trim() || label,
+          }
+        : values.href === 'none'
+          ? { children: label, textValue: values.textValue.trim() || undefined }
+          : {
+              href: values.href,
+              children: label,
+              textValue: values.textValue.trim() || undefined,
+            })}
       removeIcon={values.removeIcon === 'minus' ? MinusIcon : undefined}
       removeTabIndex={values.removeTabIndex === '-1' ? -1 : 0}
       removeLabel={values.removeLabel.trim() || `Remove ${label}`}
@@ -50,8 +62,6 @@ export function TagPlayground({
         toggle();
         ctx.action('onRemove')(label);
       }}
-    >
-      {label}
-    </Tag>
+    />
   );
 }
