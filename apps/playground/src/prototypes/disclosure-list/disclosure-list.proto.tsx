@@ -8,10 +8,12 @@ import {
   ListItemTitle,
 } from '@docouno/unica';
 import type { CollapsibleProps, ListItemProps, ListProps } from '@docouno/unica';
+import { CaretDownIcon } from '@phosphor-icons/react/ssr';
 import { createContext, useContext, useId } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 import './disclosure-list.css';
 
+const AlignActions = createContext(false);
 const RowSize = createContext<'s' | 'm'>('m');
 
 type FrameProps = ListProps & {
@@ -19,12 +21,17 @@ type FrameProps = ListProps & {
   readonly markers?: never;
   readonly reserveLeading?: never;
   readonly size?: never;
+  readonly branches?: boolean;
+  readonly alignActions?: boolean;
 };
 
 interface RecordSlots {
   readonly label: ReactNode;
-  readonly selection?: ReactNode;
+  readonly media?: ReactNode;
+  readonly signal?: ReactNode;
   readonly meta?: ReactNode;
+  readonly supporting?: ReactNode;
+  readonly selection?: ReactNode;
   readonly actions?: ReactNode;
 }
 
@@ -37,42 +44,121 @@ interface CollapsibleRowProps
   readonly disabled?: CollapsibleProps['disabled'];
 }
 
-export function DisclosureList({ className, ...props }: FrameProps): ReactElement {
+export function DisclosureList({
+  branches,
+  alignActions = false,
+  children,
+  className,
+  ...props
+}: FrameProps): ReactElement {
+  const size = useContext(RowSize);
   return (
     <List
       {...props}
       className={['record-frame-preview', className].filter(Boolean).join(' ')}
+      data-branches={branches || undefined}
+      data-align-actions={alignActions || undefined}
       markers={false}
-      size={useContext(RowSize)}
-    />
+      data-nested={size === 's' || undefined}
+      size={size}
+    >
+      <AlignActions value={alignActions}>{children}</AlignActions>
+    </List>
   );
 }
 
+function present(value: ReactNode): boolean {
+  return Boolean(value) || value === 0;
+}
+
+function isolate(value: ReactNode): ReactNode {
+  return typeof value === 'string' || typeof value === 'number' ? <bdi>{value}</bdi> : value;
+}
+
 function RecordHeader({
-  selection,
-  title,
+  label,
+  media,
+  signal,
   meta,
+  supporting,
+  selection,
   actions,
-}: Omit<RecordSlots, 'label'> & {
-  readonly title: ReactNode;
+  disclosure,
+  href,
+  current,
+}: RecordSlots & {
+  readonly disclosure?: boolean;
+  readonly href?: string;
+  readonly current?: boolean;
 }): ReactElement {
-  const hasMeta = Boolean(meta) || meta === 0;
+  const id = useId();
+  const alignActions = useContext(AlignActions);
+  const description = [
+    present(signal) && id + '-signal',
+    present(meta) && id + '-meta',
+    present(supporting) && id + '-support',
+  ]
+    .filter(Boolean)
+    .join(' ');
+  const summary = (
+    <span className="record-frame-preview-summary">
+      <span className="record-frame-preview-name" id={id}>
+        {media && <span className="record-frame-preview-media">{media}</span>}
+        <span>{isolate(label)}</span>
+      </span>
+      {present(signal) && (
+        <span className="record-frame-preview-signal" id={id + '-signal'}>
+          {isolate(signal)}
+        </span>
+      )}
+      {present(meta) && (
+        <span className="record-frame-preview-meta" id={id + '-meta'}>
+          {isolate(meta)}
+        </span>
+      )}
+    </span>
+  );
+
   return (
-    <div className="record-frame-preview-header">
-      <div className="record-frame-preview-main">
+    <div className="record-frame-preview-header" data-align-actions={alignActions || undefined}>
+      <div className="record-frame-preview-core">
         {selection && <div className="record-frame-preview-selection">{selection}</div>}
-        {title}
-      </div>
-      {(hasMeta || actions) && (
-        <div className="record-frame-preview-tail">
-          {hasMeta && (
-            <div className="record-frame-preview-meta">
-              {typeof meta === 'string' ? <bdi>{meta}</bdi> : meta}
+        <div className="record-frame-preview-main">
+          {disclosure ? (
+            <CollapsibleTrigger
+              asChild
+              aria-labelledby={id}
+              aria-describedby={description || undefined}
+            >
+              <button type="button" className="record-frame-preview-title">
+                <CaretDownIcon
+                  className="record-frame-preview-caret"
+                  weight="bold"
+                  aria-hidden="true"
+                />
+                {summary}
+              </button>
+            </CollapsibleTrigger>
+          ) : href ? (
+            <ListItemContent
+              as="a"
+              href={href}
+              aria-current={current ? 'page' : undefined}
+              className="record-frame-preview-link"
+            >
+              <ListItemTitle>{summary}</ListItemTitle>
+            </ListItemContent>
+          ) : (
+            <div className="record-frame-preview-static">{summary}</div>
+          )}
+          {present(supporting) && (
+            <div className="record-frame-preview-support" id={id + '-support'}>
+              {isolate(supporting)}
             </div>
           )}
-          {actions && <div className="record-frame-preview-actions">{actions}</div>}
         </div>
-      )}
+      </div>
+      {actions && <div className="record-frame-preview-actions">{actions}</div>}
     </div>
   );
 }
@@ -80,7 +166,10 @@ function RecordHeader({
 export function CollapsibleRow({
   label,
   selection,
+  media,
+  signal,
   meta,
+  supporting,
   actions,
   disabled,
   open,
@@ -91,9 +180,6 @@ export function CollapsibleRow({
   ...props
 }: CollapsibleRowProps): ReactElement {
   const size = useContext(RowSize);
-  const labelId = useId();
-  const metaId = useId();
-  const hasMeta = Boolean(meta) || meta === 0;
   return (
     <ListItem
       {...props}
@@ -108,28 +194,10 @@ export function CollapsibleRow({
         onOpenChange={onOpenChange}
       >
         <RecordHeader
-          selection={selection}
-          actions={actions}
-          title={
-            <CollapsibleTrigger
-              className="record-frame-preview-title"
-              aria-labelledby={labelId}
-              aria-describedby={hasMeta ? metaId : undefined}
-            >
-              <span className="record-frame-preview-summary">
-                <span className="record-frame-preview-name" id={labelId}>
-                  {typeof label === 'string' ? <bdi>{label}</bdi> : label}
-                </span>
-                {hasMeta && (
-                  <span className="record-frame-preview-meta" id={metaId}>
-                    {typeof meta === 'string' ? <bdi>{meta}</bdi> : meta}
-                  </span>
-                )}
-              </span>
-            </CollapsibleTrigger>
-          }
+          disclosure
+          {...{ label, selection, media, signal, meta, supporting, actions }}
         />
-        <CollapsibleContent padded={false}>
+        <CollapsibleContent padded={false} className="record-frame-preview-panel">
           <RowSize value="s">
             <div className="record-frame-preview-details">{children}</div>
           </RowSize>
@@ -139,38 +207,13 @@ export function CollapsibleRow({
   );
 }
 
-export function RecordFrameItem({
-  label,
-  selection,
-  meta,
-  actions,
-  href,
-  current = false,
-}: RecordSlots & { readonly href?: string; readonly current?: boolean }): ReactElement {
+export function RecordFrameItem(
+  props: RecordSlots & { readonly href?: string; readonly current?: boolean },
+): ReactElement {
   return (
     <ListItem className="record-frame-preview-row">
       <div className="record-frame-preview-body">
-        <RecordHeader
-          selection={selection}
-          meta={meta}
-          actions={actions}
-          title={
-            href ? (
-              <ListItemContent
-                as="a"
-                href={href}
-                aria-current={current ? 'page' : undefined}
-                className="record-frame-preview-link"
-              >
-                <ListItemTitle>{label}</ListItemTitle>
-              </ListItemContent>
-            ) : (
-              <ListItemContent className="record-frame-preview-label">
-                <ListItemTitle>{label}</ListItemTitle>
-              </ListItemContent>
-            )
-          }
-        />
+        <RecordHeader {...props} />
       </div>
     </ListItem>
   );

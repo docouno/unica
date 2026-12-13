@@ -123,7 +123,7 @@ import { CollapsibleRow, DisclosureList, RecordFrameItem } from '../../prototype
       title: 'Nested checks and source files',
       mode: 'live',
       caption:
-        'Open each level independently. The summary and status share one trigger. Source icons belong to the inner list.',
+        'Expand checks independently. Compare static files with expandable checks. Try the source link, the bundle menu and the pin without toggling their rows.',
       code: nestedChecksSource,
       render: withOverlaySurface(({ ctx }) => <NestedChecks subject={ctx.subject} />, 'border-box'),
     },

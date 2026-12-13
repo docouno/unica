@@ -118,15 +118,18 @@ export function DisclosureLifecycle({ ctx }: PreviewProps): ReactElement {
         </Badge>
       }
       actions={
-        <Button
-          tone="neutral"
-          variant="ghost"
-          aria-label="Pin audit archive"
-          pressed={pinned}
-          onPressedChange={setPinned}
-        >
-          Pin
-        </Button>
+        <>
+          <Button
+            tone="neutral"
+            variant="ghost"
+            aria-label="Pin audit archive"
+            pressed={pinned}
+            onPressedChange={setPinned}
+          >
+            Pin
+          </Button>
+          <SupportLink />
+        </>
       }
     >
       <Stack gap={8}>

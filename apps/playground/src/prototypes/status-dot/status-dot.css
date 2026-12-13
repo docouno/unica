@@ -5,12 +5,20 @@
 .status-dot-preview {
   box-sizing: border-box;
   flex: none;
-  inline-size: max(8px, 0.625em);
-  block-size: max(8px, 0.625em);
+  --_status-dot-diameter: max(8px, 0.625em);
+  inline-size: var(--_status-dot-diameter);
+  block-size: var(--_status-dot-diameter);
   border: 1px solid currentColor;
   border-radius: var(--radius-full);
   color: var(--_mark-signal);
   vertical-align: middle;
+}
+
+/* Snap both axes together even when the text size is fractional. */
+@supports (width: round(nearest, 1em, 1px)) {
+  .status-dot-preview {
+    --_status-dot-diameter: round(nearest, max(8px, 0.625em), 1px);
+  }
 }
 
 .status-dot-preview[data-active] {
