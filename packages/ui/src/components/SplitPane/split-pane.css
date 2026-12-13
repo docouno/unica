@@ -1,0 +1,102 @@
+@layer unica.components {
+  .unica-split-pane[hidden]:not([hidden='until-found' i]) {
+    display: none;
+  }
+
+  .unica-split-pane {
+    display: grid;
+    flex: 1;
+    min-inline-size: 0;
+    min-block-size: 0;
+  }
+
+  .unica-split-pane-region {
+    min-inline-size: 0;
+    min-block-size: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+
+  .unica-split-pane-region:focus-visible {
+    outline: 2px solid var(--focus-ring-color);
+    outline-offset: -2px;
+  }
+
+  .unica-split-pane-handle {
+    --_split-hit: 7px;
+    --_split-line: 1px;
+    position: relative;
+    min-inline-size: 0;
+    min-block-size: 0;
+    display: grid;
+    place-items: center;
+    color: var(--border-subtle);
+    touch-action: none;
+    user-select: none;
+  }
+
+  .unica-split-pane[data-unica-split-axis='horizontal'] > .unica-split-pane-handle {
+    inline-size: var(--_split-hit);
+    cursor: col-resize;
+  }
+
+  .unica-split-pane[data-unica-split-axis='vertical'] > .unica-split-pane-handle {
+    block-size: var(--_split-hit);
+    cursor: row-resize;
+  }
+
+  .unica-split-pane-handle::before {
+    content: '';
+    pointer-events: none;
+    background: currentColor;
+  }
+
+  .unica-split-pane[data-unica-split-axis='horizontal'] > .unica-split-pane-handle::before {
+    inline-size: var(--_split-line);
+    block-size: 100%;
+  }
+
+  .unica-split-pane[data-unica-split-axis='vertical'] > .unica-split-pane-handle::before {
+    inline-size: 100%;
+    block-size: var(--_split-line);
+  }
+
+  .unica-split-pane > .unica-split-pane-handle[aria-disabled='true'] {
+    color: var(--fg-disabled);
+    cursor: default;
+  }
+
+  .unica-split-pane-handle:not([aria-disabled]):is(
+      :hover,
+      :focus-visible,
+      [data-unica-split-dragging]
+    ) {
+    --_split-line: 2px;
+    color: color-mix(in srgb, var(--fg-primary) 26%, transparent);
+  }
+
+  .unica-split-pane-handle:focus-visible {
+    outline: 2px solid var(--focus-ring-color);
+    outline-offset: -2px;
+  }
+
+  @media (pointer: coarse) {
+    .unica-split-pane-handle {
+      --_split-hit: 44px;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .unica-split-pane-handle::before {
+      background: CanvasText;
+    }
+
+    .unica-split-pane-handle[aria-disabled='true']::before {
+      background: GrayText;
+    }
+
+    .unica-split-pane-handle:focus-visible {
+      outline-color: Highlight;
+    }
+  }
+}

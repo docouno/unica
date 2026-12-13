@@ -392,3 +392,10 @@ export type {
   UnicaRootAttributes,
   VisuallyHiddenProps,
 } from './index.js';
+export type { ActiveFilterBarProps } from './components/ActiveFilterBar/index.js';
+export type { FilterSectionProps } from './components/FilterSection/index.js';
+export type { InlineFieldProps } from './components/InlineField/index.js';
+export type { StatTileProps } from './components/StatTile/index.js';
+export type { FacetItemProps, FacetListProps } from './components/FacetList/index.js';
+export type { SplitPaneProps, SplitPaneAxis } from './components/SplitPane/index.js';
+export type { PropertyRowControl } from './components/PropertyRow/index.js';

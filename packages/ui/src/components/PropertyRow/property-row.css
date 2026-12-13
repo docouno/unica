@@ -70,3 +70,63 @@
     }
   }
 }
+@layer unica.components {
+  .unica-property-compact {
+    display: grid;
+    grid-template-columns: minmax(0, clamp(5em, 26%, 8em)) minmax(0, 1fr);
+    column-gap: var(--space-8);
+    align-items: start;
+    padding-inline: var(--space-12);
+    overflow-wrap: anywhere;
+    font: 400 var(--text-size-body-xs) / var(--text-size-body-xs-lh) var(--font-family-base);
+  }
+
+  .unica-property-compact-label {
+    grid-column: 1;
+    grid-row: 1;
+    padding-block: var(--space-4);
+    min-block-size: var(--size-s-height);
+    align-content: center;
+    font-size: var(--text-size-caption-l);
+    line-height: var(--text-size-caption-l-lh);
+    color: var(--fg-muted);
+  }
+
+  .unica-property-compact-control {
+    min-inline-size: 0;
+    grid-column: 2;
+    grid-row: 1;
+    align-content: center;
+    min-block-size: var(--size-s-height);
+  }
+
+  .unica-property-compact-description {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    padding-block: var(--space-2) var(--space-4);
+    color: var(--fg-muted);
+    font-size: var(--text-size-caption-l);
+    line-height: var(--text-size-caption-l-lh);
+  }
+
+  @media (pointer: coarse) {
+    .unica-property-compact-label {
+      /* Center short labels against a touch target plus its two borders. */
+      align-self: stretch;
+      min-block-size: min-content;
+      max-block-size: 46px;
+    }
+  }
+
+  @container unica-property-row (inline-size < 220px) {
+    .unica-property-compact {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .unica-property-compact-label {
+      min-block-size: 0;
+      max-block-size: none;
+    }
+  }
+}

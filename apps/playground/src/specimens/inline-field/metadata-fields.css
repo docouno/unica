@@ -1,0 +1,4 @@
+.compact-properties {
+  display: grid;
+  gap: var(--space-4);
+}

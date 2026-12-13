@@ -1,0 +1,44 @@
+.split-pane-inspector-preview {
+  position: relative;
+  flex: 0 1 auto;
+}
+
+.split-pane-inspector-preview[data-surface='base'] {
+  border-radius: var(--surface-s-radius);
+  border: 1px solid var(--border-subtle);
+}
+
+.split-pane-example-frame {
+  inline-size: 100%;
+  block-size: 292px;
+  min-inline-size: 0;
+  display: grid;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--surface-s-radius);
+}
+
+.split-pane-example-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.split-pane-example-list li {
+  padding: var(--space-8) 0;
+  border-block-end: 1px solid var(--border-subtle);
+}
+
+.split-pane-example-list .split-pane-revision {
+  display: grid;
+  grid-template-columns: minmax(0, clamp(5em, 26%, 8em)) minmax(0, 1fr);
+  font-size: var(--text-size-body-xs);
+  gap: var(--space-8);
+  align-items: baseline;
+  overflow-wrap: anywhere;
+  border: 0;
+  padding-block: var(--space-4);
+}
+
+.split-pane-revision > :last-child {
+  padding-inline-start: calc(var(--size-s-padding-x) + 1px);
+}

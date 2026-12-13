@@ -1,0 +1,10 @@
+.filter-sidebar-preview {
+  position: relative;
+  padding: var(--space-12);
+}
+
+.filter-sidebar-preview[data-surface='base'] {
+  background: var(--bg-aside);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--surface-s-radius);
+}

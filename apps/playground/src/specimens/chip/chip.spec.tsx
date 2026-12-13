@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { ChipProps } from '@docouno/unica';
 import { TopicFilters } from './topic-filters.js';
 import topicFiltersSource from './topic-filters.tsx?raw';
+import { chipCountCase } from './chip-count-case.js';
 import { FolderIcon } from '@phosphor-icons/react';
 import { Chip } from '@docouno/unica';
 import { defineComponent } from '../../workbench/types.js';
@@ -57,6 +58,13 @@ export default defineComponent({
     size,
     disabled,
     required,
+    count: {
+      kind: 'string',
+      group: 'Content',
+      default: '',
+      publicType: 'string | number',
+      description: 'Optional formatted count, including zero. Leave blank to omit it.',
+    },
     defaultChecked: toggle('Interaction', 'Start with the option selected.'),
     iconLeft: {
       kind: 'slot',
@@ -100,11 +108,12 @@ export default defineComponent({
     },
   ],
   render: withOverlaySurface(({ values, ctx }) => {
-    const { iconLeft, disclosure, ...control } = values;
+    const { iconLeft, disclosure, count, ...control } = values;
     return (
       <CollectionChip
         reveal={disclosure === 'formats'}
         {...control}
+        count={count || undefined}
         {...ctx.subject}
         key={String(values.defaultChecked)}
         name="formats"
@@ -119,10 +128,10 @@ export default defineComponent({
     );
   }, 'border-box'),
   code: (values) => {
-    const { iconLeft, size, disabled, required, defaultChecked } = values;
+    const { iconLeft, count, size, disabled, required, defaultChecked } = values;
     const attrs = previewProps(
-      { size, disabled, required, defaultChecked },
-      { size: 'm', disabled: false, required: false, defaultChecked: false },
+      { size, disabled, required, defaultChecked, count },
+      { size: 'm', disabled: false, required: false, defaultChecked: false, count: '' },
     );
     const reveal = values.disclosure === 'formats';
     return `${reveal ? "import { useState } from 'react';\n" : ''}import { Chip } from '@docouno/unica';
@@ -153,6 +162,7 @@ export function CollectionFilter() {
     },
   ],
   cases: [
+    chipCountCase,
     {
       id: 'selection-widths',
       title: 'Stable widths and icon replacement',

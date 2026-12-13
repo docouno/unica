@@ -1,5 +1,5 @@
 import { useId, useInsertionEffect, useMemo, useRef, useState } from 'react';
-import type { ChangeEvent, ReactElement, ReactNode } from 'react';
+import type { CSSProperties, ChangeEvent, ReactElement, ReactNode } from 'react';
 import { afterDispatch } from '../../core/activation.js';
 import { cx, dataFlag } from '../../core/cx.js';
 import { getDefaultView, isInertElement, matchesSafe } from '../../core/dom.js';
@@ -19,6 +19,7 @@ interface ChipControlProps extends Omit<FormInputProps, 'children' | 'size'> {
   readonly textValue?: string | undefined;
   readonly size: NonNullable<ChipProps['size']>;
   readonly iconLeft?: ChipProps['iconLeft'];
+  readonly count?: ChipProps['count'];
   readonly disclosure?: ChipProps['disclosure'];
   readonly rootData?: Record<string, unknown> | undefined;
   readonly settleReset: () => void;
@@ -37,6 +38,7 @@ export function ChipControl({
   textValue,
   size,
   iconLeft,
+  count,
   disclosure,
   settleReset,
   repair,
@@ -54,6 +56,7 @@ export function ChipControl({
 }: ChipControlProps): ReactElement {
   const generated = useId();
   const inputId = id ?? generated;
+  const countId = count === undefined ? undefined : generated + '-count';
   const input = useRef<HTMLInputElement>(null);
   const label = useRef<HTMLSpanElement>(null);
   const inputRef = useMemo(() => mergeRefs(input, ref), [ref]);
@@ -169,7 +172,14 @@ export function ChipControl({
       {...rootData}
       className={cx('unica-chip', className)}
       dir={dir}
-      style={style}
+      style={
+        count === undefined
+          ? style
+          : ({
+              ...style,
+              '--_chip-count-width': Math.min(10, Array.from(String(count)).length) + 'ch',
+            } as CSSProperties)
+      }
       hidden={hidden}
       data-unica-chip-size={size}
       data-unica-chip-iconless={dataFlag(!iconLeft)}
@@ -181,6 +191,9 @@ export function ChipControl({
           id={inputId}
           className="unica-chip-native"
           controlled={controlled}
+          aria-describedby={
+            [attrs['aria-describedby'], countId].filter(Boolean).join(' ') || undefined
+          }
           aria-label={attrs['aria-label'] ?? (typeof children !== 'string' ? text : undefined)}
           onChange={(event) => {
             const pending = activation.current;
@@ -206,6 +219,11 @@ export function ChipControl({
         <span className="unica-chip-label" ref={label} dir="auto">
           {children}
         </span>
+        {countId && (
+          <span id={countId} className="unica-chip-count" aria-hidden="true" dir="auto">
+            {count}
+          </span>
+        )}
       </label>
       {disclosure && (
         <button
@@ -245,6 +263,7 @@ export function Chip({
   children,
   textValue,
   iconLeft,
+  count,
   disclosure,
   checked,
   defaultChecked = false,
@@ -284,6 +303,7 @@ export function Chip({
       size={size}
       textValue={textValue}
       iconLeft={iconLeft}
+      count={count}
       disclosure={disclosure}
       controlled={state.controlled}
       defaultChecked={state.controlled ? state.value : state.defaultValue}

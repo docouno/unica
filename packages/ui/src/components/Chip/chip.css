@@ -130,6 +130,7 @@
   }
   /* One painted outline, two adjacent native targets. Only the choice carries selection. */
   .unica-chip:has(> .unica-chip-disclosure) {
+    --_chip-action-width: var(--_chip-target);
     isolation: isolate;
     /* Keep room for the check, both borders and at least an ellipsis.
        Otherwise the face padding can push the button over the next choice. */
@@ -298,5 +299,28 @@
     .unica-chip-group[aria-invalid='true'] .unica-chip-group-message {
       color: CanvasText;
     }
+  }
+}
+@layer unica.components {
+  .unica-chip:has(.unica-chip-count) {
+    min-inline-size: calc(
+      var(--_chip-action-width, 0px) + 2 * var(--_chip-padding) + var(--_chip-icon) + 2 *
+        var(--_chip-gap) + 2px + 1em + var(--_chip-count-width)
+    );
+    & .unica-chip-label {
+      min-inline-size: 1em;
+    }
+  }
+  .unica-chip[data-unica-chip-iconless]:not(:has(.unica-chip-native:checked)) .unica-chip-count {
+    max-inline-size: calc(100% - var(--_chip-gap) - 1em);
+  }
+  .unica-chip-count {
+    flex: none;
+    max-inline-size: calc(100% - var(--_chip-icon) - 2 * var(--_chip-gap) - 1em);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.85;
   }
 }

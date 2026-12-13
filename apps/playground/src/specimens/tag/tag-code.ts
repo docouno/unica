@@ -14,7 +14,7 @@ export function tagCode(values: TagValues): string {
       status: values.status,
       disabled: values.disabled,
       loading: values.loading,
-      textValue: values.textValue.trim(),
+      textValue: values.textValue.trim() || (values.asChild ? label : ''),
       removeTabIndex: Number(values.removeTabIndex),
     },
     {
@@ -50,8 +50,8 @@ export function AssignedTag() {
     );
   }
   return (
-    <Tag removeRef={action}${props}${iconProps} removeLabel=${previewText(values.removeLabel.trim() || `Remove ${label}`)} onRemove={toggle}>
-      ${previewText(label)}
+    <Tag${values.asChild ? ' asChild' : values.href === 'none' ? '' : ' href="#guide"'} removeRef={action}${props}${iconProps} removeLabel=${previewText(values.removeLabel.trim() || `Remove ${label}`)} onRemove={toggle}>
+      ${values.asChild ? '<a href="#guide">' + previewText(label) + '</a>' : previewText(label)}
     </Tag>
   );
 }`;
