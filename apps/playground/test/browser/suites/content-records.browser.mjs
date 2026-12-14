@@ -422,9 +422,10 @@ export default {
         el.style.width = '80px';
       }, dir);
       await page.waitForFunction(() => {
-        const viewport = document.activeElement.closest('[role=toolbar]').getBoundingClientRect();
+        const row = document.activeElement.closest('[role=toolbar]');
+        const left = row.getBoundingClientRect().left + row.clientLeft;
         const item = document.activeElement.getBoundingClientRect();
-        return item.left >= viewport.left && item.right <= viewport.right;
+        return item.left >= left + 4 && item.right <= left + row.clientWidth - 4;
       });
       await toolbar.evaluate((el) => {
         el.scrollLeft = 0;

@@ -18,8 +18,12 @@ function revealFocus(toolbar: HTMLDivElement): void {
   const area = toolbar.getBoundingClientRect();
   const zoom = toolbar.currentCSSZoom || area.width / toolbar.offsetWidth || 1;
   const item = button.getBoundingClientRect();
-  const left = area.left + toolbar.clientLeft * zoom;
-  const right = left + toolbar.clientWidth * zoom;
+  // Keep the focus outline in the same inset as the two end commands.
+  const pad = Number.parseFloat(getComputedStyle(toolbar).paddingInlineStart) || 0;
+  const inset = Math.min(pad * zoom, Math.max(0, (toolbar.clientWidth * zoom - item.width) / 2));
+  const edge = area.left + toolbar.clientLeft * zoom;
+  const left = edge + inset;
+  const right = edge + toolbar.clientWidth * zoom - inset;
   toolbar.scrollLeft += (Math.min(0, item.left - left) + Math.max(0, item.right - right)) / zoom;
 }
 
