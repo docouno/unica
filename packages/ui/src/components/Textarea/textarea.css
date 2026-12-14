@@ -150,7 +150,11 @@
       .unica-textarea[data-unica-textarea-variant='ghost']:where(
           :hover:not(:has(> .unica-textarea-editor:disabled, > .unica-textarea-editor[readonly]))
         ) {
-        background: var(--neutral-soft-bg);
+        background: var(--neutral-hover-bg);
+
+        &:not(:focus-within) .unica-textarea-editor::placeholder {
+          color: var(--neutral-hover-fg);
+        }
       }
     }
 

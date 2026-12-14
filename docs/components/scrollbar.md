@@ -37,7 +37,7 @@ Direct keyboard focus strengthens the indicator. On desktop native parts, thumb 
 
 ## Auto-hide visibility
 
-Styled scrollbars are visible by default. An outermost `UnicaProvider scrollbars="auto-hide"` enables auto-hide for the document. For server rendering, spread `getUnicaRootProps({ theme, scrollbars: 'auto-hide' })` on `<html>` for the same initial appearance. Multiple React roots share that document default until the last auto-hide root unmounts.
+Styled scrollbars are visible by default. An outermost `UnicaProvider scrollbars="auto-hide"` enables auto-hide for the document. For server rendering, pass the same settings to `UnicaProvider` and spread `getUnicaRootProps(settings)` on `<html>` for the same initial appearance. Omit `scrollbars` from both when the page settings clear its preference. On pages with multiple React roots, auto-hide stays active while any root requests it. The document resumes the mode set by the application markup when the last root releases its request.
 
 A nested `UnicaProvider` renders its children directly. Give the subtree a DOM boundary using `getUnicaRootProps({ scrollbars })` on its existing container. The nearest boundary sets the default for its descendants, including the boundary itself when it is a scroll owner. A nested auto-hide provider enables interaction for its marked subtree while siblings keep their own mode. Apply the same boundary to a portal container when it sits elsewhere in the DOM.
 
@@ -55,5 +55,7 @@ Auto-hide follows these interaction rules:
 - The reveal band follows each native track on both axes, including the viewport track itself. An element with an overlay scrollbar uses its computed direction to locate the vertical edge.
 - Add `data-unica-scrollbar="always"` to any scroll container — or `data-unica-scrollbars="always"` to a subtree wrapper — to opt out of auto-hide.
 - `prefers-reduced-motion: reduce`, `prefers-contrast: more`, and `forced-colors: active` pin thumbs visible automatically (reacting dynamically to live preference changes).
+
+Choice lists use the owner override by default. Keep it on the element that scrolls when composing new menus, pickers and search results. The [choice list spacing rules](../concepts/scrollbars.md#choice-lists) preserve the row inset when the list fits.
 
 Open `/?item=scrollbar` in the playground to inspect axes, overlays, and fitting vs. overflowing containers. See the [scrollbar specimen](../../apps/playground/src/specimens/scrollbar/scrollbar.spec.tsx) and [native scrollbar concepts](../concepts/scrollbars.md).

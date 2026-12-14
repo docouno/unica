@@ -40,7 +40,7 @@ export function DocumentActions({
 | --- | --- |
 | `variant` | `primary` for the main action, `secondary` for a visible alternative, or `ghost` for quiet tools and row actions. Defaults to `primary` on Button and `secondary` on IconButton. |
 | `tone` | `accent` for forward or branded actions, `neutral` for ordinary actions, or `danger` for destructive actions. Omit it to use `accent` with `primary` and `neutral` with `secondary` or `ghost`. Neutral secondary and ghost actions automatically adapt inside painted status surfaces (`Alert` and non-neutral `Card`), while `tone="accent"` and `tone="danger"` retain their own palettes. |
-| `size` | `s`, `m` (default), or `l`. |
+| `size` | `s`, `m`, or `l`. Each family independently defaults to `m`. Set `theme.defaults.Button.size` or `theme.defaults.IconButton.size` on `UnicaProvider` to change the corresponding theme default. A provider `overrides` entry can set the size for a local scope. An explicit size wins. |
 | `children` | Button's label. With `asChild`, use one anchor or router element and put Button's visible label inside that element. |
 | `iconLeft`, `iconRight` | Button's optional decorative [glyph sources](icon.md) at logical start and end. |
 | `width` | Button only. `auto` (default) fits the content. `full` fills the available inline width. |
@@ -53,6 +53,8 @@ export function DocumentActions({
 | `ref` | React 19 ref to the `HTMLButtonElement` or, with `asChild`, the `HTMLAnchorElement`. |
 
 Both controls forward native attributes and events appropriate to their host. Set `loading`, `disabled`, and `pressed` to manage the corresponding accessibility states. Use `aria-expanded`, `aria-controls`, and `aria-haspopup` to describe a trigger's relationship to its panel. React children supply content.
+
+The resolved size controls the target, slot glyphs, and loading spinner. Library-owned actions with a prescribed size retain it inside a provider. See [Structural Component Defaults](../concepts/themes-and-roles.md#structural-component-defaults).
 
 ## Forms, toggles, and triggers
 

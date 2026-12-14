@@ -434,6 +434,13 @@ html:has(.wb-shell) {
   overflow-x: auto;
 }
 
+.wb-playground-caption {
+  margin: 0 0 12px;
+  color: var(--wb-fg-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
 .wb-canvas > .wb-artboards {
   flex: 1;
   align-items: stretch;
@@ -530,7 +537,7 @@ html:has(.wb-shell) {
   border: 0;
 }
 
-.wb-artboards[data-wb-fixed]:not([data-single]) .wb-cell {
+.wb-artboards[data-wb-fixed]:is(:not([data-single]), [data-wb-fit]) .wb-cell {
   max-inline-size: 100%;
 }
 

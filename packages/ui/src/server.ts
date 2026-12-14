@@ -21,6 +21,7 @@ export type {
   AppShellHeaderProps,
   AppShellLeftRailProps,
   AppShellMessages,
+  AppShellPaneProps,
   AppShellPanel,
   AppShellPresentation,
   AppShellProps,
@@ -29,6 +30,7 @@ export type {
   AppShellStageProps,
   AppShellSubbarProps,
   AppShellTopRailProps,
+  AuthCardShellProps,
   AutocompleteGroup,
   AutocompleteOption,
   AutocompleteProps,
@@ -41,6 +43,8 @@ export type {
   BlockquoteStatus,
   BoxProps,
   BreadcrumbLinkProps,
+  BreadcrumbMessages,
+  BreadcrumbOverflow,
   BreadcrumbPageProps,
   BreadcrumbProps,
   BreadcrumbSize,
@@ -103,6 +107,8 @@ export type {
   CommandPaletteItemProps,
   CommandPaletteListProps,
   CommandPaletteMessages,
+  CopyButtonMessages,
+  CodeBlockMessages,
   CommandPaletteProps,
   CommandPaletteSelectDetail,
   CommandPaletteSelectModifiers,
@@ -176,6 +182,7 @@ export type {
   IconAdapter,
   IconAdapterRenderContext,
   IconButtonProps,
+  IconButtonSize,
   IconColor,
   IconProps,
   IconSize,
@@ -228,7 +235,10 @@ export type {
   MessageOverrides,
   NavItemProps,
   NavListProps,
+  NavTileGroupProps,
+  NavTileProps,
   NumberInputProps,
+  PageHeaderProps,
   PaginationLinkProps,
   PaginationMessages,
   PaginationProps,
@@ -257,6 +267,7 @@ export type {
   PopoverProps,
   PopoverSide,
   PopoverSize,
+  PopoverWidth,
   PopoverTitleProps,
   PopoverTriggerProps,
   PortalProps,
@@ -272,6 +283,8 @@ export type {
   RangeSliderValue,
   Responsive,
   ScrollbarBehavior,
+  SectionLayoutProps,
+  SectionNavTriggerProps,
   SegmentedControlOption,
   SegmentedControlOrientation,
   SegmentedControlProps,
@@ -283,7 +296,10 @@ export type {
   SelectOptionProps,
   SelectProps,
   SelectTriggerProps,
+  SettingsGroupLayout,
+  SettingsGroupProps,
   SettingsRowProps,
+  SettingsSectionProps,
   SkeletonProps,
   SkeletonTextProps,
   SliderMark,
@@ -303,6 +319,7 @@ export type {
   StepperSize,
   StepperStepProps,
   StepperStepStatus,
+  StickyActionBarMessages,
   StickyActionBarProps,
   StickyActionBarState,
   SwitchGroupProps,
@@ -377,3 +394,36 @@ export type {
   UnicaRootAttributes,
   VisuallyHiddenProps,
 } from './index.js';
+export type { ActiveFilterBarProps } from './components/ActiveFilterBar/index.js';
+export type { FilterSectionProps } from './components/FilterSection/index.js';
+export type { InlineFieldProps } from './components/InlineField/index.js';
+export type { StatTileProps } from './components/StatTile/index.js';
+export type { FacetItemProps, FacetListProps } from './components/FacetList/index.js';
+export type { SplitPaneProps, SplitPaneAxis } from './components/SplitPane/index.js';
+export type { PropertyRowControl } from './components/PropertyRow/index.js';
+export type { CopyButtonProps } from './components/CopyButton/index.js';
+export type { CodeBlockProps } from './components/CodeBlock/index.js';
+export type { HighlightTextProps } from './components/HighlightText/index.js';
+export type { StatusDotProps, StatusDotStatus } from './components/StatusDot/index.js';
+export type {
+  TimelineProps,
+  TimelineItemProps,
+  TimelineActionProps,
+} from './components/Timeline/index.js';
+export type { ListRecordProps } from './components/List/index.js';
+export type {
+  DisclosureListProps,
+  CollapsibleRowProps,
+} from './components/DisclosureList/index.js';
+export type {
+  EditorAnchor,
+  FormattingAction,
+  FloatingToolbarProps,
+} from './components/FloatingToolbar/index.js';
+export type {
+  Suggestion,
+  SuggestionMenuProps,
+  SuggestionMenuState,
+  SuggestionNavigation,
+  SuggestionNavigationOptions,
+} from './components/SuggestionMenu/index.js';

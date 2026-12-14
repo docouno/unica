@@ -10,18 +10,18 @@ export function DatabaseTopology(): ReactElement {
       aria-label="Primary PostgreSQL writer replicates to a synchronous replica and a standby replica; recovery time under 30 seconds"
     >
       <div className="folio-topology-caption">
-        <strong>POSTGRES · TIER-0</strong>
+        <strong>POSTGRES (TIER-0)</strong>
         <span>RTO &lt; 30s</span>
       </div>
       <div className="folio-topology-chain">
         <div className="folio-topology-node" data-primary>
           <strong>Primary</strong>
-          <span>writer · RW</span>
+          <span>writer (RW)</span>
         </div>
         <Icon usage="slot" icon={ArrowRightIcon} directional />
         <div className="folio-topology-node">
           <strong>Replica A</strong>
-          <span>sync · 0 ms</span>
+          <span>sync (0 ms)</span>
         </div>
         <div className="folio-topology-node">
           <strong>Replica B</strong>
@@ -40,7 +40,7 @@ export function IngressTopology(): ReactElement {
       aria-label="Global ingress sends all traffic to eu-west-1 while us-east-1 drains, with zero percent dropped traffic"
     >
       <div className="folio-topology-caption">
-        <strong>INGRESS · GLOBAL</strong>
+        <strong>GLOBAL INGRESS</strong>
         <span>0% drop</span>
       </div>
       <div className="folio-topology-traffic">
@@ -56,7 +56,7 @@ export function IngressTopology(): ReactElement {
           <span className="folio-topology-dot" />
           <span>us-east-1</span>
           <span className="folio-topology-track" />
-          <span>0% · drain</span>
+          <span>0% (draining)</span>
         </div>
       </div>
     </div>

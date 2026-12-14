@@ -37,6 +37,69 @@ function assertNear(actual, expected, message) {
 }
 
 export default {
+  'Popover sizes padding independently of preset width': async ({ page, mount }) => {
+    await page.setViewportSize({ width: 900, height: 600 });
+    await mount('popover-width');
+    const rootFont = await page.evaluate(() =>
+      Number.parseFloat(getComputedStyle(document.documentElement).fontSize),
+    );
+    const measurements = {};
+    for (const [name, width] of [
+      ['Narrow', 18],
+      ['Default compact', 22],
+      ['Default spacious', 22],
+      ['Wide compact', 28],
+    ]) {
+      const source = page.getByRole('button', { name, exact: true });
+      await source.click();
+      const dialog = page.getByRole('dialog', { name, exact: true });
+      await dialog.and(page.locator('[data-side]')).waitFor();
+      assertNear((await getBox(dialog)).width, rootFont * width, name);
+      measurements[name] = await dialog.evaluate((node) =>
+        Number.parseFloat(getComputedStyle(node).paddingInlineStart),
+      );
+      await page.keyboard.press('Escape');
+      await dialog.waitFor({ state: 'hidden' });
+      await assertFocused(source);
+    }
+    assert.equal(measurements['Default compact'], measurements['Wide compact']);
+    assert.ok(measurements['Default compact'] < measurements.Narrow);
+    assert.ok(measurements.Narrow < measurements['Default spacious']);
+  },
+
+  'Popover content width fits short copy and reflows live at a narrow RTL edge': async ({
+    page,
+    mount,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 600 });
+    await mount('popover-width', { theme: 'frost-dark', textScale: 120, direction: 'rtl' });
+    const source = page.getByRole('button', { name: 'Content width', exact: true });
+    await source.click();
+    const dialog = page.getByRole('dialog', { name: 'Content width' });
+    await dialog.and(page.locator('[data-side]')).waitFor();
+    const short = await getBox(dialog);
+    assert.ok(short.width < 260);
+
+    const language = dialog.getByRole('button', { name: 'Change language' });
+    await language.click();
+    await dialog.getByRole('heading', { name: /^Настройки представления/ }).waitFor();
+    await paint(page);
+    const long = await getBox(dialog);
+    assert.ok(long.width > short.width);
+    assert.ok(long.x >= 15.5 && long.x + long.width <= 374.5);
+    assert.equal(await dialog.evaluate((node) => node.scrollWidth <= node.clientWidth), true);
+    const close = dialog.getByRole('button', { name: 'Close popover' });
+    const closeBox = await getBox(close);
+    assert.ok(closeBox.x >= long.x && closeBox.x + closeBox.width <= long.x + long.width);
+
+    await language.click();
+    await paint(page);
+    await assertBox(dialog, { width: short.width }, { tolerance: 1 });
+    await close.click();
+    await dialog.waitFor({ state: 'hidden' });
+    await assertFocused(source);
+  },
+
   'Popover escapes paint clipping, accepts pointer input and closes on a fully clipped anchor':
     async ({ page, mount }) => {
       await mount('popover-geometry');

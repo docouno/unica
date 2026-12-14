@@ -441,8 +441,8 @@ it('configures the 4-tab Workbench architecture and resolves relative documentat
   expect(ids).toEqual(expect.arrayContaining([...pairedFamilies]));
   expect(unicaWorkbench.docs?.exportedNames).toEqual(new Set(Object.keys(UnicaPackage)));
 
-  // Relative docs/components/*.md links from prototype READMEs resolve cleanly to Usage routes, while external URLs are never hijacked.
-  const protoComponent = unicaWorkbench.components.find((entry) => entry.status === 'Proto')!;
+  // Prototype READMEs can link to shipped docs even when the catalog has no live prototypes.
+  const protoComponent = { ...unicaWorkbench.components[0]!, status: 'Proto' as const };
   expect(
     unicaWorkbench.docs?.resolveDocLink?.(
       '../../../../../docs/components/tooltip.md',
@@ -455,6 +455,25 @@ it('configures the 4-tab Workbench architecture and resolves relative documentat
       protoComponent,
     ),
   ).toBeUndefined();
+});
+
+it('links the shipped page compositions to their Folio scenes', () => {
+  const consumers = (family: string) =>
+    unicaWorkbench.scenes.filter(({ uses }) => uses?.includes(family)).map(({ id }) => id);
+  expect(consumers('page-header')).toEqual([
+    '02-workspace-overview',
+    '07-invite-access-modal',
+    '08-extensions-empty',
+    '10-workspace-admin',
+  ]);
+  expect(consumers('auth-card-shell')).toEqual(['01-sign-in']);
+  expect(consumers('avatar')).toEqual(
+    expect.arrayContaining([
+      '06-page-properties-drawer',
+      '08-extensions-empty',
+      '10-workspace-admin',
+    ]),
+  );
 });
 
 it('reports missing or type-only JSX tags while respecting local components and native APIs', () => {
@@ -736,10 +755,16 @@ it('enforces semantic CSS in prototypes, specimens and scenes, including their l
     ['scenes', '.scene.tsx'],
   ] as const) {
     const files = await collectFiles(resolve(srcDir, folder), ['.css', '.ts', '.tsx']);
-    expect(
-      files.some((file) => file.endsWith(entry)),
-      `${folder} must have entrypoints`,
-    ).toBe(true);
+    // A fully shipped catalog can still have shared prototype helpers.
+    if (
+      folder !== 'prototypes' ||
+      unicaWorkbench.components.some(({ status }) => status === 'Proto')
+    ) {
+      expect(
+        files.some((file) => file.endsWith(entry)),
+        `${folder} must have entrypoints`,
+      ).toBe(true);
+    }
 
     for (const file of files) {
       const raw = await readFile(file, 'utf8');
@@ -749,6 +774,12 @@ it('enforces semantic CSS in prototypes, specimens and scenes, including their l
         strippedComments,
         `${file} must use semantic CSS tokens instead of raw #hex`,
       ).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+
+      if (folder === 'prototypes') {
+        expect(strippedComments, `${file} must space metadata with layout`).not.toMatch(
+          /\s[·•]\s|content:\s*['"]\s*[·•]\s*['"]/u,
+        );
+      }
 
       const leakedClasses = [...strippedComments.matchAll(/(?<![a-zA-Z0-9_-])unica-[a-z0-9-]+/g)]
         .map((match) => match[0])

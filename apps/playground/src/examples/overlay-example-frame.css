@@ -32,6 +32,16 @@
   block-size: 100%;
 }
 
+.hint-example-viewport[data-example-document-scroll] {
+  block-size: auto;
+  min-block-size: 100dvh;
+  overflow: visible;
+}
+
+.hint-example-viewport[data-example-document-scroll] > .hint-example-viewport-content {
+  block-size: auto;
+}
+
 .hint-example-frame--modal {
   border: 0;
   border-radius: 0;
@@ -51,6 +61,7 @@
 }
 
 .wb-inspector-preview:has(.hint-example-frame--modal),
+.wb-artboard[data-wb-scene]:has(.hint-example-frame--modal),
 .wb-overlay-stage:has(> [data-stage-content] .hint-example-frame--modal) {
   padding: 0;
 }

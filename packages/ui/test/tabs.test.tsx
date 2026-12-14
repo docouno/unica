@@ -4,6 +4,7 @@ import type { JSX } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, expect, it, vi } from 'vitest';
+import { resetDevWarnings } from '../src/core/devWarning.js';
 import { Tabs, TabsList, TabsPanel, TabsTrigger } from '../src/index.js';
 import type { TabsProps, TabsTriggerProps } from '../src/index.js';
 
@@ -42,6 +43,28 @@ function Views({
 function selected(): string | null {
   return screen.queryByRole('tab', { selected: true })?.textContent ?? null;
 }
+
+it('checks trigger and panel pairs after both sibling slots have mounted', () => {
+  resetDevWarnings();
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  try {
+    const { rerender, unmount } = render(<Views defaultValue="A" />);
+    expect(warn).not.toHaveBeenCalled();
+    rerender(
+      <Tabs defaultValue="A">
+        <TabsList aria-label="Views">
+          <TabsTrigger value="A">A</TabsTrigger>
+        </TabsList>
+        <TabsPanel value="B">B</TabsPanel>
+      </Tabs>,
+    );
+    expect(warn).toHaveBeenCalledWith('Use matching values for every TabsTrigger and TabsPanel.');
+    unmount();
+  } finally {
+    warn.mockRestore();
+    resetDevWarnings();
+  }
+});
 
 it('repairs uncontrolled selection using the previous order without emitting proposals', () => {
   const onChange = vi.fn();

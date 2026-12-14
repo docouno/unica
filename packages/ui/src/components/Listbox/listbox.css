@@ -99,7 +99,7 @@
     overflow-wrap: anywhere;
   }
   .unica-listbox-description {
-    color: var(--fg-muted);
+    color: var(--_option-description-ink, var(--fg-muted));
     font-size: var(--_option-description);
     line-height: 1.5;
   }
@@ -112,11 +112,13 @@
 
   .unica-listbox-option:not([aria-disabled='true']):hover,
   .unica-listbox-option:not([aria-disabled='true'])[data-unica-listbox-active] {
-    background: var(--neutral-soft-bg);
+    --_option-description-ink: var(--neutral-hover-fg);
+    background: var(--neutral-hover-bg);
   }
 
   .unica-listbox:not(:focus-within, [data-unica-listbox-external-focus])
     .unica-listbox-option[data-unica-listbox-active]:not(:hover) {
+    --_option-description-ink: var(--fg-muted);
     background: transparent;
   }
 

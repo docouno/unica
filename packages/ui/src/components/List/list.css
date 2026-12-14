@@ -85,7 +85,7 @@
     margin-block-start: var(--space-4);
   }
 
-  .unica-list > li:not([hidden]) ~ .unica-list-item:not([hidden]) {
+  .unica-list > li:not([hidden]) ~ .unica-list-item:not([hidden], .unica-record-frame-row) {
     margin-block-start: var(--space-4);
   }
 

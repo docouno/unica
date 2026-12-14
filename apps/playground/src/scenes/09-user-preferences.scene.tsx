@@ -4,6 +4,7 @@ import {
   AppShellHeader,
   AppShellStage,
   StickyActionBar,
+  SettingsRow,
   Breadcrumb,
   BreadcrumbPage,
   Accordion,
@@ -35,9 +36,9 @@ import {
 } from '@docouno/unica';
 import { useId, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
-import { defineScene } from '../workbench/types.js';
 import { BackToWorkspace, SettingsNavigation } from './folio/folio.navigation.js';
 import { SectionHeading } from './folio/folio.shared.js';
+import { defineFolioWorkspaceScene } from './folio/folio.workbench.js';
 import './folio/folio.settings.css';
 
 interface Preferences {
@@ -71,6 +72,7 @@ function PreferencesScene(): ReactElement {
   const [preferences, setPreferences] = useState<Preferences>(initial);
   const [saved, setSaved] = useState<Preferences>(defaults);
   const [notice, setNotice] = useState('');
+  const typefaceHelp = useId();
   const measureName = useId();
   const scaleId = useId();
   const autosaveId = useId();
@@ -134,7 +136,11 @@ function PreferencesScene(): ReactElement {
           <AppShellHeader
             actions={
               <>
-                <Badge size="s" status={dirty ? 'warning' : 'neutral'}>
+                <Badge
+                  className="folio-preferences-summary"
+                  size="s"
+                  status={dirty ? 'warning' : 'neutral'}
+                >
                   {dirty ? `${dirty} unsaved changes` : 'All changes saved'}
                 </Badge>
                 <Button
@@ -148,7 +154,7 @@ function PreferencesScene(): ReactElement {
               </>
             }
           >
-            <Breadcrumb size="s">
+            <Breadcrumb size="s" overflow="collapse">
               <span>Platform engineer</span>
               <span>Preferences</span>
               <BreadcrumbPage>Appearance & editor</BreadcrumbPage>
@@ -181,20 +187,18 @@ function PreferencesScene(): ReactElement {
                   onValueChange={(value) => update('mode', value)}
                 />
               </section>
-              <section className="folio-preference-row folio-preference-inline">
-                <div className="folio-stack folio-preference-label">
-                  <Text size="body-s" weight="medium">
-                    Code &amp; terminal typeface
-                  </Text>
-                  <Text size="body-xs" color="muted">
-                    Monospace family rendered inside runbook snippets and SQL probes.
-                  </Text>
-                </div>
+              <SettingsRow
+                className="folio-preference-row"
+                label="Code & terminal typeface"
+                description="Monospace family rendered inside runbook snippets and SQL probes."
+                descriptionId={typefaceHelp}
+              >
                 <Select
                   className="folio-typeface-control"
                   ref={typeface}
                   size="s"
                   aria-label="Code and terminal typeface"
+                  aria-describedby={typefaceHelp}
                   value={preferences.typeface}
                   onValueChange={(value) => {
                     if (value) {
@@ -206,7 +210,7 @@ function PreferencesScene(): ReactElement {
                     { value: 'system', label: 'System monospace (13px)' },
                   ]}
                 />
-              </section>
+              </SettingsRow>
               <section className="folio-preference-row">
                 <div className="folio-stack folio-preference-label">
                   <Text size="body-s" weight="medium">
@@ -429,6 +433,7 @@ function PreferencesScene(): ReactElement {
               </Toast>
             )}
             <StickyActionBar
+              aria-label="Preference changes"
               state={dirty ? 'dirty' : 'clean'}
               className="folio-preferences-actions"
               actions={
@@ -473,7 +478,7 @@ function PreferencesScene(): ReactElement {
   );
 }
 
-export default defineScene({
+export default defineFolioWorkspaceScene({
   id: '09-user-preferences',
   title: 'User Preferences & Numeric Controls',
   group: 'Folio',
@@ -483,6 +488,9 @@ export default defineScene({
   uses: [
     'accordion',
     'app-shell',
+    'nav-list',
+    'property-row',
+    'sticky-action-bar',
     'badge',
     'breadcrumb',
     'button',

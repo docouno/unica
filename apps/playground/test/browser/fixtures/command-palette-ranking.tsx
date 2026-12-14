@@ -41,9 +41,10 @@ export default function RankedCommands(): ReactElement {
           <CommandPaletteItem
             key={value}
             value={value}
-            title={value}
             onSelect={(detail) => setSelected(detail.value)}
-          />
+          >
+            {value}
+          </CommandPaletteItem>
         ))}
       </CommandPaletteList>
       <output data-testid="selection">{selected}</output>

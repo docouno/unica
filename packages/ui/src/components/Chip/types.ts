@@ -30,12 +30,23 @@ type ReservedInputProps =
 export type ChipProps = Omit<ComponentPropsWithRef<'input'>, ReservedInputProps> &
   ChipPresentation &
   ChipText<'children'> & {
+    readonly count?: string | number | undefined;
     readonly iconLeft?: GlyphSource | undefined;
+    /** A separate button reveals related content without changing selection. */
+    readonly disclosure?:
+      | {
+          readonly label: string;
+          readonly expanded: boolean;
+          readonly onExpandedChange: (expanded: boolean) => void;
+          readonly controls?: string | undefined;
+        }
+      | undefined;
     readonly onCheckedChange?: ((next: boolean) => void) | undefined;
   };
 
 type ChipOption = ChipText<'label'> & {
   readonly value: string;
+  readonly count?: string | number | undefined;
   readonly iconLeft?: GlyphSource | undefined;
   readonly disabled?: boolean | undefined;
 };

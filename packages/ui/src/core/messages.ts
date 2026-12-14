@@ -18,6 +18,11 @@ export interface AppShellMessages {
   readonly resizeInspector: string;
 }
 
+export interface BreadcrumbMessages {
+  readonly ancestors: string;
+  readonly closeAncestors: string;
+}
+
 export type CalendarNavigationUnit = 'month' | 'year' | 'year-page';
 
 export interface CalendarMessages {
@@ -56,6 +61,17 @@ export interface CalendarMessages {
   readonly unavailableDate: (dayLabel: string) => string;
   readonly minRangeDays: (count: number) => string;
   readonly maxRangeDays: (count: number) => string;
+}
+
+export interface CopyButtonMessages {
+  readonly label: string;
+  readonly pending: string;
+  readonly success: string;
+  readonly error: string;
+}
+export interface CodeBlockMessages {
+  readonly copy: string;
+  readonly listing: string;
 }
 
 export interface CommandPaletteMessages {
@@ -203,6 +219,10 @@ export interface StepperMessages {
   readonly checkStep: (label: string) => string;
 }
 
+export interface StickyActionBarMessages {
+  readonly label: string;
+}
+
 export interface TabsListMessages {
   readonly scrollBack: string;
   readonly scrollForward: string;
@@ -258,7 +278,10 @@ export interface TreeViewMessages {
 
 export interface UnicaMessageFamilies {
   readonly appShell: AppShellMessages;
+  readonly breadcrumb: BreadcrumbMessages;
   readonly calendar: CalendarMessages;
+  readonly copyButton: CopyButtonMessages;
+  readonly codeBlock: CodeBlockMessages;
   readonly commandPalette: CommandPaletteMessages;
   readonly documentTabs: DocumentTabsMessages;
   readonly editablePicker: EditablePickerMessages;
@@ -267,6 +290,7 @@ export interface UnicaMessageFamilies {
   readonly pagination: PaginationMessages;
   readonly picker: PickerMessages;
   readonly stepper: StepperMessages;
+  readonly stickyActionBar: StickyActionBarMessages;
   readonly tabsList: TabsListMessages;
   readonly tagGroup: TagGroupMessages;
   readonly tagsInput: TagsInputMessages;
@@ -293,7 +317,16 @@ const MESSAGE_FAMILY_CONTEXTS: MessageFamilyContextMap = {
   appShell: /* @__PURE__ */ createContext<MessageOverrides<AppShellMessages> | undefined>(
     undefined,
   ),
+  breadcrumb: /* @__PURE__ */ createContext<MessageOverrides<BreadcrumbMessages> | undefined>(
+    undefined,
+  ),
   calendar: /* @__PURE__ */ createContext<MessageOverrides<CalendarMessages> | undefined>(
+    undefined,
+  ),
+  copyButton: /* @__PURE__ */ createContext<MessageOverrides<CopyButtonMessages> | undefined>(
+    undefined,
+  ),
+  codeBlock: /* @__PURE__ */ createContext<MessageOverrides<CodeBlockMessages> | undefined>(
     undefined,
   ),
   commandPalette: /* @__PURE__ */ createContext<
@@ -316,6 +349,9 @@ const MESSAGE_FAMILY_CONTEXTS: MessageFamilyContextMap = {
   ),
   picker: /* @__PURE__ */ createContext<MessageOverrides<PickerMessages> | undefined>(undefined),
   stepper: /* @__PURE__ */ createContext<MessageOverrides<StepperMessages> | undefined>(undefined),
+  stickyActionBar: /* @__PURE__ */ createContext<
+    MessageOverrides<StickyActionBarMessages> | undefined
+  >(undefined),
   tabsList: /* @__PURE__ */ createContext<MessageOverrides<TabsListMessages> | undefined>(
     undefined,
   ),
@@ -445,9 +481,21 @@ export function UnicaMessagesProvider({
     use(MESSAGE_FAMILY_CONTEXTS.appShell),
     messages?.appShell,
   );
+  const breadcrumb = useStabilizedFamilyMessages(
+    use(MESSAGE_FAMILY_CONTEXTS.breadcrumb),
+    messages?.breadcrumb,
+  );
   const calendar = useStabilizedFamilyMessages(
     use(MESSAGE_FAMILY_CONTEXTS.calendar),
     messages?.calendar,
+  );
+  const copyButton = useStabilizedFamilyMessages(
+    use(MESSAGE_FAMILY_CONTEXTS.copyButton),
+    messages?.copyButton,
+  );
+  const codeBlock = useStabilizedFamilyMessages(
+    use(MESSAGE_FAMILY_CONTEXTS.codeBlock),
+    messages?.codeBlock,
   );
   const commandPalette = useStabilizedFamilyMessages(
     use(MESSAGE_FAMILY_CONTEXTS.commandPalette),
@@ -478,6 +526,10 @@ export function UnicaMessagesProvider({
     use(MESSAGE_FAMILY_CONTEXTS.stepper),
     messages?.stepper,
   );
+  const stickyActionBar = useStabilizedFamilyMessages(
+    use(MESSAGE_FAMILY_CONTEXTS.stickyActionBar),
+    messages?.stickyActionBar,
+  );
   const tabsList = useStabilizedFamilyMessages(
     use(MESSAGE_FAMILY_CONTEXTS.tabsList),
     messages?.tabsList,
@@ -496,7 +548,7 @@ export function UnicaMessagesProvider({
     messages?.treeView,
   );
 
-  return createElement(
+  const families = createElement(
     MESSAGE_FAMILY_CONTEXTS.appShell,
     { value: appShell },
     createElement(
@@ -530,18 +582,22 @@ export function UnicaMessagesProvider({
                         MESSAGE_FAMILY_CONTEXTS.tabsList,
                         { value: tabsList },
                         createElement(
-                          MESSAGE_FAMILY_CONTEXTS.tagGroup,
-                          { value: tagGroup },
+                          MESSAGE_FAMILY_CONTEXTS.stickyActionBar,
+                          { value: stickyActionBar },
                           createElement(
-                            MESSAGE_FAMILY_CONTEXTS.tagsInput,
-                            { value: tagsInput },
+                            MESSAGE_FAMILY_CONTEXTS.tagGroup,
+                            { value: tagGroup },
                             createElement(
-                              MESSAGE_FAMILY_CONTEXTS.toast,
-                              { value: toast },
+                              MESSAGE_FAMILY_CONTEXTS.tagsInput,
+                              { value: tagsInput },
                               createElement(
-                                MESSAGE_FAMILY_CONTEXTS.treeView,
-                                { value: treeView },
-                                children,
+                                MESSAGE_FAMILY_CONTEXTS.toast,
+                                { value: toast },
+                                createElement(
+                                  MESSAGE_FAMILY_CONTEXTS.treeView,
+                                  { value: treeView },
+                                  children,
+                                ),
                               ),
                             ),
                           ),
@@ -555,6 +611,15 @@ export function UnicaMessagesProvider({
           ),
         ),
       ),
+    ),
+  );
+  return createElement(
+    MESSAGE_FAMILY_CONTEXTS.breadcrumb,
+    { value: breadcrumb },
+    createElement(
+      MESSAGE_FAMILY_CONTEXTS.copyButton,
+      { value: copyButton },
+      createElement(MESSAGE_FAMILY_CONTEXTS.codeBlock, { value: codeBlock }, families),
     ),
   );
 }

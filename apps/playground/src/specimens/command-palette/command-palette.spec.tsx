@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import { ArchiveIcon, FileTextIcon, GearIcon, PlusIcon } from '@phosphor-icons/react';
 import {
+  Badge,
   CommandPalette,
   CommandPaletteEmpty,
   CommandPaletteFooter,
@@ -30,7 +31,7 @@ interface SampleCommand {
   readonly title: string;
   readonly meta: string;
   readonly description: string;
-  readonly shortcut: string;
+  readonly shortcut?: string;
   readonly icon: typeof PlusIcon;
   readonly disabled?: boolean;
 }
@@ -50,8 +51,8 @@ const sampleCommands: readonly SampleCommand[] = [
     group: 'Documents',
     title: 'Q4 Release Notes',
     meta: 'Updated 2h ago',
-    description: 'Highlights, migration steps, and rollout checklist',
-    shortcut: '↵',
+    description:
+      'Highlights, migration steps, rollout checklist and compatibility notes for the next release',
     icon: FileTextIcon,
   },
   {
@@ -189,7 +190,7 @@ function LiveCommandPalette({
                         onOpenChange(false);
                       }}
                       title={item.title}
-                      trailing={<Kbd size="s">{item.shortcut}</Kbd>}
+                      trailing={<Badge size="s">Guide</Badge>}
                       value={item.id}
                     />
                   ))}

@@ -1,17 +1,16 @@
 import type { ComponentPropsWithRef, ReactElement, ReactNode } from 'react';
-import type { SIZE } from '../../consts.js';
+import type { ButtonSize, IconButtonSize } from '../../core/defaults.js';
 import type { GlyphSource } from '../../core/glyph.js';
-import type { ExactAxisSubset } from '../../types.js';
-import type { BUTTON_SIZE, BUTTON_TONE, BUTTON_VARIANT } from './consts.js';
+import type { BUTTON_TONE, BUTTON_VARIANT } from './consts.js';
 
-export type ButtonSize = ExactAxisSubset<typeof SIZE, typeof BUTTON_SIZE>[keyof typeof BUTTON_SIZE];
+export type { ButtonSize, IconButtonSize } from '../../core/defaults.js';
+
 export type ButtonVariant = (typeof BUTTON_VARIANT)[keyof typeof BUTTON_VARIANT];
 export type ButtonTone = (typeof BUTTON_TONE)[keyof typeof BUTTON_TONE];
 
 type OwnedAttribute = 'aria-busy' | 'aria-disabled' | 'aria-pressed' | 'dangerouslySetInnerHTML';
 
 interface ActionOptions {
-  readonly size?: ButtonSize | undefined;
   readonly variant?: ButtonVariant | undefined;
   readonly tone?: ButtonTone | undefined;
   readonly disabled?: boolean | undefined;
@@ -67,6 +66,7 @@ type AnchorHost = Omit<
   };
 
 export type ButtonProps = ActionOptions & {
+  readonly size?: ButtonSize | undefined;
   readonly iconLeft?: GlyphSource | undefined;
   readonly iconRight?: GlyphSource | undefined;
   readonly width?: 'auto' | 'full' | undefined;
@@ -79,5 +79,6 @@ type AccessibleName =
 export type IconButtonProps = ActionOptions &
   AccessibleName &
   Forbidden<'width' | 'iconLeft' | 'iconRight'> & {
+    readonly size?: IconButtonSize | undefined;
     readonly icon: GlyphSource;
   } & (AnchorHost | (NativeHost & { readonly children?: never }));

@@ -1,8 +1,10 @@
 import { useCallback, useMemo, useRef, useSyncExternalStore } from 'react';
 import type { ComponentPropsWithRef, ReactElement, ReactNode, RefCallback, RefObject } from 'react';
 import { requireSlotChild, resolveSlotProps, Slot } from '../../core/Slot.js';
+import { useComponentDefaults } from '../../core/UnicaProvider.js';
 import { composeEventHandlers } from '../../core/composeEventHandlers.js';
 import { cx, dataFlag } from '../../core/cx.js';
+import { DEFAULT_BUTTON_SIZE } from '../../core/defaults.js';
 import {
   getDocumentActiveElement,
   getDocumentBody,
@@ -362,7 +364,7 @@ export function Action({
   iconRight,
   variant = square ? 'secondary' : 'primary',
   tone: toneProp,
-  size = 'm',
+  size: instanceSize,
   width = 'auto',
   disabled = false,
   loading = false,
@@ -375,6 +377,10 @@ export function Action({
   dangerouslySetInnerHTML,
   ...host
 }: ActionProps): ReactElement {
+  const size = useComponentDefaults(square ? 'IconButton' : 'Button', 'size', {
+    instance: instanceSize,
+    builtIn: DEFAULT_BUTTON_SIZE,
+  });
   const tone = toneProp ?? (variant === 'primary' ? 'accent' : 'neutral');
   const root = useRef<HTMLElement | null>(null);
   const pending = loading && !disabled;

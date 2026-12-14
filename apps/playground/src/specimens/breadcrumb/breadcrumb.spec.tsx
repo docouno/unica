@@ -7,6 +7,8 @@ import {
   BreadcrumbWrapping,
 } from './breadcrumb-cases.examples.js';
 import { breadcrumbDestinations } from './breadcrumb-destinations.js';
+import { BreadcrumbHeaderExample } from './breadcrumb-header.example.js';
+import headerSource from './breadcrumb-header.example.tsx?raw';
 import { BreadcrumbOverlayExample } from './breadcrumb-overlay.example.js';
 import overlaySource from './breadcrumb-overlay.example.tsx?raw';
 import { BreadcrumbPlayground } from './breadcrumb-playground.js';
@@ -19,6 +21,13 @@ const props = {
     default: 'm',
     description: 'Set the type scale, separator gap, and root icon size.',
     choices: [{ value: 's' }, { value: 'm' }, { value: 'l' }],
+  },
+  overflow: {
+    kind: 'enum',
+    group: 'Geometry',
+    default: 'wrap',
+    choices: [{ value: 'wrap' }, { value: 'collapse' }],
+    description: 'Wrap the complete path or fit it to one line with an ancestor disclosure.',
   },
   underline: {
     kind: 'enum',
@@ -145,6 +154,22 @@ export default defineComponent({
     },
   ],
   compositions: [
+    {
+      id: 'compact-header',
+      title: 'Document path in a compact workspace header',
+      mode: 'live',
+      caption:
+        'Open the ellipsis to reach the runbook index while the header actions remain in view.',
+      render: ({ ctx }) => (
+        <BreadcrumbHeaderExample
+          workspaceHref={breadcrumbDestinations.workspace}
+          runbooksHref={breadcrumbDestinations.runbooks}
+          guideHref={breadcrumbDestinations.guide}
+          subject={ctx.subject}
+        />
+      ),
+      code: headerSource,
+    },
     {
       id: 'overlay',
       title: 'Ancestor trail above a panel title',

@@ -1,13 +1,14 @@
 import { useMemo, useRef, useState } from 'react';
-import type { JSX, KeyboardEvent } from 'react';
+import type { JSX, KeyboardEvent, ReactElement } from 'react';
 import { useRovingFocus } from '../../core/collections/useRovingFocus.js';
 import { cx, dataFlag } from '../../core/cx.js';
 import { warnOnce } from '../../core/devWarning.js';
-import { isElementNode, isInertElement } from '../../core/dom.js';
+import { isElementNode, isInertElement, isRTL } from '../../core/dom.js';
 import { FormInput, FormSelect } from '../../core/forms/carriers.js';
 import { fieldDescription, fieldGroupLabel, useFormField } from '../../core/forms/field-context.js';
 import { observeControlPath } from '../../core/forms/observeControlPath.js';
 import { mergeRefs } from '../../core/mergeRefs.js';
+import { useClippedLabel } from '../../core/useClippedLabel.js';
 import { useIsoLayoutEffect } from '../../core/useIsoLayoutEffect.js';
 import { Icon } from '../Icon/index.js';
 import { Tooltip } from '../Tooltip/index.js';
@@ -16,7 +17,7 @@ import {
   observeSegmentedActivation,
   segmentedOptionSelector,
 } from './segmented-activation.js';
-import { revealSegment, useSegmentedLayout } from './segmented-layout.js';
+import { revealCurrentSegment, revealSegment, useSegmentedLayout } from './segmented-layout.js';
 import type { SegmentedControlOption, SegmentedControlProps } from './types.js';
 import { useSegmentedForm } from './useSegmentedForm.js';
 import './segmented-control.css';
@@ -59,6 +60,55 @@ function allowsSpace(event: KeyboardEvent): boolean {
     event.shiftKey ||
     event.nativeEvent.isComposing ||
     event.nativeEvent.keyCode === 229
+  );
+}
+
+interface SegmentOptionProps {
+  readonly option: SegmentedControlOption;
+  readonly size: NonNullable<SegmentedControlProps['size']>;
+  readonly unavailable: boolean;
+  readonly ellipsize: boolean;
+  readonly children: ReactElement;
+}
+
+function SegmentOption({
+  option,
+  size,
+  unavailable,
+  ellipsize,
+  children,
+}: SegmentOptionProps): JSX.Element {
+  const label = useRef<HTMLSpanElement>(null);
+  const canClip = ellipsize && !option.iconOnly;
+  const clipped = useClippedLabel(label, option.label, canClip ? option.label : undefined);
+  return (
+    <Tooltip
+      label={option.iconOnly || canClip ? option.label : ''}
+      disabled={unavailable || option.disabled || !(option.iconOnly || clipped)}
+    >
+      <label
+        className="unica-segmented-control-item"
+        data-unica-segmented-icon-only={dataFlag(option.iconOnly)}
+        data-unica-segmented-blocked={dataFlag(option.disabled)}
+        onMouseDown={(event) => {
+          if (option.disabled) {
+            event.preventDefault();
+          }
+        }}
+      >
+        {children}
+        <span className="unica-segmented-control-plate">
+          {option.iconLeft && <Icon icon={option.iconLeft} size={size} usage="slot" />}
+          <span
+            ref={label}
+            dir="auto"
+            className={option.iconOnly ? 'unica-visually-hidden' : 'unica-segmented-control-label'}
+          >
+            {option.label}
+          </span>
+        </span>
+      </label>
+    </Tooltip>
   );
 }
 
@@ -121,10 +171,20 @@ export function SegmentedControl({
 
   useIsoLayoutEffect(() => {
     const input = carrier.current;
-    if (!input) {
+    const group = rail.current;
+    if (!input || !group) {
       return;
     }
-    return observeControlPath(input, () => setFieldsetDisabled(input.matches(':disabled')));
+    let rtl: boolean | undefined;
+    return observeControlPath(input, () => {
+      setFieldsetDisabled(input.matches(':disabled'));
+      // Changing inherited direction resets the scroll offset without resizing the rail.
+      const next = isRTL(group);
+      if (rtl !== undefined && rtl !== next) {
+        revealCurrentSegment(group);
+      }
+      rtl = next;
+    }, ['dir']);
   }, [carrier]);
 
   const collection = useMemo(
@@ -164,7 +224,6 @@ export function SegmentedControl({
     JSON.stringify([...catalog.values()].map(({ value, iconOnly }) => [value, iconOnly === true])),
     selected,
     roving.focusedKey,
-    props.dir,
   );
 
   const firstAvailable = (): HTMLInputElement | null =>
@@ -268,17 +327,13 @@ export function SegmentedControl({
       />
       {[...catalog.values()].map((option) => {
         const item = roving.getItemProps(option.value);
-        const label = (
-          <label
+        return (
+          <SegmentOption
             key={option.value}
-            className="unica-segmented-control-item"
-            data-unica-segmented-icon-only={dataFlag(option.iconOnly)}
-            data-unica-segmented-blocked={dataFlag(option.disabled)}
-            onMouseDown={(event) => {
-              if (option.disabled) {
-                event.preventDefault();
-              }
-            }}
+            option={option}
+            size={size}
+            unavailable={unavailable}
+            ellipsize={orientation === 'horizontal' && width === 'full'}
           >
             <FormInput
               {...radioProps}
@@ -307,24 +362,7 @@ export function SegmentedControl({
                 }
               }}
             />
-            <span className="unica-segmented-control-plate">
-              {option.iconLeft && <Icon icon={option.iconLeft} size={size} usage="slot" />}
-              <span className={option.iconOnly ? 'unica-visually-hidden' : undefined}>
-                {option.label}
-              </span>
-            </span>
-          </label>
-        );
-        return option.iconOnly ? (
-          <Tooltip
-            key={option.value}
-            label={option.label}
-            disabled={option.disabled || unavailable}
-          >
-            {label}
-          </Tooltip>
-        ) : (
-          label
+          </SegmentOption>
         );
       })}
     </div>

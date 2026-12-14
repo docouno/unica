@@ -1,4 +1,7 @@
 import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
   AppShell,
   AppShellAside,
   AppShellHeader,
@@ -6,17 +9,17 @@ import {
   AppShellTopRail,
   Avatar,
   AvatarGroup,
-  Alert,
-  AlertDescription,
-  AlertTitle,
   Badge,
   Blockquote,
   Button,
   Code,
+  CodeBlock,
   DocumentTabs,
   Icon,
   IconButton,
   Input,
+  List,
+  ListItem,
   Table,
   TableBody,
   TableCell,
@@ -41,8 +44,6 @@ import {
   WorkspaceTrash,
 } from './folio.navigation.js';
 import type { RailDestination, ShortcutHint } from './folio.navigation.js';
-import { CodeBlock } from '../../prototypes/code-block/code-block.proto.js';
-import { List, ListItem } from '@docouno/unica';
 import { folioSceneHref } from './folio.routes.js';
 import './folio.css';
 
@@ -219,35 +220,6 @@ export function TeamMembers({ compact = false }: { readonly compact?: boolean })
   );
 }
 
-export function PageIntro({
-  title,
-  description,
-  meta,
-  children,
-}: {
-  readonly title: string;
-  readonly description?: string;
-  readonly meta?: ReactNode;
-  readonly children?: ReactNode;
-}): ReactElement {
-  return (
-    <div className="folio-page-intro">
-      <div>
-        <Title as="h1" size="heading-l">
-          {title}
-        </Title>
-        {description && (
-          <Text size="body-s" color="secondary">
-            {description}
-          </Text>
-        )}
-        {meta}
-      </div>
-      {children}
-    </div>
-  );
-}
-
 export function SectionHeading({
   children,
   action,
@@ -362,7 +334,11 @@ export function RunbookArticle({ compact = false }: { readonly compact?: boolean
         </Badge>
         {!compact && (
           <Text size="caption-l" color="muted">
-            Tier-0 · Updated 2h ago · 5 min read
+            <span className="folio-row folio-wrap">
+              <span>Tier-0</span>
+              <span>Updated 2h ago</span>
+              <span>5 min read</span>
+            </span>
           </Text>
         )}
       </div>
@@ -400,11 +376,12 @@ export function RunbookArticle({ compact = false }: { readonly compact?: boolean
             Drain active PgBouncer pools, then execute <Code>pg_ctl promote</Code> on the target
             standby:
           </Text>
-          <CodeBlock language="bash · pg-replica-01.prod">
-            {
+          <CodeBlock
+            language="bash on pg-replica-01.prod"
+            source={
               "$ pgbouncer-adm pause --pool=core_rw --wait=5s\n$ ssh pg-replica-01 'sudo -u postgres pg_ctl promote -D /var/lib/postgresql/17'\n$ vip-manager switch --target=pg-replica-01 && pgbouncer-adm resume --pool=core_rw"
             }
-          </CodeBlock>
+          />
         </section>
       )}
       <section className="folio-stack">
@@ -414,7 +391,7 @@ export function RunbookArticle({ compact = false }: { readonly compact?: boolean
         <RecoveryTable />
       </section>
       {!compact && (
-        <Blockquote size="s" attribution="Database Reliability Playbook · §4.2">
+        <Blockquote size="s" attribution="Database Reliability Playbook §4.2">
           Never re-attach a fenced former primary to the cluster VIP before running pg_rewind
           against the promoted timeline.
         </Blockquote>

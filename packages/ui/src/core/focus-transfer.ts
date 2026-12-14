@@ -68,7 +68,7 @@ export function isLiveFocusElement(element: Element): boolean {
   return true;
 }
 
-function isRendered(element: Element): boolean {
+export function isRendered(element: Element): boolean {
   const checkVisibility = (element as Partial<Element>).checkVisibility;
   if (checkVisibility) {
     return checkVisibility.call(element, { visibilityProperty: true });

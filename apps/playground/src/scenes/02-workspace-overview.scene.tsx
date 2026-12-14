@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { ReactElement } from 'react';
-import { ArrowRightIcon, FileTextIcon, PushPinIcon } from '@phosphor-icons/react';
+import { ArrowRightIcon, BooksIcon, FileTextIcon, PushPinIcon } from '@phosphor-icons/react';
 import { Breadcrumb, BreadcrumbPage, Avatar, Button } from '@docouno/unica';
 import { Toast } from '@docouno/unica';
 import {
@@ -11,6 +11,7 @@ import {
   Card,
   Icon,
   Link,
+  PageHeader,
   Text,
   Title,
 } from '@docouno/unica';
@@ -24,15 +25,15 @@ import {
   ListItemMedia,
 } from '@docouno/unica';
 import { SegmentedControl } from '@docouno/unica';
-import { defineScene } from '../workbench/types.js';
+import { folioSceneHref } from './folio/folio.routes.js';
 import {
   FolioScene,
   FolioWorkspace,
-  PageIntro,
   Person,
   SectionHeading,
   TeamMembers,
 } from './folio/folio.shared.js';
+import { defineFolioWorkspaceScene } from './folio/folio.workbench.js';
 
 const documents = [
   {
@@ -146,8 +147,9 @@ function OverviewScene(): ReactElement {
         }
       >
         <div className="folio-content folio-content-overview">
-          <PageIntro
+          <PageHeader
             title="Platform Engineering"
+            mark={<Icon icon={BooksIcon} size="l" usage="slot" />}
             description="Architecture decisions, production runbooks, and service topology owned by Core Infrastructure."
             meta={
               <div className="folio-metric-strip">
@@ -156,13 +158,18 @@ function OverviewScene(): ReactElement {
                 <span>98.6% link health</span>
               </div>
             }
-          >
-            <Badge size="s" status="success" dot>
-              Synced 2m ago
-            </Badge>
-          </PageIntro>
+            status={
+              <Badge size="s" status="success" dot>
+                Synced 2m ago
+              </Badge>
+            }
+          />
           <section className="folio-stack">
-            <SectionHeading action={<Link href="#documents">Browse all documents →</Link>}>
+            <SectionHeading
+              action={
+                <Link href={folioSceneHref('03-document-collection')}>Browse all documents →</Link>
+              }
+            >
               Continue reading & editing
             </SectionHeading>
             <div className="folio-grid-3">
@@ -302,14 +309,17 @@ function OverviewScene(): ReactElement {
   );
 }
 
-export default defineScene({
+export default defineFolioWorkspaceScene({
   id: '02-workspace-overview',
   title: '02 · Workspace Overview',
   group: 'Folio',
   defaultViewport: 1440,
   uses: [
+    'page-header',
     'alert',
     'app-shell',
+    'workspace-rail',
+    'tree-view',
     'avatar',
     'avatar-group',
     'badge',

@@ -89,26 +89,6 @@
   --indicator-separator-color: var(--bg-shell);
 }
 
-.folio-rail-account {
-  display: grid;
-  place-items: center;
-  inline-size: 26px;
-  block-size: 26px;
-  margin-block-start: 20px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-full);
-  background: var(--accent-soft-bg);
-  color: var(--accent-soft-fg);
-  font-size: var(--text-size-caption-m);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.folio-account-popover {
-  inline-size: 186px;
-}
-
 .folio-account-label {
   color: var(--fg-secondary);
 }
@@ -161,7 +141,7 @@
   font-size: var(--text-size-caption-m);
 }
 
-:where(.folio-rail-destination, .folio-rail-account, .folio-trash, .folio-back):focus-visible {
+:where(.folio-rail-destination, .folio-trash, .folio-back):focus-visible {
   outline: 2px solid var(--focus-ring-color);
   outline-offset: 2px;
 }
@@ -182,12 +162,11 @@
     outline: 1px solid Highlight;
     outline-offset: -1px;
   }
-  :is(.folio-rail-destination, .folio-rail-account, .folio-trash, .folio-back):focus-visible {
+  :is(.folio-rail-destination, .folio-trash, .folio-back):focus-visible {
     outline: 2px solid Highlight;
     outline-offset: 2px;
   }
   .folio-brand,
-  .folio-rail-account,
   .folio-workspace-badge {
     border: 1px solid ButtonText;
   }

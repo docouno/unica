@@ -1,7 +1,16 @@
 // @vitest-environment node
 import { renderToString } from 'react-dom/server';
 import { expect, it } from 'vitest';
-import { Pagination, TreeView, UnicaProvider, type ThemeConfig } from '../src/index.js';
+import {
+  Button,
+  IconButton,
+  Pagination,
+  TreeView,
+  UnicaProvider,
+  defineGlyph,
+  type ThemeConfig,
+} from '../src/index.js';
+import { getUnicaRootProps } from '../src/server.js';
 import { IconSizeProbe } from './fixtures/icon-size-probe.js';
 
 it('renders isolated requests with or without a provider when the DOM is absent', () => {
@@ -49,4 +58,28 @@ it('renders isolated requests with or without a provider when the DOM is absent'
   expect(localized).toContain('aria-label="Précédent"');
   expect(localized).toContain('aria-label="Suivant"');
   expect(localized).toContain('Aucun document');
+});
+
+it('uses one settings object for server root attributes and action sizes', () => {
+  const Mark = defineGlyph((props) => <svg {...props} viewBox="0 0 16 16" />);
+  const settings = {
+    theme: {
+      preset: 'frost-light',
+      defaults: { Button: { size: 's' }, IconButton: { size: 'l' } },
+    },
+    scrollbars: 'auto-hide',
+  } as const;
+  expect(getUnicaRootProps()).toEqual({});
+
+  const markup = renderToString(
+    <main {...getUnicaRootProps(settings)}>
+      <UnicaProvider {...settings}>
+        <Button id="labeled-action">Edit</Button>
+        <IconButton id="square-action" aria-label="Edit title" icon={Mark} />
+      </UnicaProvider>
+    </main>,
+  );
+  expect(markup).toContain('<main data-theme="frost-light" data-unica-scrollbars="auto-hide">');
+  expect(markup).toMatch(/id="labeled-action"[^>]+data-unica-button-size="s"/);
+  expect(markup).toMatch(/id="square-action"[^>]+data-unica-button-size="l"/);
 });

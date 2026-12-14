@@ -431,7 +431,7 @@ function createDocumentController(doc: Document): () => void {
 }
 
 interface DocumentScope {
-  readonly previous: string | null;
+  previous: string | null;
   'auto-hide': number;
   always: number;
 }
@@ -442,28 +442,41 @@ const documentScopes = new WeakMap<Document, DocumentScope>();
 function registerRootMode(doc: Document, behavior: ScrollbarBehavior): () => void {
   const root = doc.documentElement;
   const attribute = 'data-unica-scrollbars';
-  const scope = documentScopes.get(doc) ?? {
-    previous: root.getAttribute(attribute),
+  const scope: DocumentScope = documentScopes.get(doc) ?? {
+    previous: null,
     'auto-hide': 0,
     always: 0,
   };
   documentScopes.set(doc, scope);
-  scope[behavior] += 1;
-  root.setAttribute(attribute, scope['auto-hide'] ? 'auto-hide' : 'always');
 
-  return () => {
-    scope[behavior] -= 1;
-    if (scope['auto-hide'] || scope.always) {
-      root.setAttribute(attribute, scope['auto-hide'] ? 'auto-hide' : 'always');
-    } else {
-      documentScopes.delete(doc);
-      if (scope.previous === null) {
-        root.removeAttribute(attribute);
-      } else {
-        root.setAttribute(attribute, scope.previous);
-      }
+  const activeMode = (): ScrollbarBehavior | null =>
+    scope['auto-hide'] ? 'auto-hide' : scope.always ? 'always' : null;
+
+  function updateCount(change: 1 | -1): void {
+    const current = root.getAttribute(attribute);
+    // React can update or remove the app's HTML attribute before the provider's effects run.
+    if (current !== activeMode()) {
+      scope.previous = current;
     }
-  };
+
+    scope[behavior] += change;
+    const next = activeMode();
+    if (next === null) {
+      documentScopes.delete(doc);
+    }
+    const mode = next ?? scope.previous;
+    if (mode === current) {
+      return;
+    }
+    if (mode === null) {
+      root.removeAttribute(attribute);
+    } else {
+      root.setAttribute(attribute, mode);
+    }
+  }
+
+  updateCount(1);
+  return () => updateCount(-1);
 }
 
 /** A nested provider enables the shared controller while its DOM boundary owns the mode. */

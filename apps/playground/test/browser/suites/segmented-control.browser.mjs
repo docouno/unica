@@ -31,6 +31,22 @@ async function resetSnapshot(form) {
 }
 
 export default {
+  'SegmentedControl keeps a fitting rail stable under fractional zoom': async ({ page, mount }) => {
+    await mount('segmented-layout');
+    const rail = group(page, 'Filter ru');
+    const samples = await rail.evaluate(async (node) => {
+      node.parentElement.style.zoom = '0.9';
+      await document.fonts.ready;
+      const result = [];
+      for (let frame = 0; frame < 8; frame++) {
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        result.push(node.hasAttribute('data-unica-segmented-overflow'));
+      }
+      return result;
+    });
+    assert.deepEqual(samples, Array(8).fill(false));
+  },
+
   'SegmentedControl named choices submit immediately and reset to an absent mount value': async ({
     page,
     mount,
@@ -662,6 +678,101 @@ export default {
       ]) {
         assert.equal((await getBox(group(page, `Icons ${size}`))).height, height);
         assert.equal(await option(page, `Icons ${size}`, 'Middle mode').isChecked(), true);
+      }
+    },
+
+  'SegmentedControl keeps full-width filter targets in a compact slot and scrolls at the physical minimum':
+    async ({ page, mount, watchPage }) => {
+      await page.setViewportSize({ width: 390, height: 600 });
+      await mount('segmented-layout', { direction: 'rtl', textScale: 120 });
+      const touch = watchPage(
+        await page
+          .context()
+          .browser()
+          .newPage({ hasTouch: true, viewport: { width: 390, height: 600 } }),
+      );
+      try {
+        await touch.goto(page.url());
+        await group(touch, 'Filter en').waitFor();
+        for (const [view, coarse] of [
+          [page, false],
+          [touch, true],
+        ]) {
+          for (const [lang, count, lastName] of [
+            ['en', 4, 'Catalog'],
+            ['ru', 3, 'Выбранные проекты'],
+          ]) {
+            const form = view.getByTestId(`compact-${lang}`);
+            const rail = group(view, `Filter ${lang}`);
+            const last = option(view, `Filter ${lang}`, lastName);
+            for (const width of [260, 264, 296]) {
+              await form.evaluate((node, size) => {
+                node.style.inlineSize = `${size}px`;
+              }, width);
+              const geometry = await rail.evaluate((node) => {
+                const railBox = node.getBoundingClientRect();
+                return {
+                  targets: [...node.querySelectorAll('input[type="radio"]')].map((input) => {
+                    const { width, height, left, right } = input.getBoundingClientRect();
+                    return {
+                      width,
+                      height,
+                      inside: left >= railBox.left && right <= railBox.right,
+                    };
+                  }),
+                  overflow: node.scrollWidth > node.clientWidth,
+                };
+              });
+              assert.equal(geometry.overflow, false, `${lang} ${width}px`);
+              assert.equal(geometry.targets.length, count);
+              assert.ok(
+                geometry.targets.every(
+                  ({ inside, width, height }) =>
+                    inside && (!coarse || (width >= 44 && height >= 44)),
+                ),
+              );
+              const widths = geometry.targets.map(({ width }) => width);
+              assert.ok(Math.max(...widths) - Math.min(...widths) <= 1);
+            }
+            if (coarse) {
+              await last.tap();
+            } else {
+              await last.click();
+            }
+            assert.equal(await last.isChecked(), true);
+            assert.deepEqual(await entries(form), [['filter', String(count - 1)]]);
+            await form.evaluate((node) => node.reset());
+            assert.deepEqual(await entries(form), [['filter', '0']]);
+          }
+        }
+
+        const form = touch.getByTestId('compact-en');
+        const rail = group(touch, 'Filter en');
+        await touch.emulateMedia({ forcedColors: 'active' });
+        await form.evaluate((node) => {
+          node.style.inlineSize = '135px';
+        });
+        assert.ok(await rail.evaluate((node) => node.scrollWidth > node.clientWidth));
+        const radio = option(touch, 'Filter en', 'All');
+        await focus(radio);
+        await pressKeys(touch, 'End');
+        const last = option(touch, 'Filter en', 'Catalog');
+        await assertFocused(last);
+        assert.ok(await rail.evaluate((node) => node.scrollLeft < 0));
+        for (const dir of ['ltr', 'rtl']) {
+          await form.evaluate((node, value) => node.setAttribute('dir', value), dir);
+          await assertFocused(last);
+          const item = await getBox(last);
+          const bounds = await getBox(rail);
+          assert.ok(item.x >= bounds.x && item.x + item.width <= bounds.x + bounds.width);
+        }
+        assert.equal(await form.evaluate((node) => node.scrollLeft), 0);
+        assert.equal(
+          await last.evaluate((node) => getComputedStyle(node.nextElementSibling).outlineWidth),
+          '2px',
+        );
+      } finally {
+        await touch.close();
       }
     },
 

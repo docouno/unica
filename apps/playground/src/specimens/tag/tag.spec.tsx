@@ -1,3 +1,5 @@
+import { TagActions } from './assigned-tags.js';
+import { tagPickerComposition, tagPickerDrawerCase } from './tag-picker-story.js';
 import { defineComponent } from '../../workbench/types.js';
 import type { ComponentValues, PropSchema } from '../../workbench/types.js';
 import { withOverlaySurface } from '../shared/with-overlay-surface.js';
@@ -67,13 +69,32 @@ const props = {
     publicType: 'string',
     description: 'Full plain-text value for a clipped label. Required with rich phrasing content.',
   },
+  href: {
+    kind: 'enum',
+    group: 'Navigation',
+    description:
+      'Link the label. Omit onRemove and removeLabel for a link without a removal action.',
+    publicType: 'string',
+    default: 'none',
+    choices: [
+      { value: 'none', omit: true, label: 'No link' },
+      { value: '#guide', label: 'Guide' },
+    ],
+  },
+  asChild: {
+    kind: 'boolean',
+    group: 'Navigation',
+    description:
+      'Supply one anchor or router link and textValue. The example uses its own destination.',
+    default: false,
+  },
   removeLabel: {
     kind: 'string',
     group: 'Accessibility',
     default: '',
     publicType: 'string',
     description:
-      'Required accessible name for the remove button. With a blank input, the example uses “Remove” followed by the visible label.',
+      'Required when onRemove is supplied. With a blank input, the example uses “Remove” followed by the visible label.',
   },
   removeTabIndex: {
     kind: 'enum',
@@ -105,7 +126,7 @@ const props = {
     kind: 'action',
     group: 'Interaction',
     publicType: '() => void',
-    description: 'Required. The owner removes the assigned value when its button is activated.',
+    description: 'Request removal. Required for a plain label and optional for a link.',
     code: 'handleRemove',
   },
 } as const satisfies PropSchema;
@@ -117,10 +138,16 @@ export default defineComponent({
   title: 'Tag',
   category: 'Feedback & Status',
   status: 'UI',
-  summary: 'Assigned values with a dedicated remove action and a clipped-label hint.',
+  summary: 'Assigned values with independent navigation and removal actions.',
   componentName: 'Tag',
   props,
   constraints: [
+    {
+      kind: 'forbidden',
+      when: { asChild: true },
+      affects: [{ key: 'href', value: '#guide' }],
+      reason: 'The slotted anchor supplies its own destination.',
+    },
     {
       kind: 'precedence',
       when: { disabled: true },
@@ -149,6 +176,17 @@ export default defineComponent({
     },
   ],
   cases: [
+    {
+      id: 'link-actions',
+      title: 'Links and removal in a single tag',
+      kind: 'behavior',
+      mode: 'live',
+      reset: true,
+      caption:
+        'Open a tag with no remove button, open a tag whose removal is unavailable, or remove a tag with no link.',
+      render: withOverlaySurface(() => <TagActions />, 'border-box'),
+    },
+    tagPickerDrawerCase,
     {
       id: 'anatomy',
       title: 'Label, leading icon and remove plate',
@@ -205,6 +243,7 @@ export default defineComponent({
     tagGroupCases.overlay,
   ],
   compositions: [
+    tagPickerComposition,
     {
       id: 'fit',
       title: 'Tags beside fields and controls',

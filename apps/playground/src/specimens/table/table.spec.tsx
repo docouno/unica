@@ -35,7 +35,7 @@ export default defineComponent({
     ),
     align: choice(
       'Cells',
-      'Set the logical alignment on TableHead and TableCell in the Requests column.',
+      'Set the logical alignment on TableHead and TableCell in the request count column.',
       ['start', 'center', 'end'],
       'end',
     ),
@@ -146,7 +146,7 @@ export function ServiceRequests() {
       title: 'Density & alignment',
       group: 'size',
       caption:
-        'Compare the same service counts at compact, standard and comfortable densities. Region names are centered, and request counts line up with the total. Scroll the table locally if a narrow viewport cannot fit all three columns. Touch layouts can raise the minimum row height.',
+        'Compare service counts at three densities. Region names are centered, and counts line up with the total. Column headings stay on one line and the table scrolls locally when space is tight. Touch layouts can raise the minimum row height.',
     },
   ],
   cases: [

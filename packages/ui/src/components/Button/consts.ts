@@ -1,9 +1,3 @@
-export const BUTTON_SIZE = {
-  s: 's',
-  m: 'm',
-  l: 'l',
-} as const;
-
 export const BUTTON_VARIANT = {
   primary: 'primary',
   secondary: 'secondary',

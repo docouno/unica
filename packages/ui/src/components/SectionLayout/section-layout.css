@@ -1,0 +1,133 @@
+@layer unica.components {
+  .unica-section-layout {
+    container: unica-section-layout / inline-size;
+    inline-size: 100%;
+    min-inline-size: 0;
+  }
+
+  .unica-section-layout-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-24);
+  }
+
+  .unica-section-layout-nav,
+  .unica-section-layout-content {
+    min-inline-size: 0;
+  }
+
+  .unica-section-layout-nav:empty {
+    display: none;
+  }
+
+  @container unica-section-layout (min-width: 42rem) {
+    .unica-section-layout-grid:has(> .unica-section-layout-nav:not(:empty)) {
+      grid-template-columns: minmax(10rem, 12rem) minmax(0, 1fr);
+    }
+  }
+
+  /* A local top-layer host keeps the dialog outside the heading. Its size signals
+     the same CSS breakpoint to an optional trigger, even when rem changes. */
+  .unica-section-layout-host {
+    position: absolute;
+    inline-size: 0;
+    block-size: 0;
+    pointer-events: none;
+  }
+
+  .unica-section-layout-host > [popover] {
+    pointer-events: auto;
+  }
+
+  @container unica-section-layout (width < 42rem) {
+    .unica-section-layout-host {
+      inline-size: 1px;
+    }
+  }
+
+  .unica-section-nav-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-8);
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    min-block-size: 40px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--size-s-radius);
+    background: none;
+    color: var(--fg-primary);
+    font: inherit;
+    letter-spacing: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  .unica-section-nav-trigger > :first-child {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .unica-section-nav-trigger > :last-child {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    inline-size: 26px;
+    block-size: 26px;
+    border-radius: var(--size-s-radius);
+    background: var(--card-bg-subtle);
+    color: var(--fg-secondary);
+    font-size: 18px;
+  }
+
+  .unica-section-nav-trigger:is(:hover, [aria-expanded='true']) > :last-child {
+    background: var(--card-bg-hover);
+    color: var(--fg-primary);
+  }
+
+  .unica-section-nav-trigger[data-unica-compact-only] {
+    display: flex;
+    inline-size: 100%;
+    min-block-size: 44px;
+    padding: var(--space-8) var(--space-12);
+    border: 1px solid var(--card-border);
+    border-radius: var(--size-m-radius);
+    background: var(--card-bg-subtle);
+    font-size: var(--text-size-body-s);
+    font-weight: 550;
+  }
+
+  .unica-section-nav-trigger[data-unica-compact-only] > :first-child {
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+  }
+
+  .unica-section-nav-trigger[data-unica-compact-only] > :last-child {
+    margin-inline-start: auto;
+    background: none;
+  }
+
+  .unica-section-nav-trigger[data-unica-compact-only]:is(:hover, [aria-expanded='true']) {
+    background: var(--card-bg-hover);
+  }
+
+  .unica-section-nav-trigger:focus-visible {
+    outline: 2px solid var(--focus-ring-color);
+    outline-offset: 2px;
+  }
+
+  @media (pointer: coarse) {
+    .unica-section-nav-trigger {
+      min-block-size: 44px;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .unica-section-nav-trigger:focus-visible {
+      outline-color: Highlight;
+    }
+  }
+}

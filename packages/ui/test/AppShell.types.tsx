@@ -8,6 +8,8 @@ import {
   AppShellStage,
   AppShellSubbar,
   AppShellTopRail,
+  Avatar,
+  Icon,
   defineGlyph,
 } from '../src/index.js';
 import type {
@@ -38,7 +40,7 @@ const asideProps: AppShellAsideProps = {
 };
 
 const railItemButton: AppShellRailItemProps = {
-  icon: glyph,
+  leading: <Avatar size="xs" name="Workspace member" alt="" />,
   label: 'Home',
   shortcut: '⌘1',
   active: true,
@@ -49,7 +51,7 @@ const railItemButton: AppShellRailItemProps = {
 };
 
 const railItemLink: AppShellRailItemProps = {
-  icon: glyph,
+  leading: <Icon icon={glyph} usage="slot" size="m" />,
   label: 'Settings',
   asChild: true,
   active: false,
@@ -139,8 +141,27 @@ const config: AppShellStageProps = {
   <a href="/home">Home</a>
 </AppShellLeftRail>;
 // @ts-expect-error AppShellRailItem requires a React element when asChild is true.
-<AppShellRailItem icon={glyph} label="Bad" asChild>
+<AppShellRailItem leading={<Icon icon={glyph} usage="slot" size="m" />} label="Bad" asChild>
   Plain text
 </AppShellRailItem>;
 // @ts-expect-error AppShellRailItem native branch requires a button ref.
-<AppShellRailItem icon={glyph} label="Bad ref" ref={createRef<HTMLAnchorElement>()} />;
+<AppShellRailItem
+  leading={<Icon icon={glyph} usage="slot" size="m" />}
+  label="Bad ref"
+  ref={createRef<HTMLAnchorElement>()}
+/>;
+
+// @ts-expect-error A rail button requires a leading element.
+<AppShellRailItem label="Home" />;
+// @ts-expect-error A rail link also requires a leading element.
+<AppShellRailItem label="Home" asChild>
+  <a href="/home" />
+</AppShellRailItem>;
+// @ts-expect-error Glyph sources belong to Icon, never to the rail item.
+<AppShellRailItem {...railItemButton} icon={glyph} />;
+// @ts-expect-error The slotted branch has the same single leading slot.
+<AppShellRailItem {...railItemLink} icon={glyph} />;
+// @ts-expect-error The slotted destination forwards an anchor ref.
+<AppShellRailItem {...railItemLink} ref={railButton} />;
+// @ts-expect-error A leading slot requires a rendered element.
+<AppShellRailItem label="Home" leading={glyph} />;

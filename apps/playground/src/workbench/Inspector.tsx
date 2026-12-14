@@ -648,6 +648,9 @@ export function Inspector({
         aria-label="Preview"
         tabIndex={0}
       >
+        {component.preview?.caption && (
+          <p className="wb-playground-caption">{component.preview.caption}</p>
+        )}
         {preview}
       </div>
       <PlaygroundPanels

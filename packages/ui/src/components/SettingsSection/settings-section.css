@@ -1,0 +1,74 @@
+@layer unica.components {
+  .unica-settings-section {
+    gap: var(--space-16);
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .unica-settings-section:where(:not([hidden], [popover]:not(:popover-open))) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .unica-settings-section-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--space-8) var(--space-16);
+  }
+
+  .unica-settings-section-copy {
+    display: grid;
+    flex: 1 1 18rem;
+    min-inline-size: 0;
+    gap: var(--space-4);
+  }
+
+  .unica-settings-section-action {
+    max-inline-size: 100%;
+    margin-inline-start: auto;
+  }
+
+  .unica-settings-section-action:empty,
+  .unica-settings-section-copy > .unica-text:empty {
+    display: none;
+  }
+
+  .unica-settings-section-action > :where(button, a) {
+    max-inline-size: 100%;
+    white-space: normal;
+  }
+
+  .unica-settings-group {
+    min-inline-size: 0;
+  }
+
+  .unica-settings-group[data-unica-settings-group-layout='rows'] {
+    border: 1px solid var(--card-border);
+    border-radius: var(--surface-m-radius);
+    background: var(--card-bg-subtle);
+  }
+
+  .unica-settings-group[data-unica-settings-group-layout='rows'] > :where(:not([hidden])) {
+    padding: var(--space-12) var(--space-16);
+  }
+
+  .unica-settings-group[data-unica-settings-group-layout='rows']
+    > :where(:not([hidden]))
+    ~ :where(:not([hidden])) {
+    border-block-start: 1px solid var(--card-border-subtle);
+  }
+
+  .unica-settings-group[data-unica-settings-group-layout='fields']:where(
+      :not([hidden], [popover]:not(:popover-open))
+    ) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    align-items: start;
+    gap: var(--space-16);
+  }
+
+  .unica-settings-group[data-unica-settings-group-layout='fields'] > * {
+    min-inline-size: 0;
+  }
+}

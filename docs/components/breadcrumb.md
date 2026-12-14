@@ -22,7 +22,7 @@ export function RunbookLocation() {
 
 | Part | Props and defaults |
 | --- | --- |
-| `Breadcrumb` | Native `nav` attributes and ref. `size="s" \| "m" \| "l"` (default `"m"`) sets the type scale, icon size, and spacing. `underline="always" \| "hover" \| "none"` (default `"always"`) sets the link policy. `separator` accepts a decorative, noninteractive React node (default `"/"`), or `null` for spacing alone. |
+| `Breadcrumb` | Native `nav` attributes and ref. `size="s" \| "m" \| "l"` (default `"m"`) sets the type scale, icon size, and spacing. `overflow="wrap" \| "collapse"` (default `"wrap"`) sets the path layout. `underline="always" \| "hover" \| "none"` (default `"always"`) sets the link policy. `separator` accepts a decorative, noninteractive React node (default `"/"`), or `null` for spacing alone. `messages` overrides the ancestor disclosure strings. |
 | `BreadcrumbLink` | Native anchor attributes and ref. Supply a string `href` for an available native link, or use `asChild` with an anchor or router adapter. `disabled` and `iconOnly` default to `false`. A link can override the trail's `underline` policy. |
 | `BreadcrumbPage` | Native `span` attributes and ref. Renders static content with `aria-current="page"`. |
 
@@ -67,6 +67,22 @@ With `target="_blank"`, native and slotted anchors receive `noopener noreferrer`
 
 ## Layout and themes
 
-Sizes S, M, and L use Caption L, Body S, and Body M. Links have targets of at least 24 × 24 CSS pixels with a fine pointer and 48 × 48 with a coarse pointer. At narrow widths the trail wraps between items, then within labels when needed. The full path and all of its addresses stay available. Wrap mixed-direction labels in `bdi` when needed.
+Sizes S, M, and L use Caption L, Body S, and Body M. Links have targets of at least 24 × 24 CSS pixels with a fine pointer and 48 × 48 with a coarse pointer. In the default `overflow="wrap"` mode, the complete trail wraps between items, then within labels when needed. Wrap mixed-direction labels in `bdi` when needed.
+
+Use `overflow="collapse"` in a bounded header slot. The trail fits on one line and takes its share of a flex row. When all links no longer fit, the first and last items stay in view and the ellipsis opens the intermediate ancestors in a non-modal dialog. The last label gets priority for available text space. Ellipsized labels keep their full accessible names. Paths with one or two items can shorten their labels without a disclosure. If the slot is narrower than the minimum hit areas, the trail itself scrolls horizontally.
+
+```tsx
+<AppShellHeader actions={actions}>
+  <Breadcrumb overflow="collapse" aria-label="Runbook location">
+    <BreadcrumbLink href="/workspace">Engineering</BreadcrumbLink>
+    <BreadcrumbLink href="/runbooks">Runbooks</BreadcrumbLink>
+    <BreadcrumbPage>Restore from snapshot backup</BreadcrumbPage>
+  </Breadcrumb>
+</AppShellHeader>
+```
+
+Translate `ancestors` (default “Ancestors”) and `closeAncestors` (default “Close ancestors”) through `UnicaProvider.messages.breadcrumb` or the trail’s `messages` prop. Ancestor links keep their DOM identity and local state as they move between the trail and panel. Opening the panel focuses its first available link or the panel itself. If the focused ancestor is removed while the panel stays open, focus goes to the nearest available ancestor or the panel. Escape and the close button return focus to the ellipsis. When a resize removes the ellipsis, focus goes to a restored link or to the trail landmark.
+
+An accepted primary link activation closes the panel. Modified and middle clicks, context menus, and downloads retain native behavior. A click handler that calls `preventDefault()` leaves the disclosure open. In a persistent header, give `Breadcrumb` the router’s committed location key, such as `key={location.key}`. A successful client-side navigation then replaces the old path and its disclosure, while a blocked transition keeps them available.
 
 The trail inherits its host surface on Base and Overlay. It uses theme foregrounds and focus ink, system colors in forced-colors mode, and immediate feedback in Pixel or with reduced motion.

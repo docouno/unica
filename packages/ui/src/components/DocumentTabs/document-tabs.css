@@ -125,7 +125,7 @@
     --element-radius: var(--surface-s-radius);
     position: fixed;
     margin: 0;
-    padding: var(--space-4);
+    padding: var(--space-4) var(--space-2);
     inline-size: 300px;
     max-inline-size: var(--overlay-available-width, 100%);
     max-block-size: min(320px, var(--overlay-available-height, 50vh));
@@ -139,6 +139,7 @@
   }
   .unica-document-tabs-choices {
     display: grid;
+    padding-inline: var(--space-2);
     gap: var(--space-2);
     min-block-size: 0;
     overflow: auto;

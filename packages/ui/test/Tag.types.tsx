@@ -37,7 +37,7 @@ const group: Server.TagGroupProps = {
   emptyFocusRef: createRef<HTMLButtonElement>(),
   maxVisible: undefined,
 } satisfies TagGroupProps;
-const tag: Server.TagProps = {
+const tag = {
   children: 'Release',
   onRemove: ignore,
   removeLabel: 'Remove Release',
@@ -47,7 +47,7 @@ const tag: Server.TagProps = {
   iconLeft: glyph,
   style: { '--tag-max-width': '140px' },
   loading: undefined,
-} satisfies TagProps;
+} satisfies Server.TagProps;
 
 export function TagExamples(): ReactElement {
   return (

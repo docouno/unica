@@ -604,7 +604,11 @@ export function EditablePicker<TOption extends EditablePickerOption>({
             )}
           </div>
         )}
-        <div ref={rail} className="unica-scrollbar unica-editable-picker-rail">
+        <div
+          ref={rail}
+          data-unica-scrollbar="always"
+          className="unica-scrollbar unica-editable-picker-rail"
+        >
           {opened && notice && (
             <PickerNotice
               notice={notice}

@@ -68,20 +68,52 @@ for (const [index, theme] of THEMES.entries()) {
       assert.ok(ratio >= 4.5, `${theme} ${part}: ${ratio.toFixed(2)}:1`);
     }
 
-    // Sample the edge ink against the same painted row behind its metadata.
-    const edgeInk = await active.evaluate((row) => {
-      const style = getComputedStyle(row);
-      return style.borderInlineStartStyle === 'solid' &&
-        parseFloat(style.borderInlineStartWidth) >= 1
-        ? style.borderInlineStartColor
-        : 'transparent';
+    const separators = active.locator('.unica-kbd-separator');
+    assert.equal(await separators.count(), 2);
+    for (const separator of await separators.all()) {
+      const ratio = await textContrast(separator);
+      assert.ok(ratio >= 4.5, `${theme} key separator: ${ratio.toFixed(2)}:1`);
+    }
+
+    const title = active.locator('.unica-command-item-title');
+    const titleContrast = await textContrast(title);
+    assert.ok(titleContrast >= 4.5, `${theme} active title: ${titleContrast.toFixed(2)}:1`);
+    const appearance = () =>
+      active.evaluate((row) => {
+        const style = getComputedStyle(row);
+        return {
+          fill: style.backgroundColor,
+          weight: Number(
+            getComputedStyle(row.querySelector('.unica-command-item-title')).fontWeight,
+          ),
+          uniform: [style.borderTopColor, style.borderRightColor, style.borderBottomColor].every(
+            (ink) => ink === style.borderLeftColor,
+          ),
+          leading: getComputedStyle(row, '::before').content,
+        };
+      });
+    const highlighted = await appearance();
+    await input.press('ArrowDown');
+    const idle = await appearance();
+    assert.ok(highlighted.uniform);
+    assert.equal(highlighted.leading, 'none');
+    assert.notEqual(highlighted.fill, idle.fill);
+    assert.ok(highlighted.weight > idle.weight);
+
+    const dividers = await page.locator('dialog.unica-command-palette:modal').evaluate((node) => {
+      const header = getComputedStyle(node.querySelector('.unica-command-input-bar'));
+      const footer = getComputedStyle(node.querySelector('.unica-command-footer'));
+      const ctx = document.createElement('canvas').getContext('2d');
+      ctx.fillStyle = header.borderBlockEndColor;
+      ctx.fillRect(0, 0, 1, 1);
+      return {
+        widths: [header.borderBlockEndWidth, footer.borderBlockStartWidth],
+        match: header.borderBlockEndColor === footer.borderBlockStartColor,
+        alpha: ctx.getImageData(0, 0, 1, 1).data[3] / 255,
+      };
     });
-    const meta = active.locator('.unica-command-item-meta');
-    await meta.evaluate((node, color) => {
-      node.style.color = color;
-    }, edgeInk);
-    const signalContrast = await textContrast(meta);
-    assert.ok(signalContrast >= 3, `${theme} active edge: ${signalContrast.toFixed(2)}:1`);
+    assert.deepEqual(dividers.widths, ['1px', '1px']);
+    assert.ok(dividers.match && dividers.alpha > 0.1 && dividers.alpha < 0.2);
   };
   const direction = index % 2 ? 'rtl' : 'ltr';
   themeCases[`CommandTrigger aligns shortcut concentrically in ${theme} ${direction}`] = async ({
@@ -204,6 +236,27 @@ export default {
       await hint.evaluate((node) => getComputedStyle(node).contentVisibility),
       'visible',
     );
+  },
+
+  'CommandPalette emphasizes plain children when navigating without titles': async ({
+    page,
+    mount,
+  }) => {
+    await mount('command-palette-ranking', { theme: 'soft-light' });
+    const input = page.getByRole('combobox');
+    const active = page.locator('[role="option"][aria-selected="true"]');
+    await active.waitFor();
+    const weight = (name) =>
+      page
+        .getByRole('option', { name })
+        .locator('.unica-command-item-body')
+        .evaluate((body) => Number(getComputedStyle(body).fontWeight));
+    assert.ok((await weight('Alpha')) > (await weight('Beta')));
+    await input.press('ArrowDown');
+    assert.equal(await active.textContent(), 'Beta');
+    assert.ok((await weight('Beta')) > (await weight('Alpha')));
+    await page.emulateMedia({ contrast: 'more' });
+    assert.equal(await active.evaluate((node) => getComputedStyle(node).outlineStyle), 'solid');
   },
 
   'CommandPalette follows staged rankings until the user chooses a result': async ({
@@ -446,6 +499,59 @@ export default {
       }
     },
 
+  'CommandPalette reserves metadata and badges beside long results on narrow screens': async ({
+    page,
+    mount,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    for (const direction of ['ltr', 'rtl']) {
+      await mount('command-palette', { theme: 'frost-dark', direction, textScale: 120 });
+      await page.getByTestId('trigger-s').click();
+      const dialog = page.locator('dialog.unica-command-palette:modal');
+      await dialog.waitFor();
+      await assertFocused(page.getByRole('combobox'));
+      const rules = await dialog.evaluate((node) => [
+        getComputedStyle(node.querySelector('.unica-command-input-bar')).borderBlockEndColor,
+        getComputedStyle(node.querySelector('.unica-command-footer')).borderBlockStartColor,
+      ]);
+      assert.equal(rules[0], rules[1]);
+      for (const name of [/Create a new workspace/, /Q4 Release Notes/, /Archive workspace/]) {
+        const option = dialog.getByRole('option', { name });
+        const layout = await option.evaluate((row) => {
+          const part = (slot) => row.querySelector('.unica-command-item-' + slot);
+          const body = part('body').getBoundingClientRect();
+          const aside = part('aside').getBoundingClientRect();
+          const trailing = part('trailing').getBoundingClientRect();
+          const meta = part('meta').getBoundingClientRect();
+          const box = row.getBoundingClientRect();
+          const gap = (a, b) => Math.max(a.left, b.left) - Math.min(a.right, b.right);
+          return {
+            separated: gap(body, aside) >= 8 || aside.top - body.bottom >= 3,
+            keys: [...part('trailing').querySelectorAll('kbd')].map((key) => {
+              const cap = key.getBoundingClientRect();
+              return cap.left >= box.left && cap.right <= box.right && cap.bottom <= box.bottom;
+            }),
+            innerGap: gap(meta, trailing),
+            metaWidth: meta.width,
+            inside: trailing.left > box.left && trailing.right < box.right,
+            intact: part('trailing').scrollWidth <= part('trailing').clientWidth,
+            clipped: part('description').scrollWidth > part('description').clientWidth,
+          };
+        });
+        assert.ok(
+          layout.separated && layout.innerGap >= 4 && layout.metaWidth >= 24,
+          JSON.stringify(layout),
+        );
+        assert.ok(layout.inside && layout.intact, JSON.stringify(layout));
+        if (name.test('Archive workspace')) {
+          assert.deepEqual(layout.keys, [true, true, true]);
+        } else {
+          assert.ok(layout.clipped, JSON.stringify(layout));
+        }
+      }
+    }
+  },
+
   'CommandPalette honors forced-colors and reduced-motion': async ({ page, mount }) => {
     await mount('command-palette', {
       theme: 'soft-dark',
@@ -455,18 +561,53 @@ export default {
     await page.getByTestId('trigger-s').click();
     const dialog = page.locator('dialog.unica-command-palette:modal');
     await dialog.waitFor();
-    const active = await dialog
-      .getByRole('option')
-      .first()
-      .evaluate((row) => {
-        const style = getComputedStyle(row);
-        const meta = getComputedStyle(row.querySelector('.unica-command-item-meta'));
-        return {
-          duration: style.transitionDuration,
-          visibleInk: meta.color !== style.backgroundColor,
-          visibleEdge: style.borderInlineStartColor !== style.backgroundColor,
-        };
-      });
-    assert.deepEqual(active, { duration: '0s', visibleInk: true, visibleEdge: true });
+    const active = dialog.locator('[data-unica-command-active]');
+    const style = await active.evaluate((row) => {
+      const css = getComputedStyle(row);
+      return {
+        duration: css.transitionDuration,
+        visibleEdge: css.borderInlineStartColor !== css.backgroundColor,
+        adjustment: css.forcedColorAdjust,
+      };
+    });
+    assert.deepEqual(style, { duration: '0s', visibleEdge: true, adjustment: 'none' });
+
+    // A Canvas backplate can cover the system highlight even when computed colors differ.
+    await page.getByRole('combobox').press('ArrowDown');
+    for (const colorScheme of ['light', 'dark']) {
+      await page.emulateMedia({ colorScheme, forcedColors: 'active', reducedMotion: 'reduce' });
+      for (const part of [
+        '.unica-command-item-title',
+        '.unica-command-item-meta',
+        '.unica-kbd-separator',
+      ]) {
+        const label = active.locator(part).first();
+        const pixels = await label.screenshot();
+        const visible = await label.evaluate(async (_, png) => {
+          const image = await createImageBitmap(
+            await (await fetch(`data:image/png;base64,${png}`)).blob(),
+          );
+          const context = new OffscreenCanvas(image.width, image.height).getContext('2d');
+          context.drawImage(image, 0, 0);
+          const { data } = context.getImageData(0, 0, image.width, image.height);
+          // A solid backplate has just two edges. Look for glyphs within a scanline.
+          const rgba = new Uint32Array(data.buffer);
+          for (let y = 0; y < image.height; y++) {
+            let edges = 0;
+            for (let x = 1; x < image.width; x++) {
+              const i = y * image.width + x;
+              if (rgba[i] !== rgba[i - 1]) {
+                edges++;
+              }
+            }
+            if (edges > 4) {
+              return true;
+            }
+          }
+          return false;
+        }, pixels.toString('base64'));
+        assert.ok(visible, `${colorScheme} ${part} must paint visible text`);
+      }
+    }
   },
 };

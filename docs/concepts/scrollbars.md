@@ -19,11 +19,19 @@ Touch-primary browsers and Firefox retain standard native geometry with `scrollb
 
 Apply the recipe to the real scroll owner. In [Popover](../components/popover.md#placement-and-material), Body scrolls in the normal layout and the whole panel scrolls when there is too little room for the header and actions. Keep decorative layers within the bounds and leave space for focus rings inside clipped content. The owner sets its own overflow and can reserve a stable gutter where content width needs it.
 
-HoverCard reading areas and Menu lists inset the native scroll owner 4 px inside the border on all four sides. The thumb clears the inline rim and the outer corners. Menu uses this inset for its row clearance. HoverCard adds 12 px of inner padding to preserve its 16 px content inset. The scroll owner's radius subtracts both the 1 px border and 4 px inset from the outer radius, clamped to zero. The same spacing applies in RTL and to system scrollbar fallbacks.
+## Choice lists
+
+An overflowing list of actions or options needs a persistent cue while the user is deciding. Menu, Listbox, Select options, the shared Combobox and Autocomplete rail, CommandPalette results and the DocumentTabs picker use `data-unica-scrollbar="always"` on the native scroll owner. This overrides provider auto-hide only for that element. The platform may still hide an overlay scrollbar. Reading regions and general-purpose popovers follow their surrounding preference.
+
+Split a framed list’s normal inline inset evenly outside and inside its scrollport. A compact 4 px inset gives 2 px on each side of the native track. An 8 px inset gives 4 px on each side. The desktop thumb’s transparent borders add 3 px on either side, leaving equal visible gaps of 5 px or 7 px. The panel or a nested list can supply its share of the inset. Mirror the layout in RTL. Use automatic overflow so a list that fits reserves no track.
+
+## Reading regions and panels
+
+HoverCard reading areas inset the native scroll owner 4 px inside the border on all four sides. The thumb clears the inline rim and the outer corners. HoverCard adds 12 px of inner padding to preserve its 16 px content inset. The scroll owner's radius subtracts both the 1 px border and 4 px inset from the outer radius, clamped to zero. The same spacing applies in RTL and to system scrollbar fallbacks.
 
 Modal and Drawer inset the scrolling body 4 px from the inline boundaries and the adjacent header and footer. The body compensates for this inset in its inline padding. The scrollbar recipe follows the scroll owner when a short window switches to whole-panel scrolling.
 
-Horizontal panel tabs keep the inline scroll owner and use in-row chevrons at overflowing edges. The strip has a single visual row with the selection rule and chevrons. Soft and Frost fade the tabs into the clear area beside a chevron. Pixel clips the row at the straight edge of that area. See [Tabs](../components/tabs.md#distribution-and-overflow). The open-document strip also hides its horizontal scrollbar and keeps its native scroll viewport. Its all-documents button opens a list of destinations. The AppShell canvas scrolls independently in contained mode, while document mode lets the page scroll. [AppShell scrolling](../components/app-shell.md#geometry-and-scrolling) · [DocumentTabs](../components/app-shell.md#open-documents)
+Horizontal panel tabs keep the inline scroll owner and use in-row chevrons at overflowing edges. The strip has a single visual row with the selection rule and chevrons. Soft and Frost fade the tabs into the clear area beside a chevron. Pixel clips the row at the straight edge of that area. See [Tabs](../components/tabs.md#distribution-and-overflow). The open-document strip also hides its horizontal scrollbar and keeps its native scroll viewport. Its all-documents button opens a list of destinations. The AppShell canvas scrolls independently in contained mode, while document mode lets the page scroll. [AppShell scrolling](../components/app-shell.md#geometry-and-scrolling) · [DocumentTabs](../components/document-tabs.md)
 
 Authored scrollbar parts use the default arrow cursor. Content cursors and native resize cursors remain independent. Track clicks and thumb dragging stay native.
 

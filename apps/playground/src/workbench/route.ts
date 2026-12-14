@@ -84,6 +84,12 @@ export function parseStatesMode(modeParam: string | null): StatesMode {
   return 'overview';
 }
 
+function defaultThemeForItem(config: WorkbenchConfig, item: string): WorkbenchTheme | undefined {
+  const themeId = config.components.find((component) => component.id === item)?.preview
+    ?.defaultTheme;
+  return config.themes.find((theme) => theme.id === themeId);
+}
+
 export function readRoute(search: string, config: WorkbenchConfig): WorkbenchRoute {
   const params = new URLSearchParams(search);
   const item = params.get('item') ?? config.components[0]?.id ?? config.scenes[0]?.id ?? '';
@@ -96,18 +102,22 @@ export function readRoute(search: string, config: WorkbenchConfig): WorkbenchRou
       ? soloParam
       : undefined;
 
+  const defaultTheme =
+    !solo && !params.has('family') && !params.has('scheme')
+      ? defaultThemeForItem(config, item)
+      : undefined;
   const familyParam = params.get('family');
   const family =
     !solo && familyParam !== null && config.themes.some((theme) => theme.family === familyParam)
       ? familyParam
-      : 'all';
+      : (defaultTheme?.family ?? 'all');
   const schemeParam = params.get('scheme');
   const scheme =
     !solo &&
     (schemeParam === 'dark' || schemeParam === 'light') &&
     selectThemes(config.themes, family, schemeParam).length
       ? schemeParam
-      : 'both';
+      : (defaultTheme?.colorScheme ?? 'both');
 
   const componentTabs = resolveComponentTabs(config);
   const defaultTab = componentTabs[0]!;
@@ -176,14 +186,18 @@ export function routeSearch(
   }
   const validSolo =
     route.solo && config.themes.some((theme) => theme.id === route.solo) ? route.solo : undefined;
+  const defaultTheme = defaultThemeForItem(config, route.item);
   if (validSolo) {
     params.set('solo', validSolo);
-  } else {
+  } else if (route.family !== defaultTheme?.family || route.scheme !== defaultTheme?.colorScheme) {
     if (route.family !== 'all') {
       params.set('family', route.family);
     }
     if (route.scheme !== 'both') {
       params.set('scheme', route.scheme);
+    }
+    if (defaultTheme && route.family === 'all' && route.scheme === 'both') {
+      params.set('family', 'all');
     }
   }
   if (activeTab?.kind === 'states' && route.slice) {

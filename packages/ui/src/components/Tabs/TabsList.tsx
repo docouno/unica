@@ -4,7 +4,7 @@ import { useRovingFocus } from '../../core/collections/useRovingFocus.js';
 import { composeEventHandlers } from '../../core/composeEventHandlers.js';
 import { cx, dataFlag } from '../../core/cx.js';
 import { warnOnce } from '../../core/devWarning.js';
-import { getComputedStyleSafe, getDefaultView, matchesSafe } from '../../core/dom.js';
+import { composedAncestors, getDefaultView, matchesSafe } from '../../core/dom.js';
 import { observeFocusTransfer } from '../../core/focus-transfer.js';
 import { observeControlPath } from '../../core/forms/observeControlPath.js';
 import { defineGlyph } from '../../core/glyph.js';
@@ -34,8 +34,6 @@ const listReserved = /* @__PURE__ */ new Set([
   'role',
   'tabindex',
 ]);
-const layoutAttributes = ['dir', 'class', 'style'] as const;
-
 /** Names the tablist and provides roving focus and local horizontal scrolling. */
 export function TabsList({
   distribution,
@@ -74,13 +72,8 @@ export function TabsList({
     };
     return mergeRefs(viewport, register, ref);
   }, [attachList, ref]);
-  const { start, end, rtl, hints, sync, update, reveal, markBrowsing, browse } = useTabsLayout(
-    viewport,
-    committedItems,
-    selected,
-    orientation,
-    distribution,
-  );
+  const { start, end, rtl, hints, sync, metricsChanged, update, reveal, markBrowsing, browse } =
+    useTabsLayout(viewport, committedItems, selected, orientation);
   const entry = getEntryItem(items, selected)?.key ?? null;
   const roving = useRovingFocus<HTMLButtonElement>({
     items,
@@ -121,48 +114,51 @@ export function TabsList({
     if (!list || !view) {
       return;
     }
-    const observe = (): void => {
+    const observe = (records: MutationRecord[]): void => {
+      // Density can be driven by any attribute, even when equal tracks
+      // keep every observed box the same size.
+      if (records.every(({ target }) => !list.contains(target))) {
+        if (metricsChanged()) {
+          sync();
+        }
+        return;
+      }
+      // Positioned hints share the strip's DOM but never contribute to its width.
+      if (
+        records.every(
+          ({ target }) =>
+            target instanceof view.Element && list.contains(target.closest('[popover]')),
+        )
+      ) {
+        return;
+      }
       publish();
       sync();
     };
-    // The path also catches disabled fieldsets and first-legend changes outside the list.
-    const readingArea = (): string => {
-      const css = getComputedStyleSafe(list);
-      return `${css?.direction ?? ''}:${css?.scrollPaddingInlineStart ?? ''}`;
-    };
-    let previousArea = readingArea();
+    // The root publishes the initial collection once sibling panel refs have attached.
     let observing = false;
-    const stopPath = observeControlPath(
-      list,
-      () => {
-        if (!observing) {
-          return;
-        }
+    const stopPath = observeControlPath(list, () => {
+      if (observing) {
         publish();
-        const nextArea = readingArea();
-        // Installing or removing our own arrows changes the frame's children,
-        // but only inherited geometry changes should interrupt a browse.
-        if (nextArea !== previousArea) {
-          previousArea = nextArea;
-          sync();
-        }
-      },
-      layoutAttributes,
-    );
+      }
+    });
     observing = true;
     const content = new view.MutationObserver(observe);
     content.observe(list, {
       attributes: true,
-      attributeFilter: ['disabled', 'dir'],
+      attributeFilter: ['disabled', 'dir', 'style', 'class'],
       childList: true,
       characterData: true,
       subtree: true,
     });
+    for (const parent of composedAncestors(list.parentElement)) {
+      content.observe(parent, { attributes: true });
+    }
     return () => {
       stopPath();
       content.disconnect();
     };
-  }, [publish, sync]);
+  }, [metricsChanged, publish, sync]);
 
   const label = nonBlank(ariaLabel);
   const labelledBy = nonBlank(ariaLabelledBy);
@@ -177,7 +173,7 @@ export function TabsList({
   return (
     <div
       className={cx('unica-tabs-frame', className)}
-      style={hidden ? { ...style, display: 'none' } : style}
+      style={{ ...style, ...(hidden && { display: 'none' }) }}
       dir={dir}
       hidden={hidden}
       inert={inert}

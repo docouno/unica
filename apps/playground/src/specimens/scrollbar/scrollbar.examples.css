@@ -9,12 +9,7 @@
   max-block-size: min(352px, var(--overlay-available-height, 352px));
 }
 
-.scrollbar-demo-code {
-  max-block-size: 192px;
-}
-
-.scrollbar-demo-body:focus-visible,
-.scrollbar-demo-stack .code-block-proto:focus-visible {
+.scrollbar-demo-body:focus-visible {
   outline: 2px solid var(--focus-ring-color);
   outline-offset: -2px;
 }

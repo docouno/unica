@@ -1,5 +1,7 @@
 import {
   AppShellLeftRail,
+  AppShellRailItem,
+  Avatar,
   defineGlyph,
   Icon,
   IconButton,
@@ -7,8 +9,9 @@ import {
   NavItem,
   NavList,
   Popover,
-  PopoverBody,
+  PopoverClose,
   PopoverContent,
+  PopoverHeader,
   PopoverTrigger,
   Tooltip,
   TreeItem,
@@ -108,42 +111,27 @@ export interface ShortcutHint {
 }
 
 function RailAccount({ inNavigation }: { readonly inNavigation: boolean }): ReactElement {
-  const trigger = (
-    <PopoverTrigger
-      className={inNavigation ? 'folio-rail-destination folio-rail-text' : 'folio-rail-account'}
-      aria-label="Account"
-    >
-      {inNavigation ? (
-        <>
-          <Icon usage="slot" icon={UserCircleGlyph} />
-          Account
-        </>
-      ) : (
-        'PE'
-      )}
-    </PopoverTrigger>
-  );
   return (
     <Popover>
-      {inNavigation ? (
-        trigger
-      ) : (
-        <Tooltip side="end" label="Account">
-          {trigger}
-        </Tooltip>
-      )}
+      <PopoverTrigger asChild>
+        <AppShellRailItem
+          label="Account"
+          leading={<Avatar size="xs" name="Platform engineer" alt="" />}
+        />
+      </PopoverTrigger>
       <PopoverContent
         size="s"
+        width="auto"
         side={inNavigation ? 'bottom' : 'end'}
         align="end"
         aria-label="Account details"
-        className="folio-account-popover"
       >
-        <PopoverBody>
+        <PopoverHeader>
           <span className="folio-account-label">
             <Icon usage="slot" icon={UserCircleGlyph} /> Platform engineer
           </span>
-        </PopoverBody>
+          <PopoverClose />
+        </PopoverHeader>
       </PopoverContent>
     </Popover>
   );
@@ -224,7 +212,7 @@ export function WorkspaceStatus(): ReactElement {
   return (
     <div className="folio-workspace-status">
       <span className="folio-branch">
-        <Icon usage="slot" icon={GitBranchGlyph} /> main · eu-central-1
+        <Icon usage="slot" icon={GitBranchGlyph} /> <span>main</span> <span>eu-central-1</span>
       </span>
       <span>Platform Eng</span>
     </div>

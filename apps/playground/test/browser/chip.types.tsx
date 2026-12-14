@@ -54,3 +54,11 @@ const group = createRef<HTMLFieldSetElement>();
 <Chip data-preview="hover">Invalid</Chip>;
 // @ts-expect-error Chip omits indeterminate.
 <Chip indeterminate>Invalid</Chip>;
+
+<Chip disclosure={{ label: 'Techniques', expanded: true, onExpandedChange: () => undefined }}>
+  Art
+</Chip>;
+// @ts-expect-error The disclosure button requires its own name.
+<Chip disclosure={{ expanded: true, onExpandedChange: () => undefined }}>Art</Chip>;
+// @ts-expect-error Standalone disclosures are controlled independently of the checked state.
+<Chip disclosure={{ label: 'Techniques', onExpandedChange: () => undefined }}>Art</Chip>;

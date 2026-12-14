@@ -19,6 +19,18 @@ export default defineConfig({
         { name: 'forms', test: /[/\\]src[/\\]core[/\\]forms[/\\][\w-]+\.tsx?$/ },
         { name: 'overlay', test: /[/\\]src[/\\]core[/\\]overlay[/\\][\w-]+\.ts$/ },
         {
+          name: 'app-shell-hooks',
+          test: /[/\\]src[/\\]components[/\\]AppShell[/\\]use[\w-]+\.ts$/,
+        },
+        {
+          name: 'page-compositions',
+          test: /[/\\]src[/\\]components[/\\](?:AuthCardShell|NavTile|PageHeader|SectionLayout|SettingsSection)[/\\][\w-]+\.tsx?$/,
+        },
+        {
+          name: 'editor-navigation',
+          test: /[/\\]src[/\\](?:internal[/\\]editor[/\\]anchor|components[/\\]SuggestionMenu[/\\]navigation)\.ts$/,
+        },
+        {
           name: 'date-pickers',
           test: /[/\\]src[/\\]components[/\\](?:Calendar|DatePicker|DateRangePicker)[/\\][\w-]+\.tsx?$/,
         },

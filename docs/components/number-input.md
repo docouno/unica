@@ -33,7 +33,7 @@ export function SpendingLimit() {
 | `onValueChange` | `(value: number \| '') => void`. Receives proposals from complete numeric edits, clears and steps. An unfinished edit, unchanged number or prop update leaves the callback silent. |
 | `min`, `max`, `step` | Optional finite bounds. `step` is a positive finite number or `'any'`. An omitted or invalid numeric step uses `1`. Inverted bounds make both actions unavailable. |
 | `size` | `s`, `m` (default) or `l` for heights of 30, 40 or 48 CSS pixels. Use `l` for 44 × 46 px touch targets. |
-| `variant` | `default` frames the field. `ghost` stays borderless and transparent at rest (retaining a subtle status border when `status !== 'neutral'`), shows a soft hover plate, and frames on focus for inline editing. Both adapt to the surrounding theme and overlay surface. |
+| `variant` | `default` frames the field. `ghost` stays borderless and transparent at rest (retaining a subtle status border when `status !== 'neutral'`), shows a neutral hover layer, and frames on focus for inline editing. Both adapt to the surrounding theme and overlay surface. |
 | `width` | `full` (default) fills the slot. `auto` sizes to its amount, actions and feedback with an 8ch minimum basis for the amount group. The shell caps at its container. Long numbers remain horizontally editable and affixes can truncate. |
 | `prefix`, `suffix` | Text decorations outside the numeric value. Include meaningful units in the label or accessible description. |
 | `decrementLabel`, `incrementLabel` | Accessible names for the actions. The defaults are `Decrease value` and `Increase value`, including when a label is blank. |

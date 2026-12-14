@@ -1,6 +1,7 @@
 import { Children, Fragment, isValidElement } from 'react';
 import type { ReactElement, ReactNode } from 'react';
-import { cx, dataFlag } from '../../core/cx.js';
+import { cx } from '../../core/cx.js';
+import { CollapsingTrail, WrappingTrail } from './Trail.js';
 import type { BreadcrumbProps } from './types.js';
 import './breadcrumb.css';
 
@@ -25,6 +26,9 @@ export function Breadcrumb({
   size = 'm',
   underline = 'always',
   separator = '/',
+  overflow = 'wrap',
+  messages,
+  tabIndex,
   'aria-label': label,
   'aria-labelledby': labelledBy,
   dangerouslySetInnerHTML,
@@ -45,25 +49,16 @@ export function Breadcrumb({
       aria-label={label ?? (labelledBy?.trim() ? undefined : 'Breadcrumb')}
       aria-labelledby={labelledBy}
       className={cx('unica-breadcrumb', className)}
+      data-unica-breadcrumb-overflow={overflow}
       data-unica-breadcrumb-size={size}
       data-unica-breadcrumb-underline={underline}
+      tabIndex={tabIndex ?? (overflow === 'collapse' ? -1 : undefined)}
     >
-      <ol
-        className="unica-breadcrumb-list"
-        role="list"
-        data-unica-breadcrumb-spacing-only={dataFlag(separator === null)}
-      >
-        {items.map((item, index) => (
-          <li key={item.key} className="unica-breadcrumb-item">
-            {index > 0 && separator !== null && (
-              <span className="unica-breadcrumb-separator" aria-hidden="true">
-                {separator}
-              </span>
-            )}
-            <span className="unica-breadcrumb-label">{item}</span>
-          </li>
-        ))}
-      </ol>
+      {overflow === 'collapse' ? (
+        <CollapsingTrail items={items} separator={separator} messages={messages} />
+      ) : (
+        <WrappingTrail items={items} separator={separator} />
+      )}
     </nav>
   );
 }

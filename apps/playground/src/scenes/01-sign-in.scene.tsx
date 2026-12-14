@@ -1,20 +1,19 @@
 import {
+  AuthCardShell,
   Badge,
-  Card,
+  Button,
   Checkbox,
   Divider,
+  FormField,
   Input,
   Link,
   SegmentedControl,
   Text,
-  Title,
 } from '@docouno/unica';
 import { useId, useState } from 'react';
 import type { ReactElement } from 'react';
 import { GithubLogoIcon, KeyIcon } from '@phosphor-icons/react';
 import { BrandMark } from './folio/folio.navigation.js';
-import { Button } from '@docouno/unica';
-import { FormField } from '@docouno/unica';
 import { defineScene } from '../workbench/types.js';
 import { FolioScene } from './folio/folio.shared.js';
 
@@ -52,15 +51,11 @@ function SignInScene(): ReactElement {
         </div>
       </header>
       <div className="folio-auth-stage">
-        <Card className="folio-auth-card">
-          <div className="folio-stack">
-            <Title as="h1" size="heading-m">
-              {mode === 'sign-in' ? 'Sign in to Folio' : 'Join your workspace'}
-            </Title>
-            <Text size="body-s" color="secondary">
-              Continue to your engineering runbooks and architecture corpus.
-            </Text>
-          </div>
+        <AuthCardShell
+          className="folio-auth-shell"
+          title={mode === 'sign-in' ? 'Sign in to Folio' : 'Join your workspace'}
+          description="Continue to your engineering runbooks and architecture corpus."
+        >
           <SegmentedControl
             aria-label="Account access mode"
             width="full"
@@ -152,7 +147,7 @@ function SignInScene(): ReactElement {
               {message}
             </Text>
           )}
-        </Card>
+        </AuthCardShell>
         <div className="folio-auth-compliance">
           <Badge size="s" status="success" dot>
             SOC 2 Type II
@@ -188,6 +183,7 @@ export default defineScene({
   group: 'Folio',
   defaultViewport: 1440,
   uses: [
+    'auth-card-shell',
     'badge',
     'button',
     'card',

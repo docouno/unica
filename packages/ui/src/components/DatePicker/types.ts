@@ -36,6 +36,7 @@ export type DateEditorProps = Pick<ComponentPropsWithRef<'input'>, EditorAttribu
   DateDisplayProps & {
     readonly [attribute: `data-${string}`]: DataAttributeValue;
     readonly size?: ControlSize | undefined;
+    readonly width?: 'full' | 'auto' | undefined;
     readonly variant?: FieldVariant | undefined;
     readonly status?: FieldStatus | undefined;
     readonly disabled?: boolean | undefined;

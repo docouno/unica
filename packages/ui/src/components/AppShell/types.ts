@@ -1,6 +1,5 @@
 import type { ComponentPropsWithRef, ReactElement, ReactNode, Ref } from 'react';
 import type { PanelResizeDetail } from '../../core/adaptivePanelSize.js';
-import type { GlyphSource } from '../../core/glyph.js';
 import type { AppShellMessages, MessageOverrides } from '../../core/messages.js';
 
 export type { AppShellMessages } from '../../core/messages.js';
@@ -42,7 +41,8 @@ export type AppShellLeftRailProps = Omit<
   };
 
 interface AppShellRailItemOptions {
-  readonly icon: GlyphSource;
+  /** Passive icon or avatar displayed before the label in both presentations. */
+  readonly leading: ReactElement;
   readonly label: string;
   readonly shortcut?: string | undefined;
   readonly active?: boolean | undefined;
@@ -119,6 +119,8 @@ export interface AppShellAsideProps extends Omit<
   readonly bodyLayout?: AppShellAsideBodyLayout | undefined;
   readonly onPresentationChange?: ((mode: AppShellPresentation) => void) | undefined;
 }
+
+export type AppShellPaneProps = Omit<AppShellAsideProps, 'bodyLayout' | 'onPresentationChange'>;
 
 export interface AppShellHeaderProps extends Omit<
   ComponentPropsWithRef<'div'>,

@@ -1,12 +1,13 @@
 import { useMemo, useRef } from 'react';
 import type { FocusEvent, KeyboardEvent, ReactElement } from 'react';
-import { cx } from '../../core/cx.js';
+import { cx, dataFlag } from '../../core/cx.js';
 import { warnOnce } from '../../core/devWarning.js';
 import { matchesSafe } from '../../core/dom.js';
 import { mergeRefs } from '../../core/mergeRefs.js';
 import { nonBlank } from '../../core/passiveRoot.js';
 import { CloseGlyph } from '../../internal/glyphs/index.js';
 import { Icon } from '../Icon/index.js';
+import { Link } from '../Link/index.js';
 import { Spinner } from '../Progress/index.js';
 import { TooltipView } from '../Tooltip/Tooltip.js';
 import { getTagText, tagRootAttributes } from './attributes.js';
@@ -26,7 +27,7 @@ export function isModifiedTagKey(event: KeyboardEvent<HTMLElement>): boolean {
   );
 }
 
-/** Display one assigned value with a native remove action. */
+/** Display one assigned value with separate navigation and removal targets. */
 export function Tag(props: TagProps): ReactElement {
   return <TagView props={props} />;
 }
@@ -42,6 +43,8 @@ interface TagViewProps {
 export function TagView({
   props: {
     children,
+    href,
+    asChild,
     textValue,
     status = 'neutral',
     size = 'm',
@@ -69,7 +72,8 @@ export function TagView({
   const text = getTagText(children, textValue);
   const valid =
     text !== undefined && nonBlank(removeLabel) !== undefined && typeof onRemove === 'function';
-  if (!valid) {
+  const linked = asChild || href !== undefined;
+  if (!valid && (!linked || onRemove !== undefined || removeLabel !== undefined)) {
     warnOnce(
       'tag-action',
       'Tag requires a nonempty value, a removeLabel, and an onRemove handler.',
@@ -79,11 +83,16 @@ export function TagView({
   const fieldsetDisabled = useTagFieldset(buttonRef, valid && loading && !disabled);
   const busy = loading && !disabled && !fieldsetDisabled;
   const unavailable = busy || removalPaused;
-  const clipped = useClippedLabel(labelRef, children, text, 'data-unica-tag-layout');
+  const clipped = useClippedLabel(
+    labelRef,
+    children,
+    linked ? undefined : text,
+    'data-unica-tag-layout',
+  );
 
   return (
     <TooltipView
-      label={clipped && props.hidden !== true ? (text ?? '') : ''}
+      label={!linked && clipped && props.hidden !== true ? (text ?? '') : ''}
       align="start"
       focusOnAriaDisabled
     >
@@ -92,6 +101,7 @@ export function TagView({
         ref={ref}
         className={cx('unica-tag', className)}
         data-unica-tag-size={size}
+        data-unica-tag-linked={dataFlag(linked)}
         data-unica-mark-status={status}
         onKeyDown={(event) => {
           onKeyDown?.(event);
@@ -109,9 +119,19 @@ export function TagView({
             <Icon usage="slot" icon={iconLeft} size={size} />
           </span>
         )}
-        <span ref={labelRef} className="unica-tag-label" data-unica-tag-part="label">
-          {children}
-        </span>
+        {asChild ? (
+          <Link asChild tone="inherit" underline="hover" className="unica-tag-anchor">
+            {children}
+          </Link>
+        ) : href !== undefined ? (
+          <Link href={href} tone="inherit" underline="hover" className="unica-tag-anchor">
+            <bdi>{children}</bdi>
+          </Link>
+        ) : (
+          <span ref={labelRef} className="unica-tag-label" data-unica-tag-part="label">
+            {children}
+          </span>
+        )}
         {valid && (
           <button
             ref={mergedRemoveRef}

@@ -237,7 +237,7 @@ export function ViewPreference() {
       mode: 'live',
       reset: true,
       caption:
-        'The two German rails have up to 280px. Arrow through the horizontal choices to reveal their labels, then compare the vertical arrangement and the unequal English labels below.',
+        'Hover or focus a truncated label in the 260px row. The vertical example gives every label space. The 90px row scrolls when the minimum targets cannot fit.',
       render: withOverlaySurface(OverflowExamples, 'border-box'),
     },
     {

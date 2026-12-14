@@ -1,6 +1,6 @@
 export { AppShell, AppShellLeftRail, AppShellTopRail } from './AppShell.js';
 export { AppShellRailItem } from './AppShellRailItem.js';
-export { AppShellAside, AppShellHeader, AppShellSubbar } from './parts.js';
+export { AppShellAside, AppShellHeader, AppShellPane, AppShellSubbar } from './parts.js';
 export { AppShellStage } from './AppShellStage.js';
 export type {
   AppShellAsideBodyLayout,
@@ -8,6 +8,7 @@ export type {
   AppShellHeaderProps,
   AppShellLeftRailProps,
   AppShellMessages,
+  AppShellPaneProps,
   AppShellPanel,
   AppShellPresentation,
   AppShellProps,

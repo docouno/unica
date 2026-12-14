@@ -1,6 +1,5 @@
 @layer unica.components {
   .unica-popover {
-    --_popover-width: 22rem;
     --_popover-padding: var(--surface-m-padding);
     --_popover-gap: var(--surface-m-gap);
     --_popover-close-target: var(--size-s-height);
@@ -8,7 +7,7 @@
     position: fixed;
     inset: 0 auto auto 0;
     margin: 0;
-    inline-size: var(--_popover-width);
+    inline-size: 22rem;
     min-inline-size: 0;
     max-inline-size: var(--overlay-available-width, 100%);
     max-block-size: var(--overlay-available-height, none);
@@ -26,15 +25,25 @@
   }
 
   .unica-popover[data-unica-popover-size='s'] {
-    --_popover-width: 18rem;
     --_popover-padding: var(--surface-s-padding);
     --_popover-gap: var(--surface-s-gap);
   }
 
   .unica-popover[data-unica-popover-size='l'] {
-    --_popover-width: 28rem;
     --_popover-padding: var(--surface-l-padding);
     --_popover-gap: var(--surface-l-gap);
+  }
+
+  .unica-popover[data-unica-popover-width='s'] {
+    inline-size: 18rem;
+  }
+
+  .unica-popover[data-unica-popover-width='l'] {
+    inline-size: 28rem;
+  }
+
+  .unica-popover[data-unica-popover-width='auto'] {
+    inline-size: max-content;
   }
 
   .unica-popover-inner {
@@ -74,6 +83,13 @@
     > .unica-popover-inner > .unica-popover-header:not(:has(> .unica-popover-title)) {
       min-block-size: var(--_popover-close-target);
       padding-inline-end: calc(var(--_popover-close-target) + var(--space-8));
+    }
+
+    &[data-unica-popover-width='auto'] {
+      min-inline-size: min(
+        var(--overlay-available-width, 100%),
+        calc(2 * var(--_popover-padding) + var(--_popover-close-target))
+      );
     }
 
     &:not(:has(> .unica-popover-inner > :is(.unica-popover-header, .unica-popover-title))) {
@@ -132,7 +148,7 @@
 
   @media (hover: hover) {
     .unica-popover-close:enabled:hover {
-      background: var(--neutral-soft-bg);
+      background: var(--neutral-hover-bg);
     }
   }
 

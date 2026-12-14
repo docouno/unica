@@ -85,7 +85,7 @@ export default {
   }) => {
     await page.setViewportSize({ width: 1500, height: 950 });
     await page.goto(new URL('/?item=03-document-collection&solo=soft-light&vp=1440', origin).href);
-    const scene = page.locator('[data-wb-scene]');
+    const scene = page.frameLocator('iframe.folio-workspace-frame');
     const footer = scene.locator('.folio-collection-footer');
     const pager = footer.getByRole('navigation', { name: 'Runbook pages' });
     const range = footer.getByRole('status');

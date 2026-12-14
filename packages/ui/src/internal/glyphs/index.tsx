@@ -267,3 +267,9 @@ export function ErrorCircleGlyph({ className }: GlyphProps): ReactElement {
     />
   );
 }
+
+export function EditGlyph(): ReactElement {
+  return (
+    <Glyph path="M209 18a16 16 0 0 0-23 0L32 172l-8 60 60-8L238 70a16 16 0 0 0 0-23Zm-12 12 29 29-20 20-29-29ZM165 62l29 29L77 208l-34 5 5-34Z" />
+  );
+}

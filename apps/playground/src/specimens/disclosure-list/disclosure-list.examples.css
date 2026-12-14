@@ -1,0 +1,20 @@
+.record-frame-study {
+  display: grid;
+  gap: var(--space-12);
+  inline-size: min(100%, 38rem);
+  min-inline-size: 0;
+}
+
+.record-frame-study-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+
+.record-frame-study-result {
+  margin: 0;
+}
+
+.record-frame-study-result:empty {
+  position: absolute;
+}

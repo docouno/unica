@@ -308,7 +308,7 @@ export function TooltipNestedExample({ ctx }: PreviewProps) {
             Page settings
           </Button>
         </PopoverTrigger>
-        <PopoverContent size="s" align="start">
+        <PopoverContent size="s" width="s" align="start">
           <PopoverHeader>
             <PopoverTitle>Page settings</PopoverTitle>
             <PopoverClose aria-label="Close page settings" />

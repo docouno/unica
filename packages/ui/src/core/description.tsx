@@ -222,12 +222,16 @@ function labelText(element: Element, includeHidden: boolean): string {
   }).join('');
 }
 
-function hasReferencedName(element: Element | null): boolean {
+export function hasReferencedName(element: Element | null, boundary?: Element): boolean {
   if (!element) {
     return false;
   }
   // Explicitly referencing a hidden target includes that target's content.
-  for (let ancestor: Element | null = element; ancestor; ancestor = ancestor.parentElement) {
+  for (
+    let ancestor: Element | null = element;
+    ancestor && ancestor !== boundary;
+    ancestor = ancestor.parentElement
+  ) {
     if (isHidden(ancestor)) {
       return Boolean(labelText(element, true).trim());
     }

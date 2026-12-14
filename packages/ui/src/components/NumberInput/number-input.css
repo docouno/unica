@@ -64,11 +64,14 @@
   @media (forced-colors: none) {
     @media (hover: hover) {
       .unica-number-input[data-unica-number-input-variant='ghost']:where(
-          :hover:not(
-            :has(.unica-number-input-native:disabled, .unica-number-input-native[readonly])
-          )
+          :hover:not(:has(.unica-number-input-native:is(:disabled, [readonly], :focus)))
         ) {
-        background: var(--neutral-soft-bg);
+        background: var(--neutral-hover-bg);
+
+        & .unica-number-input-native::placeholder,
+        & .unica-number-input-affix {
+          color: var(--neutral-hover-fg);
+        }
       }
     }
 
@@ -293,7 +296,7 @@
     border-end-end-radius: max(0px, calc(var(--_radius) - 1px));
   }
   .unica-number-input-action:enabled:hover {
-    background: var(--neutral-soft-bg);
+    background: var(--neutral-hover-bg);
     color: var(--fg-primary);
   }
 

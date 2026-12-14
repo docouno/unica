@@ -11,10 +11,11 @@ export function revealSegment(rail: HTMLDivElement, item: HTMLElement): void {
   if (!styles || !rail.clientWidth) {
     return;
   }
-  const { left, right } = rail.getBoundingClientRect();
+  const { left, right, width } = rail.getBoundingClientRect();
+  const scale = width / Number.parseFloat(styles.width) || 1;
   const cell = item.getBoundingClientRect();
-  const scrollLeft = left + Number.parseFloat(styles.paddingLeft);
-  const scrollRight = right - Number.parseFloat(styles.paddingRight);
+  const scrollLeft = left + Number.parseFloat(styles.paddingLeft) * scale;
+  const scrollRight = right - Number.parseFloat(styles.paddingRight) * scale;
   const canFit = cell.width <= scrollRight - scrollLeft;
   let delta = 0;
   if (canFit) {
@@ -31,11 +32,11 @@ export function revealSegment(rail: HTMLDivElement, item: HTMLElement): void {
     delta = cell.left - scrollLeft;
   }
   if (Math.abs(delta) > 0.01) {
-    rail.scrollBy({ left: delta, behavior: 'instant' });
+    rail.scrollBy({ left: delta / scale, behavior: 'instant' });
   }
 }
 
-function revealCurrentSegment(rail: HTMLDivElement): void {
+export function revealCurrentSegment(rail: HTMLDivElement): void {
   const active = getRootActiveElement(getRootNodeSafe(rail), rail.ownerDocument);
   const focused = rail.contains(active) ? active?.closest<HTMLElement>(itemSelector) : null;
   const chosen = rail
@@ -52,7 +53,6 @@ export function useSegmentedLayout(
   itemStructure: string,
   selected: string | null,
   focused: string | null,
-  dir: string | undefined,
 ): void {
   useIsoLayoutEffect(() => {
     const rail = railRef.current;
@@ -76,7 +76,10 @@ export function useSegmentedLayout(
       const inlineInset = Number.parseFloat(styles.paddingInlineStart);
       // Widths from getBoundingClientRect preserve the fractional overflow that
       // the browser can round away in scrollWidth and clientWidth.
-      const overflow = right - left + 2 * inlineInset > rail.getBoundingClientRect().width + 0.01;
+      const width = rail.getBoundingClientRect().width;
+      const scale = width / Number.parseFloat(styles.width) || 1;
+      // Both inset edges can round down to the browser's layout grid under zoom.
+      const overflow = right - left + 2 * inlineInset * scale > width + 0.05;
       return () => {
         rail.toggleAttribute('data-unica-segmented-overflow', overflow);
         revealCurrentSegment(rail);
@@ -103,5 +106,5 @@ export function useSegmentedLayout(
     if (rail) {
       revealCurrentSegment(rail);
     }
-  }, [railRef, selected, focused, dir]);
+  }, [railRef, selected, focused]);
 }

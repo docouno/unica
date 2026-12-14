@@ -393,7 +393,8 @@ const scenarios = {
   }) => {
     await page.setViewportSize({ width: 1600, height: 1000 });
     await mount('button-consumers');
-    const board = await openWorkbench(page, { item: '08-extensions-empty' });
+    await openWorkbench(page, { item: '08-extensions-empty' });
+    const board = page.frameLocator('iframe.folio-workspace-frame');
     const filter = board.getByRole('textbox', { name: 'Filter connectors' });
     await filter.fill('missing-connector');
     await board.getByText('No installed connectors match this filter.').waitFor();
@@ -402,10 +403,10 @@ const scenarios = {
     await create.focus();
     await pressKeys(page, 'Enter');
     const ready = board.getByRole('heading', { name: 'Webhook sandbox', exact: true });
-    await ready.and(page.locator(':focus')).waitFor();
+    await ready.and(board.locator(':focus')).waitFor();
     await pressKeys(page, 'Tab', 'Space');
     const empty = board.getByRole('heading', { name: 'No webhook sandboxes yet' });
-    await empty.and(page.locator(':focus')).waitFor();
+    await empty.and(board.locator(':focus')).waitFor();
   },
 
   'Empty Workbench uses the public JSX, applies slot precedence and links the shipped guide':

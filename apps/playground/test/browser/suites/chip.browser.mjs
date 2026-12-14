@@ -23,6 +23,125 @@ async function openWorkbenchView(page, query) {
 }
 
 export default {
+  'Chip disclosure keeps its entire target inside a compressed choice': async ({ page, mount }) => {
+    for (const direction of ['ltr', 'rtl']) {
+      await mount('chip', { theme: 'frost-light', direction, textScale: 120 });
+      for (const size of ['s', 'm', 'l']) {
+        const row = page.getByTestId('tight-' + size);
+        const button = row.getByRole('button').first();
+        const choice = row.getByRole('checkbox').first();
+        await button.scrollIntoViewIfNeeded();
+        const old = await button.getAttribute('aria-expanded');
+        const box = await getBox(button);
+        await page.mouse.click(
+          direction === 'ltr' ? box.x + box.width - 2 : box.x + 2,
+          box.y + box.height / 2,
+        );
+        assert.notEqual(await button.getAttribute('aria-expanded'), old);
+        assert.equal(await row.locator('input:checked').count(), 0);
+        await choice.click();
+        assert.ok(await choice.isChecked());
+        assert.ok(
+          await row
+            .locator('.unica-chip-label')
+            .evaluateAll((nodes) => nodes.every((n) => n.clientWidth > 0)),
+        );
+        assert.deepEqual(await getBox(button), box);
+      }
+    }
+  },
+
+  'Chip disclosure keeps form selection, activation and keyboard focus independent': async ({
+    page,
+    mount,
+  }) => {
+    await mount('chip', { theme: 'frost-dark', surface: 'overlay', reducedMotion: 'reduce' });
+    const form = page.locator('#topics');
+    const choice = form.getByRole('checkbox', { name: 'Drawing' });
+    const arrow = form.getByRole('button', { name: 'Drawing techniques' });
+    assert.equal(await arrow.getAttribute('type'), 'button');
+    assert.equal(await arrow.getAttribute('aria-controls'), 'techniques');
+    await choice.focus();
+    await page.keyboard.press('Space');
+    await page.keyboard.press('Tab');
+    await assertFocused(arrow);
+    await page.keyboard.press('Enter');
+    await form.getByText('Ink and charcoal').waitFor();
+    assert.equal(await arrow.getAttribute('aria-expanded'), 'true');
+    assert.deepEqual(await formData(page, 'topics'), [['topic', 'on']]);
+    await form.evaluate((node) => node.reset());
+    assert.deepEqual(await formData(page, 'topics'), []);
+    assert.equal(await arrow.getAttribute('aria-expanded'), 'true');
+    await page.keyboard.press('Space');
+    assert.equal(await arrow.getAttribute('aria-expanded'), 'false');
+    await page.keyboard.press('Shift+Tab');
+    await assertFocused(choice);
+    await form.locator('fieldset').evaluate((node) => {
+      node.disabled = true;
+    });
+    assert.ok(await arrow.isDisabled());
+    assert.ok(await choice.isDisabled());
+    const local = page.getByRole('button', { name: 'Local direction' });
+    const adjacent = page.getByRole('checkbox', { name: 'فن' });
+    assert.ok((await getBox(local)).x < (await getBox(adjacent)).x);
+    await local.click();
+    assert.equal(await local.getAttribute('aria-expanded'), 'true');
+    assert.ok(!(await adjacent.isChecked()));
+    assert.equal(
+      await arrow.evaluate((node) => getComputedStyle(node, '::before').transitionDuration),
+      '0s',
+    );
+  },
+
+  'Chip disclosure preserves adjacent targets and theme corners at both pointer densities': async ({
+    page,
+    mount,
+    watchPage,
+  }) => {
+    for (const [theme, direction, surface] of [
+      ['soft-light', 'ltr', 'base'],
+      ['frost-dark', 'rtl', 'overlay'],
+      ['pixel-light', 'rtl', 'base'],
+    ]) {
+      await mount('chip', { theme, direction, surface, textScale: 120 });
+      const touch = watchPage(await page.context().browser().newPage({ hasTouch: true }));
+      try {
+        await touch.goto(page.url(), { waitUntil: 'commit' });
+        for (const [view, target] of [
+          [page, 24],
+          [touch, 44],
+        ]) {
+          const form = view.locator('#topics');
+          const check = form.getByRole('checkbox');
+          const arrow = form.getByRole('button');
+          await arrow.scrollIntoViewIfNeeded();
+          const a = await getBox(check);
+          const b = await getBox(arrow);
+          assert.ok(a.width >= target && a.height >= target && b.height >= target);
+          assert.equal(b.width, target);
+          const rtl = direction === 'rtl';
+          assert.equal(rtl ? b.x + b.width : a.x + a.width, rtl ? a.x : b.x);
+          const edge = rtl ? b.x + b.width : b.x;
+          const y = b.y + b.height / 2;
+          await view.mouse.click(edge + (rtl ? -2 : 2), y);
+          assert.equal(await arrow.getAttribute('aria-expanded'), 'true');
+          assert.ok(!(await check.isChecked()));
+          await view.mouse.click(edge + (rtl ? 2 : -2), y);
+          assert.ok(await check.isChecked());
+          assert.equal(await arrow.getAttribute('aria-expanded'), 'true');
+          const radii = await arrow.evaluate((node) => [
+            getComputedStyle(node, '::before').borderRadius,
+            getComputedStyle(node.previousElementSibling).borderRadius,
+          ]);
+          assert.equal(radii[0], radii[1]);
+          assert.equal(radii[0] === '0px', theme.startsWith('pixel'));
+        }
+      } finally {
+        await touch.close();
+      }
+    }
+  },
+
   'Chip reports committed form data inside controlled callbacks and suppresses canceled activation':
     async ({ page, mount }) => {
       await mount('chip');
@@ -562,7 +681,7 @@ export default {
       .getByRole('navigation', { name: 'Consuming scenes' })
       .getByRole('link', { name: /Document Collection/ });
     await link.click();
-    const scene = page.locator('[data-wb-scene]');
+    const scene = page.frameLocator('iframe.folio-workspace-frame');
     const facet = scene.getByRole('radiogroup', { name: 'Runbook filter' });
     const all = facet.getByRole('radio', { name: /^All/ });
     const verified = facet.getByRole('radio', { name: /^Verified/ });

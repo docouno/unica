@@ -1,0 +1,57 @@
+@layer unica.components {
+  .unica-page-header {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--space-12) var(--space-24);
+    inline-size: 100%;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .unica-page-header:where(:not([hidden], [popover]:not(:popover-open))) {
+    display: flex;
+  }
+
+  .unica-page-header-copy {
+    display: grid;
+    flex: 1 1 22rem;
+    gap: var(--space-8);
+    min-inline-size: 0;
+  }
+
+  .unica-page-header-title,
+  .unica-page-header-meta,
+  .unica-page-header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-8);
+    min-inline-size: 0;
+  }
+
+  .unica-page-header-heading {
+    max-inline-size: 100%;
+  }
+
+  .unica-page-header-meta {
+    column-gap: var(--space-16);
+  }
+
+  .unica-page-header-actions {
+    justify-content: flex-end;
+    max-inline-size: 100%;
+    margin-inline-start: auto;
+  }
+
+  .unica-page-header-actions > :where(button, a) {
+    max-inline-size: 100%;
+    white-space: normal;
+  }
+
+  .unica-page-header-meta:empty,
+  .unica-page-header-actions:empty,
+  .unica-page-header-mark:empty,
+  .unica-page-header-copy > .unica-text:empty {
+    display: none;
+  }
+}

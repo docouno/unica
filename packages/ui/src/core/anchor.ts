@@ -4,10 +4,12 @@ import { requireSlotChild } from './Slot.js';
 
 export type AnchorProps = ComponentPropsWithRef<'a'>;
 
-export function requireAnchorChild(
+/** Accepts an empty router adapter when the owner supplies the link content. */
+export function requireAnchorHost(
   children: ReactNode,
   disabled: boolean,
   owner: string,
+  slotHref?: string,
 ): ReactElement<AnchorProps> {
   const child: ReactElement<AnchorProps> = requireSlotChild<HTMLAnchorElement>(
     children,
@@ -18,14 +20,26 @@ export function requireAnchorChild(
       `${owner} asChild requires one anchor or one component that renders an anchor.`,
     );
   }
-  if (child.type === 'a' && !disabled && typeof child.props.href !== 'string') {
+  const href = child.props.href === undefined ? slotHref : child.props.href;
+  if (child.type === 'a' && !disabled && typeof href !== 'string') {
     throw new Error(`An enabled ${owner} asChild anchor requires a string href.`);
   }
   if (
     child.props.dangerouslySetInnerHTML !== undefined ||
-    typeof child.props.children === 'function' ||
-    (typeof child.type !== 'string' && child.props.children === undefined)
+    typeof child.props.children === 'function'
   ) {
+    throw new Error(`${owner} asChild requires its label to be supplied as ordinary children.`);
+  }
+  return child;
+}
+
+export function requireAnchorChild(
+  children: ReactNode,
+  disabled: boolean,
+  owner: string,
+): ReactElement<AnchorProps> {
+  const child = requireAnchorHost(children, disabled, owner);
+  if (typeof child.type !== 'string' && child.props.children === undefined) {
     throw new Error(`${owner} asChild requires its label to be supplied as ordinary children.`);
   }
   return child;

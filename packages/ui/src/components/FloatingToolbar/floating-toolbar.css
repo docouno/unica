@@ -1,0 +1,34 @@
+@layer unica.components {
+  .unica-floating-toolbar {
+    --_editor-popover-max-width: 100%;
+    --_editor-popover-max-height: 100%;
+    position: relative;
+    box-sizing: border-box;
+    inline-size: max-content;
+    max-inline-size: 100%;
+    overflow: auto;
+    gap: var(--space-4);
+    padding: var(--space-4);
+    color: var(--fg-primary);
+  }
+
+  .unica-floating-toolbar:not([hidden]):is(:not([popover]), :popover-open) {
+    display: flex;
+    align-items: flex-start;
+  }
+
+  .unica-floating-toolbar[popover] {
+    --_editor-popover-left: auto;
+    --_editor-popover-top: auto;
+    position: fixed;
+    inset: var(--_editor-popover-top) auto auto var(--_editor-popover-left);
+    margin: 0;
+    max-inline-size: var(--_editor-popover-max-width);
+    max-block-size: var(--_editor-popover-max-height);
+  }
+
+  .unica-floating-toolbar-divider {
+    margin-block: var(--size-s-gap);
+    margin-inline: var(--space-2);
+  }
+}

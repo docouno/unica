@@ -24,6 +24,7 @@ import type {
   PopoverSize,
   PopoverTitleProps,
   PopoverTriggerProps,
+  PopoverWidth,
 } from '../src/server.js';
 
 export function popoverTypeCases(
@@ -37,6 +38,7 @@ export function popoverTypeCases(
   footer: PopoverFooterProps,
   close: PopoverCloseProps,
   size: PopoverSize,
+  width: PopoverWidth,
   side: PopoverSide,
   align: PopoverAlign,
 ): JSX.Element {
@@ -54,8 +56,12 @@ export function popoverTypeCases(
   const invalidClose = <PopoverClose type="submit" />;
   // @ts-expect-error The Close button owns its glyph.
   const invalidGlyph = <PopoverClose dangerouslySetInnerHTML={{ __html: 'Close' }} />;
+  // @ts-expect-error Auto is a width setting.
+  const invalidSize = <PopoverContent size="auto" />;
+  // @ts-expect-error Width uses the curated scale or auto.
+  const invalidWidth = <PopoverContent width="full" />;
   // @ts-expect-error Open appearance preview is not part of the component API.
-  const invalidSize = <PopoverContent size="xl" previewOpen />;
+  const invalidPreview = <PopoverContent previewOpen />;
   // @ts-expect-error The heading preserves heading semantics.
   const invalidHeading = <PopoverTitle as="span" />;
   void [
@@ -67,6 +73,8 @@ export function popoverTypeCases(
     invalidClose,
     invalidGlyph,
     invalidSize,
+    invalidWidth,
+    invalidPreview,
     invalidHeading,
   ];
 
@@ -77,7 +85,7 @@ export function popoverTypeCases(
       <PopoverTrigger asChild ref={createRef<HTMLAnchorElement>()}>
         <a href="/guide">Guide</a>
       </PopoverTrigger>
-      <PopoverContent {...content} ref={panel} size={size} side={side} align={align}>
+      <PopoverContent {...content} ref={panel} size={size} width={width} side={side} align={align}>
         <PopoverHeader {...header}>
           <PopoverTitle {...title} as="h2" ref={createRef<HTMLHeadingElement>()} />
           <PopoverDescription {...description} ref={createRef<HTMLParagraphElement>()} />

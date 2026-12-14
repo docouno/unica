@@ -1,0 +1,100 @@
+@layer unica.components {
+  .unica-inline-field[hidden]:not([hidden='until-found' i]) {
+    display: none;
+  }
+
+  .unica-inline-field {
+    --input-min-width: calc(4ch + 2 * var(--size-s-padding-x) + 2px);
+    display: flex;
+    min-inline-size: 0;
+    inline-size: 100%;
+    font: 400 var(--size-s-control-font) / 1.4 var(--font-family-base);
+  }
+
+  .unica-inline-field-trigger,
+  .unica-inline-field-read {
+    display: flex;
+    box-sizing: border-box;
+    align-items: center;
+    justify-content: flex-start;
+    gap: var(--space-4);
+    min-block-size: var(--size-s-height);
+    inline-size: fit-content;
+    min-inline-size: min(100%, var(--input-min-width));
+    max-inline-size: 100%;
+    padding: var(--space-4) var(--size-s-padding-x);
+    border: 1px solid transparent;
+    border-radius: var(--size-s-radius);
+    background: transparent;
+    color: var(--fg-primary);
+    font: inherit;
+    text-align: start;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+
+  .unica-inline-field-trigger {
+    cursor: text;
+    transition: background-color var(--_btn-state-duration, 0ms);
+  }
+
+  .unica-inline-field-trigger svg {
+    display: none;
+    flex: none;
+    color: var(--_inline-field-hint, var(--fg-muted));
+  }
+
+  @media (hover: hover) {
+    .unica-inline-field-trigger:not(:disabled):hover {
+      --_inline-field-hint: var(--neutral-hover-fg);
+      background: var(--neutral-hover-bg);
+    }
+  }
+
+  .unica-inline-field-trigger:focus-visible {
+    --_inline-field-hint: var(--neutral-hover-fg);
+    background: var(--neutral-hover-bg);
+    transition-duration: 0s;
+    outline: 2px solid var(--focus-ring-color);
+    outline-offset: 2px;
+  }
+
+  .unica-inline-field-trigger:disabled {
+    color: var(--fg-disabled);
+    cursor: default;
+  }
+
+  .unica-inline-field-placeholder {
+    color: var(--_inline-field-hint, var(--fg-muted));
+  }
+
+  .unica-inline-field-trigger:disabled .unica-inline-field-placeholder {
+    color: inherit;
+  }
+
+  @media (pointer: coarse) {
+    .unica-inline-field {
+      min-block-size: 44px;
+    }
+
+    .unica-inline-field-trigger:not(:disabled) svg {
+      display: block;
+    }
+
+    .unica-inline-field-trigger {
+      min-inline-size: min(100%, max(44px, var(--input-min-width)));
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .unica-inline-field-trigger {
+      transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .unica-inline-field-trigger:focus-visible {
+      outline-color: Highlight;
+    }
+  }
+}

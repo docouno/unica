@@ -122,12 +122,14 @@ function FrameContent({
   bounds,
   modal,
   scopePortals,
+  documentScroll,
 }: {
   readonly children: ReactNode;
   readonly surface: PreviewContext['surface'];
   readonly bounds: boolean;
   readonly modal: boolean;
   readonly scopePortals: boolean;
+  readonly documentScroll: boolean;
 }): ReactElement {
   const scope = useRef<HTMLDivElement>(null);
   const [host, setHost] = useState<HTMLDivElement | null>(null);
@@ -142,7 +144,11 @@ function FrameContent({
   );
   useSubjectBounds(scope, bounds);
   return (
-    <div ref={attach} className="hint-example-viewport">
+    <div
+      ref={attach}
+      className="hint-example-viewport"
+      data-example-document-scroll={documentScroll || undefined}
+    >
       {surface === 'overlay' && (
         <>
           <UnicaUnderlay />
@@ -169,6 +175,7 @@ export function OverlayExampleFrame({
   scopePortals = false,
   fitViewport = false,
   linksToParent = false,
+  documentScroll = false,
   className,
   children,
 }: {
@@ -179,6 +186,7 @@ export function OverlayExampleFrame({
   readonly scopePortals?: boolean;
   readonly fitViewport?: boolean;
   readonly linksToParent?: boolean;
+  readonly documentScroll?: boolean;
   readonly className?: string;
   readonly children: ReactNode;
 }): ReactElement {
@@ -261,6 +269,7 @@ export function OverlayExampleFrame({
             bounds={bounds}
             modal={modal}
             scopePortals={scopePortals}
+            documentScroll={documentScroll}
           >
             {children}
           </FrameContent>,

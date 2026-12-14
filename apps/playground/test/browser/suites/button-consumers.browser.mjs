@@ -88,6 +88,9 @@ export default {
       ]);
       await popup.waitForURL((url) => url.pathname + url.search === href);
       await popup
+        .locator('iframe.folio-workspace-frame')
+        .first()
+        .contentFrame()
         .getByRole('heading', { name: 'Platform Engineering', exact: true })
         .first()
         .waitFor({ timeout: 20_000 });
@@ -210,7 +213,8 @@ export default {
     assert.equal(await continueAction.getAttribute('data-submissions'), '1');
     await auth.getByRole('status').filter({ hasText: 'Your sign-in details are ready' }).waitFor();
 
-    const editor = await open(page, { item: '05-rich-editor' });
+    await open(page, { item: '05-rich-editor' });
+    const editor = page.frameLocator('iframe.folio-workspace-frame');
     const bold = editor.getByRole('button', { name: 'Bold', exact: true });
     await bold.focus();
     assert.equal(await bold.getAttribute('aria-pressed'), 'false');

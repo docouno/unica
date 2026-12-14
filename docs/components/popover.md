@@ -26,7 +26,7 @@ export function PageVisibility() {
       <PopoverTrigger asChild>
         <Button variant="secondary">Page visibility</Button>
       </PopoverTrigger>
-      <PopoverContent size="s" side="bottom" align="start">
+      <PopoverContent size="s" width="s" side="bottom" align="start">
         <PopoverHeader>
           <PopoverTitle>Page visibility</PopoverTitle>
           <PopoverDescription>Changes apply immediately.</PopoverDescription>
@@ -51,7 +51,7 @@ export function PageVisibility() {
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Popover`            | Groups one panel and one or more triggers without adding a DOM node. `defaultOpen` starts uncontrolled state and defaults to `false`. Use `open` for controlled state and `onOpenChange(open)` for visibility requests and dismissals. `ref` resolves to the Content div.                          |
 | `PopoverTrigger`     | A native `button` with `type="button"`. Use `asChild` with a single interactive element that forwards props and its DOM ref. Use `disabled` to prevent activation. The Trigger owns its dialog relationship and expanded state.                                                                    |
-| `PopoverContent`     | A named `div` dialog with native `popover="auto"`. Accepts ordinary div props such as `id`, `className`, `style`, and ARIA naming and description. `size` is `s`, `m` (default), or `l`. `side` is `top`, `bottom` (default), `start`, or `end`. `align` is `start`, `center` (default), or `end`. |
+| `PopoverContent`     | A named `div` dialog with native `popover="auto"`. Accepts ordinary div props such as `id`, `className`, `style`, and ARIA naming and description. `size` sets padding and spacing to `s`, `m` (default), or `l`. `width` sets the inline size independently to `s` (18rem), `m` (22rem, default), `l` (28rem), or `auto` (content width), bounded by the available space. `side` is `top`, `bottom` (default), `start`, or `end`. `align` is `start`, `center` (default), or `end`. |
 | `PopoverHeader`      | A div for the title, optional description, and Close.                                                                                                                                                                                                                                              |
 | `PopoverTitle`       | A heading of size `heading-s`. `as` selects `h1` through `h6` and defaults to `h3`.                                                                                                                                                                                                                |
 | `PopoverDescription` | A paragraph with secondary body text for a brief explanation.                                                                                                                                                                                                                                      |
@@ -59,7 +59,7 @@ export function PageVisibility() {
 | `PopoverFooter`      | A div for optional actions. It aligns them at the logical end and wraps them in source order.                                                                                                                                                                                                      |
 | `PopoverClose`       | The icon button in the upper logical corner. The default `aria-label` is “Close popover.” Give it a localized or more specific label where appropriate.                                                                                                                                            |
 
-All parts accept ordinary React 19 refs to their DOM elements. The matching `*Props` types and the `PopoverSize`, `PopoverSide`, and `PopoverAlign` types are exported at the package root.
+All parts accept ordinary React 19 refs to their DOM elements. The matching `*Props` types and the `PopoverSize`, `PopoverWidth`, `PopoverSide`, and `PopoverAlign` types are exported at the package root.
 
 Server rendering emits a closed panel. Hydration links the triggers to the panel's generated or supplied ID before applying the initial open state.
 
@@ -89,11 +89,13 @@ In controlled mode, accept a trigger or Close request by updating `open`. A comp
 
 The panel starts on the requested side with an 8px gap to the anchor. It flips and shifts to fit, leaving 16px of clearance at the viewport edges plus any safe-area inset. Logical inline placement mirrors in RTL. The resolved placement is available on Content through `data-side` and `data-align`.
 
-| Size | Width ceiling | Padding | Section gap |
-| ---- | ------------- | ------- | ----------- |
-| `s`  | 18rem         | 12px    | 8px         |
-| `m`  | 22rem         | 16px    | 12px        |
-| `l`  | 28rem         | 24px    | 16px        |
+| Size | Padding | Section gap |
+| ---- | ------- | ----------- |
+| `s`  | 12px    | 8px         |
+| `m`  | 16px    | 12px        |
+| `l`  | 24px    | 16px        |
+
+Use `width="auto"` for a panel that fits a short note or compact group of actions. Long text wraps within the available width.
 
 Body uses the [compact native scrollbar](scrollbar.md), with Header and Footer outside its scroll area. At very small heights the panel scrolls as a whole to keep every action reachable. Close has a 44px target on coarse pointers. Popover opens and closes immediately in every theme, including with reduced motion. In forced colors the panel uses system borders and focus colors.
 

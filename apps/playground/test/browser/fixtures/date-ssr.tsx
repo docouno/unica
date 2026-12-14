@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { ReactElement } from 'react';
-import { Calendar, DatePicker, FormField } from '@docouno/unica';
+import { Calendar, DatePicker, DateRangePicker, FormField } from '@docouno/unica';
 
 export default function DateSsrFixture(): ReactElement {
   const [answer, setAnswer] = useState<string | null>(null);
@@ -9,9 +9,16 @@ export default function DateSsrFixture(): ReactElement {
       <DatePicker
         aria-label="Server review date"
         name="review"
+        width="auto"
         locale="en-GB"
         defaultValue="2027-02-10"
         onValueChange={setAnswer}
+      />
+      <DateRangePicker
+        aria-label="Server review period"
+        width="auto"
+        locale="en-GB"
+        defaultValue={['2027-02-10', '2027-02-12']}
       />
       <FormField
         data-testid="ssr-unavailable-date"

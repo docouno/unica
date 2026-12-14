@@ -221,7 +221,7 @@
 
   @media (hover: hover) and (pointer: fine) {
     .unica-pagination-cell:not([aria-current], :disabled, [aria-disabled]):hover {
-      background: color-mix(in srgb, var(--fg-primary) 10%, transparent);
+      background: var(--neutral-hover-bg);
       color: var(--fg-primary);
     }
   }

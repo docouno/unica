@@ -88,6 +88,29 @@ const config: WorkbenchConfig = {
   scenes: [scene],
 };
 
+it('uses an authored default theme while preserving explicitly addressed comparisons', () => {
+  const workspace = { ...field, id: 'workspace', preview: { defaultTheme: 'day' } };
+  const reviewConfig = { ...config, components: [...config.components, workspace] };
+  const initial = readRoute('?item=workspace', reviewConfig);
+  expect(initial).toMatchObject({ family: 'haze', scheme: 'light' });
+  expect(routeSearch(initial, reviewConfig)).toBe('?item=workspace');
+
+  const states = readRoute('?item=workspace&tab=states&scheme=dark&vp=360', reviewConfig);
+  expect(states).toMatchObject({ family: 'all', scheme: 'dark', vp: 360 });
+  expect(readRoute(routeSearch(states, reviewConfig), reviewConfig)).toEqual(states);
+
+  const comparison = patchRoute(initial, { family: 'all', scheme: 'both' }, reviewConfig);
+  expect(comparison).toMatchObject({ family: 'all', scheme: 'both' });
+  expect(routeSearch(comparison, reviewConfig)).toContain('family=all');
+
+  const other = readRoute('?item=label&family=paper&scheme=light', reviewConfig);
+  expect(patchRoute(other, { item: 'workspace' }, reviewConfig)).toMatchObject({
+    item: 'workspace',
+    family: 'paper',
+    scheme: 'light',
+  });
+});
+
 function open(search = '/'): ReturnType<typeof render> {
   window.history.replaceState(null, '', search);
   return render(

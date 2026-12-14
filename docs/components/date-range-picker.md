@@ -34,7 +34,7 @@ export function ReportFilter() {
 | `minRangeDays`, `maxRangeDays` | Inclusive integer counts. Defaults to a minimum of one day with no maximum. |
 | `allowUnavailableInRange` | Allow unavailable dates inside the range. Both endpoints must stay available. Default `false`. |
 | `locale`, `weekStartsOn`, `today`, `messages` | Local date patterns and calendar presentation. The English interface copy can be overridden per message. |
-| `variant`, `size`, `status`, `clearable`, `required`, `disabled`, `readOnly`, `loading`, `form` | Same field behavior as [DatePicker](date-picker.md#props). A clear affects both dates. |
+| `variant`, `size`, `width`, `status`, `clearable`, `required`, `disabled`, `readOnly`, `loading`, `form` | Same field behavior as [DatePicker](date-picker.md#props). `width="auto"` fits both dates, or the two-part placeholder, along with visible controls. A clear affects both dates. |
 | `open`, `defaultOpen`, `onOpenChange` | Control, initialize or observe the calendar panel. |
 | `ref` and native editor attributes | The single `HTMLInputElement`. Use [FormField](form-field.md) or give the editor a native or ARIA label. |
 

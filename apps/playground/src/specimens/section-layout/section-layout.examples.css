@@ -1,0 +1,21 @@
+.section-layout-study-stage,
+.section-layout-study-form {
+  display: grid;
+  gap: var(--space-24);
+  min-inline-size: 0;
+}
+
+.section-layout-study-stage {
+  box-sizing: border-box;
+  padding: var(--space-16);
+}
+
+.section-layout-study-stage [id] {
+  scroll-margin-block-start: var(--space-16);
+}
+
+.hint-example-viewport:has(.section-layout-study-shell[data-scroll-mode='document']) {
+  block-size: auto;
+  min-block-size: 100dvh;
+  overflow: visible;
+}

@@ -1,0 +1,15 @@
+.workspace-save-message {
+  display: flex;
+  align-items: start;
+  gap: var(--space-8);
+}
+
+.workspace-save-message > svg {
+  flex: none;
+  font-size: 16px;
+}
+
+.workspace-save-form label {
+  display: grid;
+  gap: var(--space-8);
+}

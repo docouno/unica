@@ -2,6 +2,8 @@ import { createRef } from 'react';
 import { Breadcrumb, BreadcrumbLink, BreadcrumbPage } from '../src/index.js';
 import type {
   BreadcrumbLinkProps,
+  BreadcrumbMessages,
+  BreadcrumbOverflow,
   BreadcrumbPageProps,
   BreadcrumbProps,
   BreadcrumbSize,
@@ -10,7 +12,15 @@ import type {
 
 const size: BreadcrumbSize = 'l';
 const underline: BreadcrumbUnderline = 'hover';
-const root: BreadcrumbProps = { size, underline, ref: createRef<HTMLElement>() };
+const overflow: BreadcrumbOverflow = 'collapse';
+const messages: BreadcrumbMessages = { ancestors: 'Sections', closeAncestors: 'Close sections' };
+const root: BreadcrumbProps = {
+  size,
+  underline,
+  overflow,
+  messages,
+  ref: createRef<HTMLElement>(),
+};
 const link: BreadcrumbLinkProps = {
   href: '/workspace',
   ref: createRef<HTMLAnchorElement>(),
@@ -41,5 +51,9 @@ const page: BreadcrumbPageProps = { ref: createRef<HTMLSpanElement>() };
 <BreadcrumbPage aria-current="false">Guide</BreadcrumbPage>;
 // @ts-expect-error Breadcrumb uses the s/m/l size scale.
 <Breadcrumb size="xl" />;
+// @ts-expect-error Breadcrumb supports wrap and collapse.
+<Breadcrumb overflow="hidden" />;
+// @ts-expect-error The built-in strings belong to the breadcrumb family.
+<Breadcrumb messages={{ label: 'Ancestors' }} />;
 // @ts-expect-error The anchor requires an anchor ref.
 <BreadcrumbLink href="/" ref={createRef<HTMLButtonElement>()} />;

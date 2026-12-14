@@ -269,6 +269,7 @@ function createLabels(): Labels {
 export function PopoverContent({
   id,
   size = 'm',
+  width = 'm',
   side = 'bottom',
   align = 'center',
   className,
@@ -302,6 +303,7 @@ export function PopoverContent({
       className={cx('unica-popover unica-overlay-surface unica-scrollbar', className)}
       data-surface="overlay"
       data-unica-popover-size={size}
+      data-unica-popover-width={width}
       id={id ?? fallbackId}
       popover="auto"
       ref={mergedRef}

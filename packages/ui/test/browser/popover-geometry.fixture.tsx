@@ -57,7 +57,7 @@ export default function PopoverGeometryFixture(): JSX.Element {
             Open details
           </PopoverTrigger>
           <div aria-hidden="true" style={{ height: 260 }} />
-          <PopoverContent id="geometry-panel" size="l" side={side} style={{ inlineSize: '28rem' }}>
+          <PopoverContent id="geometry-panel" size="l" width="l" side={side}>
             <PopoverHeader id="geometry-header">
               <PopoverTitle>Document settings</PopoverTitle>
               <PopoverDescription>Choose the visible document details.</PopoverDescription>

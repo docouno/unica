@@ -12,6 +12,8 @@ import {
   AppShellStage,
   AppShellSubbar,
   AppShellTopRail,
+  Avatar,
+  Icon,
   defineGlyph,
 } from '../src/index.js';
 
@@ -143,7 +145,11 @@ it('syncs navigation slot presence without a 1-frame jump on route transitions',
     <AppShell
       leftRail={
         <AppShellLeftRail aria-label="Workspaces">
-          <AppShellRailItem icon={testGlyph} label="Home" active />
+          <AppShellRailItem
+            leading={<Icon icon={testGlyph} usage="slot" size="m" />}
+            label="Home"
+            active
+          />
         </AppShellLeftRail>
       }
     >
@@ -686,7 +692,7 @@ it('adapts AppShellRailItem across rail and navigation modes for native buttons 
       <AppShellLeftRail aria-label="Rail destinations">
         <AppShellRailItem
           ref={buttonRef}
-          icon={testGlyph}
+          leading={<Icon icon={testGlyph} usage="slot" size="m" />}
           label="Library"
           shortcut="⌘1"
           active
@@ -695,7 +701,7 @@ it('adapts AppShellRailItem across rail and navigation modes for native buttons 
         />
         <AppShellRailItem
           ref={linkRef}
-          icon={testGlyph}
+          leading={<Icon icon={testGlyph} usage="slot" size="m" />}
           label="Settings"
           shortcut="⌘,"
           asChild
@@ -704,7 +710,7 @@ it('adapts AppShellRailItem across rail and navigation modes for native buttons 
           <a href="/settings" />
         </AppShellRailItem>
         <AppShellRailItem
-          icon={testGlyph}
+          leading={<Icon icon={testGlyph} usage="slot" size="m" />}
           label="Archived"
           asChild
           disabled
@@ -717,13 +723,19 @@ it('adapts AppShellRailItem across rail and navigation modes for native buttons 
       <nav aria-label="Sheet destinations">
         <AppShellRailItem
           mode="navigation"
-          icon={testGlyph}
+          leading={<Icon icon={testGlyph} usage="slot" size="m" />}
           label="Library"
           shortcut="⌘1"
           active
           badge={3}
         />
-        <AppShellRailItem mode="navigation" icon={testGlyph} label="Settings" shortcut="⌘," asChild>
+        <AppShellRailItem
+          mode="navigation"
+          leading={<Icon icon={testGlyph} usage="slot" size="m" />}
+          label="Settings"
+          shortcut="⌘,"
+          asChild
+        >
           <a href="/settings" />
         </AppShellRailItem>
       </nav>
@@ -774,6 +786,33 @@ it('adapts AppShellRailItem across rail and navigation modes for native buttons 
 });
 
 it.each(['rail', 'navigation'] as const)(
+  'restores the effective slotted href when re-enabled in %s mode',
+  (mode) => {
+    const ref = createRef<HTMLAnchorElement>();
+    const item = (disabled: boolean, href?: string) => (
+      <AppShellRailItem
+        ref={ref}
+        mode={mode}
+        asChild
+        disabled={disabled}
+        leading={<Icon icon={testGlyph} usage="slot" size="m" />}
+        label="Reports"
+        href="/reports"
+      >
+        <a href={href} />
+      </AppShellRailItem>
+    );
+    const { rerender } = render(item(true));
+    expect(ref.current?.hasAttribute('href')).toBe(false);
+    rerender(item(false));
+    expect(ref.current).toBe(screen.getByRole('link', { name: 'Reports' }));
+    expect(ref.current?.getAttribute('href')).toBe('/reports');
+    rerender(item(false, '/reports/weekly'));
+    expect(ref.current?.getAttribute('href')).toBe('/reports/weekly');
+  },
+);
+
+it.each(['rail', 'navigation'] as const)(
   'removes router destinations when disabled in %s mode',
   (mode) => {
     function RouterLink({ to, ...props }: ComponentPropsWithRef<'a'> & { to: string }) {
@@ -782,7 +821,13 @@ it.each(['rail', 'navigation'] as const)(
     const ref = createRef<HTMLAnchorElement>();
     const routerClick = vi.fn();
     const item = (disabled: boolean) => (
-      <AppShellRailItem mode={mode} asChild disabled={disabled} icon={testGlyph} label="Archive">
+      <AppShellRailItem
+        mode={mode}
+        asChild
+        disabled={disabled}
+        leading={<Icon icon={testGlyph} usage="slot" size="m" />}
+        label="Archive"
+      >
         <RouterLink ref={ref} to="/archive" data-route="archive" onClick={routerClick} />
       </AppShellRailItem>
     );
@@ -914,4 +959,21 @@ it('keeps headerless inspector aside header mounted, keeps contained pane header
   fireEvent.pointerUp(navHandle, { pointerId: 1 });
   expect(onNavWidth).toHaveBeenCalledTimes(1);
   expect(onNavWidth).toHaveBeenCalledWith(280, { source: 'pointer', min: 200, max: 280 });
+});
+
+it.each(['rail', 'navigation'] as const)('keeps the avatar decorative in %s mode', (mode) => {
+  const ref = createRef<HTMLButtonElement>();
+  render(
+    <AppShellRailItem
+      mode={mode}
+      label="Account"
+      ref={ref}
+      leading={<Avatar alt="Workspace owner" name="Platform engineer" size="xs" />}
+    />,
+  );
+  const target = screen.getByRole('button', { name: 'Account' });
+  expect(target).toBe(ref.current);
+  expect(within(target).getByText('PE').closest('[inert][aria-hidden="true"]')).not.toBeNull();
+  expect(within(target).queryByRole('img')).toBeNull();
+  expect(within(target).queryByText('Account') !== null).toBe(mode === 'navigation');
 });

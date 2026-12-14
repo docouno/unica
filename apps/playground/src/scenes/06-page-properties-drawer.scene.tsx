@@ -253,6 +253,10 @@ export default defineScene({
   uses: [
     'alert',
     'app-shell',
+    'workspace-rail',
+    'tree-view',
+    'document-tabs',
+    'avatar',
     'badge',
     'breadcrumb',
     'button',

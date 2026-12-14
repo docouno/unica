@@ -17,7 +17,7 @@ import { defineGlyph } from '../../core/glyph.js';
 import { PortalContext } from '../../core/portal-context.js';
 import { registerOverlay } from '../../core/overlay/runtime.js';
 import { useIsoLayoutEffect } from '../../core/useIsoLayoutEffect.js';
-import { CloseGlyph } from '../../internal/glyphs/index.js';
+import { CaretGlyph, CloseGlyph } from '../../internal/glyphs/index.js';
 import { prepareDialogFocus } from '../../internal/dialog/initial-focus.js';
 import { useBackdropDismiss } from '../../internal/dialog/useBackdropDismiss.js';
 import '../../internal/dialog/dialog.css';
@@ -25,7 +25,8 @@ import '../Drawer/drawer.css';
 import { AsideContext, RailContext } from './context.js';
 import type { DockFocusTransfer, ShellFrame } from './context.js';
 import type { AppShellPanel, AppShellPresentation } from './types.js';
-import { useSheetGeometry } from './useSheetGeometry.js';
+import { useInspectorHeader } from './useInspectorHeader.js';
+import { usePanelGeometry } from './usePanelGeometry.js';
 
 const closeGlyph = /* @__PURE__ */ defineGlyph(CloseGlyph, 'native');
 
@@ -100,7 +101,10 @@ function MobileRail({
     <div ref={setNode} hidden={!visible} className="unica-app-shell-sheet-rail">
       {grouped ? (
         <details>
-          <summary>{label}</summary>
+          <summary>
+            <span>{label}</span>
+            <CaretGlyph direction="down" />
+          </summary>
           {rail}
         </details>
       ) : (
@@ -327,10 +331,15 @@ export function Panel({
   const dockHidden = !present || !docked;
   const showResizeHandle = resize.enabled && present && mode === 'dock-open';
   const inheritedPortal = use(PortalContext);
-  const dock = useRef<HTMLDivElement>(null);
+  const [dock, setDock] = useState<HTMLDivElement | null>(null);
   const host = useRef<HTMLDivElement>(null);
   const assignHost = useMemo(() => mergeRefs(host, inspect), [inspect]);
   const heading = useRef<HTMLHeadingElement>(null);
+  const focusedChrome = useRef<Element | null>(null);
+  const [inspectorHeader, registerInspectorAside] = useInspectorHeader(open && !navigation, host);
+  const useAsideHeader = inspectorHeader !== null && inspectorHeader !== undefined;
+  const headerReady = navigation || inspectorHeader !== undefined;
+  const staticHeading = inspectorHeader?.focus;
   const [dialog, setDialog] = useState<HTMLDialogElement | null>(null);
   const [surface, setSurface] = useState<HTMLDivElement | null>(null);
   const [presentation, setPresentation] = useState<AppShellPresentation | null>(null);
@@ -353,25 +362,39 @@ export function Panel({
   const activeResizing = resizing.active && showResizeHandle;
   const animateCollapse = transitionState.animated && !activeResizing;
 
-  const current = useRef({ dismiss, returnToCanvas });
+  const current = useRef({ dismiss, returnToCanvas, useAsideHeader, staticHeading });
   useInsertionEffect(() => {
-    current.current = { dismiss, returnToCanvas };
+    current.current = { dismiss, returnToCanvas, useAsideHeader, staticHeading };
   });
   const backdrop = useBackdropDismiss(surface, open && navigation, () => dismiss(false), {});
 
   useIsoLayoutEffect(() => {
-    if (!open || !dialog || !surface || !host.current || !dock.current) {
+    if (!staticHeading || staticHeading.hasAttribute('tabindex')) {
+      return;
+    }
+    staticHeading.setAttribute('tabindex', '-1');
+    return () => {
+      if (staticHeading.getAttribute('tabindex') === '-1') {
+        staticHeading.removeAttribute('tabindex');
+      }
+    };
+  }, [staticHeading]);
+
+  useIsoLayoutEffect(() => {
+    if (!open || !headerReady || !dialog || !surface || !host.current || !dock) {
       return;
     }
     const stableHost = host.current;
-    const home = dock.current;
+    const home = dock;
     placeHost(stableHost, surface);
+    const initialFocus = (): HTMLElement =>
+      (current.current.useAsideHeader ? current.current.staticHeading : heading.current) ?? surface;
     const layer = registerOverlay({
       kind: 'modal',
       element: dialog,
       trigger: trigger.current,
       prepareInitialFocus: () =>
-        prepareDialogFocus(dialog, surface, heading.current ?? undefined, heading.current, false),
+        prepareDialogFocus(dialog, surface, undefined, initialFocus(), false),
       getReturnFocus: () =>
         current.current.returnToCanvas || !trigger.current?.getClientRects().length
           ? canvas.current
@@ -383,12 +406,15 @@ export function Panel({
       },
     });
     let disposed = false;
-    function announceOpen(): void {
+    const announceOpen = (): void => {
       if (!disposed && layer.isOpen()) {
-        heading.current?.focus({ preventScroll: true });
+        const active = getDeepActiveElement(dialog.ownerDocument);
+        if (active === dialog || !dialog.contains(active)) {
+          initialFocus().focus({ preventScroll: true });
+        }
         setPresentation('drawer-open');
       }
-    }
+    };
     layer.setOpen(true);
     if (layer.isOpen()) {
       announceOpen();
@@ -398,6 +424,7 @@ export function Panel({
     }
     return () => {
       disposed = true;
+      focusedChrome.current = null;
       // Closing an inactive iframe's modal must keep focus in the outer workbench/document.
       const doc = dialog.ownerDocument;
       const external = !doc.hasFocus();
@@ -413,24 +440,78 @@ export function Panel({
       layer.dispose();
       placeHost(stableHost, home);
     };
-  }, [open, dialog, surface, canvas, trigger, transfer]);
+  }, [open, dialog, surface, dock, canvas, trigger, transfer, headerReady]);
+
+  useIsoLayoutEffect(() => {
+    const previous = focusedChrome.current;
+    if (!dialog?.open || !surface || !previous || previous === staticHeading) {
+      return;
+    }
+    const doc = dialog.ownerDocument;
+    if (!doc.hasFocus()) {
+      return;
+    }
+    const active = getDeepActiveElement(doc);
+    if (previous !== heading.current && (active === previous || active === doc.body)) {
+      const close = previous.matches('.unica-app-shell-sheet-close')
+        ? surface.querySelector<HTMLElement>('.unica-app-shell-sheet-close')
+        : null;
+      if (close !== previous) {
+        (close ?? surface).focus({ preventScroll: true });
+      }
+    }
+  }, [dialog, surface, staticHeading, inspectorHeader?.id]);
 
   useIsoLayoutEffect(() => {
     if (range && !open) {
       setPresentation(mode);
     }
   }, [range, mode, open]);
-  const wholeScroll = useSheetGeometry(root, dialog, surface, open);
-  const sheetScroller = wholeScroll ? surface : null;
+  const boundedDock = frame.contained && present && mode === 'dock-open' ? dock : null;
+  const panelSurface = open ? surface : boundedDock;
+  const wholeScroll = usePanelGeometry(root, open ? dialog : null, panelSurface);
+  const panelScroller = wholeScroll ? panelSurface : null;
+  const close = useMemo(
+    () => (
+      <IconButton
+        key="close"
+        className="unica-app-shell-sheet-close"
+        aria-label={navigation ? messages.closeNavigation : messages.closeInspector}
+        icon={closeGlyph}
+        size="s"
+        variant="ghost"
+        tone="neutral"
+        type="button"
+        onClick={() => current.current.dismiss(false)}
+      />
+    ),
+    [messages.closeInspector, messages.closeNavigation, navigation],
+  );
   const asideContext = useMemo(
     () => ({
       presentation: present ? presentation : null,
       name,
       control,
       hasDockControl,
-      sheetScroller,
+      panelScroller,
+      inspectorSheet:
+        open && !navigation
+          ? { header: inspectorHeader, register: registerInspectorAside, close }
+          : undefined,
     }),
-    [present, presentation, name, control, hasDockControl, sheetScroller],
+    [
+      present,
+      presentation,
+      name,
+      control,
+      hasDockControl,
+      panelScroller,
+      open,
+      navigation,
+      inspectorHeader,
+      registerInspectorAside,
+      close,
+    ],
   );
 
   const dockStyle = { '--_panel-width': resize.cssWidth ?? `${resize.width}px` } as CSSProperties;
@@ -456,6 +537,14 @@ export function Panel({
       className="unica-app-shell-side"
       data-unica-app-shell-side={side}
       onFocusCapture={(event) => {
+        if (dialog?.contains(event.target)) {
+          focusedChrome.current =
+            event.target === heading.current ||
+            event.target === staticHeading ||
+            event.target.matches('.unica-app-shell-sheet-close')
+              ? event.target
+              : null;
+        }
         // React delivers focus through the original panel even when an intermediate popup has
         // closed and the child's modal lives in a separate portal in the same document.
         const modal = event.target.closest('dialog:modal');
@@ -466,8 +555,9 @@ export function Panel({
     >
       {!navigation && handle}
       <div
-        ref={dock}
-        className="unica-app-shell-dock"
+        ref={setDock}
+        className="unica-app-shell-dock unica-scrollbar"
+        data-unica-app-shell-whole-scroll={dataFlag(!open && wholeScroll)}
         id={id}
         style={dockStyle}
         hidden={dockHidden}
@@ -478,7 +568,7 @@ export function Panel({
         data-unica-app-shell-resizing={dataFlag(activeResizing)}
         onTransitionEnd={(event) => {
           if (
-            event.target === dock.current &&
+            event.target === dock &&
             (event.propertyName === 'inline-size' || event.propertyName === 'flex-basis') &&
             transitionState.animated
           ) {
@@ -498,7 +588,8 @@ export function Panel({
         ref={setDialog}
         id={`${id}-sheet`}
         className="unica-dialog unica-app-shell-sheet"
-        aria-labelledby={`${id}-title`}
+        aria-label={useAsideHeader ? name : undefined}
+        aria-labelledby={useAsideHeader ? inspectorHeader.labelledBy : `${id}-title`}
         data-surface="overlay"
         data-unica-dialog="drawer"
         data-unica-dialog-side={navigation ? 'start' : 'end'}
@@ -507,22 +598,24 @@ export function Panel({
         <div
           ref={setSurface}
           className="unica-dialog-surface unica-app-shell-sheet-surface unica-scrollbar"
-          data-unica-dialog-whole-scroll={dataFlag(wholeScroll)}
+          data-unica-dialog-whole-scroll={dataFlag(open && wholeScroll)}
           tabIndex={-1}
         >
-          <div className="unica-app-shell-sheet-header">
-            <h2 id={`${id}-title`} ref={heading} tabIndex={-1}>
-              {name}
-            </h2>
-            <IconButton
-              aria-label={navigation ? messages.closeNavigation : messages.closeInspector}
-              icon={closeGlyph}
-              size="s"
-              variant="ghost"
-              tone="neutral"
-              type="button"
-              onClick={() => dismiss(false)}
-            />
+          {/* Keep this slot before the host moved into the sheet, even if its owner changes. */}
+          <div className="unica-app-shell-sheet-header" hidden={useAsideHeader}>
+            {!useAsideHeader && (
+              <>
+                <h2
+                  id={`${id}-title`}
+                  ref={heading}
+                  className="unica-app-shell-sheet-title"
+                  tabIndex={-1}
+                >
+                  {name}
+                </h2>
+                {close}
+              </>
+            )}
           </div>
           {rail && (
             <MobileRail

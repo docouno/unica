@@ -72,6 +72,7 @@ export {
   AppShellAside,
   AppShellHeader,
   AppShellLeftRail,
+  AppShellPane,
   AppShellRailItem,
   AppShellStage,
   AppShellSubbar,
@@ -83,6 +84,7 @@ export type {
   AppShellHeaderProps,
   AppShellLeftRailProps,
   AppShellMessages,
+  AppShellPaneProps,
   AppShellPanel,
   AppShellPresentation,
   AppShellProps,
@@ -92,6 +94,8 @@ export type {
   AppShellSubbarProps,
   AppShellTopRailProps,
 } from './components/AppShell/index.js';
+export { AuthCardShell } from './components/AuthCardShell/index.js';
+export type { AuthCardShellProps } from './components/AuthCardShell/index.js';
 export { Autocomplete } from './components/Autocomplete/index.js';
 export type {
   AutocompleteGroup,
@@ -109,6 +113,8 @@ export type { BlockquoteProps, BlockquoteStatus } from './components/Blockquote/
 export { Breadcrumb, BreadcrumbLink, BreadcrumbPage } from './components/Breadcrumb/index.js';
 export type {
   BreadcrumbLinkProps,
+  BreadcrumbMessages,
+  BreadcrumbOverflow,
   BreadcrumbPageProps,
   BreadcrumbProps,
   BreadcrumbSize,
@@ -121,6 +127,7 @@ export type {
   ButtonTone,
   ButtonVariant,
   IconButtonProps,
+  IconButtonSize,
 } from './components/Button/index.js';
 export { Calendar } from './components/Calendar/index.js';
 export type {
@@ -444,6 +451,8 @@ export type {
 } from './components/Menu/index.js';
 export { NavItem, NavList } from './components/NavList/index.js';
 export type { NavItemProps, NavListProps } from './components/NavList/index.js';
+export { NavTile, NavTileGroup } from './components/NavTile/index.js';
+export type { NavTileGroupProps, NavTileProps } from './components/NavTile/index.js';
 export { NumberInput } from './components/NumberInput/index.js';
 export type { NumberInputProps } from './components/NumberInput/index.js';
 export {
@@ -471,6 +480,8 @@ export type {
   ModalTriggerProps,
   ModalWidth,
 } from './components/Modal/index.js';
+export { PageHeader } from './components/PageHeader/index.js';
+export type { PageHeaderProps } from './components/PageHeader/index.js';
 export { Pagination } from './components/Pagination/index.js';
 export type {
   PaginationLinkProps,
@@ -499,6 +510,7 @@ export type {
   PopoverProps,
   PopoverSide,
   PopoverSize,
+  PopoverWidth,
   PopoverTitleProps,
   PopoverTriggerProps,
 } from './components/Popover/index.js';
@@ -516,6 +528,11 @@ export { PropertyRow, SettingsRow } from './components/PropertyRow/index.js';
 export type { PropertyRowProps, SettingsRowProps } from './components/PropertyRow/index.js';
 export { Radio, RadioGroup, RadioIndicator } from './components/Radio/index.js';
 export type { RadioGroupProps, RadioIndicatorProps, RadioProps } from './components/Radio/index.js';
+export { SectionLayout, SectionNavTrigger } from './components/SectionLayout/index.js';
+export type {
+  SectionLayoutProps,
+  SectionNavTriggerProps,
+} from './components/SectionLayout/index.js';
 export { SegmentedControl } from './components/SegmentedControl/index.js';
 export type {
   SegmentedControlOption,
@@ -539,6 +556,12 @@ export type {
   SelectProps,
   SelectTriggerProps,
 } from './components/Select/index.js';
+export { SettingsGroup, SettingsSection } from './components/SettingsSection/index.js';
+export type {
+  SettingsGroupLayout,
+  SettingsGroupProps,
+  SettingsSectionProps,
+} from './components/SettingsSection/index.js';
 export { Skeleton, SkeletonText } from './components/Skeleton/index.js';
 export type { SkeletonProps, SkeletonTextProps } from './components/Skeleton/index.js';
 export { RangeSlider, Slider } from './components/Slider/index.js';
@@ -563,6 +586,7 @@ export type {
 } from './components/Stepper/index.js';
 export { StickyActionBar } from './components/StickyActionBar/index.js';
 export type {
+  StickyActionBarMessages,
   StickyActionBarProps,
   StickyActionBarState,
 } from './components/StickyActionBar/index.js';
@@ -668,3 +692,52 @@ export type {
   TreeViewMessages,
   TreeViewProps,
 } from './components/TreeView/index.js';
+export { ActiveFilterBar } from './components/ActiveFilterBar/index.js';
+export type { ActiveFilterBarProps } from './components/ActiveFilterBar/index.js';
+export { FilterSection } from './components/FilterSection/index.js';
+export type { FilterSectionProps } from './components/FilterSection/index.js';
+export { InlineField } from './components/InlineField/index.js';
+export type { InlineFieldProps } from './components/InlineField/index.js';
+export { StatTile } from './components/StatTile/index.js';
+export type { StatTileProps } from './components/StatTile/index.js';
+export { FacetList, FacetItem } from './components/FacetList/index.js';
+export type { FacetItemProps, FacetListProps } from './components/FacetList/index.js';
+export { SplitPane } from './components/SplitPane/index.js';
+export type { SplitPaneProps, SplitPaneAxis } from './components/SplitPane/index.js';
+export type { PropertyRowControl } from './components/PropertyRow/index.js';
+export { CopyButton } from './components/CopyButton/index.js';
+export type { CopyButtonProps, CopyButtonMessages } from './components/CopyButton/index.js';
+export { CodeBlock } from './components/CodeBlock/index.js';
+export type { CodeBlockProps, CodeBlockMessages } from './components/CodeBlock/index.js';
+export { HighlightText } from './components/HighlightText/index.js';
+export type { HighlightTextProps } from './components/HighlightText/index.js';
+export { StatusDot } from './components/StatusDot/index.js';
+export type { StatusDotProps, StatusDotStatus } from './components/StatusDot/index.js';
+export { Timeline, TimelineItem, TimelineAction } from './components/Timeline/index.js';
+export type {
+  TimelineProps,
+  TimelineItemProps,
+  TimelineActionProps,
+} from './components/Timeline/index.js';
+export { ListRecord } from './components/List/index.js';
+export type { ListRecordProps } from './components/List/index.js';
+export { DisclosureList, CollapsibleRow } from './components/DisclosureList/index.js';
+export type {
+  DisclosureListProps,
+  CollapsibleRowProps,
+} from './components/DisclosureList/index.js';
+export { FloatingToolbar } from './components/FloatingToolbar/index.js';
+export type {
+  EditorAnchor,
+  FormattingAction,
+  FloatingToolbarProps,
+} from './components/FloatingToolbar/index.js';
+export { SuggestionMenu } from './components/SuggestionMenu/index.js';
+export type {
+  Suggestion,
+  SuggestionMenuProps,
+  SuggestionMenuState,
+  SuggestionNavigation,
+  SuggestionNavigationOptions,
+} from './components/SuggestionMenu/index.js';
+export { useSuggestionNavigation } from './components/SuggestionMenu/index.js';
