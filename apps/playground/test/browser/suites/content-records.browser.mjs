@@ -302,15 +302,45 @@ export default {
     });
     const toolbar = dialog.getByRole('toolbar');
     await toolbar.waitFor();
-    await toolbar.evaluate((node) => {
-      node.style.width = '80px';
-    });
+    const disabled = toolbar.getByRole('button', { name: 'Italic' });
+    assert.ok(await disabled.isDisabled());
+    await disabled.click({ force: true });
+    await toolbar.waitFor();
     await assertFocused(editor);
     await page.keyboard.press('F8');
     await assertFocused(toolbar.getByRole('button').first());
     await page.keyboard.press('ArrowRight');
     await assertFocused(toolbar.getByRole('button').nth(2));
-    assert.ok(await toolbar.evaluate((el) => el.scrollLeft > 0));
+    await page.keyboard.press('ArrowRight');
+    const last = toolbar.getByRole('button').last();
+    await assertFocused(last);
+    for (const dir of ['ltr', 'rtl']) {
+      await toolbar.evaluate((el, direction) => {
+        el.dir = direction;
+        el.style.width = '80px';
+      }, dir);
+      await page.waitForFunction(() => {
+        const bar = document.activeElement.closest('[role=toolbar]').getBoundingClientRect();
+        const item = document.activeElement.getBoundingClientRect();
+        return item.left >= bar.left && item.right <= bar.right;
+      });
+      await toolbar.evaluate((el) => {
+        el.scrollLeft = 0;
+      });
+      await page.keyboard.press(dir === 'ltr' ? 'ArrowRight' : 'ArrowLeft');
+      await assertFocused(last);
+      assert.ok(await toolbar.evaluate((el) => Math.abs(el.scrollLeft) > 0));
+      await toolbar.evaluate((el) => {
+        el.style.width = 'auto';
+      });
+      await page.waitForFunction(
+        () => document.activeElement.closest('[role=toolbar]').clientWidth > 80,
+      );
+    }
+    await toolbar.evaluate((el) => {
+      el.dir = 'ltr';
+      el.style.width = '80px';
+    });
     await page.keyboard.press('Escape');
     await toolbar.waitFor({ state: 'hidden' });
     await assertFocused(editor);

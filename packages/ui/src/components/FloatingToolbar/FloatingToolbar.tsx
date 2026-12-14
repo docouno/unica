@@ -2,11 +2,26 @@ import { Fragment, useState, useMemo } from 'react';
 import type { ReactElement, KeyboardEvent } from 'react';
 import { cx } from '../../core/cx.js';
 import { mergeRefs } from '../../core/mergeRefs.js';
+import { useIsoLayoutEffect } from '../../core/useIsoLayoutEffect.js';
 import { useEditorAnchor } from '../../internal/editor/anchor.js';
 import { Divider } from '../Divider/index.js';
 import { IconButton } from '../Button/index.js';
 import type { FloatingToolbarProps } from './types.js';
 import './floating-toolbar.css';
+
+function revealFocus(toolbar: HTMLDivElement): void {
+  const button = toolbar.querySelector('button:focus');
+  if (!button) {
+    return;
+  }
+  // Scroll the toolbar alone so the document selection stays in place.
+  const area = toolbar.getBoundingClientRect();
+  const zoom = toolbar.currentCSSZoom || area.width / toolbar.offsetWidth || 1;
+  const item = button.getBoundingClientRect();
+  const left = area.left + toolbar.clientLeft * zoom;
+  const right = left + toolbar.clientWidth * zoom;
+  toolbar.scrollLeft += (Math.min(0, item.left - left) + Math.max(0, item.right - right)) / zoom;
+}
 
 /** A single tab stop for editing actions at a selection or in the document flow. */
 export function FloatingToolbar({
@@ -28,6 +43,16 @@ export function FloatingToolbar({
   const [rovingId, setRovingId] = useState<string | null>(null);
   const first = actions.find(({ disabled }) => !disabled)?.id;
   const entry = actions.some(({ id, disabled }) => id === rovingId && !disabled) ? rovingId : first;
+
+  useIsoLayoutEffect(() => {
+    const view = panel?.ownerDocument.defaultView;
+    if (!panel || !open || !view?.ResizeObserver) {
+      return;
+    }
+    const observer = new view.ResizeObserver(() => revealFocus(panel));
+    observer.observe(panel);
+    return () => observer.disconnect();
+  }, [open, panel]);
 
   function navigate(event: KeyboardEvent<HTMLDivElement>): void {
     onKeyDown?.(event);
@@ -53,7 +78,11 @@ export function FloatingToolbar({
     );
     const index = available.findIndex((button) => button === event.target);
     const next = available[index + direction];
-    next?.focus({ preventScroll: true });
+    if (next) {
+      next.focus({ preventScroll: true });
+    } else {
+      revealFocus(toolbar);
+    }
   }
 
   return (
@@ -67,17 +96,16 @@ export function FloatingToolbar({
       popover={anchor ? 'manual' : undefined}
       hidden={!open || props.hidden}
       onKeyDown={navigate}
+      onPointerDown={(event) => {
+        props.onPointerDown?.(event);
+        // Keep the editor selection even when the target is a disabled command.
+        if (event.button === 0 && event.target !== event.currentTarget) {
+          event.preventDefault();
+        }
+      }}
       onFocus={(event) => {
         props.onFocus?.(event);
-        // Programmatic entry may return to a button outside the previous scroll position.
-        const { currentTarget: toolbar, target } = event;
-        const area = toolbar.getBoundingClientRect();
-        const zoom = toolbar.currentCSSZoom || area.width / toolbar.offsetWidth || 1;
-        const item = target.getBoundingClientRect();
-        const left = area.left + toolbar.clientLeft * zoom;
-        const right = left + toolbar.clientWidth * zoom;
-        toolbar.scrollLeft +=
-          (Math.min(0, item.left - left) + Math.max(0, item.right - right)) / zoom;
+        revealFocus(event.currentTarget);
       }}
       onBlur={({ currentTarget, relatedTarget }) => {
         if (!currentTarget.contains(relatedTarget)) {
@@ -102,11 +130,6 @@ export function FloatingToolbar({
             disabled={disabled}
             tabIndex={disabled || id !== entry ? -1 : 0}
             onFocus={() => setRovingId(id)}
-            onPointerDown={(event) => {
-              if (event.button === 0) {
-                event.preventDefault();
-              }
-            }}
             onClick={() => onAction?.(id)}
           />
         </Fragment>
