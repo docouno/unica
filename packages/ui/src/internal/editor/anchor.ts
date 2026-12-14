@@ -1,3 +1,4 @@
+import { autoUpdate } from '@floating-ui/dom';
 import { useRef } from 'react';
 import { getComposedParentElement } from '../../core/dom.js';
 import { useIsoLayoutEffect } from '../../core/useIsoLayoutEffect.js';
@@ -229,8 +230,15 @@ function useEditorPopover(options: EditorPopoverOptions): void {
       });
     }
 
+    // Track layout shifts even when the editor itself keeps the same size.
+    const stop = autoUpdate(anchor, floating, schedule, { elementResize: false });
     const observer = new view.ResizeObserver(schedule);
-    observer.observe(anchor);
+    for (let node: Element | null = anchor; node; node = getComposedParentElement(node)) {
+      observer.observe(node);
+      if (node.matches('dialog:modal')) {
+        break;
+      }
+    }
     observer.observe(floating);
     if (bounds) {
       observer.observe(bounds);
@@ -238,16 +246,15 @@ function useEditorPopover(options: EditorPopoverOptions): void {
     doc.addEventListener('selectionchange', schedule);
     anchor.addEventListener('scroll', schedule);
     doc.addEventListener('scroll', schedule, true);
-    view.addEventListener('resize', schedule);
     view.visualViewport?.addEventListener('resize', schedule);
     view.visualViewport?.addEventListener('scroll', schedule);
 
     return () => {
+      stop();
       observer.disconnect();
       doc.removeEventListener('selectionchange', schedule);
       anchor.removeEventListener('scroll', schedule);
       doc.removeEventListener('scroll', schedule, true);
-      view.removeEventListener('resize', schedule);
       view.visualViewport?.removeEventListener('resize', schedule);
       view.visualViewport?.removeEventListener('scroll', schedule);
       view.cancelAnimationFrame(pending);

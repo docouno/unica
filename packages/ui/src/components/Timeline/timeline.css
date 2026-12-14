@@ -1,5 +1,5 @@
 @layer unica.components {
-  .unica-timeline {
+  .unica-timeline:not([hidden]) {
     --_timeline-marker-column: var(--space-16);
     --_timeline-pad: 0px;
     --_timeline-marker-center: calc(var(--_timeline-pad) + var(--text-size-body-s-lh) / 2);
@@ -13,29 +13,29 @@
     list-style: none;
   }
 
-  .unica-timeline:empty {
+  .unica-timeline:not(:has(> .unica-timeline-item:not([hidden]))) {
     display: none;
   }
 
   /* Actions own the inset. Passive neighbours keep their first line on the same axis. */
   .unica-timeline:has(
-    > .unica-timeline-item
+    > .unica-timeline-item:not([hidden])
       > .unica-timeline-content
       > .unica-timeline-heading
       > .unica-timeline-title
-      > .unica-timeline-action
+      > .unica-timeline-action:not([hidden])
   ) {
     --_timeline-pad: var(--space-8);
     --_timeline-row-gap: var(--space-4);
   }
 
   .unica-timeline-content:not(
-    :has(> .unica-timeline-heading > .unica-timeline-title > .unica-timeline-action)
+    :has(> .unica-timeline-heading > .unica-timeline-title > .unica-timeline-action:not([hidden]))
   ) {
     padding-block: var(--_timeline-pad);
   }
 
-  .unica-timeline-item {
+  .unica-timeline-item:not([hidden]) {
     position: relative;
     display: grid;
     grid-template-columns: var(--_timeline-marker-column) minmax(0, 1fr);
@@ -43,7 +43,7 @@
     min-inline-size: 0;
   }
 
-  .unica-timeline-item:not(:last-child)::after {
+  .unica-timeline-item:has(~ .unica-timeline-item:not([hidden]))::after {
     position: absolute;
     inset-block-start: var(--_timeline-marker-center);
     inset-block-end: calc(-1 * (var(--_timeline-row-gap) + var(--_timeline-marker-center)));
@@ -82,7 +82,7 @@
     margin: 0;
   }
 
-  .unica-timeline-action {
+  .unica-timeline-action:not([hidden]) {
     display: grid;
     inline-size: 100%;
     min-inline-size: 0;
@@ -166,7 +166,7 @@
       outline-color: Highlight;
     }
 
-    .unica-timeline-item:not(:last-child)::after {
+    .unica-timeline-item:has(~ .unica-timeline-item:not([hidden]))::after {
       border-color: CanvasText;
     }
   }

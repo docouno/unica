@@ -49,6 +49,8 @@ it('writes the original listing with localized feedback and a separately named s
   rerender(<CodeBlock language="SQL" source="" copy={false} />);
   expect(screen.queryByRole('button')).toBeNull();
   expect(screen.getByRole('region', { name: 'SQL' }).textContent).toBe('');
+  rerender(<CodeBlock language="  " source={'a\rb\r\nc'} />);
+  expect(screen.getByRole('region', { name: 'Code listing' }).textContent).toBe('a\nb\nc');
 });
 
 it('ignores a stale clipboard receipt, blocks duplicate writes and retries even an empty value', async () => {
@@ -98,8 +100,12 @@ it('ignores a stale clipboard receipt, blocks duplicate writes and retries even 
       }}
     />,
   );
-  fireEvent.click(screen.getByRole('button'));
-  expect(screen.getByRole('status').textContent).toBe('Copy failed');
+  const retry = screen.getByRole('button');
+  for (let attempt = 0; attempt < 2; attempt++) {
+    fireEvent.click(retry);
+    expect(screen.getByRole('status').textContent).toBe('Copying…');
+    await screen.findByText('Copy failed');
+  }
 });
 
 it('matches only literal, non-overlapping source spans and preserves accessible text', () => {

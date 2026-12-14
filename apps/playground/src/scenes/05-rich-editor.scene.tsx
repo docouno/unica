@@ -98,7 +98,7 @@ function EditorScene(): ReactElement {
     open: editing && slashOpen && query.startsWith('/'),
     options: blocks
       .filter((block) =>
-        (block.label + ' ' + block.description)
+        (block.value + ' ' + block.label + ' ' + block.description)
           .toLowerCase()
           .includes(query.slice(1).toLowerCase()),
       )

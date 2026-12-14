@@ -1,5 +1,5 @@
 @layer unica.components {
-  .unica-copy-button {
+  .unica-copy-button:not([hidden]) {
     display: inline-flex;
     flex-wrap: wrap;
     align-items: center;

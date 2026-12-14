@@ -72,7 +72,9 @@ export default function ContentRecords(): ReactElement {
         />
         <TimelineItem title={<a href="#older">Previous</a>} time="Yesterday" />
       </Timeline>
-      <SuggestionEditor />
+      <div data-suggestion-boundary="">
+        <SuggestionEditor />
+      </div>
       <Modal>
         <ModalTrigger>Format selection</ModalTrigger>
         <ModalContent>

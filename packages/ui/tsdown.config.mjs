@@ -27,6 +27,11 @@ export default defineConfig({
           test: /[/\\]src[/\\]components[/\\](?:AuthCardShell|NavTile|PageHeader|SectionLayout|SettingsSection)[/\\][\w-]+\.tsx?$/,
         },
         {
+          name: 'editor-controls',
+          includeDependenciesRecursively: false,
+          test: /[/\\]src[/\\](?:components[/\\](?:FloatingToolbar|SuggestionMenu)|internal[/\\]editor)[/\\][\w-]+\.tsx?$/,
+        },
+        {
           name: 'date-pickers',
           test: /[/\\]src[/\\]components[/\\](?:Calendar|DatePicker|DateRangePicker)[/\\][\w-]+\.tsx?$/,
         },

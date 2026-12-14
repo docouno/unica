@@ -60,7 +60,8 @@ export function CopyButton({
         () => finish('error'),
       );
     } catch {
-      finish('error');
+      // Let the pending announcement commit even if the clipboard is unavailable.
+      queueMicrotask(() => finish('error'));
     }
   }
   const { phase } = attempt;

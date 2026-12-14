@@ -8,7 +8,7 @@ import './code-block.css';
 /** A selectable source listing with an independently scrollable, named viewport. */
 export function CodeBlock({
   source,
-  language,
+  language: rawLanguage,
   scrollLabel,
   maxBlockSize,
   copy = true,
@@ -21,6 +21,7 @@ export function CodeBlock({
 }: CodeBlockProps): ReactElement {
   const messages = useUnicaMessages('codeBlock');
   const languageId = useId();
+  const language = rawLanguage?.trim();
   const lines = lineNumbers || renderLine ? source.split(/\r\n|\r|\n/u) : null;
   const gutterStyle =
     lines && lineNumbers
@@ -73,7 +74,7 @@ export function CodeBlock({
                   {renderLine ? renderLine(line, index) : line}
                 </Fragment>
               ))
-            : source}
+            : source.replace(/\r\n?/gu, '\n')}
           <span className="unica-code-block-line-end" aria-hidden="true" />
         </code>
       </pre>

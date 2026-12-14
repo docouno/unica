@@ -27,7 +27,7 @@
     margin: 0;
   }
 
-  .unica-record-frame:not([data-unica-record-frame-nested])
+  .unica-record-frame:not(.unica-record-frame-details > [data-unica-record-frame-nested])
     > .unica-record-frame-row:not([hidden])
     ~ .unica-record-frame-row:not([hidden]) {
     margin-block-start: 1px;
@@ -197,6 +197,12 @@
     transform: rotate(-90deg);
   }
 
+  @supports not selector(:dir(rtl)) {
+    [dir='rtl'] .unica-record-frame-title[aria-expanded='false'] .unica-record-frame-caret {
+      transform: rotate(90deg);
+    }
+  }
+
   .unica-record-frame-title[aria-expanded='false']:dir(rtl) .unica-record-frame-caret {
     transform: rotate(90deg);
   }
@@ -313,26 +319,28 @@
     padding-block-end: 0;
   }
 
-  .unica-record-frame-main:has(> .unica-record-frame-title + .unica-record-frame-support) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto;
+  @supports (grid-template-rows: subgrid) {
+    .unica-record-frame-main:has(> .unica-record-frame-title + .unica-record-frame-support) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto auto;
 
-    & > .unica-record-frame-title {
-      grid-area: 1 / 1 / 3;
-      grid-template-rows: subgrid;
-      row-gap: var(--space-4);
-      padding-block-end: calc(var(--space-8) - 1px);
-    }
+      & > .unica-record-frame-title {
+        grid-area: 1 / 1 / 3;
+        grid-template-rows: subgrid;
+        row-gap: var(--space-4);
+        padding-block-end: calc(var(--space-8) - 1px);
+      }
 
-    & > .unica-record-frame-support {
-      grid-area: 2 / 1;
-      pointer-events: none;
-    }
+      & > .unica-record-frame-support {
+        grid-area: 2 / 1;
+        pointer-events: none;
+      }
 
-    & a {
-      position: relative;
-      pointer-events: auto;
+      & a {
+        position: relative;
+        pointer-events: auto;
+      }
     }
   }
 
@@ -368,13 +376,13 @@
   }
 
   .unica-record-frame[data-unica-record-frame-branches]
-    .unica-record-frame-details:not(:has(> .unica-record-frame)) {
+    .unica-record-frame-details:not(:has(> [data-unica-record-frame-nested]:not([hidden]))) {
     padding: var(--_record-edge);
     padding-inline-start: calc(var(--_record-edge) + var(--_record-choice) + var(--_record-step));
     padding-inline-end: calc(var(--_record-edge) + var(--_record-end));
   }
 
-  .unica-record-frame-details:has(> .unica-record-frame) {
+  .unica-record-frame-details:has(> [data-unica-record-frame-nested]:not([hidden])) {
     padding-block: 0 var(--_record-foot);
     padding-inline: calc(var(--_record-choice) + var(--_record-step)) var(--_record-end);
   }
@@ -386,7 +394,10 @@
 
     &
       .unica-record-frame-body:has(
-        > .unica-record-frame-panel > div > .unica-record-frame-details > .unica-record-frame
+        > .unica-record-frame-panel
+          .unica-record-frame-details
+          > [data-unica-record-frame-nested]:not([hidden])
+          > .unica-record-frame-row:not([hidden])
       )
       > .unica-record-frame-header:has(.unica-record-frame-title[aria-expanded='true']) {
       position: relative;
@@ -404,7 +415,10 @@
       }
     }
 
-    & .unica-record-frame[data-unica-record-frame-nested] > .unica-record-frame-row:not([hidden]) {
+    &
+      .unica-record-frame-details
+      > [data-unica-record-frame-nested]
+      > .unica-record-frame-row:not([hidden]) {
       --_branch-run: calc(var(--_record-icon) / 2 + var(--_record-gap));
       --_branch-mid: calc(var(--_record-edge) + var(--_record-target) / 2);
 

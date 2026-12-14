@@ -54,12 +54,6 @@ export function FloatingToolbar({
     const index = available.findIndex((button) => button === event.target);
     const next = available[index + direction];
     next?.focus({ preventScroll: true });
-    if (next) {
-      const area = toolbar.getBoundingClientRect();
-      const item = next.getBoundingClientRect();
-      toolbar.scrollLeft +=
-        Math.min(0, item.left - area.left) + Math.max(0, item.right - area.right);
-    }
   }
 
   return (
@@ -73,6 +67,18 @@ export function FloatingToolbar({
       popover={anchor ? 'manual' : undefined}
       hidden={!open || props.hidden}
       onKeyDown={navigate}
+      onFocus={(event) => {
+        props.onFocus?.(event);
+        // Programmatic entry may return to a button outside the previous scroll position.
+        const { currentTarget: toolbar, target } = event;
+        const area = toolbar.getBoundingClientRect();
+        const zoom = toolbar.currentCSSZoom || area.width / toolbar.offsetWidth || 1;
+        const item = target.getBoundingClientRect();
+        const left = area.left + toolbar.clientLeft * zoom;
+        const right = left + toolbar.clientWidth * zoom;
+        toolbar.scrollLeft +=
+          (Math.min(0, item.left - left) + Math.max(0, item.right - right)) / zoom;
+      }}
       onBlur={({ currentTarget, relatedTarget }) => {
         if (!currentTarget.contains(relatedTarget)) {
           setRovingId(null);

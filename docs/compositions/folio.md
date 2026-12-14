@@ -35,7 +35,7 @@ Run `make dev app=playground` and select a Folio scene from **Scenes**. You can 
 | `02-workspace-overview` | Filter activity and dismiss the indexing notification. |
 | `03-document-collection` | Filter by modification period or verification cutoff. Remove a date filter, page through results, and switch between list and card layouts. |
 | `04-document-reader` | Open document actions, switch inspector sections, and inspect the owner card. |
-| `05-rich-editor` | Toggle formatting, edit a document reference, and focus the slash field, type `/code` and press Enter to insert a block. Tab leaves the field and dismisses suggestions. |
+| `05-rich-editor` | Toggle formatting, edit a document reference, and replace the slash field’s contents with `/code` and press Enter to insert a block. Tab leaves the field and dismisses suggestions. |
 | `06-page-properties-drawer` | Edit the next verification date and save properties. Reopen the drawer to inspect the saved value, or cancel to discard a new edit. |
 | `07-invite-access-modal` | Add or remove invitation addresses, select capabilities, and choose a role. |
 | `08-extensions-empty` | Filter connectors to see the no-results message. Create and remove a webhook sandbox to inspect how the card replaces the empty message and transfers focus. |

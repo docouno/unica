@@ -9,6 +9,34 @@ import { Text } from '../Text/index.js';
 import type { SuggestionMenuProps } from './types.js';
 import './suggestion-menu.css';
 
+function revealActive(scroll: HTMLElement): void {
+  const active = scroll.querySelector<HTMLElement>('[data-unica-suggestion-menu-active]');
+  if (!active) {
+    return;
+  }
+  // Keep the surrounding page and editor at their scroll positions.
+  const viewport = scroll.getBoundingClientRect();
+  const row = active.getBoundingClientRect();
+  const zoom = scroll.offsetHeight > 0 ? viewport.height / scroll.offsetHeight : 1;
+  if (!zoom) {
+    return;
+  }
+  const pad = Math.max(
+    0,
+    Math.min(
+      (scroll.clientHeight - row.height / zoom) / 2,
+      parseFloat(getComputedStyle(scroll).scrollPaddingTop) || 0,
+    ),
+  );
+  const top = (row.top - viewport.top) / zoom - pad;
+  const bottom = (row.bottom - viewport.bottom) / zoom + pad;
+  if (top < 0) {
+    scroll.scrollTop += top;
+  } else if (bottom > 0) {
+    scroll.scrollTop += bottom;
+  }
+}
+
 function SuggestionOptions({
   id,
   label,
@@ -138,7 +166,10 @@ export function SuggestionMenu({
     if (!Observer) {
       return;
     }
-    const observer = new Observer(updateEdges);
+    const observer = new Observer(() => {
+      revealActive(scroll);
+      updateEdges();
+    });
     observer.observe(scroll);
     observer.observe(list);
     scroll.addEventListener('scroll', updateEdges);
@@ -155,31 +186,7 @@ export function SuggestionMenu({
     if (!open || !scroll || !activeId) {
       return;
     }
-    const active = scroll.querySelector<HTMLElement>('[data-unica-suggestion-menu-active]');
-    if (!active || active.id !== activeId) {
-      return;
-    }
-    // Keep the surrounding page and editor at their scroll positions.
-    const viewport = scroll.getBoundingClientRect();
-    const row = active.getBoundingClientRect();
-    const zoom = scroll.offsetHeight > 0 ? viewport.height / scroll.offsetHeight : 1;
-    if (!zoom) {
-      return;
-    }
-    const pad = Math.max(
-      0,
-      Math.min(
-        (scroll.clientHeight - row.height / zoom) / 2,
-        parseFloat(getComputedStyle(scroll).scrollPaddingTop) || 0,
-      ),
-    );
-    const top = (row.top - viewport.top) / zoom - pad;
-    const bottom = (row.bottom - viewport.bottom) / zoom + pad;
-    if (top < 0) {
-      scroll.scrollTop += top;
-    } else if (bottom > 0) {
-      scroll.scrollTop += bottom;
-    }
+    revealActive(scroll);
   }, [open, panel, activeId, options, revision]);
   return (
     <>

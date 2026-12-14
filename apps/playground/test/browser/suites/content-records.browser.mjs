@@ -30,6 +30,10 @@ export default {
     });
     assert.ok(await viewport.evaluate((node) => node.scrollLeft > 0));
     assert.deepEqual(await button.boundingBox(), start);
+    await button.evaluate((el) => {
+      el.parentElement.hidden = true;
+    });
+    assert.equal(await button.isVisible(), false);
   },
   'DisclosureList retains named controls and returns nested focus without disturbing the timeline':
     async ({ page, mount }) => {
@@ -64,6 +68,23 @@ export default {
       assert.equal(await draft.inputValue(), 'initial');
       await page.getByRole('button', { name: 'Inspect' }).press('Tab');
       await assertFocused(page.getByRole('link', { name: 'Previous' }));
+      const timeline = page.getByRole('list', { name: 'Events' });
+      await timeline.evaluate((el) => {
+        el.lastElementChild.hidden = true;
+      });
+      assert.equal(await timeline.getByRole('listitem').count(), 1);
+      assert.equal(
+        await timeline.evaluate((el) => getComputedStyle(el.firstElementChild, '::after').content),
+        'none',
+      );
+      await timeline.getByRole('button').evaluate((el) => {
+        el.hidden = true;
+      });
+      assert.equal(await timeline.getByRole('button').count(), 0);
+      await timeline.evaluate((el) => {
+        el.hidden = true;
+      });
+      assert.equal(await timeline.isVisible(), false);
     },
   'SuggestionMenu moves only the list, preserves the editor and accepts exactly one insertion':
     async ({ page, mount }) => {
@@ -76,7 +97,9 @@ export default {
       const top = await page.evaluate(() => scrollY);
       const options = list.getByRole('option');
       const n = await options.count();
-      for (let i = 0; i < n; i++) await page.keyboard.press('ArrowDown');
+      for (let i = 0; i < n; i++) {
+        await page.keyboard.press('ArrowDown');
+      }
       await assertFocused(input);
       assert.equal(
         await input.getAttribute('aria-activedescendant'),
@@ -85,6 +108,14 @@ export default {
       assert.equal(await page.evaluate(() => scrollY), top);
       const scroll = page.locator('.unica-suggestion-menu-scroll');
       assert.ok(await scroll.evaluate((el) => el.scrollTop > 0));
+      await scroll.evaluate((el) => {
+        el.style.maxBlockSize = '96px';
+      });
+      await page.waitForFunction(() => {
+        const owner = document.querySelector('.unica-suggestion-menu-scroll');
+        const active = owner.querySelector('[data-unica-suggestion-menu-active]');
+        return active.getBoundingClientRect().bottom <= owner.getBoundingClientRect().bottom;
+      });
       await scroll.evaluate((el) => {
         el.scrollTop = 0;
       });
@@ -109,6 +140,33 @@ export default {
       await assertFocused(page.getByRole('textbox', { name: 'Follow-up' }));
       await list.waitFor({ state: 'hidden' });
     },
+  'SuggestionMenu moves with layout changes and closes when an ancestor clips the caret': async ({
+    page,
+    mount,
+  }) => {
+    await page.setViewportSize({ width: 900, height: 1250 });
+    await mount('content-records');
+    const input = page.getByRole('textbox', { name: 'Section draft' });
+    const panel = page.getByRole('listbox');
+    const boundary = page.locator('[data-suggestion-boundary]');
+    await input.fill('/');
+    await panel.waitFor();
+    const before = await panel.boundingBox();
+    await boundary.evaluate((el) => {
+      el.style.marginTop = '60px';
+    });
+    await page.waitForFunction(
+      (y) => Math.abs(document.querySelector('[role=listbox]').getBoundingClientRect().y - y) < 1,
+      before.y + 60,
+    );
+    await boundary.evaluate((el) => {
+      el.style.overflow = 'hidden';
+      el.style.height = '1px';
+    });
+    await panel.waitFor({ state: 'hidden' });
+    assert.equal(await input.getAttribute('aria-controls'), null);
+    await assertFocused(input);
+  },
   'FloatingToolbar applies only the selected phrase and consumes one Escape in a dialog': async ({
     page,
     mount,
@@ -126,17 +184,28 @@ export default {
     });
     const toolbar = dialog.getByRole('toolbar');
     await toolbar.waitFor();
+    await toolbar.evaluate((node) => {
+      node.style.width = '80px';
+    });
     await assertFocused(editor);
     await page.keyboard.press('F8');
     await assertFocused(toolbar.getByRole('button').first());
     await page.keyboard.press('ArrowRight');
     await assertFocused(toolbar.getByRole('button').nth(2));
+    assert.ok(await toolbar.evaluate((el) => el.scrollLeft > 0));
     await page.keyboard.press('Escape');
     await toolbar.waitFor({ state: 'hidden' });
     await assertFocused(editor);
     assert.equal(await page.evaluate(() => getSelection().toString()), 'the');
     await page.keyboard.press('F8');
     await toolbar.waitFor();
+    await assertFocused(toolbar.getByRole('button').first());
+    assert.ok(
+      await toolbar.evaluate(
+        (el) =>
+          document.activeElement.getBoundingClientRect().left >= el.getBoundingClientRect().left,
+      ),
+    );
     await page.keyboard.press('Enter');
     await assertFocused(editor);
     assert.equal(await editor.locator('b,strong').innerText(), 'the');
