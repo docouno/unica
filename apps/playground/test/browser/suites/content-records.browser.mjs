@@ -200,6 +200,61 @@ export default {
     assert.equal(await input.getAttribute('aria-controls'), null);
     await assertFocused(input);
   },
+  'SuggestionMenu moves with a fixed editor escaping a collapsed scrollport': async ({
+    page,
+    mount,
+  }) => {
+    await page.setViewportSize({ width: 900, height: 1250 });
+    await mount('content-records');
+    const input = page.getByRole('textbox', { name: 'Section draft' });
+    const panel = page.getByRole('listbox');
+    await input.fill('/');
+    await panel.waitFor();
+    await input.evaluate((el) => {
+      const parent = el.closest('[data-suggestion-boundary]');
+      parent.style.overflow = 'hidden';
+      parent.style.height = '0px';
+      parent.scrollTop = el.getBoundingClientRect().top - parent.getBoundingClientRect().top + 18;
+    });
+    await panel.waitFor({ state: 'hidden' });
+    assert.equal(await input.getAttribute('aria-controls'), null);
+    await input.evaluate((el) => {
+      el.style.cssText = 'position: fixed; top: 60px; left: 20px; width: 320px';
+    });
+    await input.fill('/cal');
+    await panel.getByRole('option', { name: 'Callout' }).waitFor();
+    await assertFocused(input);
+  },
+  'SuggestionMenu moves to the larger side when a resize releases its height cap': async ({
+    page,
+    mount,
+  }) => {
+    await page.setViewportSize({ width: 1100, height: 300 });
+    await mount('content-records');
+    const input = page.getByRole('textbox', { name: 'Section draft' });
+    const panel = page.locator('[data-suggestion-boundary] [popover]:popover-open');
+    await page.locator('[data-suggestion-boundary]').evaluate((el) => {
+      el.style.cssText = 'position: fixed; top: calc(100vh - 232px); left: 20px; width: 340px';
+    });
+    await input.fill('/');
+    await panel.waitFor();
+    const before = await panel.boundingBox();
+    assert.ok(before.y > (await input.boundingBox()).y);
+    await page.setViewportSize({ width: 1100, height: 768 });
+    await page.waitForFunction((initialHeight) => {
+      const box = document
+        .querySelector('[data-suggestion-boundary] [popover]:popover-open')
+        .getBoundingClientRect();
+      return (
+        box.height > initialHeight &&
+        box.bottom <
+          document.querySelector('[data-suggestion-boundary] textarea').getBoundingClientRect()
+            .top +
+            16
+      );
+    }, before.height);
+    await assertFocused(input);
+  },
   'SuggestionMenu moves into the top layer with a scrolled document and parent popover': async ({
     page,
     mount,

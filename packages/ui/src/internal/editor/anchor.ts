@@ -1,5 +1,6 @@
 import { autoUpdate } from '@floating-ui/dom';
 import { useRef } from 'react';
+import { clipToAncestors, clippingAncestors, type Bounds } from '../../core/clipping.js';
 import { getComposedParentElement, matchesSafe } from '../../core/dom.js';
 import { useIsoLayoutEffect } from '../../core/useIsoLayoutEffect.js';
 
@@ -20,82 +21,41 @@ interface EditorPopoverOptions {
   readonly bounds?: HTMLElement | null | undefined;
 }
 
-interface Edges {
-  readonly top: number;
-  readonly right: number;
-  readonly bottom: number;
-  readonly left: number;
-}
-
-const clippingOverflow = /^(auto|scroll|hidden|clip)$/u;
-
 function cssZoom(node: HTMLElement, box = node.getBoundingClientRect()): number {
   return node.currentCSSZoom || (node.offsetWidth > 0 ? box.width / node.offsetWidth : 1);
 }
 
-function intersect(area: Edges, clip: Edges, x = true, y = true): Edges {
+function intersect(area: Bounds, clip: Bounds): Bounds {
   return {
-    top: y ? Math.max(area.top, clip.top) : area.top,
-    right: x ? Math.min(area.right, clip.right) : area.right,
-    bottom: y ? Math.min(area.bottom, clip.bottom) : area.bottom,
-    left: x ? Math.max(area.left, clip.left) : area.left,
+    top: Math.max(area.top, clip.top),
+    right: Math.min(area.right, clip.right),
+    bottom: Math.min(area.bottom, clip.bottom),
+    left: Math.max(area.left, clip.left),
   };
 }
 
 function visibleTarget(
   anchor: HTMLElement,
   target: DOMRectReadOnly,
-  viewport: Edges,
-  view: Window,
-): Edges | null {
-  let available = intersect(viewport, anchor.getBoundingClientRect());
-  for (
-    let node: HTMLElement | null = anchor;
-    node;
-    node = getComposedParentElement(node) as HTMLElement | null
-  ) {
-    const style = view.getComputedStyle(node);
-    if (style.visibility !== 'visible' || node.hidden || node.inert) {
-      return null;
-    }
-    // Root scrolling is already accounted for by the viewport in client coordinates.
-    if (node === anchor.ownerDocument.documentElement) {
-      break;
-    }
-    const x = clippingOverflow.test(style.overflowX);
-    const y = clippingOverflow.test(style.overflowY);
-    if (x || y) {
-      const box = node.getBoundingClientRect();
-      const zoom = cssZoom(node, box);
-      const left = box.left + zoom * node.clientLeft;
-      const top = box.top + zoom * node.clientTop;
-      available = intersect(
-        available,
-        {
-          left,
-          top,
-          right: left + zoom * node.clientWidth,
-          bottom: top + zoom * node.clientHeight,
-        },
-        x,
-        y,
-      );
-    }
-    // Top-layer containers clip their contents but escape clipping by document ancestors.
-    if (matchesSafe(node, 'dialog:modal, :popover-open')) {
-      break;
-    }
+  viewport: Bounds,
+): Bounds | null {
+  const doc = anchor.ownerDocument;
+  const clips = clippingAncestors(anchor, doc.documentElement, doc, 'content');
+  if (!clips) {
+    return null;
   }
+  const available = clipToAncestors(intersect(viewport, anchor.getBoundingClientRect()), clips);
+  const visible = intersect(target, available);
+  // A caret can have zero width. The scrollport containing it cannot.
   if (
-    target.height <= 0 ||
-    target.bottom <= available.top ||
-    target.top >= available.bottom ||
-    target.right < available.left ||
-    target.left > available.right
+    available.right <= available.left ||
+    visible.bottom <= visible.top ||
+    visible.right < visible.left ||
+    (target.width > 0 && visible.right === visible.left)
   ) {
     return null;
   }
-  return intersect(target, available);
+  return visible;
 }
 
 function setPixels(node: HTMLElement, property: string, value: number): void {
@@ -147,7 +107,7 @@ function position({
     left,
   };
   const frame = bounds ? intersect(viewport, bounds.getBoundingClientRect()) : viewport;
-  const visible = visibleTarget(anchor, target, frame, view);
+  const visible = visibleTarget(anchor, target, frame);
   if (!visible) {
     hide(floating);
     onUnavailable();
@@ -170,20 +130,23 @@ function position({
 
   const above = visible.top - frame.top - gap - padding;
   const below = frame.bottom - visible.bottom - gap - padding;
-  if (Math.max(above, below) <= 0) {
+  const space = Math.max(above, below);
+  if (space <= 0) {
     hide(floating);
     onUnavailable();
     return;
   }
 
   setPixels(floating, '--_editor-popover-max-width', width / zoom);
+  // The preferred side wins only if it fits. Measure the inner scrollport
+  // with the larger side's limit so a previous, smaller cap cannot bias it.
+  setPixels(floating, '--_editor-popover-max-height', space / zoom);
   const borderHeight = floating.offsetHeight - floating.clientHeight;
   const naturalHeight = (floating.scrollHeight + borderHeight) * zoom;
   const showAbove =
     placement === 'above'
       ? above >= naturalHeight || above >= below
       : below < naturalHeight && above > below;
-  setPixels(floating, '--_editor-popover-max-height', (showAbove ? above : below) / zoom);
 
   const box = floating.getBoundingClientRect();
   const rtl = view.getComputedStyle(anchor).direction === 'rtl';
