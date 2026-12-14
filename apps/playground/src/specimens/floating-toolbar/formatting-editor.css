@@ -1,0 +1,61 @@
+.formatting-editor-study,
+.formatting-editor-pinned {
+  display: grid;
+  inline-size: min(100%, 30rem);
+  min-inline-size: 0;
+  gap: var(--space-8);
+}
+
+.formatting-editor-pinned {
+  justify-items: center;
+}
+
+.formatting-editor-field {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: var(--size-l-height);
+  min-inline-size: 0;
+  padding: var(--space-8) var(--space-12);
+  background: var(--control-bg);
+  border: 1px solid var(--control-border);
+  border-radius: var(--size-m-radius);
+  color: var(--fg-primary);
+  font-size: var(--text-size-body-s);
+  line-height: var(--text-size-body-s-lh);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.formatting-editor-field:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: -2px;
+}
+
+.formatting-editor-field::selection,
+.formatting-editor-field mark {
+  background: var(--accent-soft-bg);
+  color: var(--accent-soft-fg);
+}
+
+@media (forced-colors: active) {
+  .formatting-editor-field mark {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}
+
+.formatting-editor-scroll {
+  box-sizing: border-box;
+  inline-size: min(100%, 30rem);
+  max-block-size: 11rem;
+  padding: var(--space-12);
+  overflow: auto;
+  border: 1px solid var(--border-default);
+  border-radius: var(--surface-s-radius);
+}
+
+.formatting-editor-scroll:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: -2px;
+}

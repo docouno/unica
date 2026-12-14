@@ -524,6 +524,7 @@ export function Select(props: SelectProps): JSX.Element {
                 id={listId}
                 tabIndex={hasSearch ? -1 : 0}
                 role="listbox"
+                data-unica-scrollbar="always"
                 className="unica-listbox unica-scrollbar unica-select-list"
                 data-unica-listbox-external-focus={dataFlag(searchFocus)}
                 data-unica-listbox-empty-active={dataFlag(!navigation.activeId)}

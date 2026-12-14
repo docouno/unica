@@ -1,0 +1,17 @@
+@layer unica.components {
+  .unica-record-frame-details {
+    padding: var(--space-4) var(--space-12) var(--space-12);
+  }
+
+  .unica-record-frame-details > [data-unica-record-frame-nested]:only-child {
+    container-name: unica-nested-records;
+    border: none;
+    border-radius: 0;
+  }
+
+  .unica-record-frame-details .unica-record-frame-body {
+    --_record-line: var(--text-size-body-xs-lh);
+    font-size: var(--text-size-body-xs);
+    line-height: var(--_record-line);
+  }
+}

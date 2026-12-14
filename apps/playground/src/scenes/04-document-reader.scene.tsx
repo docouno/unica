@@ -1,18 +1,34 @@
 import {
   AppShellAside,
+  Badge,
   Breadcrumb,
   BreadcrumbLink,
   BreadcrumbPage,
-  Badge,
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
   HoverCard,
   HoverCardContent,
   HoverCardTrigger,
+  IconButton,
   Link,
+  List,
+  ListItem,
+  ListItemActions,
+  ListItemContent,
+  ListItemDescription,
+  ListItemTitle,
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuSeparator,
+  MenuTrigger,
   Progress,
   Switch,
+  Tabs,
+  TabsList,
+  TabsPanel,
+  TabsTrigger,
   Text,
 } from '@docouno/unica';
 import { useState } from 'react';
@@ -25,18 +41,7 @@ import {
   GitDiffIcon,
   TrashIcon,
 } from '@phosphor-icons/react';
-import {
-  List,
-  ListItem,
-  ListItemActions,
-  ListItemContent,
-  ListItemDescription,
-  ListItemTitle,
-} from '@docouno/unica';
-import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '@docouno/unica';
-import { IconButton } from '@docouno/unica';
 import { TeamPreview } from '../examples/hover-card-content.js';
-import { Tabs, TabsPanel, TabsList, TabsTrigger } from '@docouno/unica';
 import {
   DocumentActions,
   FolioScene,
@@ -64,7 +69,12 @@ function ReaderScene(): ReactElement {
               onClick={() => setNotice(`Revision ${revision.version} selected for comparison.`)}
             >
               <ListItemTitle>{`Compare ${revision.version}`}</ListItemTitle>
-              <ListItemDescription>{`${revision.time} · ${revision.team}`}</ListItemDescription>
+              <ListItemDescription>
+                <span className="folio-row folio-wrap">
+                  <span>{revision.time}</span>
+                  <span>{revision.team}</span>
+                </span>
+              </ListItemDescription>
             </ListItemContent>
             <ListItemActions>
               <bdi className="folio-revision-diff">{revision.diff}</bdi>
@@ -250,6 +260,8 @@ export default defineFolioWorkspaceScene({
     'breadcrumb',
     'button',
     'code',
+    'code-block',
+    'copy-button',
     'collapsible',
     'hover-card',
     'icon',

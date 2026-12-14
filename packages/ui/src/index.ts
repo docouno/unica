@@ -705,3 +705,39 @@ export type { FacetItemProps, FacetListProps } from './components/FacetList/inde
 export { SplitPane } from './components/SplitPane/index.js';
 export type { SplitPaneProps, SplitPaneAxis } from './components/SplitPane/index.js';
 export type { PropertyRowControl } from './components/PropertyRow/index.js';
+export { CopyButton } from './components/CopyButton/index.js';
+export type { CopyButtonProps, CopyButtonMessages } from './components/CopyButton/index.js';
+export { CodeBlock } from './components/CodeBlock/index.js';
+export type { CodeBlockProps, CodeBlockMessages } from './components/CodeBlock/index.js';
+export { HighlightText } from './components/HighlightText/index.js';
+export type { HighlightTextProps } from './components/HighlightText/index.js';
+export { StatusDot } from './components/StatusDot/index.js';
+export type { StatusDotProps, StatusDotStatus } from './components/StatusDot/index.js';
+export { Timeline, TimelineItem, TimelineAction } from './components/Timeline/index.js';
+export type {
+  TimelineProps,
+  TimelineItemProps,
+  TimelineActionProps,
+} from './components/Timeline/index.js';
+export { ListRecord } from './components/List/index.js';
+export type { ListRecordProps } from './components/List/index.js';
+export { DisclosureList, CollapsibleRow } from './components/DisclosureList/index.js';
+export type {
+  DisclosureListProps,
+  CollapsibleRowProps,
+} from './components/DisclosureList/index.js';
+export { FloatingToolbar } from './components/FloatingToolbar/index.js';
+export type {
+  EditorAnchor,
+  FormattingAction,
+  FloatingToolbarProps,
+} from './components/FloatingToolbar/index.js';
+export { SuggestionMenu } from './components/SuggestionMenu/index.js';
+export type {
+  Suggestion,
+  SuggestionMenuProps,
+  SuggestionMenuState,
+  SuggestionNavigation,
+  SuggestionNavigationOptions,
+} from './components/SuggestionMenu/index.js';
+export { useSuggestionNavigation } from './components/SuggestionMenu/index.js';

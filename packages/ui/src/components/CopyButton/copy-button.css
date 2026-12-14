@@ -1,0 +1,37 @@
+@layer unica.components {
+  .unica-copy-button:not([hidden]) {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+
+  .unica-copy-button[data-unica-copy-button-compact] {
+    flex-direction: row-reverse;
+  }
+
+  .unica-copy-button-feedback {
+    color: var(--fg-muted);
+    font-family: var(--font-family-base);
+    font-size: var(--text-size-caption-l);
+    line-height: var(--text-size-caption-l-lh);
+    overflow-wrap: anywhere;
+  }
+
+  .unica-copy-button-feedback:not(:empty) {
+    margin-inline-start: var(--space-8);
+  }
+
+  .unica-copy-button[data-unica-copy-button-compact] .unica-copy-button-feedback:not(:empty) {
+    margin-inline: 0 var(--space-8);
+  }
+
+  .unica-copy-button-feedback[data-unica-copy-button-phase='success'] {
+    color: var(--status-success-soft-fg);
+  }
+
+  .unica-copy-button-feedback[data-unica-copy-button-phase='error'] {
+    color: var(--status-danger-soft-fg);
+  }
+}

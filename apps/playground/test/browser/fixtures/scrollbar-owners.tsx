@@ -15,7 +15,7 @@ import {
   Textarea,
 } from '@docouno/unica';
 import type { JSX } from 'react';
-import { CodeBlock } from '../../../src/prototypes/code-block/code-block.proto.js';
+import { CodeBlock } from '@docouno/unica';
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '@docouno/unica';
 
 const rows = Array.from({ length: 24 }, (_, index) => `Review document ${index + 1}`);
@@ -53,9 +53,12 @@ export default function ScrollbarOwnersFixture(): JSX.Element {
         className="unica-scrollbar"
         style={{ inlineSize: 240, blockSize: 140, overflow: 'auto' }}
       >
-        <CodeBlock tabIndex={0} role="region" aria-label="Query log" style={{ maxBlockSize: 90 }}>
-          {rows.map((row) => `SELECT title FROM items WHERE title = '${row}';`).join('\n')}
-        </CodeBlock>
+        <CodeBlock
+          copy={false}
+          scrollLabel="Query log"
+          maxBlockSize={90}
+          source={rows.map((row) => `SELECT title FROM items WHERE title = '${row}';`).join('\n')}
+        />
         <div style={{ blockSize: 200 }} />
       </div>
       <TableContainer aria-label="Document grid" style={{ inlineSize: 240, blockSize: 100 }}>

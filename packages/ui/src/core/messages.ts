@@ -63,6 +63,17 @@ export interface CalendarMessages {
   readonly maxRangeDays: (count: number) => string;
 }
 
+export interface CopyButtonMessages {
+  readonly label: string;
+  readonly pending: string;
+  readonly success: string;
+  readonly error: string;
+}
+export interface CodeBlockMessages {
+  readonly copy: string;
+  readonly listing: string;
+}
+
 export interface CommandPaletteMessages {
   readonly dialogLabel: string;
   readonly clearSearch: string;
@@ -269,6 +280,8 @@ export interface UnicaMessageFamilies {
   readonly appShell: AppShellMessages;
   readonly breadcrumb: BreadcrumbMessages;
   readonly calendar: CalendarMessages;
+  readonly copyButton: CopyButtonMessages;
+  readonly codeBlock: CodeBlockMessages;
   readonly commandPalette: CommandPaletteMessages;
   readonly documentTabs: DocumentTabsMessages;
   readonly editablePicker: EditablePickerMessages;
@@ -308,6 +321,12 @@ const MESSAGE_FAMILY_CONTEXTS: MessageFamilyContextMap = {
     undefined,
   ),
   calendar: /* @__PURE__ */ createContext<MessageOverrides<CalendarMessages> | undefined>(
+    undefined,
+  ),
+  copyButton: /* @__PURE__ */ createContext<MessageOverrides<CopyButtonMessages> | undefined>(
+    undefined,
+  ),
+  codeBlock: /* @__PURE__ */ createContext<MessageOverrides<CodeBlockMessages> | undefined>(
     undefined,
   ),
   commandPalette: /* @__PURE__ */ createContext<
@@ -470,6 +489,14 @@ export function UnicaMessagesProvider({
     use(MESSAGE_FAMILY_CONTEXTS.calendar),
     messages?.calendar,
   );
+  const copyButton = useStabilizedFamilyMessages(
+    use(MESSAGE_FAMILY_CONTEXTS.copyButton),
+    messages?.copyButton,
+  );
+  const codeBlock = useStabilizedFamilyMessages(
+    use(MESSAGE_FAMILY_CONTEXTS.codeBlock),
+    messages?.codeBlock,
+  );
   const commandPalette = useStabilizedFamilyMessages(
     use(MESSAGE_FAMILY_CONTEXTS.commandPalette),
     messages?.commandPalette,
@@ -586,7 +613,15 @@ export function UnicaMessagesProvider({
       ),
     ),
   );
-  return createElement(MESSAGE_FAMILY_CONTEXTS.breadcrumb, { value: breadcrumb }, families);
+  return createElement(
+    MESSAGE_FAMILY_CONTEXTS.breadcrumb,
+    { value: breadcrumb },
+    createElement(
+      MESSAGE_FAMILY_CONTEXTS.copyButton,
+      { value: copyButton },
+      createElement(MESSAGE_FAMILY_CONTEXTS.codeBlock, { value: codeBlock }, families),
+    ),
+  );
 }
 
 export function useUnicaLocale(): string | undefined {

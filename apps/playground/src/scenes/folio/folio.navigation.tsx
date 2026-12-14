@@ -212,7 +212,7 @@ export function WorkspaceStatus(): ReactElement {
   return (
     <div className="folio-workspace-status">
       <span className="folio-branch">
-        <Icon usage="slot" icon={GitBranchGlyph} /> main · eu-central-1
+        <Icon usage="slot" icon={GitBranchGlyph} /> <span>main</span> <span>eu-central-1</span>
       </span>
       <span>Platform Eng</span>
     </div>

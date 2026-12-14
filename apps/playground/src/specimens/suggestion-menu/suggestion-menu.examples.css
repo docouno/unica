@@ -1,0 +1,22 @@
+.suggestion-editor-example {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: var(--space-16);
+  inline-size: min(100%, 30rem);
+  min-inline-size: 0;
+}
+
+.suggestion-editor-example-measurement {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  overflow: clip;
+  pointer-events: none;
+}
+
+.suggestion-editor-example-mirror {
+  box-sizing: border-box;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}

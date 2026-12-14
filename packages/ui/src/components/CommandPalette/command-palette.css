@@ -120,6 +120,7 @@
   }
 
   .unica-command-shell {
+    --_command-divider: color-mix(in srgb, var(--fg-primary) 14%, transparent);
     display: flex;
     flex: 1 1 auto;
     flex-direction: column;
@@ -136,13 +137,8 @@
     min-block-size: 56px;
     padding-block: var(--space-4);
     padding-inline: var(--space-16);
-    border-block-end: 1px solid var(--border-subtle);
+    border-block-end: 1px solid var(--_command-divider);
     cursor: text;
-    transition: border-color var(--_btn-state-duration) ease;
-  }
-
-  .unica-command-input-bar:focus-within {
-    border-block-end-color: color-mix(in srgb, var(--focus-ring-color) 42%, var(--border-subtle));
   }
 
   .unica-command-input-icon {
@@ -213,7 +209,8 @@
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: var(--space-8);
+    margin-inline: var(--space-4);
+    padding: var(--space-8) var(--space-4);
   }
 
   .unica-command-group {
@@ -245,8 +242,9 @@
     --_command-item-press-bg: color-mix(in srgb, var(--fg-primary) 16%, transparent);
 
     box-sizing: border-box;
+    flex-wrap: wrap;
     align-items: flex-start;
-    gap: var(--space-12);
+    gap: var(--space-4) var(--space-12);
     min-inline-size: 0;
     min-block-size: var(--size-m-height);
     padding-block: var(--space-8);
@@ -271,7 +269,7 @@
 
   .unica-command-item[data-unica-command-active]:not([data-unica-command-disabled]) {
     --_command-item-secondary: var(--fg-secondary);
-    border-inline-start-color: var(--_command-item-secondary);
+    --_command-title-weight: 550;
     background: var(--_command-item-active-bg);
   }
 
@@ -301,10 +299,15 @@
 
   .unica-command-item-body {
     display: flex;
-    flex: 1 1 auto;
+    /* Give the title room before a wide shortcut moves to the next line. */
+    flex: 1 1 min(36%, 7em);
     flex-direction: column;
     gap: var(--space-2);
     min-inline-size: 0;
+  }
+
+  .unica-command-item-body:not(:has(> .unica-command-item-title)) {
+    font-weight: var(--_command-title-weight, inherit);
   }
 
   .unica-command-item-title {
@@ -312,7 +315,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-weight: 500;
+    font-weight: var(--_command-title-weight, 500);
     color: inherit;
   }
 
@@ -328,10 +331,14 @@
 
   .unica-command-item-aside {
     display: inline-flex;
-    flex: 0 1 auto;
+    flex: none;
+    flex-wrap: wrap;
+    align-self: center;
     align-items: center;
-    gap: var(--space-8);
+    justify-content: flex-end;
+    gap: var(--space-4) var(--space-8);
     min-inline-size: 0;
+    max-inline-size: 100%;
     min-block-size: var(--text-size-body-s-lh);
     margin-inline-start: auto;
     color: var(--_command-item-secondary);
@@ -353,8 +360,16 @@
   .unica-command-item-trailing {
     display: inline-flex;
     flex: none;
+    max-inline-size: 100%;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-4);
+    color: inherit;
+  }
+
+  .unica-command-item-trailing .unica-kbd-group {
+    max-inline-size: 100%;
+    flex-wrap: wrap;
     color: inherit;
   }
 
@@ -385,7 +400,7 @@
     flex-wrap: wrap;
     gap: var(--space-8) var(--space-16);
     padding: var(--space-12) var(--space-16);
-    border-block-start: 1px solid var(--border-subtle);
+    border-block-start: 1px solid var(--_command-divider);
     color: var(--fg-muted);
     font-size: var(--text-size-caption-l);
     line-height: var(--text-size-caption-l-lh);
@@ -414,10 +429,16 @@
 
   @media (prefers-reduced-motion: reduce) {
     .unica-command-trigger,
-    .unica-command-input-bar,
     .unica-command-input-icon,
     .unica-command-item {
       transition: none;
+    }
+  }
+
+  @media (prefers-contrast: more) and (forced-colors: none) {
+    .unica-command-item[data-unica-command-active]:not([data-unica-command-disabled]) {
+      outline: 2px solid currentColor;
+      outline-offset: -2px;
     }
   }
 
@@ -447,8 +468,9 @@
     }
 
     .unica-command-item[data-unica-command-active]:not([data-unica-command-disabled]) {
-      border-color: Highlight;
-      border-inline-start-color: HighlightText;
+      /* Keep the system selection pair together without a Canvas backplate behind each glyph. */
+      forced-color-adjust: none;
+      border-color: HighlightText;
       background: Highlight;
       color: HighlightText;
     }

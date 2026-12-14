@@ -1,0 +1,35 @@
+@layer unica.components {
+  .unica-status-dot:not([hidden]) {
+    display: inline-block;
+  }
+
+  .unica-status-dot {
+    box-sizing: border-box;
+    flex: none;
+    --_status-dot-diameter: max(8px, 0.625em);
+    inline-size: var(--_status-dot-diameter);
+    block-size: var(--_status-dot-diameter);
+    border: 1px solid currentColor;
+    border-radius: var(--radius-full);
+    color: var(--_mark-signal);
+    vertical-align: middle;
+  }
+
+  /* Snap both axes together even when the text size is fractional. */
+  @supports (width: round(nearest, 1em, 1px)) {
+    .unica-status-dot {
+      --_status-dot-diameter: round(nearest, max(8px, 0.625em), 1px);
+    }
+  }
+
+  .unica-status-dot[data-unica-status-dot-active] {
+    background: currentColor;
+  }
+
+  @media (forced-colors: active) {
+    .unica-status-dot {
+      forced-color-adjust: none;
+      color: CanvasText;
+    }
+  }
+}

@@ -1,11 +1,18 @@
-import { Breadcrumb, BreadcrumbLink, BreadcrumbPage, FormField } from '@docouno/unica';
 import {
+  AppShellSubbar,
   Badge,
   Blockquote,
+  Breadcrumb,
+  BreadcrumbLink,
+  BreadcrumbPage,
+  Button,
   Checkbox,
   Code,
   Divider,
+  FormField,
   Icon,
+  IconButton,
+  Input,
   Kbd,
   Link,
   Popover,
@@ -18,13 +25,16 @@ import {
   PopoverTitle,
   PopoverTrigger,
   Spinner,
+  SuggestionMenu,
   Tabs,
   TabsList,
   TabsPanel,
   TabsTrigger,
   Text,
   Title,
-  Input,
+  ToastProvider,
+  useSuggestionNavigation,
+  useToast,
 } from '@docouno/unica';
 import { useId, useState } from 'react';
 import { folioSceneHref } from './folio/folio.routes.js';
@@ -40,8 +50,6 @@ import {
   TextUnderlineIcon,
   WarningIcon,
 } from '@phosphor-icons/react';
-import { AppShellSubbar, Button, IconButton, Listbox } from '@docouno/unica';
-import { ToastProvider, useToast } from '@docouno/unica';
 import { FolioToastRegion } from './folio/folio.toast.js';
 import { FolioScene, FolioWorkspace, Person, TeamMembers } from './folio/folio.shared.js';
 import { defineFolioWorkspaceScene } from './folio/folio.workbench.js';
@@ -82,9 +90,26 @@ function EditorScene(): ReactElement {
   const [referenceOpen, setReferenceOpen] = useState(false);
   const [reference, setReference] = useState<string | null>('/runbooks/zero-downtime-pg-failover');
   const [pinned, setPinned] = useState(true);
-  const [slashOpen, setSlashOpen] = useState(true);
-  const [query, setQuery] = useState('/callout');
+  const [editor, setEditor] = useState<HTMLInputElement | null>(null);
+  const [slashOpen, setSlashOpen] = useState(false);
+  const [query, setQuery] = useState('/');
   const [insertedBlock, setInsertedBlock] = useState('');
+  const navigation = useSuggestionNavigation({
+    open: editing && slashOpen && query.startsWith('/'),
+    options: blocks
+      .filter((block) =>
+        (block.value + ' ' + block.label + ' ' + block.description)
+          .toLowerCase()
+          .includes(query.slice(1).toLowerCase()),
+      )
+      .map(({ value, ...item }) => ({ ...item, key: value })),
+    onChoose: (key) => {
+      setInsertedBlock(blocks.find((block) => block.value === key)?.label ?? '');
+      setSlashOpen(false);
+      setQuery('');
+    },
+    onDismiss: () => setSlashOpen(false),
+  });
   const referenceLabel = reference ? 'Edit document reference' : 'Add document reference';
   const workspace = (
     <FolioWorkspace
@@ -189,7 +214,11 @@ function EditorScene(): ReactElement {
                   variant="ghost"
                   icon={ListBulletsIcon}
                   aria-label="Insert block"
-                  onClick={() => setSlashOpen(!slashOpen)}
+                  onClick={() => {
+                    setQuery('/');
+                    editor?.focus();
+                    setSlashOpen(true);
+                  }}
                 />
               </div>
             </>
@@ -311,6 +340,14 @@ function EditorScene(): ReactElement {
                   <Input
                     size="s"
                     aria-label="Insert an editorial block"
+                    ref={setEditor}
+                    {...navigation.editorProps}
+                    onKeyDown={(event) => {
+                      if (navigation.handleKey(event.nativeEvent)) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                      }
+                    }}
                     iconLeft={MagnifyingGlassIcon}
                     value={query}
                     onChange={(event) => {
@@ -319,33 +356,12 @@ function EditorScene(): ReactElement {
                     }}
                     onFocus={() => setSlashOpen(true)}
                   />
-                  {slashOpen && (
-                    <div
-                      className="unica-overlay-surface folio-slash-results"
-                      data-surface="overlay"
-                    >
-                      <Listbox
-                        size="s"
-                        aria-label="Editorial blocks"
-                        value={null}
-                        options={
-                          query === '/callout'
-                            ? blocks
-                            : blocks.filter((block) =>
-                                `${block.label} ${block.description}`
-                                  .toLowerCase()
-                                  .includes(query.replace(/^\//, '').toLowerCase()),
-                              )
-                        }
-                        onValueChange={(value) => {
-                          setInsertedBlock(
-                            blocks.find((block) => block.value === value)?.label ?? '',
-                          );
-                          setSlashOpen(false);
-                        }}
-                      />
-                    </div>
-                  )}
+                  <SuggestionMenu
+                    {...navigation.menuProps}
+                    anchor={{ editor, getAnchor: () => editor?.getBoundingClientRect() ?? null }}
+                    label="Editorial blocks"
+                    emptyMessage="No matching blocks"
+                  />
                 </div>
                 {insertedBlock && (
                   <div className="folio-notice" role="status">
@@ -484,7 +500,7 @@ export default defineFolioWorkspaceScene({
     'input',
     'kbd',
     'link',
-    'listbox',
+    'suggestion-menu',
     'popover',
     'spinner',
     'tabs',

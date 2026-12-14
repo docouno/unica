@@ -128,7 +128,11 @@ export function DocumentPicker({
         data-surface="overlay"
       >
         {open && (
-          <ul className="unica-document-tabs-choices unica-scrollbar" role="list">
+          <ul
+            data-unica-scrollbar="always"
+            className="unica-document-tabs-choices unica-scrollbar"
+            role="list"
+          >
             {items.map((item) => (
               <li key={item.value}>
                 <DocumentDestination

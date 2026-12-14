@@ -56,4 +56,6 @@ Auto-hide follows these interaction rules:
 - Add `data-unica-scrollbar="always"` to any scroll container — or `data-unica-scrollbars="always"` to a subtree wrapper — to opt out of auto-hide.
 - `prefers-reduced-motion: reduce`, `prefers-contrast: more`, and `forced-colors: active` pin thumbs visible automatically (reacting dynamically to live preference changes).
 
+Choice lists use the owner override by default. Keep it on the element that scrolls when composing new menus, pickers and search results. The [choice list spacing rules](../concepts/scrollbars.md#choice-lists) preserve the row inset when the list fits.
+
 Open `/?item=scrollbar` in the playground to inspect axes, overlays, and fitting vs. overflowing containers. See the [scrollbar specimen](../../apps/playground/src/specimens/scrollbar/scrollbar.spec.tsx) and [native scrollbar concepts](../concepts/scrollbars.md).

@@ -19,3 +19,5 @@ export type {
   ListProps,
   ListSize,
 } from './types.js';
+export { ListRecord } from './records.js';
+export type { ListRecordProps } from './types.js';

@@ -1,4 +1,10 @@
-import type { ComponentPropsWithRef, CSSProperties, MouseEventHandler, ReactElement } from 'react';
+import type {
+  ComponentPropsWithRef,
+  CSSProperties,
+  MouseEventHandler,
+  ReactElement,
+  ReactNode,
+} from 'react';
 import type { SIZE } from '../../consts.js';
 import type { AnchorProps } from '../../core/anchor.js';
 import type { ExactAxisSubset } from '../../types.js';
@@ -9,6 +15,7 @@ export type ListSize = ExactAxisSubset<typeof SIZE, typeof LIST_SIZE>[keyof type
 type ListOwnedAttributes = 'style' | 'role' | 'dangerouslySetInnerHTML';
 
 interface ListOptions {
+  readonly framed?: boolean | undefined;
   readonly size?: ListSize | undefined;
   readonly markers?: boolean | undefined;
   readonly dividers?: boolean | undefined;
@@ -105,3 +112,19 @@ export type ListItemTitleProps = ComponentPropsWithRef<'span'>;
 export type ListItemDescriptionProps = ComponentPropsWithRef<'span'>;
 export type ListItemMetaProps = ComponentPropsWithRef<'span'>;
 export type ListItemActionsProps = ComponentPropsWithRef<'div'>;
+
+export interface RecordSlots {
+  readonly label: ReactNode;
+  readonly media?: ReactNode | undefined;
+  readonly signal?: ReactNode | undefined;
+  readonly meta?: ReactNode | undefined;
+  readonly supporting?: ReactNode | undefined;
+  readonly selection?: ReactNode | undefined;
+  readonly actions?: ReactNode | undefined;
+}
+
+export type ListRecordProps = Omit<ListItemProps, 'children'> &
+  RecordSlots & {
+    readonly href?: string | undefined;
+    readonly current?: boolean | undefined;
+  };

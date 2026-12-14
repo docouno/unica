@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import { ArchiveIcon, FileTextIcon, PlusIcon } from '@phosphor-icons/react';
 import {
+  Badge,
   CommandPalette,
   CommandPaletteEmpty,
   CommandPaletteFooter,
@@ -14,6 +15,7 @@ import {
   Empty,
   EmptyTitle,
   Kbd,
+  KbdGroup,
 } from '@docouno/unica';
 import type { CommandPaletteSelectDetail } from '@docouno/unica';
 
@@ -44,7 +46,7 @@ const ITEMS: readonly CommandItemData[] = [
     title: 'Archive workspace',
     meta: 'Admin only',
     description: 'Requires owner role',
-    shortcut: '⇧⌘A',
+    shortcut: 'A',
     icon: ArchiveIcon,
     disabled: true,
   },
@@ -53,7 +55,8 @@ const ITEMS: readonly CommandItemData[] = [
     group: 'Documents',
     title: 'Q4 Release Notes',
     meta: 'Updated 2h ago',
-    description: 'Highlights, migration steps, and rollout checklist',
+    description:
+      'Highlights, migration steps, rollout checklist and outstanding issues for the next release',
     shortcut: '↵',
     icon: FileTextIcon,
   },
@@ -63,7 +66,7 @@ const ITEMS: readonly CommandItemData[] = [
     title: 'Workspace settings',
     meta: 'Preferences',
     description: 'Themes, shortcuts, and members',
-    shortcut: '⌘,',
+    shortcut: 'S',
   },
 ];
 
@@ -173,7 +176,25 @@ export default function CommandPaletteFixture(): ReactElement {
                   meta={item.meta}
                   onSelect={handleSelect}
                   title={item.title}
-                  trailing={<Kbd size="s">{item.shortcut}</Kbd>}
+                  trailing={
+                    item.id === 'archive-workspace' ? (
+                      <KbdGroup size="s">
+                        <Kbd>Ctrl</Kbd>
+                        <Kbd>Shift</Kbd>
+                        <Kbd>{item.shortcut}</Kbd>
+                      </KbdGroup>
+                    ) : item.id === 'settings' ? (
+                      <KbdGroup size="s" separator="then">
+                        <Kbd>G</Kbd>
+                        <KbdGroup>
+                          <Kbd>Ctrl</Kbd>
+                          <Kbd>{item.shortcut}</Kbd>
+                        </KbdGroup>
+                      </KbdGroup>
+                    ) : (
+                      <Kbd size="s">{item.shortcut}</Kbd>
+                    )
+                  }
                   value={item.id}
                 />
               ))}
@@ -190,7 +211,7 @@ export default function CommandPaletteFixture(): ReactElement {
                   meta={item.meta}
                   onSelect={handleSelect}
                   title={item.title}
-                  trailing={<Kbd size="s">{item.shortcut}</Kbd>}
+                  trailing={<Badge size="s">Report</Badge>}
                   value={item.id}
                 />
               ))}

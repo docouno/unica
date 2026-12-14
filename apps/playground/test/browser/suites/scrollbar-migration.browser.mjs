@@ -107,7 +107,68 @@ async function checkAxisBands(page, owner, vertical, horizontal, viewport) {
   }
 }
 
+// Exercise the real scrolling element under an auto-hide boundary, even with short fixtures.
+async function checkChoices(page, owner, row, clearance) {
+  await owner.waitFor();
+  assert.equal(await owner.getAttribute('data-unica-scrollbar'), 'always');
+  await owner.evaluate((node) => {
+    node.parentElement.setAttribute('data-unica-scrollbars', 'auto-hide');
+    node.style.maxBlockSize = '48px';
+  });
+  await waitForThumb(page, owner, true);
+  assert.equal((await nativeParts(owner)).inlineGutter, 10);
+  const gaps = await owner.evaluate((node, selector) => {
+    const panel = node.parentElement;
+    const frame = panel.getBoundingClientRect();
+    const port = node.getBoundingClientRect();
+    const item = node.querySelector(selector).getBoundingClientRect();
+    const border = parseFloat(getComputedStyle(panel).borderInlineEndWidth);
+    const gutter = node.offsetWidth - node.clientWidth;
+    return getComputedStyle(node).direction === 'rtl'
+      ? [port.left - frame.left - border, item.left - port.left - gutter]
+      : [frame.right - port.right - border, port.right - item.right - gutter];
+  }, row);
+  for (const gap of gaps) {
+    assert.ok(Math.abs(gap - clearance) < 1, `${row}: ${JSON.stringify(gaps)}`);
+  }
+}
+
 export default {
+  'Choice lists keep native overflow visible with equal clearances inside auto-hide scopes':
+    async ({ page, mount }) => {
+      for (const direction of ['ltr', 'rtl']) {
+        await mount('overlay-material-consumers', { direction });
+        await page.getByRole('button', { name: 'Workspace role', exact: true }).press('ArrowDown');
+        await checkChoices(page, page.locator('.unica-select-list:visible'), '[role="option"]', 4);
+        await page.keyboard.press('Escape');
+        await page.getByRole('combobox', { name: 'Assigned role', exact: true }).press('ArrowDown');
+        await checkChoices(
+          page,
+          page.locator('.unica-editable-picker-rail:visible'),
+          '[role="option"]',
+          4,
+        );
+
+        await mount('document-tabs', { direction });
+        const strip = page.getByRole('navigation', { name: 'Addressed files' });
+        await strip.getByRole('button', { name: 'All open documents' }).click();
+        await checkChoices(page, strip.locator('.unica-document-tabs-choices'), 'li', 2);
+
+        await mount('scrollbar-owners', { direction });
+        await page.getByRole('button', { name: 'Documents' }).click();
+        await checkChoices(
+          page,
+          page.locator('.unica-menu-scroll:visible'),
+          '[role="menuitem"]',
+          2,
+        );
+
+        await mount('command-palette', { direction });
+        await page.getByTestId('trigger-s').press('Enter');
+        await checkChoices(page, page.locator('.unica-command-list:visible'), '[role="option"]', 4);
+      }
+    },
+
   'Auto-hide honors nearest DOM scope, owner overrides, keyboard focus and live preferences':
     async ({ page, mount }) => {
       await mount('scrollbar-visibility');
