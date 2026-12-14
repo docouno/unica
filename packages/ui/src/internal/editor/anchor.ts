@@ -88,6 +88,7 @@ function position({
   if (
     !view ||
     !anchor?.isConnected ||
+    matchesSafe(anchor, ':disabled') ||
     !floating.isConnected ||
     anchor.ownerDocument !== floating.ownerDocument ||
     !target
@@ -200,8 +201,31 @@ function useEditorPopover(options: EditorPopoverOptions): void {
     // Track layout shifts even when the editor itself keeps the same size.
     const stop = autoUpdate(anchor, floating, schedule, { elementResize: false });
     const observer = new view.ResizeObserver(schedule);
+    // A hidden or inert editor can keep the same bounds. Observe its path,
+    // never the editable subtree or the position writes on the floating panel.
+    const visibility = new view.MutationObserver(schedule);
+    const attributeFilter = [
+      'class',
+      'style',
+      'hidden',
+      'inert',
+      'disabled',
+      'dir',
+      'open',
+      'popover',
+    ];
+    const events = new view.AbortController();
+    function finishEffect(event: Event): void {
+      if (event.target === event.currentTarget) {
+        schedule();
+      }
+    }
+
     for (let node: Element | null = anchor; node; node = getComposedParentElement(node)) {
       observer.observe(node);
+      visibility.observe(node, { attributeFilter });
+      node.addEventListener('transitionend', finishEffect, { signal: events.signal });
+      node.addEventListener('animationend', finishEffect, { signal: events.signal });
       if (matchesSafe(node, 'dialog:modal, :popover-open')) {
         break;
       }
@@ -219,6 +243,8 @@ function useEditorPopover(options: EditorPopoverOptions): void {
     return () => {
       stop();
       observer.disconnect();
+      visibility.disconnect();
+      events.abort();
       doc.removeEventListener('selectionchange', schedule);
       anchor.removeEventListener('scroll', schedule);
       doc.removeEventListener('scroll', schedule, true);

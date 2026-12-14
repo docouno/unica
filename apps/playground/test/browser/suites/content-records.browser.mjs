@@ -255,6 +255,23 @@ export default {
     }, before.height);
     await assertFocused(input);
   },
+  'SuggestionMenu moves out of the way when the editor becomes invisible without resizing': async ({
+    page,
+    mount,
+  }) => {
+    await mount('content-records');
+    const input = page.getByRole('textbox', { name: 'Section draft' });
+    await input.fill('/');
+    const panel = page.getByRole('listbox');
+    await panel.waitFor();
+    await input.evaluate((el) => {
+      el.style.opacity = '0';
+    });
+    await panel.waitFor({ state: 'hidden' });
+    assert.equal(await input.getAttribute('aria-activedescendant'), null);
+    await input.press('Enter');
+    assert.equal(await input.inputValue(), '/\n');
+  },
   'SuggestionMenu moves into the top layer with a scrolled document and parent popover': async ({
     page,
     mount,
@@ -284,6 +301,21 @@ export default {
     await input.fill('/cal');
     await menu.getByRole('option', { name: 'Callout' }).waitFor();
     await assertFocused(input);
+  },
+  'FloatingToolbar applies no action once the editor becomes inert': async ({ page, mount }) => {
+    await mount('content-records');
+    await page.getByRole('button', { name: 'Format selection' }).click();
+    const editor = page.getByRole('textbox', { name: 'Draft text' });
+    await editor.focus();
+    await page.keyboard.press('Control+a');
+    await page.keyboard.press('F8');
+    const toolbar = page.getByRole('toolbar');
+    await assertFocused(toolbar.getByRole('button').first());
+    await editor.evaluate((el) => {
+      el.inert = true;
+    });
+    await toolbar.waitFor({ state: 'hidden' });
+    assert.equal(await editor.locator('b,strong').count(), 0);
   },
   'FloatingToolbar applies only the selected phrase and consumes one Escape in a dialog': async ({
     page,
