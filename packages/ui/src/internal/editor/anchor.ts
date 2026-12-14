@@ -204,16 +204,6 @@ function useEditorPopover(options: EditorPopoverOptions): void {
     // A hidden or inert editor can keep the same bounds. Observe its path,
     // never the editable subtree or the position writes on the floating panel.
     const visibility = new view.MutationObserver(schedule);
-    const attributeFilter = [
-      'class',
-      'style',
-      'hidden',
-      'inert',
-      'disabled',
-      'dir',
-      'open',
-      'popover',
-    ];
     const events = new view.AbortController();
     function finishEffect(event: Event): void {
       if (event.target === event.currentTarget) {
@@ -223,7 +213,7 @@ function useEditorPopover(options: EditorPopoverOptions): void {
 
     for (let node: Element | null = anchor; node; node = getComposedParentElement(node)) {
       observer.observe(node);
-      visibility.observe(node, { attributeFilter });
+      visibility.observe(node, { attributes: true });
       node.addEventListener('transitionend', finishEffect, { signal: events.signal });
       node.addEventListener('animationend', finishEffect, { signal: events.signal });
       if (matchesSafe(node, 'dialog:modal, :popover-open')) {

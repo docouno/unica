@@ -89,6 +89,13 @@ export default function ContentRecords(): ReactElement {
           </ModalBody>
         </ModalContent>
       </Modal>
+      <div data-code-lines="">
+        <CodeBlock source="" copy={false} />
+        <CodeBlock source="One" copy={false} />
+        <CodeBlock source={'One\n'} copy={false} />
+        <CodeBlock source={'One\n'} copy={false} lineNumbers />
+        <CodeBlock source={'One\n\n'} copy={false} renderLine={(line) => <em>{line}</em>} />
+      </div>
     </div>
   );
 }

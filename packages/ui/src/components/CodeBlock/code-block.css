@@ -89,12 +89,16 @@
     padding-inline-start: calc(var(--_code-number-width) + 2 * var(--space-8) + 1px);
   }
 
-  .unica-code-block-number {
-    position: relative;
+  .unica-code-block-number,
+  .unica-code-block-line-end {
     display: inline-block;
     inline-size: 0;
     block-size: 1lh;
     vertical-align: top;
+  }
+
+  .unica-code-block-number {
+    position: relative;
     user-select: none;
   }
 
@@ -109,10 +113,6 @@
     color: var(--fg-muted);
     text-align: end;
     content: attr(data-unica-code-block-number);
-  }
-
-  .unica-code-block-line-end {
-    display: inline-block;
   }
 
   @media (forced-colors: active) {

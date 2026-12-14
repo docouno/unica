@@ -225,3 +225,15 @@ it('separates selection, row actions, controlled disclosure and the retained for
   );
   expect(screen.getByRole('listitem').textContent).toBe('Plain record');
 });
+
+it('keeps current-document links distinct from static records', () => {
+  render(
+    <List framed>
+      <ListRecord href="" current label="Current document" />
+    </List>,
+  );
+  const link = screen.getByRole('link', { name: 'Current document' });
+  expect(link.getAttribute('href')).toBe('');
+  expect(link.getAttribute('aria-current')).toBe('page');
+  expect(link.tabIndex).toBe(0);
+});

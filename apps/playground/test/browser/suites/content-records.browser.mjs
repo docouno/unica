@@ -34,6 +34,12 @@ export default {
       el.parentElement.hidden = true;
     });
     assert.equal(await button.isVisible(), false);
+    const heights = await page
+      .locator('[data-code-lines] code')
+      .evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().height));
+    const one = heights[1];
+    assert.ok(one > 0);
+    assert.deepEqual(heights, [one, one, 2 * one, 2 * one, 3 * one]);
   },
   'DisclosureList retains named controls and returns nested focus without disturbing the timeline':
     async ({ page, mount }) => {
@@ -261,16 +267,25 @@ export default {
   }) => {
     await mount('content-records');
     const input = page.getByRole('textbox', { name: 'Section draft' });
-    await input.fill('/');
+    await page.addStyleTag({ content: '[data-concealed] { opacity: 0 !important }' });
     const panel = page.getByRole('listbox');
-    await panel.waitFor();
-    await input.evaluate((el) => {
-      el.style.opacity = '0';
-    });
-    await panel.waitFor({ state: 'hidden' });
-    assert.equal(await input.getAttribute('aria-activedescendant'), null);
-    await input.press('Enter');
-    assert.equal(await input.inputValue(), '/\n');
+    for (const host of ['input', 'parent']) {
+      const query = host === 'input' ? '/' : '/cal';
+      await input.fill(query);
+      await panel.waitFor();
+      await input.evaluate((el, wrapper) => {
+        if (wrapper === 'input') {
+          el.style.opacity = '0';
+        } else {
+          el.parentElement.setAttribute('data-concealed', '');
+        }
+      }, host);
+      await panel.waitFor({ state: 'hidden' });
+      assert.equal(await input.getAttribute('aria-activedescendant'), null);
+      await input.press('Enter');
+      assert.equal(await input.inputValue(), query + '\n');
+      await input.evaluate((el) => el.style.removeProperty('opacity'));
+    }
   },
   'SuggestionMenu moves into the top layer with a scrolled document and parent popover': async ({
     page,

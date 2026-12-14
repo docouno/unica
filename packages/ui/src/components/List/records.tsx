@@ -79,7 +79,7 @@ export function RecordHeader({
                 {summary}
               </button>
             </CollapsibleTrigger>
-          ) : href ? (
+          ) : typeof href === 'string' ? (
             <ListItemContent
               as="a"
               href={href}
