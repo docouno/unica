@@ -22,6 +22,7 @@ export default defineConfig({
     chunkSizeWarningLimit: 525,
     cssTarget: [...VITE_CSS_TARGET],
     rolldownOptions: {
+      input: { workbench: 'index.html', chat: 'chat.html' },
       output: {
         // Shared example modules must initialize before the catalog's split specimens.
         strictExecutionOrder: true,
