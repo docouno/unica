@@ -1,8 +1,11 @@
-export const longSource = [
-  'SELECT document_id, revision, created_at, author_name',
-  '\tFROM document_revisions',
-  "\tWHERE workspace_id = 'engineering' AND branch_name = 'main'",
-  '',
-  '\tORDER BY created_at DESC;',
-  '',
-].join('\r\n');
+// Tokenized once by the caller. The listing receives the same text with or without decoration.
+export const queryLines = [
+  ['', 'SELECT', ' document_id, revision, created_at, author_name'],
+  ['\t', 'FROM', ' document_revisions'],
+  ['\t', 'WHERE', " workspace_id = 'engineering' AND branch_name = 'main'"],
+  [],
+  ['\t', 'ORDER BY', ' created_at DESC;'],
+  [],
+] as const;
+
+export const longSource = queryLines.map((tokens) => tokens.join('')).join('\r\n');

@@ -72,6 +72,7 @@ export function Listbox(props: ListboxProps): JSX.Element {
         aria-multiselectable={selection.multiple || undefined}
         aria-activedescendant={focused ? navigation.activeId : undefined}
         data-unica-listbox-empty-active={dataFlag(!navigation.activeId)}
+        data-unica-scrollbar="always"
         className={cx('unica-listbox unica-scrollbar', className)}
         onFocus={composeEventHandlers(onFocus, (event) => {
           if (

@@ -2,6 +2,14 @@
 
 Timeline presents a sequence of events in the order supplied by the surrounding application. A revision history can show the latest change first. An activity record can start with the earliest event. The list preserves that order for both sighted readers and assistive technology even if two timestamps match or a timestamp is unavailable.
 
+## Choosing a sequence
+
+Use Timeline for a record of events. Each entry can be inspected independently. Selecting a revision for comparison leaves the order and meaning of every other revision intact.
+
+Use [Stepper](../../../../../docs/components/stepper.md) for a process with a current stage and optional return to completed stages. A live task plan has a different owner. The executor can update several steps, block one, or retry a task. Keep that state on the tasks and expose actions only where the user can take them. Ordered lists, markers and connector geometry can be shared wherever the anatomy matches. A shared current-step index would lose simultaneous states.
+
+## Anatomy and actions
+
 Each event has a title and optional time and details. A known timestamp can use native `time[datetime]` with the application's formatted label. Relative labels such as “Yesterday” and events without a recorded time also fit. Put the visible outcome in the title or details, as in “Delivery failed.” A decorative dot reinforces a stated outcome. When a marker carries independent meaning, give it a localized name. Keep the primary outcome visible when colors are unavailable.
 
 The axis begins at the first marker and ends at the last. A single event has a marker, and an empty sequence leaves the area free for the application's own empty state. A marker sits in a 16 px logical-start column and centers on the title's first line. An 8 px gap separates the axis from the event content, and passive events are spaced by 16 px. The one-pixel connector follows the heights of the events including multiline details and expands with disclosed details. RTL mirrors the axis and label layout. The title fills the space beside the time. Without a time it spans the content column, so an action in the title can use the full row width. Narrow layouts wrap the time and body text. The surface comes from the surrounding card, page or overlay.

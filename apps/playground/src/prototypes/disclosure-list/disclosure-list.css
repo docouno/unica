@@ -1,6 +1,15 @@
 .record-frame-preview {
   --record-edge: var(--space-4);
   --record-action: var(--size-m-height);
+  --record-action-size: var(--size-s-height);
+  --record-inner-radius: min(
+    var(--surface-s-radius),
+    max(var(--radius-xs), var(--surface-s-radius) - 1px)
+  );
+  --record-header-radius: min(
+    var(--record-inner-radius),
+    max(var(--radius-xs), var(--record-inner-radius) - var(--record-edge))
+  );
   --record-target: var(--size-m-height);
   --record-end: 0px;
   --record-foot: 0px;
@@ -33,13 +42,13 @@
 }
 
 .record-frame-preview > :nth-child(1 of .record-frame-preview-row:not([hidden])) {
-  border-start-start-radius: max(0px, var(--surface-s-radius) - 1px);
-  border-start-end-radius: max(0px, var(--surface-s-radius) - 1px);
+  border-start-start-radius: var(--record-inner-radius);
+  border-start-end-radius: var(--record-inner-radius);
 }
 
 .record-frame-preview > :nth-last-child(1 of .record-frame-preview-row:not([hidden])) {
-  border-end-start-radius: max(0px, var(--surface-s-radius) - 1px);
-  border-end-end-radius: max(0px, var(--surface-s-radius) - 1px);
+  border-end-start-radius: var(--record-inner-radius);
+  border-end-end-radius: var(--record-inner-radius);
 }
 
 /* Keep the choice outside the caret column, including on selected parent rows. */
@@ -51,7 +60,6 @@
   > .record-frame-preview-header .record-frame-preview-selection input:checked
 ) {
   background: color-mix(in srgb, var(--accent-soft-bg) 80%, transparent);
-  border-radius: var(--size-m-radius);
 }
 
 .record-frame-preview-row {
@@ -73,6 +81,7 @@
 
 .record-frame-preview-body {
   display: flow-root;
+  border-radius: var(--record-inner-radius);
 }
 
 .record-frame-preview-body:focus-visible {
@@ -90,7 +99,7 @@
 
 .record-frame-preview-header {
   margin: var(--record-edge);
-  border-radius: var(--size-m-radius);
+  border-radius: var(--record-header-radius);
   flex-wrap: wrap;
   column-gap: 0;
   transition: background-color var(--_btn-state-duration);
@@ -135,6 +144,14 @@
     inline-size: var(--record-action);
     block-size: var(--record-action);
     padding: 0;
+
+    & > button {
+      --action-inset: calc((var(--record-action) - var(--record-action-size)) / 2);
+      border-radius: min(
+        var(--record-header-radius),
+        max(var(--radius-xs), var(--record-header-radius) - var(--action-inset))
+      );
+    }
   }
 }
 
@@ -157,7 +174,7 @@
   padding-block: calc((var(--record-target) - var(--record-line)) / 2 - 1px);
   padding-inline: calc(var(--record-inset) - 1px);
   border: 1px solid transparent;
-  border-radius: var(--size-m-radius);
+  border-radius: var(--record-header-radius);
   background: transparent;
   color: inherit;
   text-align: start;
@@ -201,6 +218,10 @@
   padding-block: calc((var(--record-target) - var(--record-line)) / 2);
   padding-inline: var(--record-inset);
   font-weight: 600;
+}
+
+.record-frame-preview-link {
+  border-radius: var(--record-header-radius);
 }
 
 .record-frame-preview-link[aria-current='page'] {
@@ -425,7 +446,8 @@
 
 @media (any-pointer: coarse) {
   .record-frame-preview {
-    --record-action: calc(44px + 2 * var(--record-edge));
+    --record-action-size: 44px;
+    --record-action: calc(var(--record-action-size) + 2 * var(--record-edge));
     --record-target: max(44px, var(--size-m-height));
   }
 

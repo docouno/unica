@@ -16,8 +16,8 @@
 }
 
 .suggestion-menu-preview-scroll {
-  /* Keep the native thumb away from the surface, and hint at the next result on overlay scrollbars. */
-  margin: var(--space-4);
+  margin: var(--space-4) var(--space-2);
+  padding-inline: var(--space-2);
   max-block-size: min(
     calc(6.5 * var(--size-s-height) + 6 * var(--space-2)),
     calc(var(--editor-popover-max-height, 100dvh - 24px) - 2 * var(--space-4) - 2px)
@@ -84,15 +84,16 @@
   pointer-events: none;
 }
 
-.suggestion-menu-preview-row > [role='option'] {
-  position: relative;
-}
-
 .suggestion-menu-preview-row > [data-suggestion-active] + .suggestion-menu-preview-hint {
   color: var(--neutral-hover-fg);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (forced-colors: none) {
+  .suggestion-menu-preview-row
+    > [role='option']:not([aria-disabled='true'], [data-suggestion-active]):hover:not(:active) {
+    background: color-mix(in srgb, var(--neutral-hover-bg) 50%, transparent);
+  }
+
   .suggestion-menu-preview-row
     > [role='option']:not([aria-disabled='true']):hover
     + .suggestion-menu-preview-hint {
@@ -100,17 +101,8 @@
   }
 }
 
-.suggestion-menu-preview-options [data-suggestion-active]::before {
-  position: absolute;
-  inset-inline-start: calc((var(--space-8) - var(--space-2)) / 2);
-  inset-block: 0;
-  margin-block: auto;
-  inline-size: var(--space-2);
-  block-size: var(--size-s-icon);
-  border-radius: var(--radius-full);
-  background: var(--fg-muted);
-  pointer-events: none;
-  content: '';
+.suggestion-menu-preview-options [data-suggestion-active] {
+  font-weight: 550;
 }
 
 .suggestion-menu-preview-empty {
@@ -119,10 +111,6 @@
 }
 
 @media (forced-colors: active) {
-  .suggestion-menu-preview-options [data-suggestion-active]::before {
-    display: none;
-  }
-
   .suggestion-menu-preview-options [data-suggestion-active] {
     outline: 2px solid Highlight;
     outline-offset: -2px;

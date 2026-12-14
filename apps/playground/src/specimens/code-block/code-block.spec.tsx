@@ -28,8 +28,8 @@ export default defineComponent({
     language: {
       kind: 'string',
       group: 'Content',
-      default: 'TOML · sync configuration',
-      examples: ['', 'TOML · sync configuration'],
+      default: 'sync.toml',
+      examples: ['', 'sync.toml'],
       description: 'Visible language or file label.',
     },
     lineNumbers: {
@@ -76,13 +76,13 @@ export default defineComponent({
   cases: [
     {
       id: 'bounded',
-      title: 'Selectable, highlighted query',
+      title: 'Caller-supplied SQL tokens',
       kind: 'behavior',
       mode: 'live',
       caption:
-        'Tab from Copy code to the query. Use the arrow keys to scroll, or select across two lines to copy an excerpt.',
+        'The example supplies precomputed keyword spans. Toggle them and copy the same source, including its tabs and final line break.',
       controls: {
-        syntax: { kind: 'boolean', label: 'Syntax decoration', default: true },
+        syntax: { kind: 'boolean', label: 'Show supplied tokens', default: true },
       },
       render: withOverlaySurface(BoundedListing, 'border-box'),
     },

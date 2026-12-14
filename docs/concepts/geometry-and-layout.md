@@ -39,6 +39,10 @@ Corner curvature separates **interactive controls** from **enclosing surfaces**,
 
 Size and surface classes assign `--element-radius`, giving child plates and `:focus-visible` outlines one resolved handle.
 
+## Metadata spacing
+
+Group adjacent metadata with a logical layout gap. Keep each value in its own element so it can wrap or truncate independently. Avoid middle dots, bullets and decorative CSS dots as separators. A status marker communicates a state and needs a corresponding label.
+
 ## Law of Concentricity ($R_{\text{inner}}$)
 
 Whenever a rounded child element sits at inset $d$ inside a rounded parent container with outer radius $R_{\text{outer}}$, its inner corner radius follows:

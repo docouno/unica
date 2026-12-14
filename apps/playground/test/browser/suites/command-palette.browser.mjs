@@ -75,30 +75,45 @@ for (const [index, theme] of THEMES.entries()) {
       assert.ok(ratio >= 4.5, `${theme} key separator: ${ratio.toFixed(2)}:1`);
     }
 
-    const marker = await active.evaluate((row) => {
-      const style = getComputedStyle(row);
-      const mark = getComputedStyle(row, '::before');
+    const title = active.locator('.unica-command-item-title');
+    const titleContrast = await textContrast(title);
+    assert.ok(titleContrast >= 4.5, `${theme} active title: ${titleContrast.toFixed(2)}:1`);
+    const appearance = () =>
+      active.evaluate((row) => {
+        const style = getComputedStyle(row);
+        return {
+          fill: style.backgroundColor,
+          weight: Number(
+            getComputedStyle(row.querySelector('.unica-command-item-title')).fontWeight,
+          ),
+          uniform: [style.borderTopColor, style.borderRightColor, style.borderBottomColor].every(
+            (ink) => ink === style.borderLeftColor,
+          ),
+          leading: getComputedStyle(row, '::before').content,
+        };
+      });
+    const highlighted = await appearance();
+    await input.press('ArrowDown');
+    const idle = await appearance();
+    assert.ok(highlighted.uniform);
+    assert.equal(highlighted.leading, 'none');
+    assert.notEqual(highlighted.fill, idle.fill);
+    assert.ok(highlighted.weight > idle.weight);
+
+    const dividers = await page.locator('dialog.unica-command-palette:modal').evaluate((node) => {
+      const header = getComputedStyle(node.querySelector('.unica-command-input-bar'));
+      const footer = getComputedStyle(node.querySelector('.unica-command-footer'));
+      const ctx = document.createElement('canvas').getContext('2d');
+      ctx.fillStyle = header.borderBlockEndColor;
+      ctx.fillRect(0, 0, 1, 1);
       return {
-        uniform: [style.borderTopColor, style.borderRightColor, style.borderBottomColor].every(
-          (ink) => ink === style.borderLeftColor,
-        ),
-        inset: parseFloat(mark.insetInlineStart),
-        width: parseFloat(mark.width),
-        height: parseFloat(mark.height),
-        rowHeight: row.clientHeight,
-        ink: mark.backgroundColor,
+        widths: [header.borderBlockEndWidth, footer.borderBlockStartWidth],
+        match: header.borderBlockEndColor === footer.borderBlockStartColor,
+        alpha: ctx.getImageData(0, 0, 1, 1).data[3] / 255,
       };
     });
-    assert.ok(marker.uniform && marker.inset > 0 && marker.width >= 2);
-    assert.ok(marker.height > 0 && marker.height < marker.rowHeight);
-
-    // Measure the independent marker against the painted active surface.
-    const meta = active.locator('.unica-command-item-meta');
-    await meta.evaluate((node, color) => {
-      node.style.color = color;
-    }, marker.ink);
-    const signalContrast = await textContrast(meta);
-    assert.ok(signalContrast >= 3, `${theme} active marker: ${signalContrast.toFixed(2)}:1`);
+    assert.deepEqual(dividers.widths, ['1px', '1px']);
+    assert.ok(dividers.match && dividers.alpha > 0.1 && dividers.alpha < 0.2);
   };
   const direction = index % 2 ? 'rtl' : 'ltr';
   themeCases[`CommandTrigger aligns shortcut concentrically in ${theme} ${direction}`] = async ({
@@ -221,6 +236,27 @@ export default {
       await hint.evaluate((node) => getComputedStyle(node).contentVisibility),
       'visible',
     );
+  },
+
+  'CommandPalette emphasizes plain children when navigating without titles': async ({
+    page,
+    mount,
+  }) => {
+    await mount('command-palette-ranking', { theme: 'soft-light' });
+    const input = page.getByRole('combobox');
+    const active = page.locator('[role="option"][aria-selected="true"]');
+    await active.waitFor();
+    const weight = (name) =>
+      page
+        .getByRole('option', { name })
+        .locator('.unica-command-item-body')
+        .evaluate((body) => Number(getComputedStyle(body).fontWeight));
+    assert.ok((await weight('Alpha')) > (await weight('Beta')));
+    await input.press('ArrowDown');
+    assert.equal(await active.textContent(), 'Beta');
+    assert.ok((await weight('Beta')) > (await weight('Alpha')));
+    await page.emulateMedia({ contrast: 'more' });
+    assert.equal(await active.evaluate((node) => getComputedStyle(node).outlineStyle), 'solid');
   },
 
   'CommandPalette follows staged rankings until the user chooses a result': async ({

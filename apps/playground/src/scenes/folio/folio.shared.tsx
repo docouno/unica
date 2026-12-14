@@ -333,7 +333,11 @@ export function RunbookArticle({ compact = false }: { readonly compact?: boolean
         </Badge>
         {!compact && (
           <Text size="caption-l" color="muted">
-            Tier-0 · Updated 2h ago · 5 min read
+            <span className="folio-row folio-wrap">
+              <span>Tier-0</span>
+              <span>Updated 2h ago</span>
+              <span>5 min read</span>
+            </span>
           </Text>
         )}
       </div>
@@ -372,7 +376,7 @@ export function RunbookArticle({ compact = false }: { readonly compact?: boolean
             standby:
           </Text>
           <CodeBlock
-            language="bash · pg-replica-01.prod"
+            language="bash on pg-replica-01.prod"
             source={
               "$ pgbouncer-adm pause --pool=core_rw --wait=5s\n$ ssh pg-replica-01 'sudo -u postgres pg_ctl promote -D /var/lib/postgresql/17'\n$ vip-manager switch --target=pg-replica-01 && pgbouncer-adm resume --pool=core_rw"
             }
@@ -386,7 +390,7 @@ export function RunbookArticle({ compact = false }: { readonly compact?: boolean
         <RecoveryTable />
       </section>
       {!compact && (
-        <Blockquote size="s" attribution="Database Reliability Playbook · §4.2">
+        <Blockquote size="s" attribution="Database Reliability Playbook §4.2">
           Never re-attach a fenced former primary to the cluster VIP before running pg_rewind
           against the promoted timeline.
         </Blockquote>

@@ -10,21 +10,23 @@ import type { ReactElement, ReactNode } from 'react';
 import { CodeBlock } from '../../prototypes/code-block/code-block.proto.js';
 import type { PreviewProps } from '../../workbench/types.js';
 
-import { longSource } from './query-source.js';
+import { longSource, queryLines } from './query-source.js';
 
 export const configSource =
   '[sync]\n\tinterval = "15m"\n\tmax_attempts = 3\n\n[archive]\n\tcompress = true';
 
-function decorateLine(line: string): ReactNode {
-  const match = /^(\s*)(SELECT|FROM|WHERE|ORDER BY)(.*)$/u.exec(line);
-  return match ? (
+function decorateLine(line: string, index: number): ReactNode {
+  const tokens = queryLines[index];
+  if (!tokens?.length) {
+    return line;
+  }
+  const [indentation, keyword, expression] = tokens;
+  return (
     <>
-      {match[1]}
-      <span style={{ color: 'var(--status-info-soft-fg)' }}>{match[2]}</span>
-      {match[3]}
+      {indentation}
+      <span style={{ color: 'var(--status-info-soft-fg)' }}>{keyword}</span>
+      {expression}
     </>
-  ) : (
-    line
   );
 }
 
@@ -33,7 +35,7 @@ export function BoundedListing({ ctx }: PreviewProps): ReactElement {
     <CodeBlock
       {...ctx.subject}
       source={longSource}
-      language="SQL · revision history"
+      language="revision-history.sql"
       lineNumbers
       maxBlockSize="8rem"
       renderLine={ctx.story?.controls.syntax === false ? undefined : decorateLine}

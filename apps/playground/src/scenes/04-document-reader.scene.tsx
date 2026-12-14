@@ -64,7 +64,12 @@ function ReaderScene(): ReactElement {
               onClick={() => setNotice(`Revision ${revision.version} selected for comparison.`)}
             >
               <ListItemTitle>{`Compare ${revision.version}`}</ListItemTitle>
-              <ListItemDescription>{`${revision.time} · ${revision.team}`}</ListItemDescription>
+              <ListItemDescription>
+                <span className="folio-row folio-wrap">
+                  <span>{revision.time}</span>
+                  <span>{revision.team}</span>
+                </span>
+              </ListItemDescription>
             </ListItemContent>
             <ListItemActions>
               <bdi className="folio-revision-diff">{revision.diff}</bdi>

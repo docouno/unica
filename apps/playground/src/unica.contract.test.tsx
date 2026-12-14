@@ -769,6 +769,12 @@ it('enforces semantic CSS in prototypes, specimens and scenes, including their l
         `${file} must use semantic CSS tokens instead of raw #hex`,
       ).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
 
+      if (folder === 'prototypes') {
+        expect(strippedComments, `${file} must space metadata with layout`).not.toMatch(
+          /\s[·•]\s|content:\s*['"]\s*[·•]\s*['"]/u,
+        );
+      }
+
       const leakedClasses = [...strippedComments.matchAll(/(?<![a-zA-Z0-9_-])unica-[a-z0-9-]+/g)]
         .map((match) => match[0])
         .filter((name) => !allowedUtilityClasses.has(name));

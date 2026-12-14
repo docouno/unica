@@ -220,6 +220,7 @@ export function CommandPaletteList({
       {...props}
       aria-label={ariaLabel ?? (ariaLabelledBy ? undefined : messages.resultsLabel)}
       aria-labelledby={ariaLabelledBy}
+      data-unica-scrollbar="always"
       className={cx('unica-command-list unica-scrollbar', className)}
       id={resolvedId}
       ref={attachList}
