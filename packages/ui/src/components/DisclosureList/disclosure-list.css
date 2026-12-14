@@ -3,7 +3,7 @@
     padding: var(--space-4) var(--space-12) var(--space-12);
   }
 
-  .unica-record-frame-details > [data-unica-record-frame-nested] {
+  .unica-record-frame-details > [data-unica-record-frame-nested]:only-child {
     container-name: unica-nested-records;
     border: none;
     border-radius: 0;

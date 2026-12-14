@@ -72,6 +72,23 @@ export default {
         return [before, empty, branch()];
       });
       assert.deepEqual(connectors, ['""', 'none', '""']);
+      const offset = await page.getByRole('link', { name: 'Report' }).evaluate((link) => {
+        const row = link.closest('li');
+        const label = link.querySelector('bdi').getBoundingClientRect();
+        return (
+          label.top +
+          label.height / 2 -
+          row.getBoundingClientRect().top -
+          parseFloat(getComputedStyle(row, '::after').blockSize)
+        );
+      });
+      assert.ok(Math.abs(offset) <= 1, 'linked leaf and connector share the first line');
+      assert.equal(
+        await page
+          .getByRole('list', { name: 'Attachments' })
+          .evaluate((list) => getComputedStyle(list.firstElementChild, '::after').content),
+        'none',
+      );
       await draft.fill('kept');
       await draft.press('Escape');
       await assertFocused(trigger);
@@ -181,6 +198,36 @@ export default {
     });
     await panel.waitFor({ state: 'hidden' });
     assert.equal(await input.getAttribute('aria-controls'), null);
+    await assertFocused(input);
+  },
+  'SuggestionMenu moves into the top layer with a scrolled document and parent popover': async ({
+    page,
+    mount,
+  }) => {
+    await mount('content-records');
+    const input = page.getByRole('textbox', { name: 'Section draft' });
+    const menu = page.getByRole('listbox');
+    const boundary = page.locator('[data-suggestion-boundary]');
+    await boundary.evaluate((el) => {
+      document.documentElement.style.overflow = 'auto';
+      document.body.style.paddingBlock = '1500px';
+      el.scrollIntoView({ block: 'center' });
+    });
+    assert.ok(await page.evaluate(() => scrollY > innerHeight));
+    await input.fill('/');
+    await menu.waitFor();
+    await input.press('Escape');
+    await menu.waitFor({ state: 'hidden' });
+    await boundary.evaluate((el) => {
+      const host = el.parentElement;
+      host.style.overflow = 'hidden';
+      host.style.height = '20px';
+      el.popover = 'manual';
+      el.showPopover();
+      window.scrollTo(0, 0);
+    });
+    await input.fill('/cal');
+    await menu.getByRole('option', { name: 'Callout' }).waitFor();
     await assertFocused(input);
   },
   'FloatingToolbar applies only the selected phrase and consumes one Escape in a dialog': async ({

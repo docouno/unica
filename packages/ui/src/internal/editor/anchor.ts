@@ -1,6 +1,6 @@
 import { autoUpdate } from '@floating-ui/dom';
 import { useRef } from 'react';
-import { getComposedParentElement } from '../../core/dom.js';
+import { getComposedParentElement, matchesSafe } from '../../core/dom.js';
 import { useIsoLayoutEffect } from '../../core/useIsoLayoutEffect.js';
 
 export interface EditorAnchor {
@@ -58,6 +58,10 @@ function visibleTarget(
     if (style.visibility !== 'visible' || node.hidden || node.inert) {
       return null;
     }
+    // Root scrolling is already accounted for by the viewport in client coordinates.
+    if (node === anchor.ownerDocument.documentElement) {
+      break;
+    }
     const x = clippingOverflow.test(style.overflowX);
     const y = clippingOverflow.test(style.overflowY);
     if (x || y) {
@@ -77,8 +81,8 @@ function visibleTarget(
         y,
       );
     }
-    // A native dialog clips its descendants, but escapes clipping by document ancestors.
-    if (node.matches('dialog:modal')) {
+    // Top-layer containers clip their contents but escape clipping by document ancestors.
+    if (matchesSafe(node, 'dialog:modal, :popover-open')) {
       break;
     }
   }
@@ -235,7 +239,7 @@ function useEditorPopover(options: EditorPopoverOptions): void {
     const observer = new view.ResizeObserver(schedule);
     for (let node: Element | null = anchor; node; node = getComposedParentElement(node)) {
       observer.observe(node);
-      if (node.matches('dialog:modal')) {
+      if (matchesSafe(node, 'dialog:modal, :popover-open')) {
         break;
       }
     }

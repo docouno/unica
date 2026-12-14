@@ -27,7 +27,7 @@
     margin: 0;
   }
 
-  .unica-record-frame:not(.unica-record-frame-details > [data-unica-record-frame-nested])
+  .unica-record-frame:not(.unica-record-frame-details > [data-unica-record-frame-nested]:only-child)
     > .unica-record-frame-row:not([hidden])
     ~ .unica-record-frame-row:not([hidden]) {
     margin-block-start: 1px;
@@ -376,13 +376,15 @@
   }
 
   .unica-record-frame[data-unica-record-frame-branches]
-    .unica-record-frame-details:not(:has(> [data-unica-record-frame-nested]:not([hidden]))) {
+    .unica-record-frame-details:not(
+      :has(> [data-unica-record-frame-nested]:only-child:not([hidden]))
+    ) {
     padding: var(--_record-edge);
     padding-inline-start: calc(var(--_record-edge) + var(--_record-choice) + var(--_record-step));
     padding-inline-end: calc(var(--_record-edge) + var(--_record-end));
   }
 
-  .unica-record-frame-details:has(> [data-unica-record-frame-nested]:not([hidden])) {
+  .unica-record-frame-details:has(> [data-unica-record-frame-nested]:only-child:not([hidden])) {
     padding-block: 0 var(--_record-foot);
     padding-inline: calc(var(--_record-choice) + var(--_record-step)) var(--_record-end);
   }
@@ -392,12 +394,18 @@
     --_record-branch: color-mix(in srgb, var(--fg-muted) 46%, transparent);
     --_record-foot: var(--_record-edge);
 
+    /* A linked leaf shares the first-line axis of a passive or expandable record. */
+    & .unica-record-frame-link {
+      min-block-size: var(--_record-target);
+      padding-block: calc((var(--_record-target) - var(--_record-line)) / 2);
+    }
+
     &
       .unica-record-frame-body:has(
         > .unica-record-frame-panel
           > .unica-disclosure-body
           > .unica-record-frame-details
-          > [data-unica-record-frame-nested]:not([hidden])
+          > [data-unica-record-frame-nested]:only-child:not([hidden])
           > .unica-record-frame-row:not([hidden])
       )
       > .unica-record-frame-header:has(.unica-record-frame-title[aria-expanded='true']) {
@@ -418,7 +426,7 @@
 
     &
       .unica-record-frame-details
-      > [data-unica-record-frame-nested]
+      > [data-unica-record-frame-nested]:only-child
       > .unica-record-frame-row:not([hidden]) {
       --_branch-run: calc(var(--_record-icon) / 2 + var(--_record-gap));
       --_branch-mid: calc(var(--_record-edge) + var(--_record-target) / 2);
@@ -453,7 +461,7 @@
       --_record-target: max(44px, var(--size-m-height));
     }
 
-    .unica-record-frame-header[data-unica-record-frame-align-actions] {
+    .unica-record-frame[data-unica-record-frame-align-actions] > .unica-record-frame-row {
       --_record-target: var(--_record-action);
     }
 

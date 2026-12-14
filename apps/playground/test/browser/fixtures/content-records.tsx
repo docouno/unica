@@ -60,7 +60,7 @@ export default function ContentRecords(): ReactElement {
                   <ListRecord label="Preview" />
                 </DisclosureList>
               </CollapsibleRow>
-              <ListRecord label="Report" />
+              <ListRecord label="Report" href="#report" />
             </DisclosureList>
           </CollapsibleRow>
           <ListRecord label="Receipt" href="#receipt" />
