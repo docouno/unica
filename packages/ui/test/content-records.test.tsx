@@ -169,7 +169,7 @@ it('separates selection, row actions, controlled disclosure and the retained for
   const ref = createRef<HTMLLIElement>();
   const draw = (open: boolean) => (
     <form aria-label="Review">
-      <DisclosureList aria-label="Records" as="ol">
+      <DisclosureList aria-label="Records" as="ol" alignActions>
         <CollapsibleRow
           ref={ref}
           label="Archive"
@@ -184,6 +184,9 @@ it('separates selection, row actions, controlled disclosure and the retained for
           }
         >
           <input name="draft" defaultValue="initial" aria-label="Note" />
+          <List framed>
+            <ListRecord label="Preview" actions={<button type="button">Download</button>} />
+          </List>
         </CollapsibleRow>
         <ListRecord href="#report" label="Report" />
       </DisclosureList>
@@ -201,6 +204,10 @@ it('separates selection, row actions, controlled disclosure and the retained for
   expect(proposed.mock.calls).toEqual([[true]]);
   expect(trigger.getAttribute('aria-expanded')).toBe('false');
   rerender(draw(true));
+  const column = '[data-unica-record-frame-align-actions]';
+  expect(trigger.closest('.unica-record-frame-header')?.matches(column)).toBe(true);
+  const download = screen.getByRole('button', { name: 'Download' });
+  expect(download.closest('.unica-record-frame-header')?.matches(column)).toBe(false);
   const field = screen.getByRole('textbox');
   fireEvent.change(field, { target: { value: 'kept' } });
   rerender(draw(false));

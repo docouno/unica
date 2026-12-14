@@ -395,7 +395,8 @@
     &
       .unica-record-frame-body:has(
         > .unica-record-frame-panel
-          .unica-record-frame-details
+          > .unica-disclosure-body
+          > .unica-record-frame-details
           > [data-unica-record-frame-nested]:not([hidden])
           > .unica-record-frame-row:not([hidden])
       )

@@ -56,6 +56,22 @@ export default {
       const first = await rows.first().boundingBox();
       const last = await rows.last().boundingBox();
       assert.equal(first.y + first.height, last.y, 'nested branch segments must meet');
+      const connectors = await page.getByRole('list', { name: 'Details' }).evaluate((group) => {
+        const header = group
+          .closest('.unica-record-frame-body')
+          .querySelector('.unica-record-frame-header');
+        const branch = () => getComputedStyle(header, '::before').content;
+        const before = branch();
+        for (const child of group.children) {
+          child.hidden = true;
+        }
+        const empty = branch();
+        for (const child of group.children) {
+          child.hidden = false;
+        }
+        return [before, empty, branch()];
+      });
+      assert.deepEqual(connectors, ['""', 'none', '""']);
       await draft.fill('kept');
       await draft.press('Escape');
       await assertFocused(trigger);

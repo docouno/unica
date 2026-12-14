@@ -56,6 +56,9 @@ export default function ContentRecords(): ReactElement {
                     }
                   }}
                 />
+                <DisclosureList aria-label="Attachments">
+                  <ListRecord label="Preview" />
+                </DisclosureList>
               </CollapsibleRow>
               <ListRecord label="Report" />
             </DisclosureList>

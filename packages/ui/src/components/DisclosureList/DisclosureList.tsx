@@ -67,7 +67,9 @@ export function CollapsibleRow({
         />
         <CollapsibleContent padded={false} className="unica-record-frame-panel">
           <RowSize value="s">
-            <div className="unica-record-frame-details">{children}</div>
+            <AlignActions value={false}>
+              <div className="unica-record-frame-details">{children}</div>
+            </AlignActions>
           </RowSize>
         </CollapsibleContent>
       </Collapsible>
