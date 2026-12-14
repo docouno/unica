@@ -1,7 +1,7 @@
 @layer unica.components {
   .unica-suggestion-menu {
     --_editor-popover-max-width: calc(100vw - 24px);
-    --_editor-popover-max-height: 100dvh - 24px;
+    --_suggestion-height-limit: 100dvh - 24px;
     position: relative;
     inline-size: min(100%, 19rem);
     min-inline-size: 0;
@@ -11,8 +11,9 @@
   }
 
   .unica-suggestion-menu[popover] {
+    --_suggestion-height-limit: var(--_editor-popover-max-height, 100dvh - 24px);
     position: fixed;
-    inset: auto;
+    inset: var(--_editor-popover-top, auto) auto auto var(--_editor-popover-left, auto);
     margin: 0;
     max-inline-size: var(--_editor-popover-max-width);
     overflow: hidden;
@@ -23,7 +24,7 @@
     padding-inline: var(--space-2);
     max-block-size: min(
       calc(6.5 * var(--size-s-height) + 6 * var(--space-2)),
-      calc(var(--_editor-popover-max-height) - 2 * var(--space-4) - 2px)
+      calc(var(--_suggestion-height-limit) - 2 * var(--space-4) - 2px)
     );
     border-radius: var(--size-s-radius);
     overflow: auto;

@@ -3,6 +3,9 @@ import {
   CodeBlock,
   CollapsibleRow,
   DisclosureList,
+  FloatingToolbar,
+  SuggestionMenu,
+  useSuggestionNavigation,
   ListRecord,
   Modal,
   ModalTrigger,
@@ -17,6 +20,44 @@ import {
 import { useState, type ReactElement } from 'react';
 import { FormattingEditor } from '../../../src/specimens/floating-toolbar/formatting-editor.js';
 import { SuggestionEditor } from '../../../src/specimens/suggestion-menu/suggestion-menu.examples.js';
+
+function AdaptiveControls(): ReactElement {
+  const [mode, setMode] = useState<'closed' | 'inline' | 'anchored'>('closed');
+  const [editor, setEditor] = useState<HTMLTextAreaElement | null>(null);
+  const anchor =
+    mode === 'anchored' && editor
+      ? { editor, getAnchor: () => editor.getBoundingClientRect() }
+      : undefined;
+  const navigation = useSuggestionNavigation({
+    open: mode !== 'closed',
+    options: [{ key: 'note', label: 'Note' }],
+    onDismiss: () => {},
+    onChoose: () => {},
+  });
+  return (
+    <div style={{ width: 220 }}>
+      <button type="button" onClick={() => setMode(mode === 'inline' ? 'anchored' : 'inline')}>
+        Change placement
+      </button>
+      {mode !== 'closed' && (
+        <>
+          <textarea ref={setEditor} aria-label="Placement target" {...navigation.editorProps} />
+          <FloatingToolbar
+            label="Adaptive actions"
+            anchor={anchor}
+            actions={[{ id: 'one', label: 'One', icon: () => <svg /> }]}
+          />
+          <SuggestionMenu
+            {...navigation.menuProps}
+            anchor={anchor}
+            label="Adaptive options"
+            emptyMessage="Empty"
+          />
+        </>
+      )}
+    </div>
+  );
+}
 
 export default function ContentRecords(): ReactElement {
   const [open, setOpen] = useState(false);
@@ -89,6 +130,7 @@ export default function ContentRecords(): ReactElement {
           </ModalBody>
         </ModalContent>
       </Modal>
+      <AdaptiveControls />
       <div data-code-lines="">
         <CodeBlock source="" copy={false} />
         <CodeBlock source="One" copy={false} />

@@ -266,6 +266,25 @@ export default {
     }, before.height);
     await assertFocused(input);
   },
+  'SuggestionMenu moves back into document flow with the formatting toolbar': async ({
+    page,
+    mount,
+  }) => {
+    await page.setViewportSize({ width: 900, height: 1650 });
+    await mount('content-records');
+    const toggle = page.getByRole('button', { name: 'Change placement' });
+    await toggle.click();
+    const actions = page.getByRole('toolbar', { name: 'Adaptive actions' });
+    const options = page.getByRole('listbox', { name: 'Adaptive options' });
+    const boxes = () => Promise.all([actions.boundingBox(), options.boundingBox()]);
+    const inline = await boxes();
+    await toggle.click();
+    await page.locator('[popover]:popover-open').first().waitFor();
+    assert.notDeepEqual(await boxes(), inline);
+    await toggle.click();
+    assert.equal(await page.locator('[popover]:popover-open').count(), 0);
+    assert.deepEqual(await boxes(), inline);
+  },
   'SuggestionMenu moves out of the way when the editor becomes invisible without resizing': async ({
     page,
     mount,

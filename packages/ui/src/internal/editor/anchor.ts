@@ -159,8 +159,8 @@ function position({
         : visible.left;
   const safeX = Math.max(frame.left + padding, Math.min(x, frame.right - padding - box.width));
   const y = showAbove ? visible.top - gap - box.height : visible.bottom + gap;
-  setPixels(floating, 'left', safeX / zoom);
-  setPixels(floating, 'top', y / zoom);
+  setPixels(floating, '--_editor-popover-left', safeX / zoom);
+  setPixels(floating, '--_editor-popover-top', y / zoom);
 }
 
 /** Position a manual popover at a live selection or caret in the editor viewport. */

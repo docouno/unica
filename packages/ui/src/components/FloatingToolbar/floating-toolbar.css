@@ -19,7 +19,7 @@
 
   .unica-floating-toolbar[popover] {
     position: fixed;
-    inset: auto;
+    inset: var(--_editor-popover-top, auto) auto auto var(--_editor-popover-left, auto);
     margin: 0;
     max-inline-size: var(--_editor-popover-max-width);
     max-block-size: var(--_editor-popover-max-height);
