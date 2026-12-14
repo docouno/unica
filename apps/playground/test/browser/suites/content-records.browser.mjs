@@ -56,6 +56,11 @@ export default {
       await page.getByRole('button', { name: 'Pin 0' }).click();
       await page.getByRole('button', { name: 'Pin 1' }).waitFor();
       assert.equal(await trigger.getAttribute('aria-expanded'), 'false');
+      await page.getByRole('button', { name: 'Pin 1' }).press('Tab');
+      const current = page.getByRole('link', { name: 'Receipt' });
+      await assertFocused(current);
+      assert.equal(await current.getAttribute('href'), '');
+      assert.equal(await current.getAttribute('aria-current'), 'page');
       await trigger.press('Space');
       const draft = page.getByRole('textbox', { name: 'Draft', exact: true });
       const rows = page.getByRole('list', { name: 'Details' }).getByRole('listitem');

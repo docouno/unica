@@ -63,7 +63,7 @@ export default function ContentRecords(): ReactElement {
               <ListRecord label="Report" href="#report" />
             </DisclosureList>
           </CollapsibleRow>
-          <ListRecord label="Receipt" href="#receipt" />
+          <ListRecord label="Receipt" href="" current />
         </DisclosureList>
       </form>
       <Timeline aria-label="Events">

@@ -227,13 +227,13 @@ it('separates selection, row actions, controlled disclosure and the retained for
 });
 
 it('keeps current-document links distinct from static records', () => {
-  render(
+  const { container } = render(
     <List framed>
       <ListRecord href="" current label="Current document" />
     </List>,
   );
-  const link = screen.getByRole('link', { name: 'Current document' });
-  expect(link.getAttribute('href')).toBe('');
-  expect(link.getAttribute('aria-current')).toBe('page');
-  expect(link.tabIndex).toBe(0);
+  const link = container.querySelector('a');
+  expect(link?.getAttribute('href')).toBe('');
+  expect(link?.getAttribute('aria-current')).toBe('page');
+  expect(link?.tabIndex).toBe(0);
 });
