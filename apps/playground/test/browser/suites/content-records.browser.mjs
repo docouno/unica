@@ -306,6 +306,37 @@ export default {
     assert.ok(await disabled.isDisabled());
     await disabled.click({ force: true });
     await toolbar.waitFor();
+    await toolbar.evaluate((el) => {
+      el.style.width = '82px';
+    });
+    await page.waitForFunction(() => {
+      const row = document.querySelector('[role=toolbar]');
+      return row.scrollWidth > row.clientWidth && row.offsetHeight > row.clientHeight + 2;
+    });
+    await toolbar.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    );
+    const bar = await toolbar.boundingBox();
+    await page.mouse.click(bar.x + 2, bar.y + bar.height / 2);
+    await assertFocused(editor);
+    const track = await toolbar.evaluate((el) => {
+      const rect = el.getBoundingClientRect();
+      return (
+        rect.top +
+        el.clientTop +
+        el.clientHeight +
+        (el.offsetHeight - el.clientHeight - 2 * el.clientTop) / 2
+      );
+    });
+    await page.mouse.move(bar.x + 16, track);
+    await page.mouse.down();
+    await page.mouse.move(bar.x + 64, track, { steps: 6 });
+    await page.mouse.up();
+    await page.waitForFunction(() => document.querySelector('[role=toolbar]').scrollLeft > 0);
+    assert.equal(await page.evaluate(() => getSelection().toString()), 'the');
+    await toolbar.evaluate((el) => {
+      el.style.width = 'auto';
+    });
     await assertFocused(editor);
     await page.keyboard.press('F8');
     await assertFocused(toolbar.getByRole('button').first());
@@ -320,9 +351,9 @@ export default {
         el.style.width = '80px';
       }, dir);
       await page.waitForFunction(() => {
-        const bar = document.activeElement.closest('[role=toolbar]').getBoundingClientRect();
+        const viewport = document.activeElement.closest('[role=toolbar]').getBoundingClientRect();
         const item = document.activeElement.getBoundingClientRect();
-        return item.left >= bar.left && item.right <= bar.right;
+        return item.left >= viewport.left && item.right <= viewport.right;
       });
       await toolbar.evaluate((el) => {
         el.scrollLeft = 0;

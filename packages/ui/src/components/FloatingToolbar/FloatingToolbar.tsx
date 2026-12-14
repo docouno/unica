@@ -98,8 +98,8 @@ export function FloatingToolbar({
       onKeyDown={navigate}
       onPointerDown={(event) => {
         props.onPointerDown?.(event);
-        // Keep the editor selection even when the target is a disabled command.
-        if (event.button === 0 && event.target !== event.currentTarget) {
+        // Preserve the selection across commands, gaps and native scrollbar drags.
+        if (event.button === 0) {
           event.preventDefault();
         }
       }}
