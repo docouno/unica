@@ -1,4 +1,4 @@
-import { CopyButton } from '../../prototypes/copy-button/copy-button.proto.js';
+import { CopyButton } from '@docouno/unica';
 import { defineComponent } from '../../workbench/types.js';
 import { withOverlaySurface } from '../shared/with-overlay-surface.js';
 import { ClipboardLifecycle, CopyFeedback } from './copy-button.examples.js';
@@ -8,7 +8,7 @@ export default defineComponent({
   id: 'copy-button',
   title: 'CopyButton',
   category: 'Actions',
-  status: 'Proto',
+  status: 'UI',
   form: 'inline',
   summary: 'Copy a known value with feedback next to the action.',
   props: {
@@ -39,7 +39,7 @@ export default defineComponent({
     },
   },
   code: ({ text, label, compact, disabled }) =>
-    `import { CopyButton } from '../../prototypes/copy-button/copy-button.proto.js';
+    `import { CopyButton } from '@docouno/unica';
 
 <CopyButton text={${JSON.stringify(text)}}${label === 'Copy' ? '' : ` label={${JSON.stringify(label)}}`}${compact ? ' compact' : ''}${disabled ? ' disabled' : ''} />`,
   render: withOverlaySurface(({ values, ctx }) => (
@@ -100,7 +100,7 @@ export default defineComponent({
       caption:
         'The read-only field keeps the link available for manual selection if copying fails.',
       code: `import { FormField, Input, Stack } from '@docouno/unica';
-import { CopyButton } from '../../prototypes/copy-button/copy-button.proto.js';
+import { CopyButton } from '@docouno/unica';
 
 const url = 'https://example.com/guide/installation';
 
@@ -119,7 +119,7 @@ const url = 'https://example.com/guide/installation';
       caption:
         'Each row copies and confirms its own value. Inspect it on a wider column or on an overlay.',
       code: `import { Code, List, ListItem, ListItemActions, ListItemContent, ListItemDescription, ListItemTitle } from '@docouno/unica';
-import { CopyButton } from '../../prototypes/copy-button/copy-button.proto.js';
+import { CopyButton } from '@docouno/unica';
 
 const build = 'build-2741';
 

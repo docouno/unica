@@ -1,4 +1,7 @@
 import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
   AppShell,
   AppShellAside,
   AppShellHeader,
@@ -6,17 +9,17 @@ import {
   AppShellTopRail,
   Avatar,
   AvatarGroup,
-  Alert,
-  AlertDescription,
-  AlertTitle,
   Badge,
   Blockquote,
   Button,
   Code,
+  CodeBlock,
   DocumentTabs,
   Icon,
   IconButton,
   Input,
+  List,
+  ListItem,
   Table,
   TableBody,
   TableCell,
@@ -41,8 +44,6 @@ import {
   WorkspaceTrash,
 } from './folio.navigation.js';
 import type { RailDestination, ShortcutHint } from './folio.navigation.js';
-import { CodeBlock } from '../../prototypes/code-block/code-block.proto.js';
-import { List, ListItem } from '@docouno/unica';
 import { folioSceneHref } from './folio.routes.js';
 import './folio.css';
 

@@ -1,0 +1,146 @@
+import assert from 'node:assert/strict';
+import { assertFocused } from '../helpers.mjs';
+
+export default {
+  'CodeBlock writes exact source and keeps line numbers out of a partial native copy': async ({
+    page,
+    mount,
+  }) => {
+    await mount('content-records', { theme: 'frost-dark', direction: 'rtl' });
+    await page.context().grantPermissions(['clipboard-write', 'clipboard-read']);
+    const viewport = page.getByRole('region', { name: 'Script' });
+    const button = page.getByRole('button', { name: 'Copy code' });
+    await button.click();
+    await page.getByText('Copied', { exact: true }).waitFor();
+    const clipboard = async () =>
+      page.evaluate(async () => (await navigator.clipboard.readText()).replaceAll('\r\n', '\n'));
+    assert.equal(await clipboard(), '\tfirst line\nnext line\n' + 'x'.repeat(120) + '\n');
+    await page.keyboard.press('Tab');
+    await assertFocused(viewport);
+    assert.equal(await viewport.getAttribute('dir'), 'ltr');
+    await viewport.evaluate((el) => {
+      const lines = el.querySelectorAll('em');
+      getSelection().setBaseAndExtent(lines[0].firstChild, 1, lines[1].firstChild, 4);
+    });
+    await page.keyboard.press('Control+c');
+    assert.equal(await clipboard(), 'first line\nnext');
+    const start = await button.boundingBox();
+    await viewport.evaluate((node) => {
+      node.scrollLeft = 80;
+    });
+    assert.ok(await viewport.evaluate((node) => node.scrollLeft > 0));
+    assert.deepEqual(await button.boundingBox(), start);
+  },
+  'DisclosureList retains named controls and returns nested focus without disturbing the timeline':
+    async ({ page, mount }) => {
+      await mount('content-records', {
+        direction: 'rtl',
+        theme: 'pixel-light',
+        textScale: 120,
+        forcedColors: 'active',
+        reducedMotion: 'reduce',
+      });
+      const trigger = page.getByRole('button', { name: 'Archive' });
+      const checkbox = page.getByRole('checkbox', { name: 'Select archive' });
+      await checkbox.check();
+      await page.getByRole('button', { name: 'Pin 0' }).click();
+      await page.getByRole('button', { name: 'Pin 1' }).waitFor();
+      assert.equal(await trigger.getAttribute('aria-expanded'), 'false');
+      await trigger.press('Space');
+      const draft = page.getByRole('textbox', { name: 'Draft', exact: true });
+      const rows = page.getByRole('list', { name: 'Details' }).getByRole('listitem');
+      const first = await rows.first().boundingBox();
+      const last = await rows.last().boundingBox();
+      assert.equal(first.y + first.height, last.y, 'nested branch segments must meet');
+      await draft.fill('kept');
+      await draft.press('Escape');
+      await assertFocused(trigger);
+      assert.equal(await trigger.getAttribute('aria-expanded'), 'false');
+      const form = page.getByRole('form');
+      assert.equal(await form.evaluate((node) => new FormData(node).get('draft')), 'kept');
+      await form.evaluate((node) => node.reset());
+      assert.equal(await checkbox.isChecked(), false);
+      await trigger.press('Enter');
+      assert.equal(await draft.inputValue(), 'initial');
+      await page.getByRole('button', { name: 'Inspect' }).press('Tab');
+      await assertFocused(page.getByRole('link', { name: 'Previous' }));
+    },
+  'SuggestionMenu moves only the list, preserves the editor and accepts exactly one insertion':
+    async ({ page, mount }) => {
+      await mount('content-records', { theme: 'soft-light', surface: 'overlay' });
+      const input = page.getByRole('textbox', { name: 'Section draft' });
+      await input.fill('/');
+      const list = page.getByRole('listbox');
+      await list.waitFor();
+      assert.equal(await input.getAttribute('aria-controls'), await list.getAttribute('id'));
+      const top = await page.evaluate(() => scrollY);
+      const options = list.getByRole('option');
+      const n = await options.count();
+      for (let i = 0; i < n; i++) await page.keyboard.press('ArrowDown');
+      await assertFocused(input);
+      assert.equal(
+        await input.getAttribute('aria-activedescendant'),
+        await options.last().getAttribute('id'),
+      );
+      assert.equal(await page.evaluate(() => scrollY), top);
+      const scroll = page.locator('.unica-suggestion-menu-scroll');
+      assert.ok(await scroll.evaluate((el) => el.scrollTop > 0));
+      await scroll.evaluate((el) => {
+        el.scrollTop = 0;
+      });
+      await page.keyboard.press('ArrowDown');
+      assert.ok(await scroll.evaluate((el) => el.scrollTop > 0));
+      await page.keyboard.press('Escape');
+      await list.waitFor({ state: 'hidden' });
+      assert.equal(await input.getAttribute('aria-controls'), null);
+      await input.fill('/cal');
+      await list.waitFor();
+      await input.dispatchEvent('keydown', { key: 'Enter', isComposing: true });
+      assert.equal(await input.inputValue(), '/cal');
+      await page.keyboard.press('Enter');
+      assert.equal(await input.inputValue(), '[Callout] ');
+      await input.fill('/');
+      await page.getByRole('option', { name: 'Callout' }).click();
+      assert.equal(await input.inputValue(), '[Callout] ');
+      await assertFocused(input);
+      await input.fill('/');
+      await list.waitFor();
+      await page.keyboard.press('Tab');
+      await assertFocused(page.getByRole('textbox', { name: 'Follow-up' }));
+      await list.waitFor({ state: 'hidden' });
+    },
+  'FloatingToolbar applies only the selected phrase and consumes one Escape in a dialog': async ({
+    page,
+    mount,
+  }) => {
+    await mount('content-records', { theme: 'soft-dark', reducedMotion: 'reduce' });
+    await page.getByRole('button', { name: 'Format selection' }).click();
+    const dialog = page.getByRole('dialog');
+    const editor = dialog.getByRole('textbox', { name: 'Draft text' });
+    await editor.evaluate((node) => {
+      node.focus();
+      const phrase = Array.from(node.childNodes).find((child) =>
+        child.textContent.startsWith('the original'),
+      );
+      getSelection().setBaseAndExtent(phrase, 0, phrase, 3);
+    });
+    const toolbar = dialog.getByRole('toolbar');
+    await toolbar.waitFor();
+    await assertFocused(editor);
+    await page.keyboard.press('F8');
+    await assertFocused(toolbar.getByRole('button').first());
+    await page.keyboard.press('ArrowRight');
+    await assertFocused(toolbar.getByRole('button').nth(2));
+    await page.keyboard.press('Escape');
+    await toolbar.waitFor({ state: 'hidden' });
+    await assertFocused(editor);
+    assert.equal(await page.evaluate(() => getSelection().toString()), 'the');
+    await page.keyboard.press('F8');
+    await toolbar.waitFor();
+    await page.keyboard.press('Enter');
+    await assertFocused(editor);
+    assert.equal(await editor.locator('b,strong').innerText(), 'the');
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'hidden' });
+  },
+};

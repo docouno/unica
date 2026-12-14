@@ -1,10 +1,8 @@
-import { Kbd, Text } from '@docouno/unica';
+import { FloatingToolbar, Kbd, Text } from '@docouno/unica';
 import { EraserIcon, TextBIcon, TextItalicIcon, TextUnderlineIcon } from '@phosphor-icons/react';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, ReactElement } from 'react';
-import { useEditorPopover } from '../../prototypes/editor-anchor/editor-anchor.js';
-import { FloatingToolbar } from '../../prototypes/floating-toolbar/floating-toolbar.proto.js';
-import type { FormattingAction } from '../../prototypes/floating-toolbar/floating-toolbar.proto.js';
+import type { FormattingAction } from '@docouno/unica';
 import './formatting-editor.css';
 
 interface EditorProps {
@@ -141,16 +139,6 @@ export function FormattingEditor({
     );
   }
 
-  useEditorPopover({
-    floating: panel,
-    anchor: editor,
-    getAnchor,
-    open: Boolean(target),
-    placement: 'above',
-    align: 'center',
-    onUnavailable: close,
-  });
-
   useEffect(() => {
     if (!editor) {
       return;
@@ -266,7 +254,9 @@ export function FormattingEditor({
         {...subject}
         label="Text formatting"
         actions={toolbarActions(target?.pressed ?? {}, disableItalic)}
-        panelRef={setPanel}
+        ref={setPanel}
+        open={Boolean(target)}
+        anchor={{ editor, getAnchor }}
         onAction={apply}
         onEscape={() => close(true)}
         onExit={close}
@@ -291,7 +281,7 @@ export function PinnedFormatting({
         {...subject}
         label="Text formatting"
         actions={toolbarActions({ bold: initialBold }, disableItalic)}
-        pinned
+        inert
       />
       <div className="formatting-editor-field" dir="auto">
         Keep <mark>{initialBold ? <strong>{defaultPassage}</strong> : defaultPassage}</mark> with

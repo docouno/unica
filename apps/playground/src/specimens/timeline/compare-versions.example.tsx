@@ -1,10 +1,5 @@
-import { Text } from '@docouno/unica';
+import { Text, Timeline, TimelineAction, TimelineItem } from '@docouno/unica';
 import { useState } from 'react';
-import {
-  Timeline,
-  TimelineAction,
-  TimelineItem,
-} from '../../prototypes/timeline/timeline.proto.js';
 
 const versions = [
   { version: 'Version 6', change: 'Added a delivery estimate' },

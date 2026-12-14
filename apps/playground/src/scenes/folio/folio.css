@@ -497,11 +497,6 @@
   gap: var(--space-4);
   inline-size: min(344px, 100%);
 }
-.folio-slash-results {
-  position: relative;
-  min-inline-size: 0;
-  padding: var(--space-4);
-}
 .folio-fieldset {
   padding: 0;
   border: 0;

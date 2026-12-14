@@ -1,4 +1,4 @@
-import { CodeBlock } from '../../prototypes/code-block/code-block.proto.js';
+import { CodeBlock } from '@docouno/unica';
 import { defineComponent } from '../../workbench/types.js';
 import { withOverlaySurface } from '../shared/with-overlay-surface.js';
 import { BoundedListing, configSource, ExpandQuery, RetryCommand } from './code-block.examples.js';
@@ -8,7 +8,7 @@ export default defineComponent({
   id: 'code-block',
   title: 'CodeBlock',
   category: 'Typography',
-  status: 'Proto',
+  status: 'UI',
   summary:
     'Present a source listing with a stable header, code scroll area and optional line numbers.',
   props: {
@@ -46,7 +46,7 @@ export default defineComponent({
     },
   },
   code: ({ source, language, copy, lineNumbers }) =>
-    `import { CodeBlock } from '../../prototypes/code-block/code-block.proto.js';
+    `import { CodeBlock } from '@docouno/unica';
 
 <CodeBlock source={${JSON.stringify(source)}}${language ? ` language={${JSON.stringify(language)}}` : ''}${copy ? '' : ' copy={false}'}${lineNumbers ? ' lineNumbers' : ''} />`,
   render: withOverlaySurface(
@@ -106,7 +106,7 @@ export default defineComponent({
       mode: 'live',
       caption: 'A warning explains the action, followed by a command the reader can copy.',
       code: `import { Alert, AlertDescription, AlertTitle } from '@docouno/unica';
-import { CodeBlock } from '../../prototypes/code-block/code-block.proto.js';
+import { CodeBlock } from '@docouno/unica';
 
 <>
   <Alert size="s" status="warning" role="none">
@@ -129,7 +129,7 @@ import { CodeBlock } from '../../prototypes/code-block/code-block.proto.js';
       mode: 'live',
       caption: 'A details section keeps the source available on demand.',
       code: `import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@docouno/unica';
-import { CodeBlock } from '../../prototypes/code-block/code-block.proto.js';
+import { CodeBlock } from '@docouno/unica';
 
 <Collapsible size="s" defaultOpen>
   <CollapsibleTrigger>Show the source query</CollapsibleTrigger>

@@ -4,6 +4,7 @@ import {
   Card,
   CardAction,
   CardHeader,
+  CodeBlock,
   Popover,
   PopoverBody,
   PopoverClose,
@@ -15,7 +16,6 @@ import {
   Text,
   Title,
 } from '@docouno/unica';
-import { CodeBlock } from '../../prototypes/code-block/code-block.proto.js';
 import type { PreviewProps } from '../../workbench/types.js';
 import {
   guidePath,

@@ -44,12 +44,12 @@ export default defineComponent({
   id: 'timeline',
   title: 'Timeline',
   category: 'Data',
-  status: 'Proto',
+  status: 'UI',
   summary: 'Show a sequence of events with time labels, outcomes and details.',
   props: timelineProps,
   code: ({ count, showTime, showDetails }) =>
     `import { Text } from '@docouno/unica';
-import { Timeline, TimelineItem } from '../../prototypes/timeline/timeline.proto.js';
+import { Timeline, TimelineItem } from '@docouno/unica';
 
 <Timeline aria-label="Archive history">
   <TimelineItem title="Archive verified" status="success"${showTime ? ' time={<time dateTime="2026-03-19T09:32:00Z">09:32</time>}' : ''}>${

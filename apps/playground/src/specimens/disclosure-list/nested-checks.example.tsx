@@ -1,22 +1,20 @@
 import {
   Badge,
+  CodeBlock,
+  CollapsibleRow,
+  DisclosureList,
   IconButton,
   Link,
+  ListRecord,
   Menu,
   MenuContent,
   MenuItem,
   MenuTrigger,
+  StatusDot,
   Text,
 } from '@docouno/unica';
 import { DotsThreeIcon, FileTextIcon, FolderIcon, PushPinIcon } from '@phosphor-icons/react';
 import { useId, useState } from 'react';
-import { CodeBlock } from '../../prototypes/code-block/code-block.proto.js';
-import {
-  CollapsibleRow,
-  DisclosureList,
-  RecordFrameItem,
-} from '../../prototypes/disclosure-list/disclosure-list.proto.js';
-import { StatusDot } from '../../prototypes/status-dot/status-dot.proto.js';
 
 export function NestedChecks({ subject = {} } = {}) {
   const sources = useId();
@@ -89,12 +87,12 @@ export function NestedChecks({ subject = {} } = {}) {
             meta="6 s"
           >
             <DisclosureList aria-label="Sources" id={sources} tabIndex={-1}>
-              <RecordFrameItem
+              <ListRecord
                 media={<FileTextIcon aria-hidden="true" />}
                 label="Release notes"
                 meta="2 s"
               />
-              <RecordFrameItem
+              <ListRecord
                 media={<FolderIcon aria-hidden="true" />}
                 label="Translation files"
                 meta="4 s"

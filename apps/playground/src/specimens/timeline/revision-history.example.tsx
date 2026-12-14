@@ -7,10 +7,11 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
   Text,
+  Timeline,
+  TimelineItem,
   Title,
 } from '@docouno/unica';
 import { useId } from 'react';
-import { Timeline, TimelineItem } from '../../prototypes/timeline/timeline.proto.js';
 
 export function RevisionHistory({ subject = {} } = {}) {
   const titleId = useId();

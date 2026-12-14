@@ -9,7 +9,7 @@ import {
 export default defineComponent({
   id: 'suggestion-menu',
   title: 'SuggestionMenu',
-  status: 'Proto',
+  status: 'UI',
   category: 'Overlays',
   summary: 'Offer candidates at an editor caret while the editor keeps keyboard focus.',
   componentName: 'SuggestionMenu',
@@ -41,10 +41,17 @@ export default defineComponent({
       code: 'handleChoose',
     },
   },
-  code: ({ trigger, results }) =>
-    `import { SuggestionEditor } from './suggestion-menu.examples.js';
+  code: () => `import { SuggestionMenu, useSuggestionNavigation } from '@docouno/unica';
 
-<SuggestionEditor trigger="${trigger}"${results === 'available' ? '' : ` delivery="${results}"`} />`,
+const navigation = useSuggestionNavigation({ open, options, onChoose, onDismiss });
+return <>
+  <textarea ref={setEditor} {...navigation.editorProps}
+    onKeyDown={event => {
+      if (navigation.handleKey(event.nativeEvent)) event.preventDefault();
+    }} />
+  <SuggestionMenu {...navigation.menuProps} anchor={{ editor, getAnchor: readCaretRect }}
+    label="Blocks" emptyMessage="No matching blocks" />
+</>;`,
   render: withOverlaySurface(
     ({ values, ctx }) =>
       ctx.tab === 'states' ? (

@@ -1,5 +1,4 @@
-import { Text } from '@docouno/unica';
-import { HighlightText } from '../../prototypes/highlight-text/highlight-text.proto.js';
+import { HighlightText, Text } from '@docouno/unica';
 import { defineComponent } from '../../workbench/types.js';
 import { withOverlaySurface } from '../shared/with-overlay-surface.js';
 import {
@@ -15,7 +14,7 @@ export default defineComponent({
   id: 'highlight-text',
   title: 'HighlightText',
   category: 'Typography',
-  status: 'Proto',
+  status: 'UI',
   summary: 'Mark literal search matches inside existing text.',
   props: {
     text: {
@@ -33,7 +32,7 @@ export default defineComponent({
     },
   },
   code: ({ text, query }) =>
-    `import { HighlightText } from '../../prototypes/highlight-text/highlight-text.proto.js';
+    `import { HighlightText } from '@docouno/unica';
 
 <HighlightText dir="auto" text={${JSON.stringify(text)}} query={${JSON.stringify(query)}} />`,
   render: withOverlaySurface(

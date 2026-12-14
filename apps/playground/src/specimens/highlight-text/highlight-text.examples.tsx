@@ -12,13 +12,12 @@ import {
   CommandTrigger,
   Empty,
   EmptyTitle,
+  HighlightText,
   Stack,
   Text,
 } from '@docouno/unica';
 import { Fragment, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
-import { HighlightText } from '../../prototypes/highlight-text/highlight-text.proto.js';
-import { literalQuery } from '../../prototypes/highlight-text/literal-query.js';
 import type { PreviewProps } from '../../workbench/types.js';
 import { DialogStudy } from '../shared/dialog-study.js';
 
@@ -82,8 +81,9 @@ function SearchCommands({ ctx }: PreviewProps): ReactElement {
   const [query, setQuery] = useState('release');
   const [selected, setSelected] = useState('');
   const trigger = useRef<HTMLButtonElement>(null);
-  const pattern = literalQuery(query);
-  const matches = sampleCommands.filter(({ title }) => title.search(pattern) >= 0);
+  const matches = sampleCommands.filter(({ title }) =>
+    title.toLowerCase().includes(query.toLowerCase()),
+  );
 
   return (
     <>
@@ -158,7 +158,7 @@ export function SearchExcerpt({ ctx }: PreviewProps): ReactElement {
 }
 
 export const searchExcerptCode = `import { Card, CardBody, CardHeader, CardTitle, Text } from '@docouno/unica';
-import { HighlightText } from '../../prototypes/highlight-text/highlight-text.proto.js';
+import { HighlightText } from '@docouno/unica';
 
 <Card variant="subtle">
   <CardHeader><CardTitle>Backup retention guide</CardTitle></CardHeader>
@@ -171,8 +171,7 @@ import { HighlightText } from '../../prototypes/highlight-text/highlight-text.pr
 
 export const activeCommandCode = `import { useState } from 'react';
 import { CommandPalette, CommandPaletteInput, CommandPaletteItem, CommandPaletteList, CommandTrigger } from '@docouno/unica';
-import { HighlightText } from '../../prototypes/highlight-text/highlight-text.proto.js';
-import { literalQuery } from '../../prototypes/highlight-text/literal-query.js';
+import { HighlightText } from '@docouno/unica';
 
 const commands = [
   { id: 'open', title: 'Open release notes' },
@@ -183,8 +182,7 @@ const commands = [
 export function ReleaseCommands({ onSelect }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('release');
-  const pattern = literalQuery(query);
-  const results = commands.filter(({ title }) => title.search(pattern) >= 0);
+  const results = commands.filter(({ title }) => title.toLowerCase().includes(query.toLowerCase()));
 
   return (
     <>

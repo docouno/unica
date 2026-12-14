@@ -8,7 +8,9 @@ import {
   ModalHeader,
   ModalTitle,
   ModalTrigger,
+  SuggestionMenu,
   Textarea,
+  useSuggestionNavigation,
 } from '@docouno/unica';
 import {
   ChatCenteredTextIcon,
@@ -21,12 +23,7 @@ import {
 } from '@phosphor-icons/react';
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
-import {
-  SuggestionMenu,
-  SuggestionMenuPreview,
-} from '../../prototypes/suggestion-menu/suggestion-menu.proto.js';
-import type { Suggestion } from '../../prototypes/suggestion-menu/suggestion-menu.proto.js';
-import { useSuggestionNavigation } from '../../prototypes/suggestion-menu/use-suggestion-navigation.js';
+import type { Suggestion } from '@docouno/unica';
 import type { PreviewProps } from '../../workbench/types.js';
 import { textareaCaret } from './textarea-caret.js';
 import './suggestion-menu.examples.css';
@@ -288,25 +285,19 @@ export function SuggestionEditor({
               ? 'Please review this draft with '
               : 'Publish the summary after review.\n'
           }
-          aria-controls={open ? navigation.id : undefined}
-          aria-activedescendant={
-            navigation.activeKey ? navigation.optionId(navigation.activeKey) : undefined
-          }
+          {...navigation.editorProps}
         />
       </FormField>
       <div className="suggestion-editor-example-measurement" aria-hidden="true">
         <div ref={mirror} className="suggestion-editor-example-mirror" />
       </div>
       <SuggestionMenu
-        id={navigation.id}
-        optionId={navigation.optionId}
-        open={open}
-        editor={editor}
-        getAnchor={() => (editor && mirror.current ? textareaCaret(editor, mirror.current) : null)}
-        onChoose={navigation.choose}
-        onDismiss={dismiss}
-        activeKey={navigation.activeKey}
-        options={options}
+        {...navigation.menuProps}
+        anchor={{
+          editor,
+          getAnchor: () =>
+            editor && mirror.current ? textareaCaret(editor, mirror.current) : null,
+        }}
         label={listLabel(trigger)}
         emptyMessage={trigger === '@' ? 'No matching teams' : 'No matching blocks'}
       />
@@ -336,12 +327,18 @@ export function PinnedSuggestions({
       : candidates
           .slice(0, 3)
           .map((option) => (state === 'unavailable' ? { ...option, disabled: true } : option));
+  const navigation = useSuggestionNavigation({
+    open: true,
+    options,
+    onDismiss: () => {},
+    onChoose: () => {},
+  });
   return (
     <div className="suggestion-editor-example">
-      <SuggestionMenuPreview
+      <SuggestionMenu
+        inert
         {...ctx.subject}
-        options={options}
-        activeKey={state === 'available' ? options[0]?.key : undefined}
+        {...navigation.menuProps}
         label={listLabel(trigger)}
         emptyMessage={trigger === '@' ? 'No matching teams' : 'No matching blocks'}
       />

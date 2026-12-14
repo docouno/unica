@@ -209,12 +209,12 @@ export function ProjectDocuments() {
     },
     {
       id: 'record-frame',
-      title: 'Selectable record frame preview',
+      title: 'Selectable record frame',
       mode: 'live',
       kind: 'behavior',
       reset: true,
       caption:
-        'Select either record with its own checkbox. The current link keeps its separate location marker. This workbench preview applies the same frame used by DisclosureList.',
+        'Select either record with its own checkbox. The current link keeps its separate location marker. List uses the same frame used by DisclosureList.',
       render: withOverlaySurface(BorderedRecords, 'border-box'),
     },
   ],

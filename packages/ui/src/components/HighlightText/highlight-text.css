@@ -1,0 +1,15 @@
+@layer unica.components {
+  .unica-highlight-text-match {
+    border-radius: calc(var(--radius-xs) / 2);
+    background: var(--accent-soft-bg);
+    color: var(--accent-soft-fg);
+  }
+
+  @media (forced-colors: active) {
+    .unica-highlight-text-match {
+      forced-color-adjust: none;
+      background: Mark;
+      color: MarkText;
+    }
+  }
+}

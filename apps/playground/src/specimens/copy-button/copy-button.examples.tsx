@@ -1,7 +1,6 @@
-import { Flex, FormField, Input, Stack, Text } from '@docouno/unica';
+import { CopyButton, Flex, FormField, Input, Stack, Text } from '@docouno/unica';
 import type { ReactElement } from 'react';
-import { useRef } from 'react';
-import { CopyButton, CopyButtonPreview } from '../../prototypes/copy-button/copy-button.proto.js';
+import { useEffect, useRef } from 'react';
 import { useStoryAction } from '../../workbench/storyFrameState.js';
 import type { PreviewProps } from '../../workbench/types.js';
 
@@ -42,6 +41,43 @@ export function ClipboardLifecycle({ ctx }: PreviewProps): ReactElement {
   );
 }
 
+function FeedbackSample({
+  phase,
+  compact,
+}: {
+  readonly phase: 'pending' | 'success' | 'error';
+  readonly compact: boolean;
+}): ReactElement {
+  const button = useRef<HTMLButtonElement>(null);
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current) {
+      return;
+    }
+    started.current = true;
+    button.current?.click();
+  }, []);
+  return (
+    <CopyButton
+      ref={button}
+      inert
+      compact={compact}
+      text="Example"
+      style={{ minBlockSize: 'var(--size-m-height)' }}
+      writeText={() =>
+        new Promise<void>((resolve, reject) => {
+          if (phase === 'success') {
+            resolve();
+          }
+          if (phase === 'error') {
+            reject(new Error('Example denial'));
+          }
+        })
+      }
+    />
+  );
+}
+
 export function CopyFeedback({ ctx }: PreviewProps): ReactElement {
   return (
     <Flex {...ctx.subject} gap={24} align="start" wrap="wrap">
@@ -54,12 +90,7 @@ export function CopyFeedback({ ctx }: PreviewProps): ReactElement {
             {label}
           </Text>
           {(['pending', 'success', 'error'] as const).map((phase) => (
-            <CopyButtonPreview
-              key={phase}
-              phase={phase}
-              compact={compact}
-              style={{ minBlockSize: 'var(--size-m-height)' }}
-            />
+            <FeedbackSample key={phase} phase={phase} compact={compact} />
           ))}
         </Stack>
       ))}

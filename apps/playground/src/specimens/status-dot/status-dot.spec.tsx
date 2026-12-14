@@ -1,6 +1,5 @@
-import { Text } from '@docouno/unica';
+import { StatusDot, Text } from '@docouno/unica';
 import type { BadgeStatus } from '@docouno/unica';
-import { StatusDot } from '../../prototypes/status-dot/status-dot.proto.js';
 import { defineComponent } from '../../workbench/types.js';
 import { choice, toggle } from '../control-props.js';
 import { withOverlaySurface } from '../shared/with-overlay-surface.js';
@@ -25,7 +24,7 @@ export default defineComponent({
   id: 'status-dot',
   title: 'StatusDot',
   category: 'Feedback & Status',
-  status: 'Proto',
+  status: 'UI',
   summary: 'Give an inline state a compact filled or outlined mark.',
   props: {
     status: choice('Semantics', 'Sets the shared semantic tone.', statuses, 'neutral'),
@@ -43,7 +42,7 @@ export default defineComponent({
   },
   code: ({ label, active }, attributes) =>
     `import { Text } from '@docouno/unica';
-import { StatusDot } from '../../prototypes/status-dot/status-dot.proto.js';
+import { StatusDot } from '@docouno/unica';
 
 <Text as="span" size="body-s">
   <StatusDot${attributes} />{'\\u00a0'}${label.trim() ? 'Service' : active ? 'Active' : 'Inactive'}

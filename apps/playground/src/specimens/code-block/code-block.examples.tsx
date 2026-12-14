@@ -2,12 +2,12 @@ import {
   Alert,
   AlertDescription,
   AlertTitle,
+  CodeBlock,
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@docouno/unica';
 import type { ReactElement, ReactNode } from 'react';
-import { CodeBlock } from '../../prototypes/code-block/code-block.proto.js';
 import type { PreviewProps } from '../../workbench/types.js';
 
 import { longSource, queryLines } from './query-source.js';

@@ -755,10 +755,16 @@ it('enforces semantic CSS in prototypes, specimens and scenes, including their l
     ['scenes', '.scene.tsx'],
   ] as const) {
     const files = await collectFiles(resolve(srcDir, folder), ['.css', '.ts', '.tsx']);
-    expect(
-      files.some((file) => file.endsWith(entry)),
-      `${folder} must have entrypoints`,
-    ).toBe(true);
+    // A fully shipped catalog can still have shared prototype helpers.
+    if (
+      folder !== 'prototypes' ||
+      unicaWorkbench.components.some(({ status }) => status === 'Proto')
+    ) {
+      expect(
+        files.some((file) => file.endsWith(entry)),
+        `${folder} must have entrypoints`,
+      ).toBe(true);
+    }
 
     for (const file of files) {
       const raw = await readFile(file, 'utf8');

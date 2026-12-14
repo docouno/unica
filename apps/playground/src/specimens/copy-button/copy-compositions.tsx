@@ -1,5 +1,6 @@
 import {
   Code,
+  CopyButton,
   FormField,
   Input,
   List,
@@ -11,7 +12,6 @@ import {
   Stack,
 } from '@docouno/unica';
 import type { ReactElement } from 'react';
-import { CopyButton } from '../../prototypes/copy-button/copy-button.proto.js';
 import type { PreviewProps } from '../../workbench/types.js';
 
 export function ShareLink({ ctx }: PreviewProps): ReactElement {

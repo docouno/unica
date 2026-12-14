@@ -4,21 +4,19 @@ import {
   Card,
   CardBody,
   Checkbox,
+  CodeBlock,
+  CollapsibleRow,
+  DisclosureList,
   FormField,
   Input,
   List,
+  ListRecord,
   Stack,
   Text,
   Title,
 } from '@docouno/unica';
 import { useId, useState } from 'react';
 import type { FormEvent, ReactElement } from 'react';
-import { CodeBlock } from '../../prototypes/code-block/code-block.proto.js';
-import {
-  CollapsibleRow,
-  DisclosureList,
-  RecordFrameItem,
-} from '../../prototypes/disclosure-list/disclosure-list.proto.js';
 import { useStoryAction } from '../../workbench/storyFrameState.js';
 import type { PreviewProps } from '../../workbench/types.js';
 import './disclosure-list.examples.css';
@@ -65,7 +63,7 @@ export function RowPlayground({
             <bdi>The latest checksum matched the archive manifest.</bdi>
           </Text>
         </CollapsibleRow>
-        <RecordFrameItem label="Retention period" meta="30 days" />
+        <ListRecord label="Retention period" meta="30 days" />
       </DisclosureList>
     </div>
   );
@@ -268,21 +266,15 @@ export function BorderedRecords({ ctx }: PreviewProps): ReactElement {
   const infoId = useId();
   return (
     <div className="record-frame-study" data-example-disclosure="">
-      <List
-        {...ctx.subject}
-        className="record-frame-preview"
-        markers={false}
-        size="m"
-        aria-label="Maintenance records"
-      >
-        <RecordFrameItem
+      <List {...ctx.subject} framed markers={false} size="m" aria-label="Maintenance records">
+        <ListRecord
           label="Export schedule"
           href={`#${infoId}`}
           current
           selection={<Checkbox aria-label="Select Export schedule" />}
           meta="Tue, 01:00 UTC"
         />
-        <RecordFrameItem
+        <ListRecord
           label="Audit archive"
           selection={<Checkbox aria-label="Select Audit archive" defaultChecked />}
           meta={
@@ -292,7 +284,7 @@ export function BorderedRecords({ ctx }: PreviewProps): ReactElement {
           }
           actions={<SupportLink />}
         />
-        <RecordFrameItem label="Retention window" meta="30 days" />
+        <ListRecord label="Retention window" meta="30 days" />
       </List>
       <section id={infoId} tabIndex={-1}>
         <Text size="body-s" color="secondary">

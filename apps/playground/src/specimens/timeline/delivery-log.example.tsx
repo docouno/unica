@@ -1,6 +1,5 @@
-import { Button, Link, Text } from '@docouno/unica';
+import { Button, Link, Text, Timeline, TimelineItem } from '@docouno/unica';
 import { useState } from 'react';
-import { Timeline, TimelineItem } from '../../prototypes/timeline/timeline.proto.js';
 
 export function DeliveryLog({ subject = {} } = {}) {
   const [queued, setQueued] = useState(false);

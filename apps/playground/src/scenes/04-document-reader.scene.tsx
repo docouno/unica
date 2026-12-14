@@ -1,18 +1,34 @@
 import {
   AppShellAside,
+  Badge,
   Breadcrumb,
   BreadcrumbLink,
   BreadcrumbPage,
-  Badge,
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
   HoverCard,
   HoverCardContent,
   HoverCardTrigger,
+  IconButton,
   Link,
+  List,
+  ListItem,
+  ListItemActions,
+  ListItemContent,
+  ListItemDescription,
+  ListItemTitle,
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuSeparator,
+  MenuTrigger,
   Progress,
   Switch,
+  Tabs,
+  TabsList,
+  TabsPanel,
+  TabsTrigger,
   Text,
 } from '@docouno/unica';
 import { useState } from 'react';
@@ -25,18 +41,7 @@ import {
   GitDiffIcon,
   TrashIcon,
 } from '@phosphor-icons/react';
-import {
-  List,
-  ListItem,
-  ListItemActions,
-  ListItemContent,
-  ListItemDescription,
-  ListItemTitle,
-} from '@docouno/unica';
-import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '@docouno/unica';
-import { IconButton } from '@docouno/unica';
 import { TeamPreview } from '../examples/hover-card-content.js';
-import { Tabs, TabsPanel, TabsList, TabsTrigger } from '@docouno/unica';
 import {
   DocumentActions,
   FolioScene,

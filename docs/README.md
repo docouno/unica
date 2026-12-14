@@ -29,6 +29,8 @@ During design, use these constraints to define appearance and the intended acces
 - [SettingsSection and SettingsGroup](components/settings-section.md) organize settings rows and form fields. [AuthCardShell](components/auth-card-shell.md) centers a standalone access form or message.
 - **Tabular data:** [Table](components/table.md) covers native records, sortable headers, row selection, and bounded scroll regions.
 - **Hierarchical navigation:** [Breadcrumb](components/breadcrumb.md) covers complete location trails, current pages, and router links.
+- **Reading and history** use [CodeBlock](components/code-block.md), [CopyButton](components/copy-button.md), [HighlightText](components/highlight-text.md), [StatusDot](components/status-dot.md), [DisclosureList](components/disclosure-list.md) and [Timeline](components/timeline.md).
+- **Editor controls** include [FloatingToolbar](components/floating-toolbar.md) for selections and [SuggestionMenu](components/suggestion-menu.md) for caret suggestions.
 - **Process navigation:** [Stepper](components/stepper.md) covers ordered process stages and optional return.
 - **Attachments** use [FileInput](components/file-input.md) for compact selection and [Dropzone, FileList, and FileListItem](components/dropzone.md) for drop intake and application-owned file states.
 - **Commands:** [CommandPalette and CommandTrigger](components/command-palette.md) provide a top-positioned keyboard command palette and neutral search launcher. [Menu](components/menu.md) provides button-anchored commands, links, immediate settings, and adaptive submenus. [ContextMenu](components/context-menu.md) adds pointer, keyboard, and touch invocation on an object.

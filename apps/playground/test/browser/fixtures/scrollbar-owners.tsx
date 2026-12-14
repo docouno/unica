@@ -15,7 +15,7 @@ import {
   Textarea,
 } from '@docouno/unica';
 import type { JSX } from 'react';
-import { CodeBlock } from '../../../src/prototypes/code-block/code-block.proto.js';
+import { CodeBlock } from '@docouno/unica';
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '@docouno/unica';
 
 const rows = Array.from({ length: 24 }, (_, index) => `Review document ${index + 1}`);

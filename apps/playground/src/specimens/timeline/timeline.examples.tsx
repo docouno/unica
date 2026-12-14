@@ -1,6 +1,5 @@
-import { Empty, EmptyDescription, EmptyTitle, Text } from '@docouno/unica';
+import { Empty, EmptyDescription, EmptyTitle, Text, Timeline, TimelineItem } from '@docouno/unica';
 import type { PreviewProps } from '../../workbench/types.js';
-import { Timeline, TimelineItem } from '../../prototypes/timeline/timeline.proto.js';
 
 const timeOfVerification = '2026-03-19T09:32:00Z';
 

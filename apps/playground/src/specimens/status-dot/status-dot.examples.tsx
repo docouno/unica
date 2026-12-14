@@ -7,10 +7,10 @@ import {
   ListItemMeta,
   ListItemTitle,
   Stack,
+  StatusDot,
   Text,
 } from '@docouno/unica';
 import type { ReactElement } from 'react';
-import { StatusDot } from '../../prototypes/status-dot/status-dot.proto.js';
 import type { PreviewProps } from '../../workbench/types.js';
 
 export function FeedPresence({ ctx }: PreviewProps): ReactElement {
@@ -82,7 +82,7 @@ export function InlineAvailability({ ctx }: PreviewProps): ReactElement {
 }
 
 export const deliveryResultsCode = `import { List, ListItem, ListItemContent, ListItemMeta, ListItemTitle } from '@docouno/unica';
-import { StatusDot } from '../../prototypes/status-dot/status-dot.proto.js';
+import { StatusDot } from '@docouno/unica';
 
 <List size="s" markers={false} dividers aria-label="Delivery results">
   <ListItem>
@@ -100,7 +100,7 @@ import { StatusDot } from '../../prototypes/status-dot/status-dot.proto.js';
 </List>`;
 
 export const inlineAvailabilityCode = `import { Link, Stack, Text } from '@docouno/unica';
-import { StatusDot } from '../../prototypes/status-dot/status-dot.proto.js';
+import { StatusDot } from '@docouno/unica';
 
 <Stack gap={8}>
   <Text size="body-s">

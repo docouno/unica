@@ -12,7 +12,7 @@ export default defineComponent({
   id: 'floating-toolbar',
   title: 'FloatingToolbar',
   category: 'Overlays',
-  status: 'Proto',
+  status: 'UI',
   summary: 'Apply formatting at a text selection while the editor keeps the target range.',
   props: {
     initialBold: {
@@ -30,10 +30,11 @@ export default defineComponent({
       demo: true,
     },
   },
-  code: ({ initialBold, disableItalic }) =>
-    `import { FormattingEditor } from './formatting-editor.js';
+  code: () => `import { FloatingToolbar } from '@docouno/unica';
 
-<FormattingEditor${initialBold ? ' initialBold' : ''}${disableItalic ? ' disableItalic' : ''} />`,
+<FloatingToolbar label="Formatting" actions={actions}
+  anchor={{ editor, getAnchor: readSelectionRect }} open={hasSelection}
+  onEscape={restoreSelection} onExit={dismiss} onAction={applyFormatting} />`,
   render: withOverlaySurface(({ ctx, values }) => {
     const { initialBold, disableItalic } = values;
     return ctx.tab === 'states' ? (

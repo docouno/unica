@@ -107,6 +107,8 @@ export type {
   CommandPaletteItemProps,
   CommandPaletteListProps,
   CommandPaletteMessages,
+  CopyButtonMessages,
+  CodeBlockMessages,
   CommandPaletteProps,
   CommandPaletteSelectDetail,
   CommandPaletteSelectModifiers,
@@ -399,3 +401,29 @@ export type { StatTileProps } from './components/StatTile/index.js';
 export type { FacetItemProps, FacetListProps } from './components/FacetList/index.js';
 export type { SplitPaneProps, SplitPaneAxis } from './components/SplitPane/index.js';
 export type { PropertyRowControl } from './components/PropertyRow/index.js';
+export type { CopyButtonProps } from './components/CopyButton/index.js';
+export type { CodeBlockProps } from './components/CodeBlock/index.js';
+export type { HighlightTextProps } from './components/HighlightText/index.js';
+export type { StatusDotProps, StatusDotStatus } from './components/StatusDot/index.js';
+export type {
+  TimelineProps,
+  TimelineItemProps,
+  TimelineActionProps,
+} from './components/Timeline/index.js';
+export type { ListRecordProps } from './components/List/index.js';
+export type {
+  DisclosureListProps,
+  CollapsibleRowProps,
+} from './components/DisclosureList/index.js';
+export type {
+  EditorAnchor,
+  FormattingAction,
+  FloatingToolbarProps,
+} from './components/FloatingToolbar/index.js';
+export type {
+  Suggestion,
+  SuggestionMenuProps,
+  SuggestionMenuState,
+  SuggestionNavigation,
+  SuggestionNavigationOptions,
+} from './components/SuggestionMenu/index.js';

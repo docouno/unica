@@ -15,7 +15,7 @@ export default defineComponent({
   title: 'DisclosureList & CollapsibleRow',
   componentName: 'DisclosureList',
   category: 'Data',
-  status: 'Proto',
+  status: 'UI',
   summary: 'Framed records with independent selection, expansion and record actions.',
   form: 'inline',
   props: {
@@ -65,7 +65,7 @@ export default defineComponent({
   ],
   code: ({ defaultOpen, disabled, selectable, selected }) =>
     `import { Badge, Checkbox, Text } from '@docouno/unica';
-import { CollapsibleRow, DisclosureList, RecordFrameItem } from '../../prototypes/disclosure-list/disclosure-list.proto.js';
+import { CollapsibleRow, DisclosureList, ListRecord } from '@docouno/unica';
 
 <DisclosureList aria-label="Archive checks">
   <CollapsibleRow
@@ -76,7 +76,7 @@ import { CollapsibleRow, DisclosureList, RecordFrameItem } from '../../prototype
       <bdi>The latest checksum matched the archive manifest.</bdi>
     </Text>
   </CollapsibleRow>
-  <RecordFrameItem label="Retention period" meta="30 days" />
+  <ListRecord label="Retention period" meta="30 days" />
 </DisclosureList>`,
   render: withOverlaySurface(RowPlayground, 'border-box'),
   states: [
@@ -134,8 +134,8 @@ import { CollapsibleRow, DisclosureList, RecordFrameItem } from '../../prototype
       caption:
         'Reveal a command next to its verification schedule. The code remains separately focusable and copyable.',
       code: `import { Text } from '@docouno/unica';
-import { CodeBlock } from '../../prototypes/code-block/code-block.proto.js';
-import { CollapsibleRow, DisclosureList } from '../../prototypes/disclosure-list/disclosure-list.proto.js';
+import { CodeBlock } from '@docouno/unica';
+import { CollapsibleRow, DisclosureList } from '@docouno/unica';
 
 <DisclosureList aria-label="Archive evidence">
   <CollapsibleRow label="Checksum command" defaultOpen meta="SHA-256">
@@ -154,7 +154,7 @@ import { CollapsibleRow, DisclosureList } from '../../prototypes/disclosure-list
       caption:
         'Open the observation for its details or follow the guide. The status stays visible in either state.',
       code: `import { Badge, Button, Card, CardBody, Stack, Text, Title } from '@docouno/unica';
-import { CollapsibleRow, DisclosureList } from '../../prototypes/disclosure-list/disclosure-list.proto.js';
+import { CollapsibleRow, DisclosureList } from '@docouno/unica';
 
 <Card>
   <CardBody>
