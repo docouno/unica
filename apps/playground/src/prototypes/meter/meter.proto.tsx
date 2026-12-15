@@ -1,0 +1,48 @@
+import './meter.css';
+
+export type Series = 1 | 2 | 3 | 4 | 5 | 6;
+
+export function Meter({
+  label,
+  value,
+  max,
+  series = 1,
+  unit = '',
+  excluded = false,
+  ...subject
+}: {
+  label: string;
+  value: number;
+  max: number;
+  series?: Series;
+  unit?: string;
+  excluded?: boolean;
+}) {
+  const valid = max > 0 && value >= 0 && Number.isFinite(value) && Number.isFinite(max);
+  const number = new Intl.NumberFormat('en-US');
+  const caption = valid ? number.format(value) + (unit ? ' ' + unit : '') : '—';
+  const excess = valid && value > max;
+  const state = excluded ? 'Excluded' : excess ? 'Over limit' : '';
+  return (
+    <span
+      {...subject}
+      className="viz-meter"
+      data-excluded={excluded || undefined}
+      style={{ color: 'var(--series-' + series + ')' }}
+      role={valid ? 'meter' : 'img'}
+      aria-label={valid ? label : label + ', unavailable'}
+      aria-valuemin={valid ? 0 : undefined}
+      aria-valuemax={valid ? max : undefined}
+      aria-valuenow={valid ? Math.min(value, max) : undefined}
+      aria-valuetext={
+        valid ? [caption, 'of', number.format(max), state].join(' ').trim() : undefined
+      }
+    >
+      <span className="viz-meter-track">
+        <span style={{ inlineSize: (valid ? Math.min(1, value / max) * 100 : 0) + '%' }} />
+      </span>
+      <bdi>{caption}</bdi>
+      {state && <span className="viz-meter-status">{state}</span>}
+    </span>
+  );
+}

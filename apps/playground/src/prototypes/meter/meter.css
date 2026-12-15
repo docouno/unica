@@ -1,0 +1,50 @@
+.viz-meter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: end;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  max-inline-size: 100%;
+  font-size: var(--text-size-caption-l);
+  font-weight: 500;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.viz-meter bdi {
+  color: var(--fg-primary);
+  min-inline-size: 5.5ch;
+  text-align: end;
+}
+.viz-meter-status {
+  order: -1;
+  color: var(--status-warning-signal);
+}
+.viz-meter-track {
+  inline-size: 72px;
+  max-inline-size: 100%;
+  block-size: 5px;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--fg-primary) 12%, transparent);
+  overflow: hidden;
+}
+.viz-meter-track > span {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  opacity: var(--meter-fill-opacity, 1);
+  background: currentColor;
+}
+.viz-meter[data-excluded] .viz-meter-track > span {
+  color: var(--status-warning-signal);
+  background: repeating-linear-gradient(120deg, currentColor 0 2px, transparent 2px 4px);
+}
+@media (forced-colors: active) {
+  .viz-meter-track {
+    outline: 1px solid CanvasText;
+  }
+  .viz-meter-track > span,
+  .viz-meter[data-excluded] .viz-meter-track > span {
+    background: Highlight;
+  }
+}

@@ -1,0 +1,134 @@
+import { useState } from 'react';
+import { Stack, Text } from '@docouno/unica';
+import { CalendarHeatmap } from '../../prototypes/calendar-heatmap/calendar-heatmap.proto.js';
+import { activityDays, dayLabel } from '../../prototypes/calendar-heatmap/activity-days.js';
+import { defineComponent } from '../../workbench/types.js';
+import { withOverlaySurface } from '../shared/with-overlay-surface.js';
+
+function Example({
+  length,
+  pattern,
+  detail = false,
+  onSelect,
+  ...subject
+}: {
+  length: number;
+  pattern: string;
+  detail?: boolean;
+  onSelect?: (date: string | null) => void;
+}) {
+  const [selected, select] = useState<string | null>(null);
+  const days = activityDays(length, pattern);
+  const total = days.reduce((sum, day) => sum + day.count, 0);
+  const current = days.find((day) => day.date === selected);
+  return (
+    <div style={{ inlineSize: '100%', maxInlineSize: 920, marginInline: 'auto' }}>
+      <Stack gap={12}>
+        {detail && (
+          <Text weight="medium" size="body-s">
+            {current
+              ? dayLabel(current.date) +
+                ' — ' +
+                current.count +
+                (current.count === 1 ? ' change' : ' changes')
+              : total.toLocaleString('en-US') + ' changes in ' + length + ' days'}
+          </Text>
+        )}
+        <CalendarHeatmap
+          {...subject}
+          label="Changes per day"
+          days={days}
+          value={selected}
+          onValueChange={(next) => {
+            select(next);
+            onSelect?.(next);
+          }}
+        />
+      </Stack>
+    </div>
+  );
+}
+function snippet(length: number, pattern: string, detail = false) {
+  return `import { useState } from 'react';
+import { Stack, Text } from '@docouno/unica';
+import { CalendarHeatmap } from '../../prototypes/calendar-heatmap/calendar-heatmap.proto.js';
+import { activityDays, dayLabel } from '../../prototypes/calendar-heatmap/activity-days.js';
+export function Calendar() {
+  const [selected, select] = useState(null);
+  const days = activityDays(${length}, '${pattern}');
+  const current = days.find(day => day.date === selected);
+  const total = days.reduce((sum,day)=>sum+day.count,0);
+  return <Stack gap={12}>
+    ${detail ? '<Text weight="medium" size="body-s">{current ? dayLabel(current.date) + " — " + current.count + (current.count===1 ? " change" : " changes") : total.toLocaleString("en-US") + " changes in " + days.length + " days"}</Text>' : ''}
+    <CalendarHeatmap label="Changes per day" days={days} value={selected} onValueChange={select}/>
+  </Stack>;
+}`;
+}
+export default defineComponent({
+  id: 'calendar-heatmap',
+  title: 'CalendarHeatmap',
+  category: 'Data',
+  status: 'Proto',
+  summary: 'Activity over consecutive weeks with date details and single-day selection.',
+  props: {
+    period: {
+      kind: 'enum',
+      group: 'Content',
+      demo: true,
+      default: '365',
+      description: 'The number of calendar days in the preview.',
+      choices: [{ value: '90' }, { value: '180' }, { value: '365' }],
+    },
+    pattern: {
+      kind: 'enum',
+      group: 'Content',
+      demo: true,
+      default: 'regular',
+      description: 'Change the distribution without shifting the intensity scale.',
+      choices: [{ value: 'regular' }, { value: 'spike' }, { value: 'empty' }],
+    },
+  },
+  render: withOverlaySurface(
+    ({ values, ctx }) => (
+      <Example
+        {...ctx.subject}
+        key={values.period}
+        length={Number(values.period)}
+        pattern={values.pattern}
+        onSelect={ctx.action('onValueChange')}
+      />
+    ),
+    'border-box',
+  ),
+  code: ({ period, pattern }) => snippet(Number(period), pattern),
+  states: [{ id: 'levels', rows: 'pattern', title: 'Consistent thresholds' }],
+  cases: [
+    {
+      id: 'narrow',
+      title: 'One year in a narrow pane',
+      width: 320,
+      kind: 'behavior',
+      mode: 'live',
+      caption: 'Scroll to earlier months or use Home and End. Select a day to inspect its total.',
+      render: () => <Example length={365} pattern="regular" detail />,
+    },
+  ],
+  compositions: [
+    {
+      id: 'quarter',
+      title: 'Quarterly total',
+      mode: 'live',
+      caption: 'Select a day to inspect its count.',
+      code: snippet(90, 'regular', true),
+      render: () => <Example length={90} pattern="regular" detail />,
+    },
+    {
+      id: 'peak',
+      title: 'Import spike',
+      mode: 'live',
+      caption: 'A 300-change day shares the top band. Other days retain their original intensity.',
+      code: snippet(180, 'spike', true),
+      render: () => <Example length={180} pattern="spike" detail />,
+    },
+  ],
+});

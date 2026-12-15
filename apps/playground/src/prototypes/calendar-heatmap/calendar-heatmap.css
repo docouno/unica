@@ -1,0 +1,173 @@
+.viz-calendar {
+  container-type: inline-size;
+  inline-size: 100%;
+  min-inline-size: 0;
+  text-align: start;
+  font-size: var(--text-size-caption-l);
+  line-height: 1.2;
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+  max-inline-size: calc(44px + var(--viz-weeks) * 27px);
+}
+.viz-calendar-body {
+  --viz-gap: 3px;
+  --viz-cell: clamp(
+    11px,
+    round(down, calc((100cqi - 44px) / var(--viz-weeks) - var(--viz-gap)), 1px),
+    24px
+  );
+  display: flex;
+  align-items: start;
+}
+.viz-calendar-rail,
+.viz-calendar-grid {
+  display: grid;
+  grid-template-rows: repeat(7, var(--viz-cell));
+  gap: var(--viz-gap);
+}
+.viz-calendar-rail {
+  padding-block-start: 31px;
+  flex: none;
+  inline-size: 38px;
+  align-items: center;
+}
+.viz-calendar-scroll {
+  overflow-x: auto;
+  padding: 0 4px 5px;
+  scrollbar-width: thin;
+  scroll-padding-inline: 4px;
+  overscroll-behavior-inline: contain;
+}
+.viz-calendar-weekday,
+.viz-calendar-months {
+  display: grid;
+  grid-template-columns: repeat(var(--viz-weeks), var(--viz-cell));
+  gap: var(--viz-gap);
+  inline-size: max-content;
+}
+.viz-calendar-months {
+  block-size: 31px;
+  padding-block-start: 4px;
+  box-sizing: border-box;
+}
+.viz-calendar-months span {
+  white-space: nowrap;
+  inline-size: max-content;
+}
+.viz-calendar-grid {
+  inline-size: max-content;
+}
+.viz-calendar-day,
+.viz-calendar-legend i {
+  display: block;
+  inline-size: var(--viz-cell, 11px);
+  block-size: var(--viz-cell, 11px);
+  border-radius: calc(3px * var(--radius-factor));
+  background: color-mix(in srgb, var(--fg-primary) 10%, transparent);
+  padding: 0;
+  border: none;
+  position: relative;
+  box-sizing: border-box;
+}
+.viz-calendar [data-level='0']::before {
+  content: '';
+  position: absolute;
+  inline-size: 38%;
+  block-size: 2px;
+  inset-block-start: calc(50% - 1px);
+  inset-inline-start: 31%;
+  background: var(--fg-muted);
+}
+.viz-calendar [aria-selected='true'] [data-level='0']::before {
+  display: none;
+}
+.viz-calendar [data-level='1'] {
+  background: color-mix(in oklab, var(--accent-signal) 79%, var(--bg-canvas));
+}
+.viz-calendar [data-level='2'] {
+  background: color-mix(in oklab, var(--accent-signal) 98%, var(--fg-primary));
+}
+.viz-calendar [data-level='3'] {
+  background: color-mix(in oklab, var(--accent-signal) 70%, var(--fg-primary));
+}
+.viz-calendar [data-level='4'] {
+  background: color-mix(in oklab, var(--accent-signal) 32%, var(--fg-primary));
+}
+.viz-calendar-day {
+  cursor: pointer;
+  scroll-margin: 4px;
+}
+.viz-calendar-day:hover {
+  outline: 1px solid var(--fg-primary);
+  outline-offset: 1px;
+}
+.viz-calendar [aria-selected='true'] button {
+  box-shadow: inset 0 0 0 1px var(--fg-primary);
+}
+.viz-calendar-day:focus-visible {
+  z-index: 1;
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+.viz-calendar [aria-selected='true'] button::after {
+  content: '';
+  position: absolute;
+  inset: 30%;
+  border-radius: var(--radius-circular);
+  background: var(--bg-canvas);
+  box-shadow: 0 0 0 1px var(--fg-primary);
+}
+.viz-calendar-legend,
+.viz-calendar-legend span {
+  display: flex;
+  align-items: center;
+}
+.viz-calendar-legend {
+  gap: 6px 12px;
+  flex-wrap: wrap;
+  justify-content: end;
+  margin-block-start: 10px;
+}
+.viz-calendar-legend span {
+  gap: 5px;
+  direction: ltr;
+}
+@media (pointer: coarse) {
+  .viz-calendar {
+    max-inline-size: none;
+  }
+  .viz-calendar-body {
+    --viz-cell: 44px;
+    --viz-gap: 4px;
+  }
+  .viz-calendar-day {
+    border-radius: var(--size-s-radius);
+  }
+}
+@media (forced-colors: active) {
+  .viz-calendar [data-level='0']::before {
+    background: CanvasText;
+  }
+  .viz-calendar-day:focus-visible {
+    outline-color: Highlight;
+  }
+  .viz-calendar [data-level] {
+    border: 1px solid CanvasText;
+    background: Canvas;
+  }
+  .viz-calendar [data-level='0'] {
+    border: 1px dotted GrayText;
+  }
+  .viz-calendar [data-level='2'] {
+    border-width: 3px;
+  }
+  .viz-calendar [data-level='3'] {
+    border: 3px double CanvasText;
+  }
+  .viz-calendar [data-level='4'] {
+    background: CanvasText;
+  }
+  .viz-calendar [aria-selected='true'] button::after {
+    background: Highlight;
+  }
+}
