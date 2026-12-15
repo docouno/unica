@@ -7,15 +7,16 @@
   line-height: 1.2;
   color: var(--fg-muted);
   font-variant-numeric: tabular-nums;
-  max-inline-size: calc(44px + var(--viz-weeks) * 27px);
+  max-inline-size: calc(44px + var(--viz-weeks) * 76px);
 }
 .viz-calendar-body {
   --viz-gap: 3px;
-  --viz-cell: clamp(
+  --viz-column: clamp(
     11px,
     round(down, calc((100cqi - 44px) / var(--viz-weeks) - var(--viz-gap)), 1px),
-    24px
+    72px
   );
+  --viz-cell: min(var(--viz-column), 20px);
   display: flex;
   align-items: start;
 }
@@ -41,7 +42,7 @@
 .viz-calendar-weekday,
 .viz-calendar-months {
   display: grid;
-  grid-template-columns: repeat(var(--viz-weeks), var(--viz-cell));
+  grid-template-columns: repeat(var(--viz-weeks), var(--viz-column));
   gap: var(--viz-gap);
   inline-size: max-content;
 }
@@ -60,7 +61,7 @@
 .viz-calendar-day,
 .viz-calendar-legend i {
   display: block;
-  inline-size: var(--viz-cell, 11px);
+  inline-size: var(--viz-column, 11px);
   block-size: var(--viz-cell, 11px);
   border-radius: calc(3px * var(--radius-factor));
   background: color-mix(in srgb, var(--fg-primary) 10%, transparent);
@@ -72,10 +73,11 @@
 .viz-calendar [data-level='0']::before {
   content: '';
   position: absolute;
-  inline-size: 38%;
+  inline-size: 2px;
+  border-radius: var(--radius-circular);
   block-size: 2px;
   inset-block-start: calc(50% - 1px);
-  inset-inline-start: 31%;
+  inset-inline-start: calc(50% - 1px);
   background: var(--fg-muted);
 }
 .viz-calendar [aria-selected='true'] [data-level='0']::before {
@@ -112,13 +114,16 @@
 .viz-calendar [aria-selected='true'] button::after {
   content: '';
   position: absolute;
-  inset: 30%;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  inline-size: calc(var(--viz-cell) * 0.4);
+  block-size: calc(var(--viz-cell) * 0.4);
   border-radius: var(--radius-circular);
   background: var(--bg-canvas);
   box-shadow: 0 0 0 1px var(--fg-primary);
 }
 .viz-calendar-legend,
-.viz-calendar-legend span {
+.viz-calendar-legend > span {
   display: flex;
   align-items: center;
 }
@@ -128,7 +133,7 @@
   justify-content: end;
   margin-block-start: 10px;
 }
-.viz-calendar-legend span {
+.viz-calendar-legend > span {
   gap: 5px;
   direction: ltr;
 }
@@ -137,7 +142,8 @@
     max-inline-size: none;
   }
   .viz-calendar-body {
-    --viz-cell: 44px;
+    --viz-column: clamp(28px, round(down, calc((100cqi - 46px) / 8 - 4px), 1px), 44px);
+    --viz-cell: var(--viz-column);
     --viz-gap: 4px;
   }
   .viz-calendar-day {
@@ -170,4 +176,21 @@
   .viz-calendar [aria-selected='true'] button::after {
     background: Highlight;
   }
+}
+
+.viz-calendar-summary {
+  margin-inline-end: auto;
+  color: var(--fg-secondary);
+}
+
+@container (width < 340px) {
+  .viz-calendar-legend {
+    column-gap: 8px;
+  }
+  .viz-calendar-summary {
+    flex-basis: 100%;
+  }
+}
+.viz-calendar-months span[data-end] {
+  justify-self: end;
 }

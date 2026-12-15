@@ -4,7 +4,7 @@ Read one amount against a known limit. Keep the same limit and unit for a whole 
 
 ## Reading a row
 
-The five-pixel track has a 72px preferred width. A tabular number stays visible at zero, at the limit and above it. For an excluded item the striped span shows its requested weight. The item contributes nothing to usage. The visible state travels with the number even when the row wraps.
+The five-pixel track has a 72px preferred width. A tabular number stays visible at zero, at the limit and above it. For an excluded item the striped span shows its requested weight. The item contributes nothing to usage. A row with an existing status badge keeps that badge and the striped meter without repeating the warning. The host can supply localized display and accessible values.
 
 ## Interaction
 

@@ -127,6 +127,7 @@
   box-shadow: inset 0 0 0 1px currentColor;
   background: color-mix(in srgb, currentColor 12%, transparent);
 }
+.viz-budget-choice:focus-visible,
 .viz-budget-choice:has(:focus-visible) {
   outline: 2px solid var(--focus-ring-color);
   outline-offset: 1px;
@@ -182,8 +183,32 @@
 }
 
 @media (pointer: coarse) {
-  .viz-budget-key[role='radiogroup'] .viz-budget-choice {
+  .viz-budget-key:is([role='radiogroup'], [role='tablist']) .viz-budget-choice {
     min-block-size: 44px;
     box-sizing: border-box;
+  }
+}
+
+.viz-budget-key[role='tablist'] {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 125px), 1fr));
+  gap: 6px;
+}
+button.viz-budget-choice {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: start;
+  cursor: pointer;
+  row-gap: 2px;
+}
+.viz-budget-detail {
+  grid-column: 2 / -1;
+  color: var(--status-warning-signal);
+}
+@container (width < 400px) {
+  .viz-budget-key[role='tablist'] {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

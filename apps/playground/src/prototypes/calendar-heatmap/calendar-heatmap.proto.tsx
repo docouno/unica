@@ -1,13 +1,28 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Tooltip } from '@docouno/unica';
 import './calendar-heatmap.css';
 
-import { dayLabel } from './activity-days.js';
-import type { Day } from './activity-days.js';
-const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+interface Day {
+  date: string;
+  count: number;
+  description?: string;
+  testId?: string;
+}
+const dayFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' });
+const defaultWeekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const monthFormat = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' });
-function level(n: number) {
-  return n === 0 ? 0 : n === 1 ? 1 : n < 4 ? 2 : n < 7 ? 3 : 4;
+function level(n: number, thresholds: readonly [number, number, number]) {
+  return n === 0 ? 0 : n < thresholds[0] ? 1 : n < thresholds[1] ? 2 : n < thresholds[2] ? 3 : 4;
+}
+function legend([second, third, fourth]: readonly [number, number, number]) {
+  const range = (start: number, end: number) => (start === end ? String(start) : start + '–' + end);
+  return [
+    '0',
+    range(1, second - 1),
+    range(second, third - 1),
+    range(third, fourth - 1),
+    fourth + '+',
+  ];
 }
 
 export function CalendarHeatmap({
@@ -15,9 +30,17 @@ export function CalendarHeatmap({
   label,
   value,
   onValueChange,
+  weekdays = defaultWeekdays,
+  formatMonth = (date: string) => monthFormat.format(new Date(date)),
+  thresholds = [2, 4, 7],
+  summary,
   ...subject
 }: {
   days: readonly Day[];
+  weekdays?: readonly string[];
+  formatMonth?: (date: string) => string;
+  thresholds?: readonly [number, number, number];
+  summary?: ReactNode;
   label: string;
   value: string | null;
   onValueChange: (day: string | null) => void;
@@ -50,6 +73,9 @@ export function CalendarHeatmap({
       rail.scrollLeft = sign * anchor * (rail.scrollWidth - rail.clientWidth);
     };
     align();
+    if (typeof ResizeObserver === 'undefined') {
+      return;
+    }
     const observer = new ResizeObserver(align);
     observer.observe(rail);
     rail.addEventListener('scroll', remember);
@@ -66,10 +92,10 @@ export function CalendarHeatmap({
       return [];
     }
     const col = Math.floor((i + offset) / 7);
-    if (col > weeks - 3 || (i === 0 && Number(date.slice(-2)) > 14)) {
+    if (i === 0 && Number(date.slice(-2)) > 14) {
       return [];
     }
-    return [{ col, label: monthFormat.format(new Date(date)) }];
+    return [{ col, label: formatMonth(date), end: col > weeks - 3 }];
   });
   const columns = Array.from({ length: weeks }, (_, i) => i);
   return (
@@ -85,7 +111,7 @@ export function CalendarHeatmap({
           ))}
         </div>
         <div
-          className="viz-calendar-scroll unica-scrollbar"
+          className="viz-calendar-scroll unica-scrollbar unica-scrollbar--compact"
           ref={scroller}
           onScroll={(e) => {
             if (!tip) {
@@ -103,8 +129,12 @@ export function CalendarHeatmap({
           }}
         >
           <div className="viz-calendar-months" aria-hidden="true">
-            {monthLabels.map(({ col, label }) => (
-              <span key={col} style={{ gridColumn: col + 1 }}>
+            {monthLabels.map(({ col, label, end }) => (
+              <span
+                key={col}
+                data-end={end || undefined}
+                style={{ gridColumn: end ? -2 : col + 1 }}
+              >
                 {label}
               </span>
             ))}
@@ -129,9 +159,10 @@ export function CalendarHeatmap({
                   }
                   const { date, count } = day;
                   const description =
-                    dayLabel(date) +
-                    ' — ' +
-                    (count === 0 ? 'No changes' : count + (count === 1 ? ' change' : ' changes'));
+                    day.description ??
+                    dayFormat.format(new Date(date)) +
+                      ' — ' +
+                      (count === 0 ? 'No changes' : count + (count === 1 ? ' change' : ' changes'));
                   return (
                     <div key={date} role="gridcell" aria-selected={value === date}>
                       <button
@@ -144,7 +175,9 @@ export function CalendarHeatmap({
                             buttons.current.delete(date);
                           }
                         }}
-                        data-level={level(count)}
+                        data-level={level(count, thresholds)}
+                        data-testid={day.testId}
+                        aria-pressed={value === date}
                         aria-label={description}
                         tabIndex={date === entry ? 0 : -1}
                         onClick={() => onValueChange(date === value ? null : date)}
@@ -191,8 +224,9 @@ export function CalendarHeatmap({
           </div>
         </div>
       </div>
-      <div className="viz-calendar-legend" aria-label="Changes per day">
-        {['0', '1', '2–3', '4–6', '7+'].map((range, i) => (
+      <div className="viz-calendar-legend" aria-label={label}>
+        {summary && <div className="viz-calendar-summary">{summary}</div>}
+        {legend(thresholds).map((range, i) => (
           <span key={range}>
             <i data-level={i} />
             {range}

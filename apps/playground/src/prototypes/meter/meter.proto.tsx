@@ -9,6 +9,9 @@ export function Meter({
   series = 1,
   unit = '',
   excluded = false,
+  valueText,
+  caption: formatted,
+  statusInRow = false,
   ...subject
 }: {
   label: string;
@@ -17,10 +20,13 @@ export function Meter({
   series?: Series;
   unit?: string;
   excluded?: boolean;
+  statusInRow?: boolean;
+  caption?: string;
+  valueText?: string;
 }) {
   const valid = max > 0 && value >= 0 && Number.isFinite(value) && Number.isFinite(max);
   const number = new Intl.NumberFormat('en-US');
-  const caption = valid ? number.format(value) + (unit ? ' ' + unit : '') : '—';
+  const caption = valid ? (formatted ?? number.format(value) + (unit ? ' ' + unit : '')) : '—';
   const excess = valid && value > max;
   const state = excluded ? 'Excluded' : excess ? 'Over limit' : '';
   return (
@@ -35,14 +41,16 @@ export function Meter({
       aria-valuemax={valid ? max : undefined}
       aria-valuenow={valid ? Math.min(value, max) : undefined}
       aria-valuetext={
-        valid ? [caption, 'of', number.format(max), state].join(' ').trim() : undefined
+        valid
+          ? (valueText ?? [caption, 'of', number.format(max), state].join(' ').trim())
+          : undefined
       }
     >
       <span className="viz-meter-track">
         <span style={{ inlineSize: (valid ? Math.min(1, value / max) * 100 : 0) + '%' }} />
       </span>
       <bdi>{caption}</bdi>
-      {state && <span className="viz-meter-status">{state}</span>}
+      {state && !statusInRow && <span className="viz-meter-status">{state}</span>}
     </span>
   );
 }

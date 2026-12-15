@@ -1,4 +1,5 @@
 import { useId, useRef, useState } from 'react';
+import type { ComponentPropsWithRef, ReactNode } from 'react';
 import { Badge } from '@docouno/unica';
 import type { Series } from '../meter/meter.proto.js';
 import './allocation-bar.css';
@@ -9,6 +10,7 @@ export interface Allocation {
   value: number;
   series: Series;
   excluded?: number;
+  detail?: string;
 }
 const fmt = new Intl.NumberFormat('en-US');
 export function AllocationBar({
@@ -18,17 +20,23 @@ export function AllocationBar({
   unit,
   value,
   onValueChange,
+  summary,
+  tabProps,
+  formatValue = (amount) => fmt.format(amount),
   ...subject
 }: {
   label: string;
   items: readonly Allocation[];
   max: number;
   unit: string;
+  summary?: ReactNode;
+  tabProps?: (item: Allocation, index: number) => ComponentPropsWithRef<'button'>;
+  formatValue?: (amount: number) => string;
   value?: string | undefined;
   onValueChange?: ((id: string) => void) | undefined;
 }) {
   const name = useId();
-  const inputs = useRef(new Map<string, HTMLInputElement>());
+  const root = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<string | null>(null);
   const [focus, setFocus] = useState<string | null>(null);
   const used = items.reduce((sum, item) => sum + item.value, 0);
@@ -38,30 +46,32 @@ export function AllocationBar({
   const over = used > max;
   const enabled = !!onValueChange;
   return (
-    <div {...subject} className="viz-budget" role="group" aria-label={label}>
-      <div className="viz-budget-heading">
-        <div>
-          <span className="viz-budget-title">{label}</span>
-          <div className="viz-budget-total" dir="auto">
-            <bdi>{fmt.format(used)}</bdi>
-            <span>
-              of {fmt.format(max)} {unit}
-            </span>
+    <div {...subject} ref={root} className="viz-budget" role="group" aria-label={label}>
+      {summary ?? (
+        <div className="viz-budget-heading">
+          <div>
+            <span className="viz-budget-title">{label}</span>
+            <div className="viz-budget-total" dir="auto">
+              <bdi>{fmt.format(used)}</bdi>
+              <span>
+                of {fmt.format(max)} {unit}
+              </span>
+            </div>
+          </div>
+          <div className="viz-budget-balance">
+            {over ? (
+              <Badge status="warning">
+                <bdi>{fmt.format(used - max)} over limit</bdi>
+              </Badge>
+            ) : (
+              <bdi>{fmt.format(max - used)} available</bdi>
+            )}
+            {excluded > 0 && (
+              <bdi className="viz-budget-warning">{fmt.format(excluded)} excluded</bdi>
+            )}
           </div>
         </div>
-        <div className="viz-budget-balance">
-          {over ? (
-            <Badge status="warning">
-              <bdi>{fmt.format(used - max)} over limit</bdi>
-            </Badge>
-          ) : (
-            <bdi>{fmt.format(max - used)} available</bdi>
-          )}
-          {excluded > 0 && (
-            <bdi className="viz-budget-warning">{fmt.format(excluded)} excluded</bdi>
-          )}
-        </div>
-      </div>
+      )}
       <div
         className="viz-budget-scale"
         aria-hidden="true"
@@ -69,7 +79,7 @@ export function AllocationBar({
         onPointerLeave={() => setHover(null)}
       >
         {items.map(
-          (item) =>
+          (item, index) =>
             item.value > 0 && (
               <span
                 key={item.id}
@@ -83,7 +93,10 @@ export function AllocationBar({
                 onPointerLeave={() => setHover(null)}
                 onClick={() => {
                   if (enabled) {
-                    inputs.current.get(item.id)?.focus({ preventScroll: true });
+                    const choices = root.current?.querySelectorAll<HTMLElement>(
+                      '.viz-budget-choice input, button.viz-budget-choice',
+                    );
+                    choices?.[index]?.focus({ preventScroll: true });
                     onValueChange(item.id);
                   }
                 }}
@@ -99,51 +112,74 @@ export function AllocationBar({
       </div>
       <div
         className="viz-budget-key"
-        role={enabled ? 'radiogroup' : 'list'}
-        aria-label={label + ' breakdown'}
+        role={tabProps ? 'tablist' : enabled ? 'radiogroup' : 'list'}
+        aria-label={tabProps ? label : label + ' breakdown'}
       >
-        {items.map((item) => {
+        {items.map((item, index) => {
           const selected = value === item.id;
-          const Row = enabled ? 'label' : 'div';
-          return (
-            <Row
-              key={item.id}
-              role={enabled ? undefined : 'listitem'}
-              className="viz-budget-choice"
-              data-selected={selected || undefined}
-              data-linked={active === item.id || undefined}
-              onPointerEnter={() => setHover(item.id)}
-              onPointerLeave={() => setHover(null)}
-              style={{ color: 'var(--series-' + item.series + ')' }}
-            >
-              {enabled && (
-                <input
-                  type="radio"
-                  name={name}
-                  value={item.id}
-                  checked={selected}
-                  ref={(el) => {
-                    if (el) {
-                      inputs.current.set(item.id, el);
-                    } else {
-                      inputs.current.delete(item.id);
-                    }
-                  }}
-                  onChange={() => onValueChange(item.id)}
-                  onFocus={() => {
-                    setHover(null);
-                    setFocus(item.id);
-                  }}
-                  onBlur={() => setFocus(null)}
-                />
-              )}
+          const shared = {
+            className: 'viz-budget-choice',
+            'data-selected': selected || undefined,
+            'data-linked': active === item.id || undefined,
+            onPointerEnter: () => setHover(item.id),
+            onPointerLeave: () => setHover(null),
+            style: { color: 'var(--series-' + item.series + ')' },
+          };
+          const content = (
+            <>
               <span className="viz-budget-swatch" />
               <span className="viz-budget-label">{item.label}</span>
-              <bdi>{fmt.format(item.value)}</bdi>
-              {!!item.excluded && (
-                <span className="unica-visually-hidden">{fmt.format(item.excluded)} excluded</span>
+              <bdi>{formatValue(item.value)}</bdi>
+              {item.detail ? (
+                <span className="viz-budget-detail">{item.detail}</span>
+              ) : (
+                !!item.excluded && (
+                  <span className="unica-visually-hidden">
+                    {fmt.format(item.excluded)} excluded
+                  </span>
+                )
               )}
-            </Row>
+            </>
+          );
+          if (tabProps) {
+            return (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                tabIndex={selected ? 0 : -1}
+                {...shared}
+                {...tabProps(item, index)}
+                onClick={() => onValueChange?.(item.id)}
+              >
+                {content}
+              </button>
+            );
+          }
+          if (!onValueChange) {
+            return (
+              <div key={item.id} role="listitem" {...shared}>
+                {content}
+              </div>
+            );
+          }
+          return (
+            <label key={item.id} {...shared}>
+              <input
+                type="radio"
+                name={name}
+                value={item.id}
+                checked={selected}
+                onChange={() => onValueChange(item.id)}
+                onFocus={() => {
+                  setHover(null);
+                  setFocus(item.id);
+                }}
+                onBlur={() => setFocus(null)}
+              />
+              {content}
+            </label>
           );
         })}
       </div>
