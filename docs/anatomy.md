@@ -77,4 +77,4 @@ Own optional input props on public `*Props` interfaces and type aliases use `rea
 
 `apps/playground/src/unica.contract.test.tsx` complements this gate by blocking internal `.unica-*` classes, raw `#hex`, `[data-theme]`, and private component `--_*` variables across playground prototypes, specimens, and scenes (and blocking all `var(--_*)` reads in `scenes/`).
 
-`make build package=ui` type-checks both emitted declaration entries with strict NodeNext resolution. This catches missing declarations for internal chunks before packaging. `make package package=ui` verifies the tarball with publint and Are the Types Wrong.
+`make build package=ui` type-checks all emitted declaration entries with strict NodeNext resolution. This catches missing declarations for internal chunks before packaging. `make package package=ui` verifies the tarball with publint and Are the Types Wrong.

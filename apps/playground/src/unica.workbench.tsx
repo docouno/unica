@@ -1,4 +1,5 @@
 import * as UnicaPackage from '@docouno/unica';
+import teamBoardCode from './specimens/board/team-board.tsx?raw';
 import { validateCatalog } from './workbench/schema.js';
 import type {
   ComponentDefinition,
@@ -67,6 +68,7 @@ function resolveUnicaDocs(component: ComponentDefinition): ComponentDocsSource |
         return {
           importFrom: '@docouno/unica',
           markdown: loader,
+          ...(component.id === 'board' ? { quickStartCode: teamBoardCode } : {}),
           sourceLabel: `docs/components/${slug}.md`,
         };
       }
