@@ -413,17 +413,24 @@ export default {
     assert.ok(y > popup.y + popup.height);
     await page.mouse.click(day.x + day.width / 2, y);
     assert.equal(await previous.getAttribute('aria-pressed'), 'true');
+    assert.match(await page.locator('.unica-tooltip:popover-open').textContent(), /May 18,/);
   },
   'CalendarHeatmap uses the available month width and keeps summary markup independent': async ({
     page,
     mount,
   }) => {
-    await page.setViewportSize({ width: 1440, height: 960 });
-    await mount('viz', { direction: 'rtl' });
-    const summary = page.getByText('Activity summary');
-    assert.ok((await summary.boundingBox()).width > 32);
-    const september = page.getByText('2024-09', { exact: true });
-    assert.ok(await september.evaluate((n) => n.scrollWidth <= n.clientWidth));
+    for (const direction of ['ltr', 'rtl']) {
+      await mount('viz-months', { direction, textScale: 120 });
+      const summary = page.getByText('Activity summary');
+      assert.ok((await summary.boundingBox()).width > 32);
+      const labels = page.locator('.unica-calendar-heatmap-month');
+      assert.equal(await labels.count(), 2);
+      assert.ok(
+        await labels.evaluateAll((nodes) =>
+          nodes.every((node) => node.scrollWidth <= node.clientWidth),
+        ),
+      );
+    }
   },
   'Meter and both visual filters retain readings in forced colors': async ({ page, mount }) => {
     await mount('viz', { forcedColors: 'active', reducedMotion: 'reduce' });
@@ -457,6 +464,7 @@ export default {
     const outline = () => day.evaluate((node) => getComputedStyle(node).outlineColor);
     await day.hover();
     const hover = await outline();
+    assert.equal(hover, await day.evaluate((node) => getComputedStyle(node).borderColor));
     await day.click();
     const selected = await outline();
     assert.notEqual(selected, hover);

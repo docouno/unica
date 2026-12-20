@@ -169,24 +169,33 @@ export function CalendarHeatmap({
             }}
           >
             {monthLabels.map(({ col, band, length, end, label: month, date }, index) => {
+              // A short final month shares the previous label's space at the opposite edge.
+              if (end && monthLabels[index - 1]?.band === band) {
+                return null;
+              }
               const next = monthLabels[index + 1];
               const neighbor = next?.band === band ? next : undefined;
-              // Use the full run of weeks. A trailing fragment borrows 32px at the edge.
               const stop = neighbor && !neighbor.end ? neighbor.col : length;
-              const gap = neighbor ? (neighbor.end ? 36 : 4) : 0;
               return (
                 <span
                   key={date}
-                  className="unica-calendar-heatmap-month"
+                  className="unica-calendar-heatmap-months"
                   aria-hidden="true"
                   style={{
-                    gridColumn: `${col + 2} / ${stop + 2}`,
-                    maxInlineSize: end ? 32 : `calc(100% - ${gap}px)`,
-                    justifySelf: end ? 'end' : 'start',
+                    gridColumn: `${end ? 1 : col + 2} / ${stop + 2}`,
+                    marginInlineEnd: stop < length ? 4 : 0,
+                    justifyContent: end ? 'end' : 'space-between',
                     gridRow: 8 * band + 1,
                   }}
                 >
-                  {month}
+                  <span className="unica-calendar-heatmap-month" dir="auto">
+                    {month}
+                  </span>
+                  {neighbor?.end && (
+                    <span className="unica-calendar-heatmap-month" dir="auto">
+                      {neighbor.label}
+                    </span>
+                  )}
                 </span>
               );
             })}
@@ -223,7 +232,7 @@ export function CalendarHeatmap({
                     const node = event.currentTarget;
                     if (
                       event.pointerType === 'mouse' &&
-                      pointed.current !== node &&
+                      (pointed.current !== node || event.type === 'pointerdown') &&
                       !node.matches(':disabled')
                     ) {
                       pointed.current = node;
@@ -334,9 +343,13 @@ export function CalendarHeatmap({
             anchor={tip?.node ?? null}
             label={tipLabel ?? ''}
             open={!!tipLabel}
-            onOpenChange={(open) => {
+            onOpenChange={(open, { reason }) => {
               if (!open) {
-                setTip(null);
+                // An outside press can dismiss the old anchor during a move to a new day.
+                if (reason !== 'escape' && pointed.current === tip?.node) {
+                  pointed.current = null;
+                }
+                setTip((current) => (current === tip ? null : current));
               }
             }}
           />

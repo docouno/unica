@@ -189,7 +189,7 @@ import {AllocationBar} from '@docouno/unica/viz';
           <Stack gap={12}>
             <AllocationBar label="Team capacity" unit="hours" max={140} items={hours} />
             <Text color="muted" size="body-s">
-              Additional hours are billed separately.
+              <bdi>Additional hours are billed separately.</bdi>
             </Text>
           </Stack>
         ),
@@ -199,7 +199,7 @@ import {AllocationBar} from '@docouno/unica/viz';
 import '@docouno/unica/viz.css';
 import {Stack, Text} from '@docouno/unica';
 import {AllocationBar} from '@docouno/unica/viz';
-<Stack gap={12}><AllocationBar label="Team capacity" unit="hours" items={${JSON.stringify(hours)}} max={140} /><Text color="muted" size="body-s">Additional hours are billed separately.</Text></Stack>`,
+<Stack gap={12}><AllocationBar label="Team capacity" unit="hours" items={${JSON.stringify(hours)}} max={140} /><Text color="muted" size="body-s"><bdi>Additional hours are billed separately.</bdi></Text></Stack>`,
     },
     {
       id: 'traffic',

@@ -74,7 +74,7 @@ function ContextBudget() {
           Session context
         </Title>
         <Text as="p" color="muted" size="body-s">
-          Choose what the assistant reads when a session starts.
+          <bdi>Choose what the assistant reads when a session starts.</bdi>
         </Text>
       </div>
       <Card size="m" variant="outline">

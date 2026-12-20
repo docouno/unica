@@ -254,6 +254,10 @@ it('compares decimal shares and exclusions at the exact limit and reports the re
   rerender(<AllocationBar label="Capacity" items={exact} max={44 * Number.MIN_VALUE} />);
   expect(screen.getByText('0 available')).toBeTruthy();
   expect(container.querySelector('.unica-allocation-bar-excess')).toBeNull();
+  const adjacent = [{ ...items[1]!, value: 2.2250738585072542e-308 }];
+  rerender(<AllocationBar label="Capacity" items={adjacent} max={2.225073858507254e-308} />);
+  expect(screen.getByText(/over limit/)).toBeTruthy();
+  expect(container.querySelector('.unica-allocation-bar-excess')).not.toBeNull();
 });
 
 it('retains the actual reading for very small quantities', () => {

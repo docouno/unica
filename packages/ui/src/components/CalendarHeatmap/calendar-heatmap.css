@@ -28,11 +28,16 @@
   .unica-calendar-heatmap-weekday {
     display: contents;
   }
-  .unica-calendar-heatmap-month {
+  .unica-calendar-heatmap-months {
+    display: flex;
+    gap: 4px;
     align-self: end;
+    min-inline-size: 0;
     padding-block-end: 3px;
+  }
+  .unica-calendar-heatmap-month {
     white-space: nowrap;
-    inline-size: max-content;
+    text-overflow: ellipsis;
     overflow: hidden;
   }
   .unica-calendar-heatmap-label {
@@ -168,6 +173,9 @@
     }
     .unica-calendar-heatmap [data-unica-calendar-heatmap-level='4'] {
       background-color: CanvasText;
+    }
+    .unica-calendar-heatmap-day:where(:enabled):hover {
+      outline-color: CanvasText;
     }
     .unica-calendar-heatmap-day[aria-pressed='true'] {
       outline-color: Highlight;

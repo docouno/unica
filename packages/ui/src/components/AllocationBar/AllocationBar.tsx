@@ -17,10 +17,12 @@ import { Badge } from '../Badge/index.js';
 import type { AllocationBarProps, AllocationItem } from './types.js';
 import './allocation-bar.css';
 
+const minNormal = 2 ** -1022;
+
 function allocationDecimal(value: number) {
   // Subnormal readings are integer multiples of 2^-1074. Their shortest
   // strings can lose a whole step when summed. Use 2^-1074 = 5^1074 / 10^1074.
-  if (value > 0 && value < 2 ** -1022) {
+  if (value > 0 && value < minNormal) {
     return { coefficient: BigInt(value / Number.MIN_VALUE) * 5n ** 1074n, exponent: -1074 };
   }
   return decimal(value);
@@ -62,8 +64,11 @@ function distribution(items: readonly AllocationItem[], max: number) {
   if (!Number.isFinite(used) || !Number.isFinite(excluded)) {
     throw new RangeError('AllocationBar requires finite totals.');
   }
-  // Shares such as 1/6 and 5/6 can leave a residue below the precision of the total.
-  const remaining = used === max ? 0 : amount(units(limit, exponent) - total);
+  // Equal readings have no residue. Subnormal differences are exact in binary,
+  // while subtraction of the shortest decimal strings can round them to zero.
+  const difference = max - used;
+  const remaining =
+    Math.abs(difference) < minNormal ? difference : amount(units(limit, exponent) - total);
   return { used, excluded, ids, keys: [...ids], remaining };
 }
 
