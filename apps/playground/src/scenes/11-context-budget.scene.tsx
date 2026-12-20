@@ -63,10 +63,10 @@ function allocate(muted: readonly string[]) {
 
 function ContextBudget() {
   const noticeId = useId();
-  const [selected, select] = useState('personal');
+  const [selected, select] = useState<string | null>(null);
   const [muted, setMuted] = useState<string[]>([]);
   const snapshot = allocate(muted);
-  const active = snapshot.find((item) => item.id === selected)!;
+  const visible = snapshot.filter((item) => selected === null || item.id === selected);
   const blocked = snapshot.flatMap((layer) => layer.notes).find((note) => note.skipped);
   return (
     <div className="context-example">
@@ -90,56 +90,66 @@ function ContextBudget() {
           />
         </CardBody>
       </Card>
-      <div className="context-list-title">
-        <Title as="h2" size="body-m">
-          {active.label} sources
-        </Title>
-        <Text size="caption-l" color="muted" dir="auto">
-          {active.notes.filter((note) => note.enabled && !note.skipped).length} of{' '}
-          {active.notes.length} included
-        </Text>
-      </div>
-      <div className="context-list">
-        {active.notes.map((note) => (
-          <div className="context-source" key={note.name} data-muted={!note.enabled || undefined}>
-            <Icon
-              icon={
-                note.kind === 'Collection'
-                  ? StackIcon
-                  : note.kind === 'Memory'
-                    ? BookOpenIcon
-                    : FileTextIcon
-              }
-              color="muted"
-              size="m"
-            />
-            <div className="context-source-name">
-              <Text weight="medium" size="body-s">
-                {note.name}
-              </Text>
-              <Text size="caption-l" color="muted">
-                {note.enabled ? note.kind : 'Off'}
-              </Text>
-            </div>
-            <Meter
-              label={note.name + ' token weight'}
-              value={note.tokens}
-              max={budget}
-              series={active.series}
-              excluded={note.skipped}
-            />
-            <Switch
-              size="s"
-              aria-label={'Include ' + note.name}
-              aria-describedby={note.skipped ? noticeId : undefined}
-              checked={note.enabled}
-              onCheckedChange={(next) =>
-                setMuted(next ? muted.filter((name) => name !== note.name) : [...muted, note.name])
-              }
-            />
+      {visible.map((active) => (
+        <section key={active.id}>
+          <div className="context-list-title">
+            <Title as="h2" size="body-m">
+              {active.label} sources
+            </Title>
+            <Text size="caption-l" color="muted" dir="auto">
+              {active.notes.filter((note) => note.enabled && !note.skipped).length} of{' '}
+              {active.notes.length} included
+            </Text>
           </div>
-        ))}
-      </div>
+          <div className="context-list">
+            {active.notes.map((note) => (
+              <div
+                className="context-source"
+                key={note.name}
+                data-muted={!note.enabled || undefined}
+              >
+                <Icon
+                  icon={
+                    note.kind === 'Collection'
+                      ? StackIcon
+                      : note.kind === 'Memory'
+                        ? BookOpenIcon
+                        : FileTextIcon
+                  }
+                  color="muted"
+                  size="m"
+                />
+                <div className="context-source-name">
+                  <Text weight="medium" size="body-s">
+                    {note.name}
+                  </Text>
+                  <Text size="caption-l" color="muted">
+                    {note.enabled ? note.kind : 'Off'}
+                  </Text>
+                </div>
+                <Meter
+                  label={note.name + ' token weight'}
+                  value={note.tokens}
+                  max={budget}
+                  series={active.series}
+                  excluded={note.skipped}
+                />
+                <Switch
+                  size="s"
+                  aria-label={'Include ' + note.name}
+                  aria-describedby={note.skipped ? noticeId : undefined}
+                  checked={note.enabled}
+                  onCheckedChange={(next) =>
+                    setMuted(
+                      next ? muted.filter((name) => name !== note.name) : [...muted, note.name],
+                    )
+                  }
+                />
+              </div>
+            ))}
+          </div>
+        </section>
+      ))}
       <div
         id={noticeId}
         className="context-notice"
@@ -164,7 +174,7 @@ export default defineScene({
   id: '11-context-budget',
   title: 'Session context',
   group: 'Knowledge workspace',
-  summary: 'Select a layer and change which sources are loaded. Each source must fit in full.',
+  summary: 'Inspect all sources or filter by layer. Each source must fit in full.',
   defaultViewport: 768,
   uses: ['allocation-bar', 'meter', 'switch', 'card', 'icon', 'title', 'text'],
   render: ContextBudget,

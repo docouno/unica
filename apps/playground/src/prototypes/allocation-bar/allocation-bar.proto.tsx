@@ -1,5 +1,5 @@
-import { useId, useRef, useState } from 'react';
-import type { ComponentPropsWithRef, ReactNode } from 'react';
+import { useRef, useState } from 'react';
+import type { PointerEvent, ReactNode } from 'react';
 import { Badge } from '@docouno/unica';
 import type { Series } from '../meter/meter.proto.js';
 import './allocation-bar.css';
@@ -21,7 +21,6 @@ export function AllocationBar({
   value,
   onValueChange,
   summary,
-  tabProps,
   formatValue = (amount) => fmt.format(amount),
   ...subject
 }: {
@@ -30,21 +29,27 @@ export function AllocationBar({
   max: number;
   unit: string;
   summary?: ReactNode;
-  tabProps?: (item: Allocation, index: number) => ComponentPropsWithRef<'button'>;
   formatValue?: (amount: number) => string;
-  value?: string | undefined;
-  onValueChange?: ((id: string) => void) | undefined;
+  value?: string | null | undefined;
+  onValueChange?: ((id: string | null) => void) | undefined;
 }) {
-  const name = useId();
   const root = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<string | null>(null);
-  const [focus, setFocus] = useState<string | null>(null);
   const used = items.reduce((sum, item) => sum + item.value, 0);
   const excluded = items.reduce((sum, item) => sum + (item.excluded ?? 0), 0);
   const scale = Math.max(used, max);
-  const active = hover ?? focus ?? value;
+  const active = hover ?? value;
   const over = used > max;
   const enabled = !!onValueChange;
+  const toggle = (id: string) => {
+    setHover(null);
+    onValueChange?.(value === id ? null : id);
+  };
+  const preview = (id: string) => (event: PointerEvent) => {
+    if (event.pointerType === 'mouse') {
+      setHover(id);
+    }
+  };
   return (
     <div {...subject} ref={root} className="viz-budget" role="group" aria-label={label}>
       {summary ?? (
@@ -89,15 +94,15 @@ export function AllocationBar({
                   inlineSize: (item.value / scale) * 100 + '%',
                   color: 'var(--series-' + item.series + ')',
                 }}
-                onPointerEnter={() => setHover(item.id)}
+                onPointerEnter={preview(item.id)}
                 onPointerLeave={() => setHover(null)}
                 onClick={() => {
                   if (enabled) {
                     const choices = root.current?.querySelectorAll<HTMLElement>(
-                      '.viz-budget-choice input, button.viz-budget-choice',
+                      'button.viz-budget-choice',
                     );
                     choices?.[index]?.focus({ preventScroll: true });
-                    onValueChange(item.id);
+                    toggle(item.id);
                   }
                 }}
               />
@@ -110,18 +115,14 @@ export function AllocationBar({
           />
         )}
       </div>
-      <div
-        className="viz-budget-key"
-        role={tabProps ? 'tablist' : enabled ? 'radiogroup' : 'list'}
-        aria-label={tabProps ? label : label + ' breakdown'}
-      >
-        {items.map((item, index) => {
+      <div className="viz-budget-key" role={enabled ? 'group' : 'list'} aria-label={label}>
+        {items.map((item) => {
           const selected = value === item.id;
           const shared = {
             className: 'viz-budget-choice',
             'data-selected': selected || undefined,
             'data-linked': active === item.id || undefined,
-            onPointerEnter: () => setHover(item.id),
+            onPointerEnter: preview(item.id),
             onPointerLeave: () => setHover(null),
             style: { color: 'var(--series-' + item.series + ')' },
           };
@@ -141,45 +142,27 @@ export function AllocationBar({
               )}
             </>
           );
-          if (tabProps) {
-            return (
-              <button
-                key={item.id}
-                type="button"
-                role="tab"
-                aria-selected={selected}
-                tabIndex={selected ? 0 : -1}
-                {...shared}
-                {...tabProps(item, index)}
-                onClick={() => onValueChange?.(item.id)}
-              >
-                {content}
-              </button>
-            );
-          }
-          if (!onValueChange) {
-            return (
-              <div key={item.id} role="listitem" {...shared}>
-                {content}
-              </div>
-            );
-          }
-          return (
-            <label key={item.id} {...shared}>
-              <input
-                type="radio"
-                name={name}
-                value={item.id}
-                checked={selected}
-                onChange={() => onValueChange(item.id)}
-                onFocus={() => {
+          return enabled ? (
+            <button
+              key={item.id}
+              type="button"
+              aria-pressed={selected}
+              {...shared}
+              onClick={() => toggle(item.id)}
+              onKeyDown={(event) => {
+                if (event.key === 'Escape' && typeof value === 'string') {
+                  event.stopPropagation();
                   setHover(null);
-                  setFocus(item.id);
-                }}
-                onBlur={() => setFocus(null)}
-              />
+                  onValueChange?.(null);
+                }
+              }}
+            >
               {content}
-            </label>
+            </button>
+          ) : (
+            <div key={item.id} role="listitem" {...shared}>
+              {content}
+            </div>
           );
         })}
       </div>

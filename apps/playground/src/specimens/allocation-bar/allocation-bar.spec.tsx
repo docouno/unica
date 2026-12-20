@@ -31,9 +31,9 @@ function Preview({
 }: {
   mode: string;
   interactive: boolean;
-  onChange?: (value: string) => void;
+  onChange?: (value: string | null) => void;
 }) {
-  const [selected, setSelected] = useState('personal');
+  const [selected, setSelected] = useState<string | null>(null);
   return (
     <div style={{ inlineSize: '100%', maxInlineSize: 620, marginInline: 'auto' }}>
       <AllocationBar
@@ -81,7 +81,7 @@ export default defineComponent({
       group: 'Interaction',
       default: true,
       demo: true,
-      description: 'The host selects a category through the legend or the track.',
+      description: 'Select a category through the legend or track. Select it again to clear.',
     },
   },
   render: withOverlaySurface(
@@ -101,7 +101,7 @@ export default defineComponent({
   }) => `import { AllocationBar } from '../../prototypes/allocation-bar/allocation-bar.proto.js';
 ${interactive ? "import { useState } from 'react';" : ''}
 export function Budget() {
-  ${interactive ? "const [value, setValue] = useState('personal');" : ''}
+  ${interactive ? 'const [value, setValue] = useState(null);' : ''}
   return <AllocationBar label="Token budget" unit="tokens" items={${JSON.stringify(example(scenario))}} max={5600} ${interactive ? 'value={value} onValueChange={setValue}' : ''}/>;
 }`,
   states: [{ id: 'amounts', title: 'Availability and exceptions', rows: 'scenario' }],

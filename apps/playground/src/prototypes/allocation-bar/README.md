@@ -8,7 +8,7 @@ Use stable series assignments across filters. Each segment has its proportional 
 
 ## Selecting a category
 
-In interactive mode, select a segment or its labeled radio option. Tab enters the selected option, arrows change it and Space confirms the focused option. Hover previews the link between a label and a segment without changing the selection. Zero-width values remain selectable through the legend. Narrow layouts stack long legend entries. Short panel tabs keep their figures below their labels. A passive breakdown has no tab stops. When selection reveals a panel, the host can supply tab relationships and keyboard navigation. The same choices then act as tabs. A custom summary can use the host’s units and localized labels.
+Start with all categories visible and no filter applied. Selecting a segment or its legend button filters the sources without changing the budget. Selecting it again or pressing Escape inside the legend clears the filter. Tab reaches each button, and Enter or Space toggles it. Hover links labels and segments without applying a filter. Zero-width values remain accessible through the legend. Compact buttons keep their figures below their labels. A passive breakdown has no tab stops. The host can supply a localized summary.
 
 ## Preview scope
 

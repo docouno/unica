@@ -111,23 +111,13 @@
   font-size: var(--text-size-caption-l);
   font-weight: 500;
 }
-.viz-budget-choice input {
-  position: absolute;
-  inset: 0;
-  inline-size: 100%;
-  block-size: 100%;
-  cursor: pointer;
-  margin: 0;
-  opacity: 0;
-}
 .viz-budget-choice[data-linked] {
   background: var(--bg-surface-subtle);
 }
 .viz-budget-choice[data-selected] {
   background: var(--neutral-soft-bg);
 }
-.viz-budget-choice:focus-visible,
-.viz-budget-choice:has(:focus-visible) {
+.viz-budget-choice:focus-visible {
   outline: 2px solid var(--focus-ring-color);
   outline-offset: 1px;
 }
@@ -192,13 +182,13 @@
 }
 
 @media (pointer: coarse) {
-  .viz-budget-key:is([role='radiogroup'], [role='tablist']) .viz-budget-choice {
+  button.viz-budget-choice {
     min-block-size: 44px;
     box-sizing: border-box;
   }
 }
 
-.viz-budget-key[role='tablist'] {
+.viz-budget-key[role='group'] {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 125px), 1fr));
   gap: 6px;
 }
@@ -220,7 +210,7 @@ button.viz-budget-choice {
   align-content: start;
 }
 @container (width < 400px) {
-  .viz-budget-key[role='tablist'] {
+  .viz-budget-key[role='group'] {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 74px), 1fr));
     gap: 4px;
   }
