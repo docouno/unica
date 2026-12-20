@@ -423,13 +423,22 @@ export default {
       await mount('viz-months', { direction, textScale: 120 });
       const summary = page.getByText('Activity summary');
       assert.ok((await summary.boundingBox()).width > 32);
-      const labels = page.locator('.unica-calendar-heatmap-month');
-      assert.equal(await labels.count(), 2);
-      assert.ok(
-        await labels.evaluateAll((nodes) =>
-          nodes.every((node) => node.scrollWidth <= node.clientWidth),
-        ),
-      );
+      for (const [grid, count] of [
+        ['Activity', 2],
+        ['Four weeks', 2],
+        ['Fifteen weeks', 4],
+      ]) {
+        const labels = page
+          .getByRole('grid', { name: grid })
+          .locator('.unica-calendar-heatmap-month');
+        assert.equal(await labels.count(), count);
+        assert.ok(
+          await labels.evaluateAll((nodes) =>
+            nodes.every((node) => node.scrollWidth <= node.clientWidth),
+          ),
+          `${grid} clips a month in ${direction}`,
+        );
+      }
     }
   },
   'Meter and both visual filters retain readings in forced colors': async ({ page, mount }) => {

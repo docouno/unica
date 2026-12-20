@@ -1,18 +1,24 @@
 import { CalendarHeatmap } from '@docouno/unica/viz';
 import '@docouno/unica/viz.css';
 
-const days = Array.from({ length: 33 }, (_, index) => ({
-  date: new Date(Date.UTC(2026, 7, index + 1)).toISOString().slice(0, 10),
-  count: index % 4,
-}));
+function period(month: number, day: number, length: number) {
+  return Array.from({ length }, (_, index) => ({
+    date: new Date(Date.UTC(2026, month - 1, day + index)).toISOString().slice(0, 10),
+    count: index % 4,
+  }));
+}
 
 export default function CalendarMonths() {
   return (
-    <CalendarHeatmap
-      label="Activity"
-      days={days}
-      locale="vi-VN"
-      summary={<i>Activity summary</i>}
-    />
+    <div style={{ inlineSize: 272 }}>
+      <CalendarHeatmap
+        label="Activity"
+        days={period(8, 1, 33)}
+        locale="vi-VN"
+        summary={<i>Activity summary</i>}
+      />
+      <CalendarHeatmap label="Four weeks" days={period(8, 10, 24)} locale="vi-VN" />
+      <CalendarHeatmap label="Fifteen weeks" days={period(6, 1, 99)} locale="vi-VN" />
+    </div>
   );
 }

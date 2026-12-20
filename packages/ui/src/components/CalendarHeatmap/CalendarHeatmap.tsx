@@ -8,6 +8,7 @@ import {
   type PointerEvent,
 } from 'react';
 import { cx } from '../../core/cx.js';
+import { isRTL } from '../../core/dom.js';
 import { mergeRefs } from '../../core/mergeRefs.js';
 import { useControllableState } from '../../core/useControllableState.js';
 import { useIsoLayoutEffect } from '../../core/useIsoLayoutEffect.js';
@@ -116,10 +117,11 @@ export function CalendarHeatmap({
   });
   useIsoLayoutEffect(() => {
     const node = container.current;
-    if (!node || typeof ResizeObserver === 'undefined') {
+    const view = node?.ownerDocument.defaultView;
+    if (!node || !view?.ResizeObserver) {
       return;
     }
-    const observer = new ResizeObserver(([box]) => {
+    const observer = new view.ResizeObserver(([box]) => {
       if (box) {
         setWidth(Math.floor(box.contentRect.width));
       }
@@ -169,7 +171,7 @@ export function CalendarHeatmap({
             }}
           >
             {monthLabels.map(({ col, band, length, end, label: month, date }, index) => {
-              // A short final month shares the previous label's space at the opposite edge.
+              // Let the final pair share space when a localized name is wider than its weeks.
               if (end && monthLabels[index - 1]?.band === band) {
                 return null;
               }
@@ -182,18 +184,23 @@ export function CalendarHeatmap({
                   className="unica-calendar-heatmap-months"
                   aria-hidden="true"
                   style={{
-                    gridColumn: `${end ? 1 : col + 2} / ${stop + 2}`,
+                    gridColumn: `${col === 0 ? 1 : col + 2} / ${stop + 2}`,
                     marginInlineEnd: stop < length ? 4 : 0,
-                    justifyContent: end ? 'end' : 'space-between',
                     gridRow: 8 * band + 1,
                   }}
                 >
-                  <span className="unica-calendar-heatmap-month" dir="auto">
-                    {month}
+                  {col === 0 && <span className="unica-calendar-heatmap-offset" />}
+                  <span className="unica-calendar-heatmap-month">
+                    <bdi>{month}</bdi>
                   </span>
                   {neighbor?.end && (
-                    <span className="unica-calendar-heatmap-month" dir="auto">
-                      {neighbor.label}
+                    <span
+                      className="unica-calendar-heatmap-month"
+                      style={{
+                        minInlineSize: `calc(var(--_calendar-heatmap-pitch) * ${length - neighbor.col})`,
+                      }}
+                    >
+                      <bdi>{neighbor.label}</bdi>
                     </span>
                   )}
                 </span>
@@ -295,8 +302,7 @@ export function CalendarHeatmap({
                             setTip(null);
                             return;
                           }
-                          const rtl = getComputedStyle(e.currentTarget).direction === 'rtl';
-                          const dx = rtl ? -7 : 7;
+                          const dx = isRTL(e.currentTarget) ? -7 : 7;
                           const targets: Record<string, number> = {
                             ArrowLeft: i - dx,
                             ArrowRight: i + dx,
@@ -316,7 +322,7 @@ export function CalendarHeatmap({
                           }
                           const button = buttons.get(target.date);
                           button?.focus({ preventScroll: true });
-                          button?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+                          button?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
                         }}
                       />
                     </div>

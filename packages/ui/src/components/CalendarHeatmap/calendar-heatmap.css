@@ -16,11 +16,8 @@
   }
   .unica-calendar-heatmap-grid {
     --_calendar-heatmap-padding: 1.5px;
-    --_calendar-heatmap-cell: clamp(
-      12px,
-      calc((100cqi - 32px) / var(--_calendar-heatmap-columns)),
-      22px
-    );
+    --_calendar-heatmap-pitch: min(22px, (100cqi - 32px) / var(--_calendar-heatmap-columns));
+    --_calendar-heatmap-cell: max(12px, var(--_calendar-heatmap-pitch));
     display: grid;
     grid-template-columns: 32px repeat(var(--_calendar-heatmap-columns), minmax(0, 1fr));
     margin-block-start: -10px;
@@ -34,6 +31,14 @@
     align-self: end;
     min-inline-size: 0;
     padding-block-end: 3px;
+  }
+  /* Borrow the weekday gutter only if the month labels need it. */
+  .unica-calendar-heatmap-offset {
+    flex: 1 0 0;
+    max-inline-size: 28px;
+  }
+  .unica-calendar-heatmap-month + .unica-calendar-heatmap-month {
+    margin-inline-start: auto;
   }
   .unica-calendar-heatmap-month {
     white-space: nowrap;

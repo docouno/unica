@@ -82,12 +82,10 @@ export function calendarLayout(
       nextMonth.setUTCMonth(nextMonth.getUTCMonth() + 1, 1);
       const remaining = (nextMonth.getTime() - Date.parse(date)) / 86400000;
       const span = Math.floor((((i + offset) % 7) + remaining) / 7);
-      const space = (length - col) * pitch;
       if (span * pitch < 32 && i + remaining < days.length) {
         return [];
       }
-      // Right-align short trailing fragments inside their own band.
-      const end = space < 32;
+      const end = col + span >= length || i + remaining >= days.length;
       return [{ col, band, length, end, label: formatMonth(date), date }];
     })
     .filter((month, i, labels) => {
