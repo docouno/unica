@@ -64,7 +64,7 @@ export function calendarLayout(
     return Array.from({ length }, (_, col) => ({ band, col, length }));
   }).flat();
   const columns = Math.max(1, Math.ceil(weeks / bands));
-  const pitch = Math.min(22, available / columns);
+  const pitch = width ? Math.min(22, available / columns) : 22;
   const monthLabels = days
     .flatMap(({ date }, i) => {
       const week = Math.floor((i + offset) / 7);

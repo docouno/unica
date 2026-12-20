@@ -32,7 +32,7 @@
     align-self: end;
     padding-block-end: 3px;
     white-space: nowrap;
-    max-inline-size: 32px;
+    inline-size: max-content;
     overflow: hidden;
   }
   .unica-calendar-heatmap-label {
@@ -41,7 +41,7 @@
     white-space: nowrap;
   }
   .unica-calendar-heatmap-day,
-  .unica-calendar-heatmap-legend i {
+  .unica-calendar-heatmap-ranges i {
     display: block;
     inline-size: 100%;
     block-size: 100%;
@@ -81,7 +81,7 @@
       outline-offset: 0;
     }
   }
-  .unica-calendar-heatmap [aria-selected='true'] button {
+  .unica-calendar-heatmap-day[aria-pressed='true'] {
     outline: 1.5px solid var(--fg-primary);
     outline-offset: 0;
     z-index: 1;
@@ -92,7 +92,7 @@
     outline-offset: 0;
   }
   /* The focus ring takes the outline, so retain a distinct selection mark. */
-  .unica-calendar-heatmap [aria-selected='true'] button:focus-visible::after {
+  .unica-calendar-heatmap-day[aria-pressed='true']:focus-visible::after {
     box-sizing: content-box;
     content: '';
     position: absolute;
@@ -124,12 +124,16 @@
     gap: 4px;
     direction: ltr;
   }
-  .unica-calendar-heatmap-legend i {
+  .unica-calendar-heatmap-ranges i {
     inline-size: 10px;
     block-size: 10px;
   }
   .unica-calendar-heatmap-summary {
     margin-inline-end: auto;
+  }
+  /* The gap under the hint belongs to the neighboring days. */
+  .unica-calendar-heatmap-tip::before {
+    pointer-events: none;
   }
   @container (width < 620px) {
     .unica-calendar-heatmap-grid {
@@ -165,13 +169,13 @@
     .unica-calendar-heatmap [data-unica-calendar-heatmap-level='4'] {
       background-color: CanvasText;
     }
-    .unica-calendar-heatmap [aria-selected='true'] button {
+    .unica-calendar-heatmap-day[aria-pressed='true'] {
       outline-color: Highlight;
     }
     .unica-calendar-heatmap .unica-calendar-heatmap-day:focus-visible {
       outline-color: CanvasText;
     }
-    .unica-calendar-heatmap [aria-selected='true'] button:focus-visible::after {
+    .unica-calendar-heatmap-day[aria-pressed='true']:focus-visible::after {
       border-color: Canvas;
       background: CanvasText;
     }

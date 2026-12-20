@@ -60,6 +60,8 @@ export default function Viz(): ReactElement {
         <CalendarHeatmap
           label="Activity"
           defaultValue="2024-02-29"
+          summary={<i>Activity summary</i>}
+          formatMonth={(date) => date.slice(0, 7)}
           days={
             empty
               ? []

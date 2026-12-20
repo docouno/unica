@@ -17,6 +17,15 @@ import { Badge } from '../Badge/index.js';
 import type { AllocationBarProps, AllocationItem } from './types.js';
 import './allocation-bar.css';
 
+function allocationDecimal(value: number) {
+  // Subnormal readings are integer multiples of 2^-1074. Their shortest
+  // strings can lose a whole step when summed. Use 2^-1074 = 5^1074 / 10^1074.
+  if (value > 0 && value < 2 ** -1022) {
+    return { coefficient: BigInt(value / Number.MIN_VALUE) * 5n ** 1074n, exponent: -1074 };
+  }
+  return decimal(value);
+}
+
 function distribution(items: readonly AllocationItem[], max: number) {
   const ids = new Set<string>();
   if (!Number.isFinite(max) || max <= 0) {
@@ -24,7 +33,7 @@ function distribution(items: readonly AllocationItem[], max: number) {
   }
   // Align decimal places before summing and subtracting. A binary remainder
   // at the exact limit must never trigger the warning or the excess hatch.
-  const limit = decimal(max);
+  const limit = allocationDecimal(max);
   let exponent = limit.exponent;
   const amounts = Array.from(items, (item) => {
     if (!item?.id.trim() || ids.has(item.id)) {
@@ -40,8 +49,8 @@ function distribution(items: readonly AllocationItem[], max: number) {
     ) {
       throw new RangeError('AllocationBar requires finite nonnegative amounts.');
     }
-    const value = decimal(item.value);
-    const excluded = decimal(skipped);
+    const value = allocationDecimal(item.value);
+    const excluded = allocationDecimal(skipped);
     exponent = Math.min(exponent, value.exponent, excluded.exponent);
     return { value, excluded };
   });
@@ -54,8 +63,7 @@ function distribution(items: readonly AllocationItem[], max: number) {
     throw new RangeError('AllocationBar requires finite totals.');
   }
   // Shares such as 1/6 and 5/6 can leave a residue below the precision of the total.
-  // Distinct subnormal totals can have a decimal difference that rounds to zero.
-  const remaining = used === max ? 0 : amount(units(limit, exponent) - total) || max - used;
+  const remaining = used === max ? 0 : amount(units(limit, exponent) - total);
   return { used, excluded, ids, keys: [...ids], remaining };
 }
 

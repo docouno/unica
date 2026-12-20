@@ -374,6 +374,7 @@ export default {
     page,
     mount,
   }) => {
+    await page.setViewportSize({ width: 768, height: 960 });
     await mount('viz');
     const first = page.getByRole('button', { name: /February 16/ });
     const next = page.getByRole('button', { name: /March 1,/ });
@@ -383,6 +384,46 @@ export default {
     assert.match(await hint.textContent(), /March 1,/);
     await next.click();
     assert.match(await hint.textContent(), /March 1,/);
+    await page.keyboard.press('Tab');
+    await assertFocused(page.getByText('Shorten'));
+    await hint.waitFor({ state: 'hidden' });
+    const box = await next.boundingBox();
+    await page.mouse.move(box.x + box.width / 2 + 1, box.y + box.height / 2);
+    assert.match(await hint.textContent(), /March 1,/);
+    await page.mouse.down();
+    await page.mouse.up();
+    await page.keyboard.press('Tab');
+    await hint.waitFor({ state: 'hidden' });
+    await page.mouse.down();
+    await page.mouse.up();
+    assert.match(await hint.textContent(), /March 1,/);
+  },
+  'CalendarHeatmap keeps the day just below a hint clickable': async ({ page, mount }) => {
+    await page.setViewportSize({ width: 768, height: 960 });
+    await mount('viz', { reducedMotion: 'reduce' });
+    const previous = page.getByRole('button', { name: /May 18,/ });
+    await previous.focus();
+    await page.keyboard.press('ArrowDown');
+    await assertFocused(page.getByRole('button', { name: /May 19,/ }));
+    const hint = page.locator('.unica-tooltip:popover-open[data-side="top"]');
+    await hint.waitFor();
+    const day = await previous.boundingBox();
+    const popup = await hint.boundingBox();
+    const y = day.y + day.height - 2;
+    assert.ok(y > popup.y + popup.height);
+    await page.mouse.click(day.x + day.width / 2, y);
+    assert.equal(await previous.getAttribute('aria-pressed'), 'true');
+  },
+  'CalendarHeatmap uses the available month width and keeps summary markup independent': async ({
+    page,
+    mount,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 960 });
+    await mount('viz', { direction: 'rtl' });
+    const summary = page.getByText('Activity summary');
+    assert.ok((await summary.boundingBox()).width > 32);
+    const september = page.getByText('2024-09', { exact: true });
+    assert.ok(await september.evaluate((n) => n.scrollWidth <= n.clientWidth));
   },
   'Meter and both visual filters retain readings in forced colors': async ({ page, mount }) => {
     await mount('viz', { forcedColors: 'active', reducedMotion: 'reduce' });

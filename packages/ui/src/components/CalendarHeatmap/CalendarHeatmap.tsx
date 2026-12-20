@@ -1,4 +1,12 @@
-import { useCallback, useMemo, useRef, useState, type JSX, type CSSProperties } from 'react';
+import {
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  type JSX,
+  type CSSProperties,
+  type PointerEvent,
+} from 'react';
 import { cx } from '../../core/cx.js';
 import { mergeRefs } from '../../core/mergeRefs.js';
 import { useControllableState } from '../../core/useControllableState.js';
@@ -160,20 +168,28 @@ export function CalendarHeatmap({
               ).join(' '),
             }}
           >
-            {monthLabels.map(({ col, band, length, end, label: month, date }) => (
-              <span
-                key={date}
-                className="unica-calendar-heatmap-month"
-                aria-hidden="true"
-                style={{
-                  gridColumn: end ? length + 1 : col + 2,
-                  justifySelf: end ? 'end' : 'start',
-                  gridRow: 8 * band + 1,
-                }}
-              >
-                {month}
-              </span>
-            ))}
+            {monthLabels.map(({ col, band, length, end, label: month, date }, index) => {
+              const next = monthLabels[index + 1];
+              const neighbor = next?.band === band ? next : undefined;
+              // Use the full run of weeks. A trailing fragment borrows 32px at the edge.
+              const stop = neighbor && !neighbor.end ? neighbor.col : length;
+              const gap = neighbor ? (neighbor.end ? 36 : 4) : 0;
+              return (
+                <span
+                  key={date}
+                  className="unica-calendar-heatmap-month"
+                  aria-hidden="true"
+                  style={{
+                    gridColumn: `${col + 2} / ${stop + 2}`,
+                    maxInlineSize: end ? 32 : `calc(100% - ${gap}px)`,
+                    justifySelf: end ? 'end' : 'start',
+                    gridRow: 8 * band + 1,
+                  }}
+                >
+                  {month}
+                </span>
+              );
+            })}
             {Array.from({ length: bands }, (_, band) =>
               weekdays.map(
                 (day, row) =>
@@ -202,6 +218,18 @@ export function CalendarHeatmap({
                   }
                   const { date, count } = day;
                   const description = descriptions.get(date);
+                  // Scrolling can move the grid under a still pointer. Wait for mouse input.
+                  const inspect = (event: PointerEvent<HTMLButtonElement>) => {
+                    const node = event.currentTarget;
+                    if (
+                      event.pointerType === 'mouse' &&
+                      pointed.current !== node &&
+                      !node.matches(':disabled')
+                    ) {
+                      pointed.current = node;
+                      setTip({ date, node });
+                    }
+                  };
                   return (
                     <div key={date} role="gridcell" style={position} aria-selected={value === date}>
                       <button
@@ -228,19 +256,13 @@ export function CalendarHeatmap({
                         }}
                         onBlur={(event) => {
                           const node = event.currentTarget;
+                          if (pointed.current === node) {
+                            pointed.current = null;
+                          }
                           setTip((current) => (current?.node === node ? null : current));
                         }}
-                        onPointerMove={(e) => {
-                          // Scrolling a focused day into view can move the grid under a still pointer.
-                          if (
-                            e.pointerType === 'mouse' &&
-                            pointed.current !== e.currentTarget &&
-                            !e.currentTarget.matches(':disabled')
-                          ) {
-                            pointed.current = e.currentTarget;
-                            setTip({ date, node: e.currentTarget });
-                          }
-                        }}
+                        onPointerMove={inspect}
+                        onPointerDown={inspect}
                         onPointerLeave={(e) => {
                           const node = e.currentTarget;
                           if (pointed.current === node) {
@@ -308,6 +330,7 @@ export function CalendarHeatmap({
             </div>
           </div>
           <Tooltip
+            className="unica-calendar-heatmap-tip"
             anchor={tip?.node ?? null}
             label={tipLabel ?? ''}
             open={!!tipLabel}

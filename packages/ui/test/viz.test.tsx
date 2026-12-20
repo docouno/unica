@@ -250,6 +250,10 @@ it('compares decimal shares and exclusions at the exact limit and reports the re
   rerender(<AllocationBar label="Capacity" items={tiny} max={119 * Number.MIN_VALUE} />);
   expect(screen.getByText(/over limit/)).toBeTruthy();
   expect(container.querySelector('.unica-allocation-bar-excess')).not.toBeNull();
+  const exact = fractional.map((item) => ({ ...item, value: 22 * Number.MIN_VALUE }));
+  rerender(<AllocationBar label="Capacity" items={exact} max={44 * Number.MIN_VALUE} />);
+  expect(screen.getByText('0 available')).toBeTruthy();
+  expect(container.querySelector('.unica-allocation-bar-excess')).toBeNull();
 });
 
 it('retains the actual reading for very small quantities', () => {

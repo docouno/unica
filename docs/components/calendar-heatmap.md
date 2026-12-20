@@ -42,6 +42,6 @@ Tab enters the grid once at the selected day, the last inspected day or the late
 
 ## Layout and touch
 
-Reserve 32px for short weekday labels. Short periods stop growing at a 22px day pitch. When a single row would leave less than 10px per day, distribute whole weeks across consecutive bands. Repeat the month and weekday guides. Align trailing month labels to the band edge when needed and omit short fragments if labels would collide. The dates, selection and keyboard focus survive resizing.
+Reserve 32px for short weekday labels. Short periods stop growing at a 22px day pitch. When a single row would leave less than 10px per day, distribute whole weeks across consecutive bands. Repeat the month and weekday guides. Month labels use the space up to the next label or the band edge. Align trailing labels to that edge when needed and omit short fragments if labels would collide. The dates, selection and keyboard focus survive resizing.
 
 The grid is a dense overview. Keep the selected date and value visible outside the tooltip. The Workspace activity scene pairs a rolling year with a timeline and larger Previous day and Next day buttons for precise touch adjustments after a tap. Clear date restores the recent feed.
