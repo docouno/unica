@@ -7,6 +7,7 @@ import ts from 'typescript';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeAll, expect, it } from 'vitest';
 import * as UnicaPackage from '@docouno/unica';
+import * as UnicaViz from '@docouno/unica/viz';
 import { exampleIssues, unboundJsxTags } from './unica.contract-helpers.js';
 import { THEME_EDITOR_NEUTRAL_BASELINES } from './unica.theme-editor.js';
 import { unicaWorkbench } from './unica.workbench.js';
@@ -439,7 +440,9 @@ it('configures the 4-tab Workbench architecture and resolves relative documentat
 
   const ids = unicaWorkbench.components.map(({ id }) => id);
   expect(ids).toEqual(expect.arrayContaining([...pairedFamilies]));
-  expect(unicaWorkbench.docs?.exportedNames).toEqual(new Set(Object.keys(UnicaPackage)));
+  expect(unicaWorkbench.docs?.exportedNames).toEqual(
+    new Set([...Object.keys(UnicaPackage), ...Object.keys(UnicaViz)]),
+  );
 
   // Prototype READMEs can link to shipped docs even when the catalog has no live prototypes.
   const protoComponent = { ...unicaWorkbench.components[0]!, status: 'Proto' as const };
@@ -502,7 +505,9 @@ it.each(unicaWorkbench.components)(
     expect(source?.markdown, `Missing Markdown loader for ${component.id}`).toBeDefined();
     if (component.status === 'UI') {
       expect(source?.importFrom, `Missing package importFrom for UI ${component.id}`).toBe(
-        '@docouno/unica',
+        ['allocation-bar', 'meter', 'calendar-heatmap'].includes(component.id)
+          ? '@docouno/unica/viz'
+          : '@docouno/unica',
       );
       expect(source?.sourceLabel).toMatch(/^docs\/components\/.+\.md$/);
     } else {
@@ -557,7 +562,7 @@ it.each(unicaWorkbench.components)(
       if (
         !ts.isImportDeclaration(statement) ||
         !ts.isStringLiteral(statement.moduleSpecifier) ||
-        statement.moduleSpecifier.text !== '@docouno/unica'
+        !['@docouno/unica', '@docouno/unica/viz'].includes(statement.moduleSpecifier.text)
       ) {
         continue;
       }
@@ -568,7 +573,13 @@ it.each(unicaWorkbench.components)(
             continue;
           }
           const name = (symbol.propertyName ?? symbol.name).text;
-          expect(Object.hasOwn(UnicaPackage, name), `Unknown package export ${name}`).toBe(true);
+          expect(
+            Object.hasOwn(
+              statement.moduleSpecifier.text === '@docouno/unica' ? UnicaPackage : UnicaViz,
+              name,
+            ),
+            `Unknown package export ${name}`,
+          ).toBe(true);
         }
       }
     }

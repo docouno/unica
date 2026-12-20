@@ -10,8 +10,8 @@ import {
   TimelineItem,
   Title,
 } from '@docouno/unica';
-import { CalendarHeatmap } from '../prototypes/calendar-heatmap/calendar-heatmap.proto.js';
-import { activityDays, dayLabel } from '../prototypes/calendar-heatmap/activity-days.js';
+import { CalendarHeatmap } from '@docouno/unica/viz';
+import { activityDays, dayLabel } from '../specimens/calendar-heatmap/activity-days.js';
 import { defineScene } from '../workbench/types.js';
 import './workspace-activity.css';
 

@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { Card, CardBody, Stack, Text, Title } from '@docouno/unica';
-import { AllocationBar } from '../../prototypes/allocation-bar/allocation-bar.proto.js';
-import type { Allocation } from '../../prototypes/allocation-bar/allocation-bar.proto.js';
+import { AllocationBar } from '@docouno/unica/viz';
+import type { AllocationItem } from '@docouno/unica/viz';
 import { defineComponent } from '../../workbench/types.js';
 import { withOverlaySurface } from '../shared/with-overlay-surface.js';
 
-function example(mode: string): Allocation[] {
+function example(mode: string): AllocationItem[] {
   return [
     { id: 'role', label: 'Role', series: 4, value: mode === 'tiny' ? 8 : 1440 },
     { id: 'project', label: 'Project', series: 1, value: mode === 'over' ? 3480 : 2240 },
@@ -18,18 +18,18 @@ function example(mode: string): Allocation[] {
     },
   ];
 }
-const storage: Allocation[] = [
+const storage: AllocationItem[] = [
   { id: 'images', label: 'Images', series: 1, value: 72 },
   { id: 'videos', label: 'Videos', series: 2, value: 66 },
   { id: 'files', label: 'Documents', series: 4, value: 18 },
 ];
-const hours: Allocation[] = [
+const hours: AllocationItem[] = [
   { id: 'planning', label: 'Planning', series: 2, value: 16 },
   { id: 'development', label: 'Development', series: 1, value: 94 },
   { id: 'review', label: 'Quality assurance', series: 4, value: 32 },
   { id: 'support', label: 'Customer support', series: 3, value: 14 },
 ];
-const traffic: Allocation[] = [
+const traffic: AllocationItem[] = [
   { id: 'direct', label: 'Direct', series: 1, value: 2100 },
   { id: 'search', label: 'Organic search', series: 3, value: 1500 },
   { id: 'referral', label: 'Referrals', series: 4, value: 900 },
@@ -39,13 +39,13 @@ const visits = traffic.reduce((total, item) => total + item.value, 0);
 
 function Preview({
   mode,
-  selection,
+  selectionMode,
   initial = [],
   onChange,
   ...subject
 }: {
   mode: string;
-  selection: 'passive' | 'single' | 'multiple';
+  selectionMode: 'none' | 'single' | 'multiple';
   initial?: string[];
   onChange?: (value: string[]) => void;
 }) {
@@ -58,16 +58,16 @@ function Preview({
         label="Token budget"
         unit="tokens"
         max={5600}
-        selectionMode={selection === 'single' ? 'single' : 'multiple'}
-        value={selected}
-        onValueChange={
-          selection === 'passive'
-            ? undefined
-            : (ids) => {
+        {...(selectionMode === 'none'
+          ? {}
+          : {
+              selectionMode,
+              value: selected,
+              onValueChange: (ids: string[]) => {
                 setSelected(ids);
                 onChange?.(ids);
-              }
-        }
+              },
+            })}
       />
     </div>
   );
@@ -75,7 +75,7 @@ function Preview({
 export default defineComponent({
   id: 'allocation-bar',
   title: 'AllocationBar',
-  status: 'Proto',
+  status: 'UI',
   category: 'Data',
   summary: 'Show a breakdown and optionally filter by one or more categories.',
   props: {
@@ -93,14 +93,13 @@ export default defineComponent({
         { value: 'tiny', label: 'Tiny and empty' },
       ],
     },
-    selection: {
+    selectionMode: {
       kind: 'enum',
       group: 'Interaction',
       default: 'multiple',
-      demo: true,
-      description: 'Toggle categories in the legend or track. Escape clears the whole filter.',
+      description: 'The demo enables multiple selection. Omit this prop for a passive list.',
       choices: [
-        { value: 'passive', label: 'Read only' },
+        { value: 'none', label: 'Read only' },
         { value: 'single', label: 'Single' },
         { value: 'multiple', label: 'Multiple' },
       ],
@@ -110,22 +109,21 @@ export default defineComponent({
     ({ values, ctx }) => (
       <Preview
         {...ctx.subject}
-        key={values.selection}
+        key={values.selectionMode}
         mode={values.scenario}
-        selection={values.selection}
+        selectionMode={values.selectionMode}
         onChange={ctx.action('onValueChange')}
       />
     ),
     'border-box',
   ),
-  code: ({
-    scenario,
-    selection,
-  }) => `import { AllocationBar } from '../../prototypes/allocation-bar/allocation-bar.proto.js';
-${selection === 'passive' ? '' : "import { useState } from 'react';"}
+  code: ({ scenario, selectionMode }) => `import '@docouno/unica/styles.css';
+import '@docouno/unica/viz.css';
+import { AllocationBar } from '@docouno/unica/viz';
+${selectionMode === 'none' ? '' : "import { useState } from 'react';"}
 export function Budget() {
-  ${selection === 'passive' ? '' : 'const [value, setValue] = useState([]);'}
-  return <AllocationBar label="Token budget" unit="tokens" items={${JSON.stringify(example(scenario))}} max={5600} ${selection === 'passive' ? '' : `selectionMode="${selection}" value={value} onValueChange={setValue}`}/>;
+  ${selectionMode === 'none' ? '' : 'const [value, setValue] = useState([]);'}
+  return <AllocationBar label="Token budget" unit="tokens" items={${JSON.stringify(example(scenario))}} max={5600} ${selectionMode === 'none' ? '' : `selectionMode="${selectionMode}" value={value} onValueChange={setValue}`}/>;
 }`,
   states: [{ id: 'amounts', title: 'Availability and exceptions', rows: 'scenario' }],
   cases: [
@@ -136,7 +134,7 @@ export function Budget() {
       kind: 'behavior',
       caption: 'Toggle a group or its segment independently. Escape clears all selections.',
       render: withOverlaySurface(
-        () => <Preview mode="available" selection="multiple" initial={['role', 'project']} />,
+        () => <Preview mode="available" selectionMode="multiple" initial={['role', 'project']} />,
         'border-box',
       ),
     },
@@ -147,7 +145,10 @@ export function Budget() {
       kind: 'behavior',
       width: 280,
       caption: 'Use the legend to reach a zero or subpixel share.',
-      render: withOverlaySurface(() => <Preview mode="tiny" selection="multiple" />, 'border-box'),
+      render: withOverlaySurface(
+        () => <Preview mode="tiny" selectionMode="multiple" />,
+        'border-box',
+      ),
     },
   ],
   compositions: [
@@ -166,7 +167,11 @@ export function Budget() {
         ),
         'border-box',
       ),
-      code: `<Card variant="outline"><CardBody><AllocationBar label="Storage" unit="GB" items={${JSON.stringify(storage)}} max={200} /></CardBody></Card>`,
+      code: `import '@docouno/unica/styles.css';
+import '@docouno/unica/viz.css';
+import {Card, CardBody} from '@docouno/unica';
+import {AllocationBar} from '@docouno/unica/viz';
+<Card variant="outline"><CardBody><AllocationBar label="Storage" unit="GB" items={${JSON.stringify(storage)}} max={200} /></CardBody></Card>`,
     },
     {
       id: 'team',
@@ -184,7 +189,11 @@ export function Budget() {
         ),
         'border-box',
       ),
-      code: `<Stack gap={12}><AllocationBar label="Team capacity" unit="hours" items={${JSON.stringify(hours)}} max={140} /><Text color="muted" size="body-s">Additional hours are billed separately.</Text></Stack>`,
+      code: `import '@docouno/unica/styles.css';
+import '@docouno/unica/viz.css';
+import {Stack, Text} from '@docouno/unica';
+import {AllocationBar} from '@docouno/unica/viz';
+<Stack gap={12}><AllocationBar label="Team capacity" unit="hours" items={${JSON.stringify(hours)}} max={140} /><Text color="muted" size="body-s">Additional hours are billed separately.</Text></Stack>`,
     },
     {
       id: 'traffic',
@@ -218,7 +227,11 @@ export function Budget() {
         ),
         'border-box',
       ),
-      code: `const traffic = ${JSON.stringify(traffic)};
+      code: `import '@docouno/unica/styles.css';
+import '@docouno/unica/viz.css';
+import {Stack, Text, Title} from '@docouno/unica';
+import {AllocationBar} from '@docouno/unica/viz';
+const traffic = ${JSON.stringify(traffic)};
 const visits = traffic.reduce((total, item) => total + item.value, 0);
 
 <AllocationBar

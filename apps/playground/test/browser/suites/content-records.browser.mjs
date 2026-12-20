@@ -141,7 +141,9 @@ export default {
       await assertFocused(page.getByRole('link', { name: 'Previous' }));
       const timeline = page.getByRole('list', { name: 'Events' });
       await timeline.evaluate((el) => {
-        for (const item of [...el.children].slice(1)) item.hidden = true;
+        for (const item of [...el.children].slice(1)) {
+          item.hidden = true;
+        }
       });
       assert.equal(await timeline.getByRole('listitem').count(), 1);
       assert.equal(

@@ -1,8 +1,7 @@
 import { useId, useState } from 'react';
 import { Card, CardBody, Icon, Switch, Text, Title } from '@docouno/unica';
 import { BookOpenIcon, FileTextIcon, StackIcon, WarningCircleIcon } from '@phosphor-icons/react';
-import { AllocationBar } from '../prototypes/allocation-bar/allocation-bar.proto.js';
-import { Meter } from '../prototypes/meter/meter.proto.js';
+import { AllocationBar, Meter } from '@docouno/unica/viz';
 import { defineScene } from '../workbench/types.js';
 import './context-budget.css';
 
@@ -85,6 +84,7 @@ function ContextBudget() {
             max={budget}
             label="Token budget"
             unit="tokens"
+            selectionMode="multiple"
             value={selected}
             onValueChange={select}
           />

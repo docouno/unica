@@ -1,0 +1,55 @@
+@layer unica.components {
+  .unica-meter:not([hidden]),
+  .unica-meter-reading {
+    display: inline-flex;
+    align-items: center;
+    justify-content: end;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    max-inline-size: 100%;
+    font-size: var(--text-size-caption-l);
+    font-weight: 400;
+    line-height: 1.4;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+  .unica-meter bdi {
+    color: var(--fg-secondary);
+    min-inline-size: 5.5ch;
+    text-align: end;
+  }
+  .unica-meter-status {
+    order: -1;
+    color: var(--status-warning-soft-fg);
+  }
+  .unica-meter-track {
+    inline-size: 64px;
+    max-inline-size: 100%;
+    block-size: 4px;
+    border-radius: var(--radius-full);
+    background: color-mix(in srgb, var(--fg-primary) 12%, transparent);
+    overflow: hidden;
+  }
+  .unica-meter-track > span {
+    display: block;
+    block-size: 100%;
+    border-radius: inherit;
+    opacity: var(--meter-fill-opacity, 1);
+    background: var(--_meter-color);
+  }
+  .unica-meter[data-unica-meter-excluded] .unica-meter-track > span {
+    color: var(--status-warning-signal);
+    background: repeating-linear-gradient(120deg, currentColor 0 2px, transparent 2px 4px);
+  }
+  @media (forced-colors: active) {
+    .unica-meter-track {
+      outline: 1px solid CanvasText;
+    }
+    .unica-meter-track > span,
+    .unica-meter[data-unica-meter-excluded] .unica-meter-track > span {
+      forced-color-adjust: none;
+      opacity: 1;
+      background: Highlight;
+    }
+  }
+}

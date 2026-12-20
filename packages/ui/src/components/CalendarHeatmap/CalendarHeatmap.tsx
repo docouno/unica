@@ -1,118 +1,96 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Tooltip } from '@docouno/unica';
+import { useMemo, useRef, useState, type JSX, type CSSProperties } from 'react';
+import { cx } from '../../core/cx.js';
+import { mergeRefs } from '../../core/mergeRefs.js';
+import { useControllableState } from '../../core/useControllableState.js';
+import { useIsoLayoutEffect } from '../../core/useIsoLayoutEffect.js';
+import { useVizButtons } from '../../internal/useVizButtons.js';
+import { useVizNumbers } from '../../internal/viz.js';
+import { Tooltip } from '../Tooltip/index.js';
+import { calendarLayout, legend, level, validateDays } from './layout.js';
+import type { CalendarHeatmapProps } from './types.js';
 import './calendar-heatmap.css';
 
-interface Day {
-  date: string;
-  count: number;
-  description?: string;
-  testId?: string;
-}
-const dayFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' });
 const defaultWeekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const monthFormat = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' });
-function level(n: number, thresholds: readonly [number, number, number]) {
-  return n === 0 ? 0 : n < thresholds[0] ? 1 : n < thresholds[1] ? 2 : n < thresholds[2] ? 3 : 4;
-}
-function legend([second, third, fourth]: readonly [number, number, number]) {
-  const range = (start: number, end: number) => (start === end ? String(start) : start + '–' + end);
-  return [
-    '0',
-    range(1, second - 1),
-    range(second, third - 1),
-    range(third, fourth - 1),
-    fourth + '+',
-  ];
-}
 
-function calendarLayout(
-  days: readonly Day[],
-  offset: number,
-  weeks: number,
-  width: number,
-  formatMonth: (date: string) => string,
-) {
-  // Balance complete weeks across bands. Keep the same buttons when a pane resizes.
-  const available = Math.max(1, width - 32);
-  const capacity = Math.max(8, Math.floor(available / 10));
-  const bands = width ? Math.max(1, Math.ceil(weeks / capacity)) : 1;
-  const layout = Array.from({ length: bands }, (_, band) => {
-    const start = Math.floor((band * weeks) / bands);
-    const length = Math.floor(((band + 1) * weeks) / bands) - start;
-    return Array.from({ length }, (_, col) => ({ band, col, length }));
-  }).flat();
-  const columns = Math.max(1, Math.ceil(weeks / bands));
-  const pitch = Math.min(22, available / columns);
-  const monthLabels = days
-    .flatMap(({ date }, i) => {
-      const week = Math.floor((i + offset) / 7);
-      const cell = layout[week];
-      if (!cell) {
-        return [];
-      }
-      const { col, band, length } = cell;
-      const start = i === 0 || (col === 0 && (i + offset) % 7 === 0);
-      if (!start && !date.endsWith('-01')) {
-        return [];
-      }
-      // Skip a leading fragment when the next month needs the same space.
-      const nextMonth = new Date(date);
-      nextMonth.setUTCMonth(nextMonth.getUTCMonth() + 1, 1);
-      const remaining = (nextMonth.getTime() - Date.parse(date)) / 86400000;
-      const span = Math.floor((((i + offset) % 7) + remaining) / 7);
-      const space = (length - col) * pitch;
-      if (span * pitch < 32 && i + remaining < days.length) {
-        return [];
-      }
-      // Right-align short trailing fragments inside their own band.
-      const end = space < 32;
-      return [{ col, band, length, end, label: formatMonth(date), date }];
-    })
-    .filter((month, i, labels) => {
-      const previous = labels[i - 1];
-      if (!month.end || !previous || previous.band !== month.band) {
-        return true;
-      }
-      // At a tight trailing edge keep the last full month ahead of a partial one.
-      return (month.length - previous.col) * pitch >= 64;
-    });
-  return { layout, columns, bands, monthLabels };
-}
-
+/** Inspect and select one day in a Monday-first grid of consecutive dates. */
 export function CalendarHeatmap({
   days,
   label,
-  value,
+  value: controlled,
+  defaultValue = null,
   onValueChange,
   weekdays = defaultWeekdays,
-  formatMonth = (date: string) => monthFormat.format(new Date(date)),
+  formatMonth,
   thresholds = [2, 4, 7],
   summary,
+  locale,
+  emptyMessage = 'No activity data',
+  className,
+  ref,
   ...subject
-}: {
-  days: readonly Day[];
-  weekdays?: readonly string[];
-  formatMonth?: (date: string) => string;
-  thresholds?: readonly [number, number, number];
-  summary?: ReactNode;
-  label: string;
-  value: string | null;
-  onValueChange: (day: string | null) => void;
-}) {
+}: CalendarHeatmapProps): JSX.Element {
+  if (
+    weekdays.length !== 7 ||
+    thresholds.length !== 3 ||
+    thresholds.some((n, i) => !Number.isSafeInteger(n) || n < 2 || n <= (thresholds[i - 1] ?? 1))
+  ) {
+    throw new RangeError(
+      'CalendarHeatmap requires seven weekdays and three increasing integer thresholds above one.',
+    );
+  }
+  const numbers = useVizNumbers(locale);
+  const formats = useMemo(() => {
+    const tag = numbers.resolvedOptions().locale;
+    return {
+      day: new Intl.DateTimeFormat(tag, {
+        dateStyle: 'long',
+        calendar: 'gregory',
+        timeZone: 'UTC',
+      }),
+      month: new Intl.DateTimeFormat(tag, { month: 'short', calendar: 'gregory', timeZone: 'UTC' }),
+    };
+  }, [numbers]);
+  const descriptions = useMemo(() => {
+    validateDays(days);
+    return new Map(
+      days.map(({ date, count, description }) => [
+        date,
+        description?.trim() ||
+          formats.day.format(new Date(date)) +
+            ' — ' +
+            (count === 0
+              ? 'No changes'
+              : numbers.format(count) + (count === 1 ? ' change' : ' changes')),
+      ]),
+    );
+  }, [days, formats, numbers]);
+  const [value, change] = useControllableState<string | null>({
+    value: controlled,
+    defaultValue,
+    onChange: onValueChange,
+  });
   const container = useRef<HTMLDivElement>(null);
+  const rootRef = useMemo(() => mergeRefs(container, ref), [ref]);
   const [width, setWidth] = useState(0);
-  const buttons = useRef(new Map<string, HTMLButtonElement>());
+  const buttons = useVizButtons([...descriptions.keys()]);
   const [cursor, setCursor] = useState<string | null>(null);
-  const [tip, setTip] = useState<HTMLButtonElement | null>(null);
+  const [tip, setTip] = useState<{ date: string; node: HTMLButtonElement } | null>(null);
+  const tipLabel = tip ? descriptions.get(tip.date) : undefined;
   const first = days[0]?.date;
   const last = days.at(-1)?.date;
   const offset = first ? (new Date(first).getUTCDay() + 6) % 7 : 0;
   const weeks = Math.ceil((days.length + offset) / 7);
   const [inside, setInside] = useState(false);
   const entry = [inside ? cursor : null, value, cursor, last].find(
-    (key) => key && days.some((day) => day.date === key),
+    (key) => key && descriptions.has(key),
   );
-  useEffect(() => {
+  useIsoLayoutEffect(() => {
+    if (tip && !tip.node.isConnected) {
+      // Focus recovery may already have scheduled a hint for the next day.
+      setTip((current) => (current === tip ? null : current));
+    }
+  }, [tip, days]);
+  useIsoLayoutEffect(() => {
     const node = container.current;
     if (!node || typeof ResizeObserver === 'undefined') {
       return;
@@ -125,21 +103,25 @@ export function CalendarHeatmap({
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
-  const { layout, columns, bands, monthLabels } = calendarLayout(
-    days,
-    offset,
-    weeks,
-    width,
-    formatMonth,
+  const { layout, columns, bands, monthLabels } = useMemo(
+    () =>
+      calendarLayout(
+        days,
+        offset,
+        weeks,
+        width,
+        formatMonth ?? ((date) => formats.month.format(new Date(date))),
+      ),
+    [days, offset, weeks, width, formatMonth, formats],
   );
   return (
-    <div {...subject} className="viz-calendar" ref={container}>
+    <div {...subject} className={cx('unica-calendar-heatmap', className)} ref={rootRef}>
       {!days.length ? (
-        'No activity data'
+        emptyMessage
       ) : (
         <div
-          className="viz-calendar-period"
-          style={{ '--viz-columns': columns } as React.CSSProperties}
+          className="unica-calendar-heatmap-period"
+          style={{ '--_calendar-heatmap-columns': columns } as CSSProperties}
         >
           <div
             role="grid"
@@ -150,18 +132,18 @@ export function CalendarHeatmap({
                 setInside(false);
               }
             }}
-            className="viz-calendar-grid"
+            className="unica-calendar-heatmap-grid"
             style={{
               gridTemplateRows: Array.from(
                 { length: bands },
-                () => '30px repeat(7, var(--viz-cell))',
+                () => '30px repeat(7, var(--_calendar-heatmap-cell))',
               ).join(' '),
             }}
           >
             {monthLabels.map(({ col, band, length, end, label: month, date }) => (
               <span
                 key={date}
-                className="viz-calendar-month"
+                className="unica-calendar-heatmap-month"
                 aria-hidden="true"
                 style={{
                   gridColumn: end ? length + 1 : col + 2,
@@ -177,8 +159,8 @@ export function CalendarHeatmap({
                 (day, row) =>
                   row % 2 === 0 && (
                     <span
-                      key={band + day}
-                      className="viz-calendar-label"
+                      key={band * 7 + row}
+                      className="unica-calendar-heatmap-label"
                       aria-hidden="true"
                       style={{ gridColumn: 1, gridRow: 8 * band + row + 2 }}
                     >
@@ -187,8 +169,8 @@ export function CalendarHeatmap({
                   ),
               ),
             )}
-            {weekdays.map((weekday, row) => (
-              <div role="row" key={weekday} className="viz-calendar-weekday">
+            {weekdays.map((_, row) => (
+              <div role="row" key={row} className="unica-calendar-heatmap-weekday">
                 {layout.map(({ band, col }, week) => {
                   const i = week * 7 + row - offset;
                   const day = days[i];
@@ -199,42 +181,31 @@ export function CalendarHeatmap({
                     );
                   }
                   const { date, count } = day;
-                  const description =
-                    day.description ??
-                    dayFormat.format(new Date(date)) +
-                      ' — ' +
-                      (count === 0 ? 'No changes' : count + (count === 1 ? ' change' : ' changes'));
+                  const description = descriptions.get(date);
                   return (
                     <div key={date} role="gridcell" style={position} aria-selected={value === date}>
                       <button
                         type="button"
-                        className="viz-calendar-day"
-                        ref={(node) => {
-                          if (node) {
-                            buttons.current.set(date, node);
-                          } else {
-                            buttons.current.delete(date);
-                          }
-                        }}
-                        data-level={level(count, thresholds)}
-                        data-testid={day.testId}
+                        className="unica-calendar-heatmap-day"
+                        ref={buttons.register(date, i)}
+                        data-unica-calendar-heatmap-level={level(count, thresholds)}
                         aria-pressed={value === date}
                         aria-label={description}
                         tabIndex={date === entry ? 0 : -1}
                         onClick={() => {
                           setCursor(date);
-                          onValueChange(date === value ? null : date);
+                          change(date === value ? null : date);
                         }}
                         onFocus={(e) => {
                           setCursor(date);
                           if (e.currentTarget.matches(':focus-visible')) {
-                            setTip(e.currentTarget);
+                            setTip({ date, node: e.currentTarget });
                           }
                         }}
                         onBlur={() => setTip(null)}
-                        onPointerMove={(e) => {
-                          if (e.pointerType === 'mouse' && tip !== e.currentTarget) {
-                            setTip(e.currentTarget);
+                        onPointerEnter={(e) => {
+                          if (e.pointerType === 'mouse') {
+                            setTip({ date, node: e.currentTarget });
                           }
                         }}
                         onPointerLeave={(e) => {
@@ -246,7 +217,9 @@ export function CalendarHeatmap({
                           }
                         }}
                         onKeyDown={(e) => {
-                          if (e.key === 'Escape') {
+                          if (e.key === 'Escape' && tip) {
+                            e.preventDefault();
+                            e.stopPropagation();
                             setTip(null);
                             return;
                           }
@@ -269,7 +242,7 @@ export function CalendarHeatmap({
                           if (!target) {
                             return;
                           }
-                          const button = buttons.current.get(target.date);
+                          const button = buttons.get(target.date);
                           button?.focus({ preventScroll: true });
                           button?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
                         }}
@@ -280,21 +253,21 @@ export function CalendarHeatmap({
               </div>
             ))}
           </div>
-          <div className="viz-calendar-legend" aria-label={label}>
-            {summary && <div className="viz-calendar-summary">{summary}</div>}
-            <div className="viz-calendar-ranges">
+          <div className="unica-calendar-heatmap-legend">
+            {summary && <div className="unica-calendar-heatmap-summary">{summary}</div>}
+            <div className="unica-calendar-heatmap-ranges">
               {legend(thresholds).map((range, i) => (
                 <span key={range}>
-                  <i data-level={i} />
+                  <i data-unica-calendar-heatmap-level={i} />
                   {range}
                 </span>
               ))}
             </div>
           </div>
           <Tooltip
-            anchor={tip}
-            label={tip?.getAttribute('aria-label') ?? ''}
-            open={!!tip}
+            anchor={tip?.node ?? null}
+            label={tipLabel ?? ''}
+            open={!!tipLabel}
             onOpenChange={(open) => {
               if (!open) {
                 setTip(null);

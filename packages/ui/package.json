@@ -34,6 +34,18 @@
       "types": "./dist/styles.d.ts",
       "default": "./dist/style.css"
     },
+    "./viz": {
+      "react-server": {
+        "types": "./dist/viz-server.d.mts",
+        "default": "./dist/viz-server.mjs"
+      },
+      "types": "./dist/viz.d.mts",
+      "default": "./dist/viz.mjs"
+    },
+    "./viz.css": {
+      "types": "./dist/styles.d.ts",
+      "default": "./dist/viz.css"
+    },
     "./package.json": "./package.json"
   },
   "peerDependencies": {
@@ -46,10 +58,10 @@
     "format": "prettier --write . \"!package.json\" \"!package-lock.json\" \"!dist/**\" \"!release/**\" \"!coverage/**\"",
     "lint": "eslint --max-warnings 0 .",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.test.json",
-    "typecheck:dist": "tsc --ignoreConfig --noEmit --strict --module NodeNext --target ES2024 --types react dist/index.d.mts dist/server.d.mts",
+    "typecheck:dist": "tsc --ignoreConfig --noEmit --strict --module NodeNext --target ES2024 --types react dist/index.d.mts dist/server.d.mts dist/viz.d.mts dist/viz-server.d.mts",
     "fix": "npm run format && eslint --max-warnings 0 --fix . && npm run format",
     "test": "vitest run --config vitest.config.mjs",
-    "build": "tsdown && npm run typecheck:dist && node scripts/verify-dist-css.mjs && node scripts/verify-client-realm.mjs && devkit-verify --pack && node --conditions=react-server --input-type=module -e \"import { THEME_PRESETS, defineGlyph, getUnicaRootProps } from '@docouno/unica'; if (!THEME_PRESETS.length || !defineGlyph(() => null)['~unica.glyph'] || getUnicaRootProps({ theme: 'frost-dark' })['data-theme'] !== 'frost-dark' || Object.keys(getUnicaRootProps()).length !== 0) process.exit(1)\"",
+    "build": "tsdown && npm run typecheck:dist && node scripts/verify-dist-css.mjs && node scripts/verify-client-realm.mjs && node scripts/verify-viz.mjs && devkit-verify --pack && node --conditions=react-server --input-type=module -e \"import { THEME_PRESETS, defineGlyph, getUnicaRootProps } from '@docouno/unica'; if (!THEME_PRESETS.length || !defineGlyph(() => null)['~unica.glyph'] || getUnicaRootProps({ theme: 'frost-dark' })['data-theme'] !== 'frost-dark' || Object.keys(getUnicaRootProps()).length !== 0) process.exit(1)\"",
     "package": "devkit-pack"
   },
   "devDependencies": {

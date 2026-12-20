@@ -1,0 +1,64 @@
+import { useState, type ReactElement } from 'react';
+import { AllocationBar, CalendarHeatmap, Meter, type AllocationItem } from '@docouno/unica/viz';
+import '@docouno/unica/viz.css';
+
+const items: AllocationItem[] = [
+  { id: 'a', label: 'Images', series: 1, value: 20 },
+  { id: 'b', label: 'Video', series: 2, value: 0 },
+  { id: 'c', label: 'Audio', series: 3, value: 60 },
+  { id: 'd', label: 'Text', series: 4, value: 0.01 },
+];
+const days = Array.from({ length: 365 }, (_, index) => ({
+  date: new Date(Date.UTC(2024, 0, index + 1)).toISOString().slice(0, 10),
+  count: index % 9,
+}));
+
+export default function Viz(): ReactElement {
+  const [trim, setTrim] = useState(false);
+  const [revision, setRevision] = useState(0);
+  const [selected, select] = useState<string[]>([]);
+  const [escaped, setEscaped] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        setSubmitted(true);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') {
+          setEscaped(true);
+        }
+      }}
+    >
+      <fieldset style={{ minInlineSize: 0, margin: 0, padding: 0, border: 0 }}>
+        <AllocationBar
+          items={trim ? items.slice(1) : items}
+          label="Usage"
+          max={100}
+          selectionMode="multiple"
+          value={selected}
+          onValueChange={select}
+        />
+        <Meter label="Bandwidth" value={120} max={100} unit="GB" />
+        <CalendarHeatmap
+          label="Activity"
+          defaultValue="2024-02-29"
+          days={(trim ? days.slice(1) : days).map((day) => ({
+            ...day,
+            count: day.count + revision,
+          }))}
+        />
+      </fieldset>
+      <button type="button" onClick={() => setTrim(true)}>
+        Shorten
+      </button>
+      <button type="button" onClick={() => setRevision((n) => n + 1)}>
+        Refresh
+      </button>
+      <output>
+        {[selected.join(','), escaped ? 'escaped' : '', submitted ? 'submitted' : ''].join('|')}
+      </output>
+    </form>
+  );
+}

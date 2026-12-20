@@ -1,17 +1,18 @@
 import { Stack, Text } from '@docouno/unica';
-import { Meter } from '../../prototypes/meter/meter.proto.js';
+import { Meter } from '@docouno/unica/viz';
 import { defineComponent } from '../../workbench/types.js';
 import { withOverlaySurface } from '../shared/with-overlay-surface.js';
 
 export default defineComponent({
   id: 'meter',
   title: 'Meter',
-  status: 'Proto',
+  status: 'UI',
   category: 'Data',
   summary: 'A compact weight or reading against a known limit.',
   props: {
     value: {
       kind: 'number',
+      publicType: 'number | null',
       default: 32,
       examples: [0, 32, 100, 125],
       group: 'Content',
@@ -20,6 +21,7 @@ export default defineComponent({
     max: { kind: 'number', default: 100, group: 'Content', description: 'Positive upper bound.' },
     series: {
       kind: 'enum',
+      publicType: '1 | 2 | 3 | 4 | 5 | 6',
       default: '1',
       choices: [1, 2, 3, 4, 5, 6].map((n) => ({ value: String(n) })),
       group: 'Role',
@@ -43,12 +45,9 @@ export default defineComponent({
       excluded={values.excluded}
     />
   )),
-  code: ({
-    value,
-    max,
-    series,
-    excluded,
-  }) => `import { Meter } from '../../prototypes/meter/meter.proto.js';
+  code: ({ value, max, series, excluded }) => `import '@docouno/unica/styles.css';
+import '@docouno/unica/viz.css';
+import { Meter } from '@docouno/unica/viz';
 <Meter label="Storage" unit="GB" value={${value}} max={${max}} series={${series}} excluded={${excluded}} />`,
   states: [{ id: 'limits', title: 'Reading and inclusion', rows: 'value', cols: 'excluded' }],
   cases: [
@@ -98,7 +97,11 @@ export default defineComponent({
         ),
         'border-box',
       ),
-      code: `<Stack gap={8}>
+      code: `import '@docouno/unica/styles.css';
+import '@docouno/unica/viz.css';
+import {Stack, Text} from '@docouno/unica';
+import {Meter} from '@docouno/unica/viz';
+<Stack gap={8}>
         <Text size="body-s">Images</Text><Meter label="Images" value={38} unit="GB" max={100} />
         <Text size="body-s">Audio</Text><Meter label="Audio" value={12} unit="GB" max={100} series={4} />
       </Stack>`,
@@ -117,7 +120,11 @@ export default defineComponent({
         ),
         'border-box',
       ),
-      code: '<Stack gap={4}><Text size="body-s">Monthly queries</Text><Meter label="Monthly queries" value={1250} max={1000} series={2} /></Stack>',
+      code: `import '@docouno/unica/styles.css';
+import '@docouno/unica/viz.css';
+import {Stack, Text} from '@docouno/unica';
+import {Meter} from '@docouno/unica/viz';
+<Stack gap={4}><Text size="body-s">Monthly queries</Text><Meter label="Monthly queries" value={1250} max={1000} series={2} /></Stack>`,
     },
   ],
 });

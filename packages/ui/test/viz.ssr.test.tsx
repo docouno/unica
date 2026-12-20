@@ -1,0 +1,24 @@
+// @vitest-environment node
+
+import { renderToString } from 'react-dom/server';
+import { expect, it } from 'vitest';
+import { AllocationBar, CalendarHeatmap, Meter } from '../src/viz.js';
+
+it('renders stable readings and an initial calendar without browser measurements', () => {
+  const markup = renderToString(
+    <>
+      <AllocationBar
+        items={[{ id: 'files', label: 'Files', series: 1, value: 30 }]}
+        label="Usage"
+        max={100}
+      />
+      <CalendarHeatmap label="Builds" days={[{ date: '0001-01-01', count: 0 }]} />
+      <Meter label="Bandwidth" value={2} max={3} />
+    </>,
+  );
+  expect(markup).toContain('70 available');
+  expect(markup).toContain('role="grid"');
+  expect(markup).toContain('January 1, 1 — No changes');
+  expect(markup.match(/tabindex="0"/gi)).toHaveLength(1);
+  expect(markup).toContain('aria-valuetext="2 of 3"');
+});

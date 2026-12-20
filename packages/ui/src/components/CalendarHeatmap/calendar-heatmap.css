@@ -1,0 +1,176 @@
+@layer unica.components {
+  .unica-calendar-heatmap {
+    container-type: inline-size;
+    inline-size: 100%;
+    min-inline-size: 0;
+    text-align: start;
+    font-size: var(--text-size-caption-m);
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+    color: var(--fg-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  /* Short periods stop growing once a day reaches 22px. */
+  .unica-calendar-heatmap-period {
+    max-inline-size: calc(32px + var(--_calendar-heatmap-columns) * 22px);
+  }
+  .unica-calendar-heatmap-grid {
+    --_calendar-heatmap-padding: 1.5px;
+    --_calendar-heatmap-cell: clamp(
+      12px,
+      calc((100cqi - 32px) / var(--_calendar-heatmap-columns)),
+      22px
+    );
+    display: grid;
+    grid-template-columns: 32px repeat(var(--_calendar-heatmap-columns), minmax(0, 1fr));
+    margin-block-start: -10px;
+  }
+  .unica-calendar-heatmap-weekday {
+    display: contents;
+  }
+  .unica-calendar-heatmap-month {
+    align-self: end;
+    padding-block-end: 3px;
+    white-space: nowrap;
+    max-inline-size: 32px;
+    overflow: hidden;
+  }
+  .unica-calendar-heatmap-label {
+    align-self: center;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .unica-calendar-heatmap-day,
+  .unica-calendar-heatmap-legend i {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    border-radius: calc(2px * var(--radius-factor));
+    background-color: color-mix(in srgb, var(--fg-primary) 6%, transparent);
+    padding: 0;
+    border: none;
+    box-sizing: border-box;
+  }
+  .unica-calendar-heatmap [data-unica-calendar-heatmap-level='1'] {
+    background-color: color-mix(in srgb, var(--accent-signal) 30%, var(--bg-surface-subtle));
+  }
+  .unica-calendar-heatmap [data-unica-calendar-heatmap-level='2'] {
+    background-color: color-mix(in srgb, var(--accent-signal) 52%, var(--bg-surface-subtle));
+  }
+  .unica-calendar-heatmap [data-unica-calendar-heatmap-level='3'] {
+    background-color: color-mix(in srgb, var(--accent-signal) 78%, var(--bg-surface-subtle));
+  }
+  .unica-calendar-heatmap [data-unica-calendar-heatmap-level='4'] {
+    background-color: var(--accent-signal);
+  }
+  .unica-calendar-heatmap-day {
+    /* Leave the space between adjacent tiles clickable without extending the grid. */
+    padding: var(--_calendar-heatmap-padding);
+    border-radius: calc((2px + var(--_calendar-heatmap-padding)) * var(--radius-factor));
+    background-clip: content-box;
+    cursor: pointer;
+    position: relative;
+    scroll-margin-block: 4px;
+  }
+  @media (hover: hover) {
+    .unica-calendar-heatmap-day:hover {
+      outline: 1px solid var(--fg-muted);
+      outline-offset: 0;
+    }
+  }
+  .unica-calendar-heatmap [aria-selected='true'] button {
+    outline: 1.5px solid var(--fg-primary);
+    outline-offset: 0;
+    z-index: 1;
+  }
+  .unica-calendar-heatmap .unica-calendar-heatmap-day:focus-visible {
+    z-index: 2;
+    outline: 2px solid var(--focus-ring-color);
+    outline-offset: 0;
+  }
+  /* The focus ring takes the outline, so retain a distinct selection mark. */
+  .unica-calendar-heatmap [aria-selected='true'] button:focus-visible::after {
+    box-sizing: content-box;
+    content: '';
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    inline-size: 3px;
+    block-size: 3px;
+    border: 1px solid var(--bg-surface);
+    border-radius: var(--radius-full);
+    background: var(--fg-primary);
+  }
+  .unica-calendar-heatmap-legend,
+  .unica-calendar-heatmap-ranges,
+  .unica-calendar-heatmap-ranges > span {
+    display: flex;
+    align-items: center;
+  }
+  .unica-calendar-heatmap-legend {
+    gap: 6px 10px;
+    flex-wrap: wrap;
+    justify-content: end;
+    margin-block-start: var(--space-12);
+  }
+  .unica-calendar-heatmap-ranges {
+    gap: 6px 10px;
+    flex-wrap: wrap;
+  }
+  .unica-calendar-heatmap-ranges > span {
+    gap: 4px;
+    direction: ltr;
+  }
+  .unica-calendar-heatmap-legend i {
+    inline-size: 10px;
+    block-size: 10px;
+  }
+  .unica-calendar-heatmap-summary {
+    margin-inline-end: auto;
+  }
+  @container (width < 620px) {
+    .unica-calendar-heatmap-grid {
+      --_calendar-heatmap-padding: 1px;
+    }
+    .unica-calendar-heatmap-ranges {
+      column-gap: 7px;
+    }
+  }
+  @container (width < 272px) {
+    .unica-calendar-heatmap-legend {
+      justify-content: start;
+    }
+    .unica-calendar-heatmap-summary {
+      flex-basis: 100%;
+    }
+  }
+  @media (forced-colors: active) {
+    .unica-calendar-heatmap [data-unica-calendar-heatmap-level] {
+      forced-color-adjust: none;
+      border: 1px solid CanvasText;
+      background-color: Canvas;
+    }
+    .unica-calendar-heatmap [data-unica-calendar-heatmap-level='0'] {
+      border: 1px dotted GrayText;
+    }
+    .unica-calendar-heatmap [data-unica-calendar-heatmap-level='2'] {
+      border-width: 3px;
+    }
+    .unica-calendar-heatmap [data-unica-calendar-heatmap-level='3'] {
+      border: 3px double CanvasText;
+    }
+    .unica-calendar-heatmap [data-unica-calendar-heatmap-level='4'] {
+      background-color: CanvasText;
+    }
+    .unica-calendar-heatmap [aria-selected='true'] button {
+      outline-color: Highlight;
+    }
+    .unica-calendar-heatmap .unica-calendar-heatmap-day:focus-visible {
+      outline-color: CanvasText;
+    }
+    .unica-calendar-heatmap [aria-selected='true'] button:focus-visible::after {
+      border-color: Canvas;
+      background: CanvasText;
+    }
+  }
+}

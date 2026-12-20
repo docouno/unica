@@ -1,0 +1,265 @@
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { createRef } from 'react';
+import { hydrateRoot } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
+import { afterEach, expect, it, vi } from 'vitest';
+import { UnicaProvider } from '../src/index.js';
+import { AllocationBar, CalendarHeatmap, Meter, type AllocationItem } from '../src/viz.js';
+
+afterEach(cleanup);
+
+const items: AllocationItem[] = [
+  { id: 'zero', value: 0, label: 'Empty', series: 1 },
+  { id: 'data', value: 75, label: 'Data', series: 2, excluded: 30 },
+  { id: 'media', value: 50, label: 'Media', series: 4 },
+];
+const budget = { label: 'Budget', items, max: 100 };
+const days = [
+  { date: '2024-02-28', count: 0 },
+  { date: '2024-02-29', count: 1 },
+  { date: '2024-03-01', count: 8, description: 'March 1, eight builds' },
+];
+
+it('distinguishes an empty measurement, missing range, excess and an excluded request', () => {
+  const ref = createRef<HTMLSpanElement>();
+  const { rerender } = render(<Meter ref={ref} label="Usage" value={0} max={10} />);
+  const meter = screen.getByRole('meter', { name: 'Usage' });
+  expect(ref.current).toBe(meter);
+  expect(meter.getAttribute('aria-valuenow')).toBe('0');
+  expect(meter.querySelector<HTMLElement>('.unica-meter-track > span')?.style.inlineSize).toBe(
+    '0%',
+  );
+  rerender(<Meter label="Usage" value={11} max={10} unit="GB" />);
+  expect(meter.getAttribute('aria-valuenow')).toBe('10');
+  expect(meter.getAttribute('aria-valuetext')).toBe('11 GB of 10 GB Over limit');
+  rerender(<Meter label="Usage" value={11} max={10} excluded statusInRow />);
+  expect(meter.getAttribute('aria-valuetext')).toBe('11 of 10 Excluded');
+  expect(meter.textContent).toBe('11');
+  for (const [value, max] of [
+    [null, 10],
+    [NaN, 10],
+    [-1, 10],
+    [0, 0],
+    [1, Infinity],
+  ] as const) {
+    rerender(<Meter label="Usage" value={value} max={max} />);
+    expect(screen.queryByRole('meter')).toBeNull();
+    expect(screen.getByRole('img', { name: 'Usage, unavailable' }).textContent).toBe('—');
+    expect(meter.hasAttribute('aria-valuenow')).toBe(false);
+  }
+});
+
+it('shares the provider locale, accepts local copy and honors explicit reading overrides', () => {
+  render(
+    <UnicaProvider locale="de-DE">
+      <Meter label="Disk" value={1000.5} max={2000} messages={{ of: 'von' }} />
+      <Meter label="Audio" value={11} max={10} caption="Eleven" valueText="Quota exceeded" />
+      <AllocationBar
+        {...budget}
+        max={2000}
+        messages={{ available: (n) => n + ' frei', excluded: (n) => n + ' extra' }}
+      />
+    </UnicaProvider>,
+  );
+  expect(screen.getByRole('meter', { name: 'Disk' }).getAttribute('aria-valuetext')).toBe(
+    '1.000,5 von 2.000',
+  );
+  expect(screen.getByRole('meter', { name: 'Audio' }).getAttribute('aria-valuetext')).toBe(
+    'Quota exceeded',
+  );
+  expect(screen.getByText('Eleven')).toBeTruthy();
+  expect(screen.getByText('1.875 frei')).toBeTruthy();
+  expect(screen.getAllByText('30 extra')).toHaveLength(2);
+});
+
+it('renders a passive distribution with no synthetic zero segment or unaccounted excess', () => {
+  const ref = createRef<HTMLDivElement>();
+  render(
+    <AllocationBar
+      {...budget}
+      ref={ref}
+      className="distribution"
+      formatValue={(n, item) => item.id + ' ' + n}
+    />,
+  );
+  expect(ref.current?.classList.contains('distribution')).toBe(true);
+  expect(screen.queryByRole('button')).toBeNull();
+  expect(screen.getAllByRole('listitem')).toHaveLength(3);
+  expect(screen.getByText('zero 0')).toBeTruthy();
+  expect(screen.getByText('25 over limit')).toBeTruthy();
+  expect(screen.getAllByText('30 excluded')).toHaveLength(2);
+  const widths = Array.from(
+    ref.current?.querySelectorAll<HTMLElement>('.unica-allocation-bar-scale > span') ?? [],
+    (node) => node.style.inlineSize,
+  );
+  expect(widths).toEqual(['60%', '40%', '20%']);
+});
+
+it('normalizes keys and respects a controlled filter that declines a change', () => {
+  const change = vi.fn();
+  const { rerender } = render(
+    <AllocationBar
+      {...budget}
+      selectionMode="multiple"
+      value={['missing', 'data', 'data']}
+      onValueChange={change}
+    />,
+  );
+  const empty = screen.getByRole('button', { name: /Empty/ });
+  const data = screen.getByRole('button', { name: /Data/ });
+  fireEvent.click(empty);
+  expect(change).toHaveBeenLastCalledWith(['data', 'zero']);
+  expect(empty.getAttribute('aria-pressed')).toBe('false');
+  expect(data.getAttribute('aria-pressed')).toBe('true');
+  rerender(
+    <AllocationBar
+      {...budget}
+      selectionMode="single"
+      value={['data', 'zero']}
+      onValueChange={change}
+    />,
+  );
+  fireEvent.click(empty);
+  expect(change).toHaveBeenLastCalledWith(['zero']);
+  fireEvent.click(data);
+  expect(change).toHaveBeenLastCalledWith([]);
+});
+
+it('keeps filter state outside native form submission and reset', () => {
+  const change = vi.fn();
+  const submit = vi.fn();
+  const { container } = render(
+    <form onSubmit={submit}>
+      <AllocationBar
+        {...budget}
+        selectionMode="multiple"
+        defaultValue={['zero']}
+        onValueChange={change}
+      />
+      <CalendarHeatmap label="Builds" days={days} />
+    </form>,
+  );
+  fireEvent.click(screen.getByRole('button', { name: /Media/ }));
+  expect(change).toHaveBeenLastCalledWith(['zero', 'media']);
+  const day = screen.getByRole('button', { name: /February 28/ });
+  fireEvent.click(day);
+  const form = container.querySelector('form')!;
+  expect([...new FormData(form)]).toEqual([]);
+  form.reset();
+  expect(screen.getAllByRole('button', { pressed: true })).toHaveLength(3);
+  fireEvent.click(day);
+  expect(day.getAttribute('aria-pressed')).toBe('false');
+  expect(submit).not.toHaveBeenCalled();
+});
+
+it('keeps missing calendar cells inert and reports ISO dates across a leap day', () => {
+  const ref = createRef<HTMLDivElement>();
+  const change = vi.fn();
+  const { rerender } = render(
+    <CalendarHeatmap
+      ref={ref}
+      label="Builds"
+      days={days}
+      value="2024-02-29"
+      onValueChange={change}
+      weekdays={['M', 'T', 'W', 'T', 'F', 'S', 'S']}
+      thresholds={[2, 3, 4]}
+    />,
+  );
+  expect(ref.current?.querySelectorAll('[aria-disabled=true]')).toHaveLength(4);
+  expect(screen.getByText('4+')).toBeTruthy();
+  const leap = screen.getByRole('button', { name: 'February 29, 2024 — 1 change' });
+  expect(leap.tabIndex).toBe(0);
+  fireEvent.click(leap);
+  expect(change).toHaveBeenLastCalledWith(null);
+  fireEvent.click(screen.getByRole('button', { name: 'March 1, eight builds' }));
+  expect(change).toHaveBeenLastCalledWith('2024-03-01');
+  expect(leap.getAttribute('aria-pressed')).toBe('true');
+  rerender(<CalendarHeatmap label="Builds" days={[]} value={null} emptyMessage="No readings" />);
+  expect(screen.queryByRole('grid')).toBeNull();
+  expect(screen.getByText('No readings')).toBeTruthy();
+});
+
+it('rejects invalid scales, ambiguous categories and gaps instead of shifting the data', () => {
+  expect(() => render(<AllocationBar {...budget} max={0} />)).toThrow(RangeError);
+  expect(() => render(<AllocationBar {...budget} items={items.concat(items)} />)).toThrow(
+    TypeError,
+  );
+  expect(() =>
+    render(<AllocationBar {...budget} items={[{ ...items[0]!, value: NaN }]} />),
+  ).toThrow(RangeError);
+  expect(() => render(<CalendarHeatmap label="Days" days={days} thresholds={[2, 2, 5]} />)).toThrow(
+    RangeError,
+  );
+  for (const period of [
+    [days[0]!, days[2]!],
+    [{ date: '2025-02-29', count: 1 }],
+    [{ date: '2025-02-28', count: -1 }],
+  ]) {
+    expect(() => render(<CalendarHeatmap label="Days" days={period} />)).toThrow(RangeError);
+  }
+});
+
+it('hydrates the legend, grid and measurement in place before layout measurement', () => {
+  const view = (
+    <>
+      <AllocationBar {...budget} selectionMode="single" onValueChange={vi.fn()} />
+      <CalendarHeatmap label="Builds" days={days} defaultValue="2024-02-29" />
+      <Meter label="Bandwidth" value={2} max={3} />
+    </>
+  );
+  const host = document.createElement('div');
+  host.innerHTML = renderToString(view);
+  const nodes = [...host.querySelectorAll('button, [role="meter"]')];
+  const onRecoverableError = vi.fn();
+  const errors = vi.spyOn(console, 'error');
+  let root: ReturnType<typeof hydrateRoot> | undefined;
+  try {
+    act(() => {
+      root = hydrateRoot(host, view, { onRecoverableError });
+    });
+    const hydrated = host.querySelectorAll('button, [role="meter"]');
+    expect(hydrated).toHaveLength(7);
+    nodes.forEach((node, i) => expect(hydrated[i]).toBe(node));
+    expect(onRecoverableError).not.toHaveBeenCalled();
+    expect(errors).not.toHaveBeenCalled();
+  } finally {
+    act(() => root?.unmount());
+    errors.mockRestore();
+  }
+});
+
+it('compares decimal shares and exclusions at the exact limit and reports the real difference', () => {
+  const fractional: AllocationItem[] = [
+    { id: 'a', label: 'First', value: 0.1, excluded: 0.2, series: 1 },
+    { id: 'b', label: 'Second', value: 0.2, excluded: 0.1, series: 2 },
+  ];
+  const { container, rerender } = render(
+    <AllocationBar label="Capacity" items={fractional} max={0.3} />,
+  );
+  expect(screen.getByText('0 available')).toBeTruthy();
+  expect(screen.getByText('0.3 excluded')).toBeTruthy();
+  expect(container.querySelector('.unica-allocation-bar-excess')).toBeNull();
+  rerender(<AllocationBar label="Capacity" items={fractional} max={0.2999999} />);
+  expect(screen.getByText('0.0000001 over limit')).toBeTruthy();
+  expect(container.querySelector('.unica-allocation-bar-excess')).not.toBeNull();
+});
+
+it('retains the actual reading for very small quantities', () => {
+  render(<Meter label="Samples" value={1e-21} max={2e-21} locale="und" />);
+  expect(screen.getByRole('meter').getAttribute('aria-valuetext')).toBe(
+    '0.000000000000000000001 of 0.000000000000000000002',
+  );
+});
+
+it('keeps localized month boundaries aligned with the Gregorian grid', () => {
+  render(<CalendarHeatmap label="Builds" days={days} locale="fa-IR" />);
+  const date = new Intl.DateTimeFormat('fa-IR', {
+    dateStyle: 'long',
+    calendar: 'gregory',
+    timeZone: 'UTC',
+  }).format(new Date('2024-02-29'));
+  expect(
+    screen.getByRole('button', { pressed: false, name: (name) => name.startsWith(date) }),
+  ).toBeTruthy();
+});

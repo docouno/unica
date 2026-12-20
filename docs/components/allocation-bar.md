@@ -2,6 +2,40 @@
 
 Show how a few categories share a capacity or contribute to a total. Use stable IDs and series assignments so the same category keeps its color across filters. Use Meter for a single reading and Progress for a running operation.
 
+## Usage
+
+Load the two stylesheets once, in this order. In a React Server Components app, import the component in a client module.
+
+```tsx
+import '@docouno/unica/styles.css';
+import '@docouno/unica/viz.css';
+import { AllocationBar } from '@docouno/unica/viz';
+
+const storage = [
+  { id: 'media', label: 'Media', value: 72, series: 2 },
+  { id: 'files', label: 'Documents', value: 18, series: 4 },
+] as const;
+
+export function Capacity({ filter }: { filter: (ids: string[]) => void }) {
+  return (
+    <AllocationBar
+      label="Storage"
+      items={storage}
+      max={200}
+      unit="GB"
+      selectionMode="multiple"
+      onValueChange={filter}
+    />
+  );
+}
+```
+
+`AllocationBarProps` accepts a `ref` to the root div. Supply a descriptive `label`, a positive finite `max` and an array of `AllocationItem` records. Each needs a unique nonblank `id`, a `label`, a nonnegative `value` and a `series` from 1 to 6. Optional `excluded` amounts must also be nonnegative. Invalid IDs, amounts, totals or limits throw. Keep all quantities in the same `unit`.
+
+The default `selectionMode="none"` has a passive legend. Choose `single` or `multiple` and provide `onValueChange(ids)` to enable filtering. Use `defaultValue` for the initial IDs or `value` to control every update. Both modes use arrays. Unknown and duplicate IDs are ignored. Single selection uses the first known ID. Buttons respect a disabled fieldset. The filter neither submits a form value nor resets with a form. Control it in the parent when a form should reset it.
+
+Use `locale` to override the provider locale (fallback `en-US`). The optional `messages` object accepts `limit(amount, unit)`, `available(amount)`, `overLimit(amount)` and `excluded(amount)` functions with formatted strings. Supply a `summary` to replace the heading and balance. `formatValue(amount, item)` customizes each figure. Keep its content readable and free of interactive children.
+
 ## Reading the scale
 
 Lead with the total in heading-l and its limit in smaller type on the same baseline. Show the available amount and any exclusions alongside them. The summary wraps above the track on narrow screens.
@@ -18,14 +52,10 @@ Start the legend at the same edge as the track. Each group takes its content wid
 
 ## Filtering by category
 
-Omit `onValueChange` for a passive list with no tab stops. For filtering, start with an empty array of IDs in `value`. An empty selection shows all details. The host keeps the full distribution in `items` and shows matching sections in their original order. Filtering leaves the total and the scale intact.
+For a controlled filter, initialize `value` to an empty array of IDs. An empty selection shows all details. The host keeps the full distribution in `items` and shows matching sections in their original order. Filtering leaves the total and the scale intact.
 
-In `multiple` mode (the default), each category toggles independently. For example, selecting Role followed by Project shows both sections. Selecting Role again leaves Project. In `single` mode, choosing another category replaces the previous selection. In both modes, deselecting the last category or pressing Escape inside the legend clears the filter.
+In `multiple` mode, each category toggles independently. For example, selecting Role followed by Project shows both sections. Selecting Role again leaves Project. In `single` mode, choosing another category replaces the previous selection. In both modes, deselecting the last category or pressing Escape inside the legend clears the filter.
 
 Tab reaches each legend button, including zero and tiny shares. Click, Enter or Space toggles a category. Clicking a segment also focuses its legend button. Each button exposes its own pressed state. Only the background changes on selection. Keep the label and marker intact. In forced colors, use the system selection background and text colors. Reserve the outer ring for keyboard focus.
 
 At rest, all segments have full intensity. During selection, hover or keyboard focus, the selected and inspected segments stay bright together. The others dim. Inspecting a group leaves the filter untouched. Emphasis fades over 120ms and changes immediately with reduced motion.
-
-## Preview scope
-
-Open the Session context scene to try an all-or-nothing budget. Turning off Review checklist lets Research notebook fit. The host owns the policy and the choice of which detail rows to display. The playground uses English formatting, nonnegative amounts and positive limits. The module path and types will be finalized at delivery.

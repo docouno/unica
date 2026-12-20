@@ -59,7 +59,7 @@ unica/
 
 Read [`docs/README.md`](docs/README.md), [`docs/anatomy.md`](docs/anatomy.md), and [`docs/concepts/feedback-and-errors.md`](docs/concepts/feedback-and-errors.md) before modifying public props, tokens, or specimens.
 
-Add public re-exports to `packages/ui/src/index.ts` (strictly via `./components/<Family>/index.js`) and mirror every exported type 1:1 in `packages/ui/src/server.ts`. Import each family stylesheet from its component module and put 100% of its rules in `@layer unica.components`. The package entry loads `styles.css`, which declares the layer order, reset, tokens, and shared utilities. See [CSS Layers](docs/concepts/themes-and-roles.md#css-layers) and [Component Anatomy](docs/anatomy.md).
+Add public re-exports to `packages/ui/src/index.ts` (strictly via `./components/<Family>/index.js`) and mirror every exported type 1:1 in `packages/ui/src/server.ts`. Optional visualization families use the same barrel rule in `src/viz.ts` and mirror types in `src/viz-server.ts`. Keep their styles in the separate `@docouno/unica/viz.css` entry and register them in `src/viz.css` for the development server. Import each family stylesheet from its component module and put 100% of its rules in `@layer unica.components`. The package entry loads `styles.css`, which declares the layer order, reset, tokens, and shared utilities. See [CSS Layers](docs/concepts/themes-and-roles.md#css-layers) and [Component Anatomy](docs/anatomy.md).
 
 Keep temporary renders, logs, probes, and scratch scripts in a task-specific subdirectory of the Git-ignored `.artifacts/` directory inside the current checkout. `make visual` writes to `.artifacts/visual/`. Do not commit task artifacts or store them outside the checkout.
 
