@@ -3,6 +3,9 @@ import type { ReactElement } from 'react';
 import {
   Avatar,
   Badge,
+  Board,
+  BoardColumn,
+  BoardCard,
   Button,
   Drawer,
   DrawerBody,
@@ -38,7 +41,7 @@ import {
   SlidersHorizontalIcon,
   TableIcon,
 } from '@phosphor-icons/react';
-import { Board, BoardCard } from './board.proto.js';
+import { useBoardDrag } from '@docouno/unica/dnd';
 import { MoveMenu } from './move-menu.js';
 import { useExampleMoves } from './use-example-moves.js';
 import './notes-board.css';
@@ -231,40 +234,49 @@ export function NotesBoard({
     team: !compact && visible.team,
     due: !compact && visible.due,
   };
+  const drag = useBoardDrag({
+    disabled: readOnly,
+    onMove: ({ cardId, columnId }) => move(cardId, columnId),
+  });
   const board = (
-    <Board
-      label="Notes by status"
-      subject={subject}
-      onMove={readOnly ? undefined : move}
-      columns={groups.map((group) => ({
-        ...group,
-        empty: 'No notes',
-        cards: records
-          .filter((note) => note.group === group.id)
-          .map((note) => {
-            const team = show.team && note.team;
-            const due = show.due && note.due;
-            return (
-              <BoardCard
-                key={note.id}
-                cardId={readOnly ? undefined : note.id}
-                title={note.title}
-                onOpen={() => open(note)}
-                actions={!readOnly && <MoveMenu item={note} groups={groups} move={move} />}
-                context={show.area && <Badge size="s">{note.area}</Badge>}
-                footer={
-                  (team || due) && (
-                    <>
-                      {team && <Owner team={team} />}
-                      {due && <Due due={due} />}
-                    </>
-                  )
-                }
-              />
-            );
-          }),
-      }))}
-    />
+    <Board aria-label="Notes by status" ref={drag} {...subject}>
+      {groups.map((group) => (
+        <BoardColumn
+          key={group.id}
+          data-group={group.id}
+          columnId={group.id}
+          title={group.title}
+          status={group.status}
+          headingLevel={sample === 'architecture' ? 3 : 2}
+          empty="No notes"
+        >
+          {records
+            .filter((note) => note.group === group.id)
+            .map((note) => {
+              const team = show.team && note.team;
+              const due = show.due && note.due;
+              return (
+                <BoardCard
+                  key={note.id}
+                  cardId={readOnly ? undefined : note.id}
+                  title={note.title}
+                  onOpen={() => open(note)}
+                  actions={!readOnly && <MoveMenu item={note} groups={groups} move={move} />}
+                  context={show.area && <Badge size="s">{note.area}</Badge>}
+                  footer={
+                    (team || due) && (
+                      <>
+                        {team && <Owner team={team} />}
+                        {due && <Due due={due} />}
+                      </>
+                    )
+                  }
+                />
+              );
+            })}
+        </BoardColumn>
+      ))}
+    </Board>
   );
   return (
     <div ref={root} className="notes-view">
@@ -329,11 +341,7 @@ export function NotesBoard({
                     return (
                       <TableRow key={note.id}>
                         <TableCell>
-                          <button
-                            type="button"
-                            className="board-card-title"
-                            onClick={() => open(note)}
-                          >
+                          <button type="button" className="notes-title" onClick={() => open(note)}>
                             {note.title}
                           </button>
                         </TableCell>

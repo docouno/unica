@@ -7,7 +7,7 @@ import { createLightningCssOptions } from '../../css.config.mjs';
 const CANONICAL_LAYER_ORDER = '@layer unica.base, unica.tokens, unica.components, unica.utilities;';
 
 export default defineConfig({
-  entry: ['src/index.ts', 'src/server.ts'],
+  entry: ['src/index.ts', 'src/server.ts', 'src/dnd.ts'],
   format: ['esm'],
   dts: { isolatedDeclarations: true },
   clean: true,

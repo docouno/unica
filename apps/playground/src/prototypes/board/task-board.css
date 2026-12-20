@@ -1,7 +1,0 @@
-.task-checklist {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-4);
-  margin-inline-start: auto;
-  font-variant-numeric: tabular-nums;
-}

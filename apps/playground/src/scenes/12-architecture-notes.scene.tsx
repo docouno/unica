@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 import { Breadcrumb, BreadcrumbLink, BreadcrumbPage, Text, Title } from '@docouno/unica';
-import { NotesBoard } from '../prototypes/board/notes-board.proto.js';
+import { NotesBoard } from '../examples/board/notes-board.js';
 import { folioSceneHref } from './folio/folio.routes.js';
 import { FolioScene, FolioWorkspace } from './folio/folio.shared.js';
 import { defineFolioWorkspaceScene } from './folio/folio.workbench.js';

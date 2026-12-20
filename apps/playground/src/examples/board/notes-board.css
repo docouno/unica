@@ -29,7 +29,15 @@
 .notes-options {
   gap: var(--space-12);
 }
-.notes-table .board-card-title {
+.notes-table .notes-title {
+  background: none;
+  padding: 0;
+  border: none;
+  text-align: start;
+  font: inherit;
+  font-weight: 550;
+  color: var(--fg-primary);
+  cursor: pointer;
   min-inline-size: 11em;
 }
 .notes-table td:not(:first-child) {

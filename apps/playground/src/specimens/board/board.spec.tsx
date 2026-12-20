@@ -1,26 +1,18 @@
-import { NotesBoard } from '../../prototypes/board/notes-board.proto.js';
-import { TaskBoard } from '../../prototypes/board/task-board.proto.js';
+import { NotesBoard } from '../../examples/board/notes-board.js';
+import { TaskBoard } from '../../examples/board/task-board.js';
 import { defineComponent } from '../../workbench/types.js';
 import { choice, eventProp, toggle } from '../control-props.js';
-import { previewProps } from '../preview-code.js';
+import { boardExample } from './board-example.js';
 import { withOverlaySurface } from '../shared/with-overlay-surface.js';
 import { TeamBoard } from './team-board.js';
 import teamSource from './team-board.tsx?raw';
-
-function example(props: string): string {
-  return `import '@docouno/unica/styles.css';
-import { TaskBoard } from '../../prototypes/board/task-board.proto.js';
-
-export function Example() {
-  return <TaskBoard${props} />;
-}`;
-}
 
 export default defineComponent({
   id: 'board',
   title: 'Board',
   category: 'Data',
-  status: 'Proto',
+  status: 'UI',
+  componentName: 'Board',
   summary:
     'Group cards in columns. Move between groups or choose an exact position within a group.',
   preview: {
@@ -32,7 +24,7 @@ export default defineComponent({
   props: {
     order: choice(
       'Behavior',
-      'Who places a moved card within the destination.',
+      'Choose sorted or manual placement in useBoardDrag.',
       ['sorted', 'manual'],
       'sorted',
     ),
@@ -50,20 +42,20 @@ export default defineComponent({
       ...toggle('Behavior', 'Remove move actions and turn off dragging.'),
       demo: true,
     },
-    onMove: eventProp('Inspect the card, destination and optional insertion anchor.', 'handleMove'),
+    onMove: eventProp(
+      'useBoardDrag requests a move with a stable card, group and optional insertion anchor.',
+      'handleMove',
+      '(move: BoardMove) => void',
+    ),
   },
-  code: (values) => example(previewProps(values)),
+  code: (values) => boardExample(values),
   render: withOverlaySurface(
     ({ values, ctx }) => (
       <TaskBoard
         key={values.sample}
         {...values}
         subject={ctx.subject}
-        onMove={(cardId, columnId, beforeId) =>
-          ctx.action('onMove')(
-            beforeId === undefined ? { cardId, columnId } : { cardId, columnId, beforeId },
-          )
-        }
+        onMove={(move) => ctx.action('onMove')(move)}
       />
     ),
     'border-box',
@@ -170,7 +162,7 @@ export default defineComponent({
       mode: 'live',
       reset: true,
       caption: 'Use the visible menu on a task to choose a group and position. Dragging is off.',
-      code: example(' order="manual" menuOnly'),
+      code: boardExample({ order: 'manual' }, true),
       render: withOverlaySurface(
         ({ ctx }) => <TaskBoard order="manual" menuOnly subject={ctx.subject} />,
         'border-box',
