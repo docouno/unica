@@ -109,7 +109,7 @@ export default defineComponent({
       width: 320,
       kind: 'behavior',
       mode: 'live',
-      caption: 'Scroll to earlier months or use Home and End. Select a day to inspect its total.',
+      caption: 'Weeks wrap to keep the full year in view. Select a day to inspect its total.',
       render: () => <Example length={365} pattern="regular" detail />,
     },
   ],

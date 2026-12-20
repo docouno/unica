@@ -1,10 +1,10 @@
 # CalendarHeatmap
 
-Scan a period and inspect an exact day. Color encodes intensity. A center mark identifies the selected date. An outer ring follows keyboard focus.
+Scan a period and inspect an exact day. Color encodes intensity. A thin outline identifies the selected date. The focus ring follows keyboard navigation.
 
 ## Reading the grid
 
-Weeks run along the horizontal axis with Monday at the top. Each cell represents a calendar day. The scale stays fixed across all three periods so a single spike cannot erase the rest of the pattern. A small dot marks a day with zero changes. It remains selectable. Positions outside the period stay blank.
+Weeks run along the horizontal axis with Monday at the top. Each cell represents a calendar day. The scale stays fixed across all three periods so a single spike cannot erase the rest of the pattern. A day with zero changes keeps a quiet neutral tile and remains selectable. Positions outside the period stay blank.
 
 ## Moving and filtering
 
@@ -12,7 +12,7 @@ Tab enters the grid once. Up and Down move by one calendar day, Left and Right b
 
 ## Narrow screens
 
-The day labels remain visible. Touch targets grow from 28px on compact phones to 44px when space permits. With a fine pointer the day height ranges from 11 to 20px. Shorter periods widen the columns while keeping the grid compact. At minimum cell size the weeks scroll horizontally. A newly opened period starts at the latest week. Resizing preserves the relative reading position.
+The available width determines how many whole weeks fit side by side. The year wraps into consecutive bands when a single row would make the dates too small. Each band repeats the month and weekday labels. Short edge fragments may omit a month label to avoid collisions. The dates, selection and keyboard focus survive resizing. The host can pair the dense overview with previous and next day controls for precise touch adjustments.
 
 ## Preview scope
 

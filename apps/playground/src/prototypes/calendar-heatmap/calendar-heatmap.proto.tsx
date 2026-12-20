@@ -25,6 +25,63 @@ function legend([second, third, fourth]: readonly [number, number, number]) {
   ];
 }
 
+function calendarLayout(
+  days: readonly Day[],
+  offset: number,
+  weeks: number,
+  width: number,
+  formatMonth: (date: string) => string,
+) {
+  // Balance complete weeks across bands. Keep the same buttons when a pane resizes.
+  const available = Math.max(1, width - 32);
+  const capacity = Math.max(8, Math.floor(available / 10));
+  const bands = width ? Math.max(1, Math.ceil(weeks / capacity)) : 1;
+  const layout = Array.from({ length: bands }, (_, band) => {
+    const start = Math.floor((band * weeks) / bands);
+    const length = Math.floor(((band + 1) * weeks) / bands) - start;
+    return Array.from({ length }, (_, col) => ({ band, col, length }));
+  }).flat();
+  const columns = Math.max(1, Math.ceil(weeks / bands));
+  const pitch = available / columns;
+  const monthLabels = days
+    .flatMap(({ date }, i) => {
+      const week = Math.floor((i + offset) / 7);
+      const cell = layout[week];
+      if (!cell) {
+        return [];
+      }
+      const { col, band, length } = cell;
+      const start = i === 0 || (col === 0 && (i + offset) % 7 === 0);
+      if (!start && !date.endsWith('-01')) {
+        return [];
+      }
+      // Skip a leading fragment when the next month needs the same space.
+      const nextMonth = new Date(date);
+      nextMonth.setUTCMonth(nextMonth.getUTCMonth() + 1, 1);
+      const remaining = (nextMonth.getTime() - Date.parse(date)) / 86400000;
+      const span = Math.floor((((i + offset) % 7) + remaining) / 7);
+      const space = (length - col) * pitch;
+      if (span * pitch < 36 && i + remaining < days.length) {
+        return [];
+      }
+      if (space < 36 && band < bands - 1) {
+        return [];
+      }
+      const end = space < 36;
+      return [{ col, band, end, label: formatMonth(date), date }];
+    })
+    .filter((month, i, labels) => {
+      const previous = labels[i - 1];
+      if (!month.end || !previous || previous.band !== month.band) {
+        return true;
+      }
+      // At a tight trailing edge keep the last full month ahead of a partial one.
+      const minSpace = (previous.label.length + month.label.length) * 7 + 10;
+      return (columns - previous.col) * pitch >= minSpace;
+    });
+  return { layout, columns, bands, monthLabels };
+}
+
 export function CalendarHeatmap({
   days,
   label,
@@ -45,7 +102,8 @@ export function CalendarHeatmap({
   value: string | null;
   onValueChange: (day: string | null) => void;
 }) {
-  const scroller = useRef<HTMLDivElement>(null);
+  const container = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
   const buttons = useRef(new Map<string, HTMLButtonElement>());
   const [cursor, setCursor] = useState<string | null>(null);
   const [tip, setTip] = useState<HTMLButtonElement | null>(null);
@@ -53,109 +111,100 @@ export function CalendarHeatmap({
   const last = days.at(-1)?.date;
   const offset = first ? (new Date(first).getUTCDay() + 6) % 7 : 0;
   const weeks = Math.ceil((days.length + offset) / 7);
-  const entry = [cursor, value, last].find((key) => key && days.some((day) => day.date === key));
+  const [inside, setInside] = useState(false);
+  const entry = [inside ? cursor : null, value, cursor, last].find(
+    (key) => key && days.some((day) => day.date === key),
+  );
   useEffect(() => {
-    const rail = scroller.current;
-    if (!rail || !last) {
+    const node = container.current;
+    if (!node || typeof ResizeObserver === 'undefined') {
       return;
     }
-    const rtl = getComputedStyle(rail).direction === 'rtl';
-    const sign = rtl ? -1 : 1;
-    // Keep an inspected week in view across resizes. A new range starts at its end.
-    let anchor = 1;
-    const remember = () => {
-      const max = rail.scrollWidth - rail.clientWidth;
-      if (max > 0) {
-        anchor = Math.abs(rail.scrollLeft) / max;
+    const observer = new ResizeObserver(([box]) => {
+      if (box) {
+        setWidth(Math.floor(box.contentRect.width));
       }
-    };
-    const align = () => {
-      rail.scrollLeft = sign * anchor * (rail.scrollWidth - rail.clientWidth);
-    };
-    align();
-    if (typeof ResizeObserver === 'undefined') {
-      return;
-    }
-    const observer = new ResizeObserver(align);
-    observer.observe(rail);
-    rail.addEventListener('scroll', remember);
-    return () => {
-      observer.disconnect();
-      rail.removeEventListener('scroll', remember);
-    };
-  }, [first, last]);
-  if (!days.length) {
-    return <div {...subject}>No activity data</div>;
-  }
-  const monthLabels = days.flatMap(({ date }, i) => {
-    if (i > 0 && date.slice(-2) !== '01') {
-      return [];
-    }
-    const col = Math.floor((i + offset) / 7);
-    if (i === 0 && Number(date.slice(-2)) > 14) {
-      return [];
-    }
-    return [{ col, label: formatMonth(date), end: col > weeks - 3 }];
-  });
-  const columns = Array.from({ length: weeks }, (_, i) => i);
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  const { layout, columns, bands, monthLabels } = calendarLayout(
+    days,
+    offset,
+    weeks,
+    width,
+    formatMonth,
+  );
   return (
-    <div
-      {...subject}
-      className="viz-calendar"
-      style={{ '--viz-weeks': weeks } as React.CSSProperties}
-    >
-      <div className="viz-calendar-body">
-        <div className="viz-calendar-rail" aria-hidden="true">
-          {weekdays.map((day, i) => (
-            <span key={day}>{i % 2 === 0 ? day : ''}</span>
-          ))}
-        </div>
-        <div
-          className="viz-calendar-scroll unica-scrollbar unica-scrollbar--compact"
-          ref={scroller}
-          onScroll={(e) => {
-            if (!tip) {
-              return;
-            }
-            const bounds = e.currentTarget.getBoundingClientRect();
-            const cell = tip.getBoundingClientRect();
-            if (
-              !tip.matches(':focus-visible') ||
-              cell.left < bounds.left ||
-              cell.right > bounds.right
-            ) {
-              setTip(null);
-            }
-          }}
-        >
-          <div className="viz-calendar-months" aria-hidden="true">
-            {monthLabels.map(({ col, label, end }) => (
-              <span
-                key={col}
-                data-end={end || undefined}
-                style={{ gridColumn: end ? -2 : col + 1 }}
-              >
-                {label}
-              </span>
-            ))}
-          </div>
+    <div {...subject} className="viz-calendar" ref={container}>
+      {!days.length ? (
+        'No activity data'
+      ) : (
+        <>
           <div
             role="grid"
             aria-label={label}
+            onFocus={() => setInside(true)}
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) {
+                setInside(false);
+              }
+            }}
             className="viz-calendar-grid"
+            style={
+              {
+                '--viz-columns': columns,
+                gridTemplateRows: Array.from(
+                  { length: bands },
+                  () => '30px repeat(7, var(--viz-cell))',
+                ).join(' '),
+              } as React.CSSProperties
+            }
             onMouseLeave={() => {
               if (!tip?.matches(':focus-visible')) {
                 setTip(null);
               }
             }}
           >
+            {monthLabels.map(({ col, band, end, label: month, date }) => (
+              <span
+                key={date}
+                className="viz-calendar-month"
+                aria-hidden="true"
+                style={{
+                  gridColumn: end ? -2 : col + 2,
+                  justifySelf: end ? 'end' : 'start',
+                  gridRow: 8 * band + 1,
+                }}
+              >
+                {month}
+              </span>
+            ))}
+            {Array.from({ length: bands }, (_, band) =>
+              weekdays.map(
+                (day, row) =>
+                  row % 2 === 0 && (
+                    <span
+                      key={band + day}
+                      className="viz-calendar-label"
+                      aria-hidden="true"
+                      style={{ gridColumn: 1, gridRow: 8 * band + row + 2 }}
+                    >
+                      {day}
+                    </span>
+                  ),
+              ),
+            )}
             {weekdays.map((weekday, row) => (
               <div role="row" key={weekday} className="viz-calendar-weekday">
-                {columns.map((col) => {
-                  const i = col * 7 + row - offset;
+                {layout.map(({ band, col }, week) => {
+                  const i = week * 7 + row - offset;
                   const day = days[i];
+                  const position = { gridColumn: col + 2, gridRow: band * 8 + row + 2 };
                   if (!day) {
-                    return <span key={col} role="gridcell" aria-disabled="true" />;
+                    return (
+                      <span key={week} role="gridcell" style={position} aria-disabled="true" />
+                    );
                   }
                   const { date, count } = day;
                   const description =
@@ -164,7 +213,7 @@ export function CalendarHeatmap({
                       ' — ' +
                       (count === 0 ? 'No changes' : count + (count === 1 ? ' change' : ' changes'));
                   return (
-                    <div key={date} role="gridcell" aria-selected={value === date}>
+                    <div key={date} role="gridcell" style={position} aria-selected={value === date}>
                       <button
                         type="button"
                         className="viz-calendar-day"
@@ -180,13 +229,22 @@ export function CalendarHeatmap({
                         aria-pressed={value === date}
                         aria-label={description}
                         tabIndex={date === entry ? 0 : -1}
-                        onClick={() => onValueChange(date === value ? null : date)}
+                        onClick={() => {
+                          setCursor(date);
+                          onValueChange(date === value ? null : date);
+                        }}
                         onFocus={(e) => {
                           setCursor(date);
-                          setTip(e.currentTarget);
+                          if (e.currentTarget.matches(':focus-visible')) {
+                            setTip(e.currentTarget);
+                          }
                         }}
                         onBlur={() => setTip(null)}
-                        onMouseEnter={(e) => setTip(e.currentTarget)}
+                        onPointerEnter={(e) => {
+                          if (e.pointerType === 'mouse') {
+                            setTip(e.currentTarget);
+                          }
+                        }}
                         onKeyDown={(e) => {
                           if (e.key === 'Escape') {
                             setTip(null);
@@ -222,27 +280,27 @@ export function CalendarHeatmap({
               </div>
             ))}
           </div>
-        </div>
-      </div>
-      <div className="viz-calendar-legend" aria-label={label}>
-        {summary && <div className="viz-calendar-summary">{summary}</div>}
-        {legend(thresholds).map((range, i) => (
-          <span key={range}>
-            <i data-level={i} />
-            {range}
-          </span>
-        ))}
-      </div>
-      <Tooltip
-        anchor={tip}
-        label={tip?.getAttribute('aria-label') ?? ''}
-        open={!!tip}
-        onOpenChange={(open) => {
-          if (!open) {
-            setTip(null);
-          }
-        }}
-      />
+          <div className="viz-calendar-legend" aria-label={label}>
+            {summary && <div className="viz-calendar-summary">{summary}</div>}
+            {legend(thresholds).map((range, i) => (
+              <span key={range}>
+                <i data-level={i} />
+                {range}
+              </span>
+            ))}
+          </div>
+          <Tooltip
+            anchor={tip}
+            label={tip?.getAttribute('aria-label') ?? ''}
+            open={!!tip}
+            onOpenChange={(open) => {
+              if (!open) {
+                setTip(null);
+              }
+            }}
+          />
+        </>
+      )}
     </div>
   );
 }
