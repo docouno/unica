@@ -1,6 +1,6 @@
 # Folio — Product Composition & Launch Theme Matrix
 
-- **Live scene directory:** `apps/playground/src/scenes/` (`01`–`10`, rendered live across all `6` presets: `soft-dark`, `soft-light`, `frost-dark`, `frost-light`, `pixel-dark`, `pixel-light`)
+- **Live scene directory:** `apps/playground/src/scenes/` (`01`–`12`, rendered live across all `6` presets: `soft-dark`, `soft-light`, `frost-dark`, `frost-light`, `pixel-dark`, `pixel-light`)
 - **Theme preset tokens:** [`../../packages/ui/src/styles.css`](../../packages/ui/src/styles.css) (`[data-theme="<preset>"]` and `[data-surface="overlay"]`)
 
 ## Purpose & Multi-Preset Architecture
@@ -41,6 +41,8 @@ Run `make dev app=playground` and select a Folio scene from **Scenes**. You can 
 | `08-extensions-empty` | Filter connectors to see the no-results message. Create and remove a webhook sandbox to inspect how the card replaces the empty message and transfers focus. |
 | `09-user-preferences` | Adjust local preferences, numeric values, and save or discard changes. |
 | `10-workspace-admin` | Inspect staged archives, choose local files, and try validation feedback. |
+| `11-release-readiness` | Change a note’s status, switch to Table and check the new order. Use Fields to adjust both views. |
+| `12-architecture-notes` | Scroll through the article, browse the embedded board sideways and open a note in a drawer. |
 
 These are visual compositions with local state. Authentication, publishing, invitations, uploads, and integrations do not contact external services.
 
@@ -74,14 +76,14 @@ Use `make visual item=02-workspace-overview` for a six-preset capture or `make v
 ## Component Role, Shell & Surface Rules
 
 1. **Workspace frames**
-   - The L-shaped shell in scenes `02`–`06` combines `AppShellTopRail` and `AppShellLeftRail`. The top rail’s 56px brand cell aligns with the side rail. `AppShellStage` keeps its concentric corner when Navigation collapses, including in RTL.
+   - The L-shaped shell in scenes `02`–`06`, `11` and `12` combines `AppShellTopRail` and `AppShellLeftRail`. The top rail’s 56px brand cell aligns with the side rail. `AppShellStage` keeps its concentric corner when Navigation collapses, including in RTL.
    - The classic shell in scenes `07` and `08` puts the brand in `AppShellLeftRail`. The stage has a straight 1px inline-start seam.
    - Preferences (`09`) uses an aside, Administration (`10`) uses a rail, and Sign in (`01`) uses a standalone stage.
 2. **Role-based actions.** Button and IconButton cross `variant="primary" | "secondary" | "ghost"` with `tone="accent" | "neutral" | "danger"`. Passive markers such as Badge, Alert, Toast, and Indicator communicate status. [Button and IconButton](../components/button.md)
 3. **Contextual Surface Adaptation (`base` vs `[data-surface="overlay"]`):** On `base` surfaces, controls and `*Card` choices use structured recessed plates; inside `overlay` containers (`[data-surface="overlay"]`), `Frost` switches controls to translucent glass veils while `Soft` and `Pixel` apply stepped opaque overlay plates.
 4. **Composition Cleanliness:** Avoid triple-nested `Card` containers and competing shadows inside floating overlays. `SegmentedControl` keeps consistent figure-ground polarity across Dark and Light presets, and continuous controls share recessed track polarity. `Slider` and `RangeSlider` share identical geometry and use a dedicated thin-track fill recipe for contrast on floating surfaces.
 
-## Product Scene Matrix (`01`–`10` × `6` Presets)
+## Product Scene Matrix (`01`–`12` × `6` Presets)
 
 Each workspace scene has its own document so its native dialogs stay inside the artboard. The frame fits the visible preview and scrolls the workspace document. Scene links navigate the Workbench and preserve its preview settings. The properties and invitation scenes also keep their scoped notification receipts inside their dialog.
 
@@ -97,5 +99,7 @@ Each workspace scene has its own document so its native dialogs stay inside the 
 | `08-extensions-empty` | **Extensions & Empty Sandbox** (`Classic: LeftRail + LeftAside + Main`) | Search `Input` + `NavList`, spotlight connector `Card`s (`Icon`, `Badge`, `Button`), installed connector [List](../components/list.md#records) with independent Manage actions and an indexing row (`Spinner` + `Badge`), and zero-state webhook `Card` hosting [Empty](../components/empty.md) |
 | `09-user-preferences` | **User Preferences & Numeric Controls** (`Aside-Only: LeftAside + Main`) | `Aside` navigation, a compact [Breadcrumb](../components/breadcrumb.md) header, and the `820px` settings column with Appearance & Governance `Card`s (`SegmentedControl`, `Select`, `Radio` group, `Slider` + `NumberInput`, `RangeSlider` + `Switch`, [Accordion](../components/accordion.md)), a keyboard shortcuts `Table` with `KbdGroup` + `Kbd`, a typeface `SettingsRow`, and `StickyActionBar` |
 | `10-workspace-admin` | **Workspace Admin & Batch Import** (`LeftRail-Only: LeftRail + Main`) | `LeftRail`-only shell + `840px` migration flow: 3-step `Stepper`, `Import Schema & Policy` `Card` ([FileInput](../components/file-input.md) + `RadioCard`s), `Archive Upload & Validation` `Card` (M [Dropzone](../components/dropzone.md), `Progress`, `FileList` + `FileListItem` rows, action footer), and a scoped [Toast queue](../components/toast.md) |
+| `11-release-readiness` | **Release Readiness** | The [Board prototype](../../apps/playground/src/prototypes/board/README.md) shares records with a [Table](../components/table.md). Folio supplies the view tabs, note count and field settings. Scroll sideways to reach additional columns. |
+| `12-architecture-notes` | **Architecture Notes** | An embedded board shares vertical scrolling with the article. Focus the overflowing strip and use the arrow keys to reach more columns. |
 
 Workspace Admin keeps saved schema and archive metadata alongside newly selected files. On rejection the schema picker retains the last accepted bytes. The archive list keeps validation and removal under scene ownership, with one summary for an invalid intake attempt.

@@ -42,13 +42,6 @@
   font-size: var(--text-size-body-s);
   overflow-wrap: anywhere;
 }
-.notes-announcement {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
 @container notes (max-width:380px) {
   .notes-options > :first-child {
     display: none;

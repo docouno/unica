@@ -50,7 +50,6 @@ export default defineFolioWorkspaceScene({
     'drawer',
     'icon',
     'menu',
-    'select',
     'status-dot',
     'table',
     'tabs',

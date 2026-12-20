@@ -36,7 +36,7 @@ function ArchitectureNotes(): ReactElement {
             <Title as="h2" size="heading-s">
               Specifications
             </Title>
-            <NotesBoard sample="architecture" views embedded />
+            <NotesBoard sample="architecture" views />
           </section>
           <section className="folio-stack">
             <Title as="h2" size="heading-s">

@@ -1,15 +1,18 @@
 import { NotesBoard } from '../../prototypes/board/notes-board.proto.js';
+import { TaskBoard } from '../../prototypes/board/task-board.proto.js';
 import { defineComponent } from '../../workbench/types.js';
-import { choice, toggle } from '../control-props.js';
+import { choice, eventProp, toggle } from '../control-props.js';
+import { previewProps } from '../preview-code.js';
 import { withOverlaySurface } from '../shared/with-overlay-surface.js';
+import { TeamBoard } from './team-board.js';
+import teamSource from './team-board.tsx?raw';
 
-function example(props: string, embedded = false): string {
-  const view = `<NotesBoard ${props} />`;
+function example(props: string): string {
   return `import '@docouno/unica/styles.css';
-import { NotesBoard } from '../../prototypes/board/notes-board.proto.js';
+import { TaskBoard } from '../../prototypes/board/task-board.proto.js';
 
 export function Example() {
-  return ${embedded ? `<div style={{ inlineSize: '100%', maxWidth: 720 }}>${view}</div>` : view};
+  return <TaskBoard${props} />;
 }`;
 }
 
@@ -19,47 +22,48 @@ export default defineComponent({
   category: 'Data',
   status: 'Proto',
   summary:
-    'Compare automatic sorting with manual placement. Move a card by dragging it or using its menu.',
+    'Group cards in columns. Move between groups or choose an exact position within a group.',
   preview: {
     defaultTheme: 'frost-dark',
     fitViewport: true,
     caption:
-      'Select a title to preview the note. Use its menu to change the status. The latest edit appears first.',
+      'Drag a task or use its menu. Sorted puts the latest change first here. Manual lets you choose a position. Read-only tasks are static.',
   },
   props: {
+    order: choice(
+      'Behavior',
+      'Who places a moved card within the destination.',
+      ['sorted', 'manual'],
+      'sorted',
+    ),
     sample: {
       ...choice(
         'Content',
-        'Choose a collection of notes.',
-        ['release', 'architecture', 'empty', 'long'],
-        'architecture',
+        'Try different task sets and a group that requires approval.',
+        ['tasks', 'long', 'restricted', 'empty'],
+        'tasks',
       ),
       demo: true,
     },
     compact: { ...toggle('Content', 'Keep only the title and available actions.'), demo: true },
     readOnly: {
-      ...toggle('Behavior', 'Allow opening a note without changing its status.'),
+      ...toggle('Behavior', 'Remove move actions and turn off dragging.'),
       demo: true,
     },
+    onMove: eventProp('Inspect the card, destination and optional insertion anchor.', 'handleMove'),
   },
-  code: (values) =>
-    example(
-      'sample="' +
-        values.sample +
-        '" compact={' +
-        values.compact +
-        '} readOnly={' +
-        values.readOnly +
-        '}',
-    ),
+  code: (values) => example(previewProps(values)),
   render: withOverlaySurface(
     ({ values, ctx }) => (
-      <NotesBoard
+      <TaskBoard
         key={values.sample}
-        sample={values.sample}
-        compact={values.compact}
-        readOnly={values.readOnly}
+        {...values}
         subject={ctx.subject}
+        onMove={(cardId, columnId, beforeId) =>
+          ctx.action('onMove')(
+            beforeId === undefined ? { cardId, columnId } : { cardId, columnId, beforeId },
+          )
+        }
       />
     ),
     'border-box',
@@ -69,15 +73,15 @@ export default defineComponent({
       id: 'density',
       title: 'Card density',
       rows: 'compact',
-      caption: 'Compare title-only cards with the same records showing their area and owner.',
+      caption: 'Compare the same tasks with and without identifiers, labels and checklists.',
     },
     {
       id: 'permissions',
-      title: 'Read access',
+      title: 'Long names and access',
       rows: 'readOnly',
       fixed: { sample: 'long' },
       caption:
-        'Read-only cards keep their title action. A long filename must wrap without covering the menu.',
+        'Long words wrap clear of the menu. Compare the first row under one-line and multiline headings.',
     },
   ],
   cases: [
@@ -88,8 +92,8 @@ export default defineComponent({
       kind: 'behavior',
       reset: true,
       caption:
-        'Place a card between two neighbours, then move it to the top of that column. Try the same placement from the menu. Escape restores the original order.',
-      render: ({ ctx }) => <NotesBoard manual subject={ctx.subject} />,
+        'Place a task between the two in progress, then move it to the top of that column. Try the same placement from the menu. Escape cancels a drag.',
+      render: ({ ctx }) => <TaskBoard order="manual" subject={ctx.subject} />,
     },
     {
       id: 'move',
@@ -98,19 +102,31 @@ export default defineComponent({
       kind: 'behavior',
       reset: true,
       caption:
-        'Move a draft to Deprecated using its menu, then open it. Check the counts and keyboard focus after the move. Reset restores the sample.',
-      render: ({ ctx }) => <NotesBoard sample="architecture" subject={ctx.subject} />,
+        'Move a task to Done. The whole column accepts it. Move it back into To do and the latest change appears first.',
+      render: ({ ctx }) => <TaskBoard subject={ctx.subject} />,
+    },
+    {
+      id: 'restricted',
+      title: 'Approval required',
+      mode: 'live',
+      kind: 'behavior',
+      reset: true,
+      caption:
+        'Drag over Done or check the menu. Both explain the restriction. Try In review to place the task.',
+      render: ({ ctx }) => <TaskBoard sample="restricted" order="manual" subject={ctx.subject} />,
     },
     {
       id: 'narrow',
-      title: 'Narrow column navigation',
+      title: 'Horizontal scrolling',
       mode: 'live',
       kind: 'content',
       width: 360,
-      caption: 'Jump to a status or scroll horizontally. The next column peeks into view.',
+      reset: true,
+      caption:
+        'Scroll sideways or swipe across the cards. With a keyboard, focus the strip and use the arrow keys.',
       render: ({ ctx }) => (
         <div style={{ inlineSize: 'min(100%, 360px)' }}>
-          <NotesBoard sample="long" subject={ctx.subject} />
+          <TaskBoard sample="long" subject={ctx.subject} />
         </div>
       ),
     },
@@ -120,35 +136,44 @@ export default defineComponent({
       mode: 'pinned',
       kind: 'surface',
       compareSurfaces: true,
-      caption: 'Each status keeps a count and a quiet empty state.',
+      caption: 'Each group keeps its count and empty message.',
       render: withOverlaySurface(
-        ({ ctx }) => <NotesBoard sample="empty" subject={ctx.subject} />,
+        ({ ctx }) => <TaskBoard sample="empty" subject={ctx.subject} />,
         'border-box',
+      ),
+    },
+    {
+      id: 'open',
+      title: 'Open without editing',
+      mode: 'live',
+      kind: 'behavior',
+      caption:
+        'Open a note, then dismiss the preview. The title keeps focus. There is no move command.',
+      render: ({ ctx }) => (
+        <NotesBoard sample="architecture" readOnly compact subject={ctx.subject} />
       ),
     },
   ],
   compositions: [
     {
-      id: 'release',
-      title: 'Release checklist',
-      mode: 'live',
-      reset: true,
+      id: 'teams',
+      title: 'Group by team',
+      mode: 'pinned',
       caption:
-        'Change a status, then switch to Table. Both views share local edits and the visible fields.',
-      code: example('views'),
-      render: ({ ctx }) => <NotesBoard views subject={ctx.subject} />,
+        'Avatars identify teams. The first card combines two badges in its footer. Other cards omit that row.',
+      code: teamSource,
+      render: withOverlaySurface(({ ctx }) => <TeamBoard subject={ctx.subject} />, 'border-box'),
     },
     {
-      id: 'embedded',
-      title: 'In a specification',
+      id: 'menu',
+      title: 'Reorder by menu',
       mode: 'live',
       reset: true,
-      caption: 'Scroll sideways in a narrow article. Open a title for details.',
-      code: example('sample="architecture" readOnly compact embedded', true),
-      render: ({ ctx }) => (
-        <div style={{ inlineSize: '100%', maxWidth: 720 }}>
-          <NotesBoard sample="architecture" readOnly compact embedded subject={ctx.subject} />
-        </div>
+      caption: 'Use the visible menu on a task to choose a group and position. Dragging is off.',
+      code: example(' order="manual" menuOnly'),
+      render: withOverlaySurface(
+        ({ ctx }) => <TaskBoard order="manual" menuOnly subject={ctx.subject} />,
+        'border-box',
       ),
     },
   ],

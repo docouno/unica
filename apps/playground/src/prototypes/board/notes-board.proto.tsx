@@ -11,17 +11,12 @@ import {
   DrawerHeader,
   DrawerTitle,
   Icon,
-  IconButton,
   Menu,
   MenuCheckboxItem,
   MenuContent,
   MenuGroup,
-  MenuItem,
   MenuLabel,
   MenuTrigger,
-  MenuSub,
-  MenuSubContent,
-  MenuSubTrigger,
   StatusDot,
   Table,
   TableBody,
@@ -35,17 +30,17 @@ import {
   TabsPanel,
   TabsTrigger,
   Text,
+  VisuallyHidden,
 } from '@docouno/unica';
 import {
   CalendarBlankIcon,
-  CaretLeftIcon,
-  CaretRightIcon,
-  DotsThreeIcon,
   KanbanIcon,
   SlidersHorizontalIcon,
   TableIcon,
 } from '@phosphor-icons/react';
 import { Board, BoardCard } from './board.proto.js';
+import { MoveMenu } from './move-menu.js';
+import { useExampleMoves } from './use-example-moves.js';
 import './notes-board.css';
 
 const groups = [
@@ -180,71 +175,6 @@ const fields = { area: 'Area', team: 'Owner', due: 'Review date' };
 type Field = keyof typeof fields;
 const fieldKeys: Field[] = ['area', 'team', 'due'];
 
-function MoveMenu({
-  note,
-  move,
-  ordered,
-}: {
-  note: Note;
-  move: (note: Note, group: Group, beforeId?: string | null) => void;
-  ordered?: readonly Note[] | undefined;
-}): ReactElement {
-  return (
-    <Menu size="s">
-      <MenuTrigger asChild>
-        <IconButton
-          data-move={note.id}
-          aria-label={'Move ' + note.title}
-          icon={DotsThreeIcon}
-          variant="ghost"
-          tone="neutral"
-          size="s"
-        />
-      </MenuTrigger>
-      <MenuContent align="end">
-        <MenuGroup>
-          <MenuLabel>Move to</MenuLabel>
-          {groups.map((group) => {
-            const members = ordered?.filter((item) => item.group === group.id);
-            const peers = members?.filter((item) => item.id !== note.id);
-            if (peers?.length) {
-              return (
-                <MenuSub key={group.id}>
-                  <MenuSubTrigger>{group.title}</MenuSubTrigger>
-                  <MenuSubContent>
-                    {[...peers, null].map((next, index) => (
-                      <MenuItem
-                        key={next?.id ?? 'end'}
-                        disabled={members?.[index]?.id === note.id}
-                        onClick={() => move(note, group, next?.id ?? null)}
-                      >
-                        {!next
-                          ? 'At the bottom'
-                          : index === 0
-                            ? 'At the top'
-                            : 'Before ' + next.title}
-                      </MenuItem>
-                    ))}
-                  </MenuSubContent>
-                </MenuSub>
-              );
-            }
-            return (
-              <MenuItem
-                key={group.id}
-                disabled={group.id === note.group}
-                onClick={() => move(note, group, ordered ? null : undefined)}
-              >
-                {group.title}
-              </MenuItem>
-            );
-          })}
-        </MenuGroup>
-      </MenuContent>
-    </Menu>
-  );
-}
-
 function Owner({ team }: { team: string }): ReactElement {
   return (
     <span className="notes-fact">
@@ -266,89 +196,35 @@ function Due({ due }: { due: string }): ReactElement {
   );
 }
 
-type Sample = 'release' | 'architecture' | 'empty' | 'long';
-function initialNotes(sample: Sample): readonly Note[] {
-  if (sample === 'architecture') {
-    return notes.filter((note) => note.architecture);
-  }
-  if (sample === 'empty') {
-    return [];
-  }
-  if (sample === 'long') {
-    return notes
-      .slice(0, 4)
-      .map((note) =>
-        note.id === 'offline'
-          ? { ...note, title: 'WorkspaceSnapshotReconciliationAndRecoveryPolicy.md' }
-          : note,
-      );
-  }
-  return notes;
-}
-
 export function NotesBoard({
   sample = 'release',
   compact = false,
-  manual = false,
   readOnly = false,
   views = false,
-  embedded = false,
   subject,
 }: {
-  sample?: Sample;
+  sample?: 'release' | 'architecture';
   compact?: boolean;
-  manual?: boolean;
   readOnly?: boolean;
   views?: boolean;
-  embedded?: boolean;
   subject?: { readonly 'data-wb-subject': '' } | undefined;
 }): ReactElement {
-  const [records, setRecords] = useState(() => initialNotes(sample));
+  const { root, records, receipt, move } = useExampleMoves(
+    () => (sample === 'architecture' ? notes.filter((note) => note.architecture) : notes),
+    groups,
+  );
   const [selected, select] = useState<Note>();
-  const [receipt, setReceipt] = useState('');
   const [view, setView] = useState('board');
   const [visible, setVisible] = useState({
     area: true,
     team: true,
     due: sample !== 'architecture',
   });
-  const root = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   function open(note: Note) {
     const active = root.current?.ownerDocument.activeElement;
     opener.current = active?.closest('button') ?? null;
     select(note);
-  }
-  function move(note: Note, group: Group, beforeId?: string | null, restoreFocus = true) {
-    const rest = records.filter((record) => record.id !== note.id);
-    const index =
-      beforeId === undefined
-        ? 0
-        : beforeId === null
-          ? rest.length
-          : rest.findIndex((record) => record.id === beforeId);
-    if (index < 0) {
-      return;
-    }
-    rest.splice(index, 0, { ...note, group: group.id });
-    setRecords(rest);
-    const position =
-      rest.filter((item) => item.group === group.id).findIndex((item) => item.id === note.id) + 1;
-    setReceipt(
-      note.title + ' moved to ' + group.title + (manual ? ', position ' + position : '') + '.',
-    );
-    if (!restoreFocus) {
-      return;
-    }
-    root.current?.ownerDocument.defaultView?.requestAnimationFrame(() => {
-      const button = root.current?.querySelector<HTMLButtonElement>(
-        '[data-move="' + note.id + '"]',
-      );
-      button?.focus({ preventScroll: true });
-      button
-        ?.closest('article')
-        ?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
-    });
   }
   const show = {
     area: !compact && visible.area,
@@ -358,28 +234,8 @@ export function NotesBoard({
   const board = (
     <Board
       label="Notes by status"
-      navigation={
-        embedded
-          ? undefined
-          : {
-              jump: 'Jump to column',
-              previous: { label: 'Previous column', icon: CaretLeftIcon },
-              next: { label: 'Next column', icon: CaretRightIcon },
-            }
-      }
       subject={subject}
-      order={manual ? 'manual' : 'sorted'}
-      onMove={
-        readOnly
-          ? undefined
-          : (id, destination, beforeId) => {
-              const note = records.find((item) => item.id === id);
-              const group = groups.find((item) => item.id === destination);
-              if (note && group && (manual || group.id !== note.group)) {
-                move(note, group, beforeId, false);
-              }
-            }
-      }
+      onMove={readOnly ? undefined : move}
       columns={groups.map((group) => ({
         ...group,
         empty: 'No notes',
@@ -394,11 +250,7 @@ export function NotesBoard({
                 cardId={readOnly ? undefined : note.id}
                 title={note.title}
                 onOpen={() => open(note)}
-                actions={
-                  !readOnly && (
-                    <MoveMenu note={note} move={move} ordered={manual ? records : undefined} />
-                  )
-                }
+                actions={!readOnly && <MoveMenu item={note} groups={groups} move={move} />}
                 context={show.area && <Badge size="s">{note.area}</Badge>}
                 footer={
                   (team || due) && (
@@ -509,9 +361,7 @@ export function NotesBoard({
       ) : (
         board
       )}
-      <span className="notes-announcement" role="status">
-        {receipt}
-      </span>
+      <VisuallyHidden role="status">{receipt}</VisuallyHidden>
       <Drawer
         open={!!selected}
         onOpenChange={(value) => {

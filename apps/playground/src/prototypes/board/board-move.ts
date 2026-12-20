@@ -178,6 +178,18 @@ export function useBoardMove(move: MoveCard | undefined, order: 'sorted' | 'manu
       cancel.current = null;
     };
 
+    const positionHint = (box: DOMRect) => {
+      // Only constrain the hint. The card must stay under the original grip point.
+      const left = box.left + x - originX;
+      const start = box.top + y - originY;
+      const above = start - hint.offsetHeight - 6;
+      const preferred = above >= 6 ? above : start + box.height + 6;
+      hint.style.left =
+        Math.max(6, Math.min(left, win.innerWidth - hint.offsetWidth - 6)) - left + 'px';
+      hint.style.top =
+        Math.max(6, Math.min(preferred, win.innerHeight - hint.offsetHeight - 6)) - start + 'px';
+    };
+
     // A short column can end above the viewport while its empty space is still a target.
     const indicatePlacement = (target: HTMLElement | null, before: HTMLElement | null) => {
       if (!target || !lifted) {
@@ -208,19 +220,28 @@ export function useBoardMove(move: MoveCard | undefined, order: 'sorted' | 'manu
         hint.replaceChildren(name, position + ' / ' + (peers.length + 1));
         ghost.append(hint);
       }
-      // Only constrain the hint. The card must stay under the original grip point.
-      const left = lifted.left + x - originX;
-      const start = lifted.top + y - originY;
-      const above = start - hint.offsetHeight - 6;
-      const preferred = above >= 6 ? above : start + lifted.height + 6;
-      hint.style.left =
-        Math.max(6, Math.min(left, win.innerWidth - hint.offsetWidth - 6)) - left + 'px';
-      hint.style.top =
-        Math.max(6, Math.min(preferred, win.innerHeight - hint.offsetHeight - 6)) - start + 'px';
+      positionHint(lifted);
     };
 
     const locate = () => {
       const hit = columnAt(strip, x, y);
+      const reason = hit?.dataset.dropDisabled;
+      if (reason) {
+        project(null, null);
+        if (!hint.hasAttribute('data-blocked') || hint.textContent !== reason) {
+          hint.dataset.blocked = '';
+          hint.textContent = reason;
+          ghost.append(hint);
+        }
+        if (lifted) {
+          positionHint(lifted);
+        }
+        return;
+      }
+      if (hint.hasAttribute('data-blocked')) {
+        hint.removeAttribute('data-blocked');
+        hint.remove();
+      }
       const before = manual && hit ? nextCard(hit, card, y) : null;
       project(!manual && hit === column ? null : hit, before);
       if (manual) {
@@ -325,7 +346,9 @@ export function useBoardMove(move: MoveCard | undefined, order: 'sorted' | 'manu
     win.addEventListener(
       'keydown',
       (e) => {
-        if (e.key === 'Escape') {
+        if (e.key === 'Tab') {
+          clear();
+        } else if (e.key === 'Escape') {
           if (dragged.current) {
             e.preventDefault();
             e.stopPropagation();
