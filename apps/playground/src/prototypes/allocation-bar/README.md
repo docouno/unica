@@ -16,13 +16,15 @@ Start the legend at the same edge as the track. Each group takes its content wid
 - For traffic, set `max` to the sum of visits and supply a `summary` with that total. The example uses `formatValue` for the percentage, a smaller percent sign and `item.detail` for the exact count. The host chooses the denominator.
 - For a budget, use `item.excluded` for amounts that did not fit. The detail becomes a warning. A supplied `item.detail` replaces its default message, so include the excluded amount when localizing it.
 
-## Selecting a category
+## Filtering by category
 
-Omit `onValueChange` for a passive list with no tab stops. For filtering, pass the active ID as `value` and start with `null` to show all categories. The host filters its detail view and keeps the full distribution in `items`.
+Omit `onValueChange` for a passive list with no tab stops. For filtering, start with an empty array of IDs in `value`. An empty selection shows all details. The host keeps the full distribution in `items` and shows matching sections in their original order. Filtering leaves the total and the scale intact.
 
-At rest, all segments have full intensity. Hover or keyboard focus links a group and its segment without changing the filter. Only the other segments dim. Tab reaches each button, including zero and tiny shares. Clicking a segment focuses its legend button.
+In `multiple` mode (the default), each category toggles independently. For example, selecting Role followed by Project shows both sections. Selecting Role again leaves Project. In `single` mode, choosing another category replaces the previous selection. In both modes, deselecting the last category or pressing Escape inside the legend clears the filter.
 
-Click, Enter or Space selects the category. Its marker becomes a check in the same series color. The check and a quiet neutral fill stay in place while inspecting another group. In forced colors, an underline also identifies the selected label. Repeat the action or press Escape inside the legend to clear the filter. Reserve the outer ring for keyboard focus. Emphasis fades over 120ms and changes immediately with reduced motion.
+Tab reaches each legend button, including zero and tiny shares. Click, Enter or Space toggles a category. Clicking a segment also focuses its legend button. Each button exposes its own pressed state. Only the background changes on selection. Keep the label and marker intact. In forced colors, use the system selection background and text colors. Reserve the outer ring for keyboard focus.
+
+At rest, all segments have full intensity. During selection, hover or keyboard focus, the selected and inspected segments stay bright together. The others dim. Inspecting a group leaves the filter untouched. Emphasis fades over 120ms and changes immediately with reduced motion.
 
 ## Preview scope
 

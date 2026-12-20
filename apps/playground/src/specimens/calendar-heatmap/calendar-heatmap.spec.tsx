@@ -106,7 +106,7 @@ export default defineComponent({
       kind: 'behavior',
       mode: 'live',
       caption: 'Weeks wrap to keep the full year in view. Select a day to inspect its total.',
-      render: () => <Example length={365} pattern="regular" />,
+      render: withOverlaySurface(() => <Example length={365} pattern="regular" />, 'border-box'),
     },
   ],
   compositions: [
@@ -130,7 +130,7 @@ export function Deployments() {
     value={selected} onValueChange={select} thresholds={[2, 3, 4]}
     summary={<Text size="caption-l" dir="auto">{current?.description ?? 'Deployments'}</Text>} />;
 }`,
-      render: function Deployments() {
+      render: withOverlaySurface(function Deployments() {
         const [selected, select] = useState<string | null>(null);
         const days = activityDays(90).map(({ date, count }) => ({
           date,
@@ -153,7 +153,7 @@ export function Deployments() {
             }
           />
         );
-      },
+      }, 'border-box'),
     },
     {
       id: 'peak',
@@ -161,7 +161,7 @@ export function Deployments() {
       mode: 'live',
       caption: 'A 300-change day shares the top band. Other days retain their original intensity.',
       code: snippet(180, 'spike'),
-      render: () => <Example length={180} pattern="spike" />,
+      render: withOverlaySurface(() => <Example length={180} pattern="spike" />, 'border-box'),
     },
   ],
 });

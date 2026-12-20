@@ -83,7 +83,7 @@
   position: absolute;
   inset: -8px 0;
 }
-.viz-budget-scale:has([data-active]) .viz-budget-part:not([data-active])::before {
+.viz-budget-scale[data-emphasis] .viz-budget-part:not([data-active])::before {
   opacity: 0.5;
 }
 .viz-budget-excess {
@@ -177,12 +177,7 @@ button.viz-budget-choice {
 .viz-budget-choice[data-selected] {
   background: var(--neutral-soft-bg);
 }
-.viz-budget-choice[data-selected] .viz-budget-swatch {
-  border-radius: 0;
-  clip-path: polygon(0 53%, 14% 39%, 37% 62%, 86% 13%, 100% 27%, 37% 90%);
-  transform: scale(1.25);
-}
-.viz-budget-choice:is([data-linked], [data-selected]) .viz-budget-label {
+.viz-budget-choice[data-linked]:not([data-selected]) .viz-budget-label {
   color: var(--fg-primary);
 }
 button.viz-budget-choice:focus {
@@ -227,9 +222,17 @@ button.viz-budget-choice[data-focus] {
   }
 }
 @media (forced-colors: active) {
-  .viz-budget-choice[data-selected] .viz-budget-label {
-    text-decoration: underline;
-    text-underline-offset: 2px;
+  .viz-budget-choice[data-selected] {
+    forced-color-adjust: none;
+    background: Highlight;
+    --fg-primary: HighlightText;
+    --fg-secondary: HighlightText;
+    --fg-muted: HighlightText;
+    --status-warning-soft-fg: HighlightText;
+    --border-default: CanvasText;
+  }
+  .viz-budget-choice[data-selected] .viz-budget-swatch {
+    background: HighlightText;
   }
   button.viz-budget-choice[data-focus] {
     outline: 2px solid CanvasText;
@@ -242,7 +245,7 @@ button.viz-budget-choice[data-focus] {
   .viz-budget-swatch {
     background: CanvasText;
   }
-  .viz-budget-scale:has([data-active]) .viz-budget-part:not([data-active])::before {
+  .viz-budget-scale[data-emphasis] .viz-budget-part:not([data-active])::before {
     opacity: 1;
   }
   .viz-budget-part[data-active]::before {

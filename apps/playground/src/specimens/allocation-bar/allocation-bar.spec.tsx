@@ -39,15 +39,17 @@ const visits = traffic.reduce((total, item) => total + item.value, 0);
 
 function Preview({
   mode,
-  interactive,
+  selection,
+  initial = [],
   onChange,
   ...subject
 }: {
   mode: string;
-  interactive: boolean;
-  onChange?: (value: string | null) => void;
+  selection: 'passive' | 'single' | 'multiple';
+  initial?: string[];
+  onChange?: (value: string[]) => void;
 }) {
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useState(initial);
   return (
     <div style={{ inlineSize: '100%', maxInlineSize: 620, marginInline: 'auto' }}>
       <AllocationBar
@@ -56,14 +58,15 @@ function Preview({
         label="Token budget"
         unit="tokens"
         max={5600}
-        value={interactive ? selected : undefined}
+        selectionMode={selection === 'single' ? 'single' : 'multiple'}
+        value={selected}
         onValueChange={
-          interactive
-            ? (id) => {
-                setSelected(id);
-                onChange?.(id);
+          selection === 'passive'
+            ? undefined
+            : (ids) => {
+                setSelected(ids);
+                onChange?.(ids);
               }
-            : undefined
         }
       />
     </div>
@@ -74,7 +77,7 @@ export default defineComponent({
   title: 'AllocationBar',
   status: 'Proto',
   category: 'Data',
-  summary: 'A capacity scale with a linked breakdown and an optional category choice.',
+  summary: 'Show a breakdown and optionally filter by one or more categories.',
   props: {
     scenario: {
       kind: 'enum',
@@ -90,20 +93,26 @@ export default defineComponent({
         { value: 'tiny', label: 'Tiny and empty' },
       ],
     },
-    interactive: {
-      kind: 'boolean',
+    selection: {
+      kind: 'enum',
       group: 'Interaction',
-      default: true,
+      default: 'multiple',
       demo: true,
-      description: 'Select a category through the legend or track. Select it again to clear.',
+      description: 'Toggle categories in the legend or track. Escape clears the whole filter.',
+      choices: [
+        { value: 'passive', label: 'Read only' },
+        { value: 'single', label: 'Single' },
+        { value: 'multiple', label: 'Multiple' },
+      ],
     },
   },
   render: withOverlaySurface(
     ({ values, ctx }) => (
       <Preview
         {...ctx.subject}
+        key={values.selection}
         mode={values.scenario}
-        interactive={values.interactive}
+        selection={values.selection}
         onChange={ctx.action('onValueChange')}
       />
     ),
@@ -111,15 +120,26 @@ export default defineComponent({
   ),
   code: ({
     scenario,
-    interactive,
+    selection,
   }) => `import { AllocationBar } from '../../prototypes/allocation-bar/allocation-bar.proto.js';
-${interactive ? "import { useState } from 'react';" : ''}
+${selection === 'passive' ? '' : "import { useState } from 'react';"}
 export function Budget() {
-  ${interactive ? 'const [value, setValue] = useState(null);' : ''}
-  return <AllocationBar label="Token budget" unit="tokens" items={${JSON.stringify(example(scenario))}} max={5600} ${interactive ? 'value={value} onValueChange={setValue}' : ''}/>;
+  ${selection === 'passive' ? '' : 'const [value, setValue] = useState([]);'}
+  return <AllocationBar label="Token budget" unit="tokens" items={${JSON.stringify(example(scenario))}} max={5600} ${selection === 'passive' ? '' : `selectionMode="${selection}" value={value} onValueChange={setValue}`}/>;
 }`,
   states: [{ id: 'amounts', title: 'Availability and exceptions', rows: 'scenario' }],
   cases: [
+    {
+      id: 'multiple',
+      title: 'Several categories selected',
+      mode: 'live',
+      kind: 'behavior',
+      caption: 'Toggle a group or its segment independently. Escape clears all selections.',
+      render: withOverlaySurface(
+        () => <Preview mode="available" selection="multiple" initial={['role', 'project']} />,
+        'border-box',
+      ),
+    },
     {
       id: 'compact',
       title: 'Small or absent categories',
@@ -127,7 +147,7 @@ export function Budget() {
       kind: 'behavior',
       width: 280,
       caption: 'Use the legend to reach a zero or subpixel share.',
-      render: () => <Preview mode="tiny" interactive />,
+      render: withOverlaySurface(() => <Preview mode="tiny" selection="multiple" />, 'border-box'),
     },
   ],
   compositions: [
@@ -136,12 +156,15 @@ export function Budget() {
       title: 'Storage pool',
       mode: 'pinned',
       caption: 'A read-only breakdown with three shares and free space.',
-      render: () => (
-        <Card variant="outline">
-          <CardBody>
-            <AllocationBar label="Storage" unit="GB" items={storage} max={200} />
-          </CardBody>
-        </Card>
+      render: withOverlaySurface(
+        () => (
+          <Card variant="outline">
+            <CardBody>
+              <AllocationBar label="Storage" unit="GB" items={storage} max={200} />
+            </CardBody>
+          </Card>
+        ),
+        'border-box',
       ),
       code: `<Card variant="outline"><CardBody><AllocationBar label="Storage" unit="GB" items={${JSON.stringify(storage)}} max={200} /></CardBody></Card>`,
     },
@@ -150,13 +173,16 @@ export function Budget() {
       title: 'Shared hours',
       mode: 'pinned',
       caption: 'Hatching marks hours billed beyond the team’s allowance.',
-      render: () => (
-        <Stack gap={12}>
-          <AllocationBar label="Team capacity" unit="hours" max={140} items={hours} />
-          <Text color="muted" size="body-s">
-            Additional hours are billed separately.
-          </Text>
-        </Stack>
+      render: withOverlaySurface(
+        () => (
+          <Stack gap={12}>
+            <AllocationBar label="Team capacity" unit="hours" max={140} items={hours} />
+            <Text color="muted" size="body-s">
+              Additional hours are billed separately.
+            </Text>
+          </Stack>
+        ),
+        'border-box',
       ),
       code: `<Stack gap={12}><AllocationBar label="Team capacity" unit="hours" items={${JSON.stringify(hours)}} max={140} /><Text color="muted" size="body-s">Additional hours are billed separately.</Text></Stack>`,
     },
@@ -166,28 +192,31 @@ export function Budget() {
       mode: 'pinned',
       caption:
         'Each share uses all visits as the denominator. The exact count stays with its source.',
-      render: () => (
-        <AllocationBar
-          label="Traffic sources"
-          summary={
-            <Stack gap={4}>
-              <Text weight="medium" size="body-s" color="secondary">
-                Visits by source
-              </Text>
-              <Title as="h3" size="heading-l">
-                {visits.toLocaleString('en-US')}
-              </Title>
-            </Stack>
-          }
-          items={traffic.map((item) => ({ ...item, detail: item.value.toLocaleString('en-US') }))}
-          max={visits}
-          formatValue={(count) => (
-            <>
-              {Math.round((count / visits) * 100)}
-              <small>%</small>
-            </>
-          )}
-        />
+      render: withOverlaySurface(
+        () => (
+          <AllocationBar
+            label="Traffic sources"
+            summary={
+              <Stack gap={4}>
+                <Text weight="medium" size="body-s" color="secondary">
+                  Visits by source
+                </Text>
+                <Title as="h3" size="heading-l">
+                  {visits.toLocaleString('en-US')}
+                </Title>
+              </Stack>
+            }
+            items={traffic.map((item) => ({ ...item, detail: item.value.toLocaleString('en-US') }))}
+            max={visits}
+            formatValue={(count) => (
+              <>
+                {Math.round((count / visits) * 100)}
+                <small>%</small>
+              </>
+            )}
+          />
+        ),
+        'border-box',
       ),
       code: `const traffic = ${JSON.stringify(traffic)};
 const visits = traffic.reduce((total, item) => total + item.value, 0);

@@ -18,7 +18,8 @@ export function AllocationBar({
   items,
   max,
   unit,
-  value,
+  value = [],
+  selectionMode = 'multiple',
   onValueChange,
   summary,
   formatValue = (amount) => fmt.format(amount),
@@ -30,8 +31,9 @@ export function AllocationBar({
   unit?: string;
   summary?: ReactNode;
   formatValue?: (amount: number) => ReactNode;
-  value?: string | null | undefined;
-  onValueChange?: ((id: string | null) => void) | undefined;
+  value?: readonly string[] | undefined;
+  selectionMode?: 'single' | 'multiple';
+  onValueChange?: ((ids: string[]) => void) | undefined;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<string | null>(null);
@@ -39,12 +41,16 @@ export function AllocationBar({
   const used = items.reduce((sum, item) => sum + item.value, 0);
   const excluded = items.reduce((sum, item) => sum + (item.excluded ?? 0), 0);
   const scale = Math.max(used, max);
-  const active = hover ?? focus ?? value;
+  const inspected = hover ?? focus;
   const over = used > max;
   const enabled = !!onValueChange;
   const toggle = (id: string) => {
     setHover(null);
-    onValueChange?.(value === id ? null : id);
+    if (value.includes(id)) {
+      onValueChange?.(value.filter((entry) => entry !== id));
+    } else {
+      onValueChange?.(selectionMode === 'single' ? [id] : [...value, id]);
+    }
   };
   const preview = (id: string) => (event: PointerEvent) => {
     if (event.pointerType === 'mouse') {
@@ -82,6 +88,7 @@ export function AllocationBar({
         className="viz-budget-scale"
         aria-hidden="true"
         data-live={enabled || undefined}
+        data-emphasis={inspected !== null || value.length > 0 || undefined}
         onPointerLeave={() => setHover(null)}
       >
         {items.map(
@@ -90,7 +97,7 @@ export function AllocationBar({
               <span
                 key={item.id}
                 className="viz-budget-part"
-                data-active={active === item.id || undefined}
+                data-active={inspected === item.id || value.includes(item.id) || undefined}
                 style={{
                   inlineSize: (item.value / scale) * 100 + '%',
                   color: 'var(--series-' + item.series + ')',
@@ -119,13 +126,13 @@ export function AllocationBar({
       </div>
       <div className="viz-budget-key" role={enabled ? 'group' : 'list'} aria-label={label}>
         {items.map((item) => {
-          const selected = value === item.id;
+          const selected = value.includes(item.id);
           const skipped = item.excluded ?? 0;
           const detail = item.detail ?? (skipped > 0 ? fmt.format(skipped) + ' excluded' : null);
           const shared = {
             className: 'viz-budget-choice',
             'data-selected': selected || undefined,
-            'data-linked': active === item.id || undefined,
+            'data-linked': inspected === item.id || undefined,
             onPointerEnter: preview(item.id),
             onPointerLeave: () => setHover(null),
             style: { color: 'var(--series-' + item.series + ')' },
@@ -162,10 +169,10 @@ export function AllocationBar({
               onClick={() => toggle(item.id)}
               onKeyDown={(event) => {
                 setFocus(item.id);
-                if (event.key === 'Escape' && typeof value === 'string') {
+                if (event.key === 'Escape' && value.length > 0) {
                   event.stopPropagation();
                   setHover(null);
-                  onValueChange?.(null);
+                  onValueChange?.([]);
                 }
               }}
             >

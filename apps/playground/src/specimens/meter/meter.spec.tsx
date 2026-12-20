@@ -58,11 +58,14 @@ export default defineComponent({
       mode: 'pinned',
       kind: 'content',
       caption: 'A missing limit leaves a dash. Zero usage still has a scale.',
-      render: () => (
-        <Stack gap={8}>
-          <Meter label="Known capacity" value={0} max={100} unit="GB" />
-          <Meter label="Unknown capacity" value={0} max={0} unit="GB" />
-        </Stack>
+      render: withOverlaySurface(
+        () => (
+          <Stack gap={8}>
+            <Meter label="Known capacity" value={0} max={100} unit="GB" />
+            <Meter label="Unknown capacity" value={0} max={0} unit="GB" />
+          </Stack>
+        ),
+        'border-box',
       ),
     },
     {
@@ -72,7 +75,10 @@ export default defineComponent({
       kind: 'content',
       width: 200,
       caption: 'The value and exclusion notice stay readable when the track wraps.',
-      render: () => <Meter label="Source" value={12600} max={16000} excluded unit="tokens" />,
+      render: withOverlaySurface(
+        () => <Meter label="Source" value={12600} max={16000} excluded unit="tokens" />,
+        'border-box',
+      ),
     },
   ],
   compositions: [
@@ -81,13 +87,16 @@ export default defineComponent({
       title: 'Storage by source',
       mode: 'pinned',
       caption: 'Compare weights at a common scale of 100 GB.',
-      render: () => (
-        <Stack gap={8}>
-          <Text size="body-s">Images</Text>
-          <Meter label="Images" value={38} unit="GB" max={100} />
-          <Text size="body-s">Audio</Text>
-          <Meter label="Audio" value={12} unit="GB" max={100} series={4} />
-        </Stack>
+      render: withOverlaySurface(
+        () => (
+          <Stack gap={8}>
+            <Text size="body-s">Images</Text>
+            <Meter label="Images" value={38} unit="GB" max={100} />
+            <Text size="body-s">Audio</Text>
+            <Meter label="Audio" value={12} unit="GB" max={100} series={4} />
+          </Stack>
+        ),
+        'border-box',
       ),
       code: `<Stack gap={8}>
         <Text size="body-s">Images</Text><Meter label="Images" value={38} unit="GB" max={100} />
@@ -99,11 +108,14 @@ export default defineComponent({
       title: 'Query allowance',
       mode: 'pinned',
       caption: 'Keep an overage legible beside the label.',
-      render: () => (
-        <Stack gap={4}>
-          <Text size="body-s">Monthly queries</Text>
-          <Meter label="Monthly queries" value={1250} max={1000} series={2} />
-        </Stack>
+      render: withOverlaySurface(
+        () => (
+          <Stack gap={4}>
+            <Text size="body-s">Monthly queries</Text>
+            <Meter label="Monthly queries" value={1250} max={1000} series={2} />
+          </Stack>
+        ),
+        'border-box',
       ),
       code: '<Stack gap={4}><Text size="body-s">Monthly queries</Text><Meter label="Monthly queries" value={1250} max={1000} series={2} /></Stack>',
     },

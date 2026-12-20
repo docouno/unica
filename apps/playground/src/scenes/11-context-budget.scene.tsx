@@ -63,10 +63,10 @@ function allocate(muted: readonly string[]) {
 
 function ContextBudget() {
   const noticeId = useId();
-  const [selected, select] = useState<string | null>(null);
+  const [selected, select] = useState<string[]>([]);
   const [muted, setMuted] = useState<string[]>([]);
   const snapshot = allocate(muted);
-  const visible = snapshot.filter((item) => selected === null || item.id === selected);
+  const visible = snapshot.filter((item) => selected.length === 0 || selected.includes(item.id));
   const blocked = snapshot.flatMap((layer) => layer.notes).find((note) => note.skipped);
   return (
     <div className="context-example">
@@ -174,7 +174,7 @@ export default defineScene({
   id: '11-context-budget',
   title: 'Session context',
   group: 'Knowledge workspace',
-  summary: 'Inspect all sources or filter by layer. Each source must fit in full.',
+  summary: 'Inspect all sources or filter by one or more layers. Each source must fit in full.',
   defaultViewport: 768,
   uses: ['allocation-bar', 'meter', 'switch', 'card', 'icon', 'title', 'text'],
   render: ContextBudget,
