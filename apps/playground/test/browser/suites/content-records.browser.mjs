@@ -41,6 +41,33 @@ export default {
     assert.ok(one > 0);
     assert.deepEqual(heights, [one, one, 2 * one, 2 * one, 3 * one]);
   },
+  'Timeline softens the axis and preserves named markers and outcomes': async ({ page, mount }) => {
+    await mount('content-records', { theme: 'frost-light', surface: 'overlay' });
+    const timeline = page.getByRole('list', { name: 'Events' });
+    const colors = await timeline.evaluate((list) => {
+      const token = (name) => {
+        list.style.color = `var(--${name})`;
+        return getComputedStyle(list).color;
+      };
+      const dots = [...list.querySelectorAll('.unica-status-dot')];
+      return {
+        axis: getComputedStyle(list.firstElementChild, '::after').borderInlineStartColor,
+        dots: dots.map((dot) => getComputedStyle(dot).backgroundColor),
+        connector: token('border-default'),
+        markers: [token('status-success-signal'), token('border-strong'), token('neutral-signal')],
+      };
+    });
+    assert.equal(colors.axis, colors.connector);
+    assert.deepEqual(colors.dots, colors.markers);
+    await page.emulateMedia({ forcedColors: 'active' });
+    const forced = await timeline.evaluate((list) => {
+      list.style.color = 'CanvasText';
+      const ink = getComputedStyle(list).color;
+      const dots = [...list.querySelectorAll('.unica-status-dot')];
+      return dots.every((dot) => getComputedStyle(dot).backgroundColor === ink);
+    });
+    assert.ok(forced, 'system ink replaces both the axis dots and the signals');
+  },
   'DisclosureList retains named controls and returns nested focus without disturbing the timeline':
     async ({ page, mount }) => {
       await mount('content-records', {
@@ -114,7 +141,7 @@ export default {
       await assertFocused(page.getByRole('link', { name: 'Previous' }));
       const timeline = page.getByRole('list', { name: 'Events' });
       await timeline.evaluate((el) => {
-        el.lastElementChild.hidden = true;
+        for (const item of [...el.children].slice(1)) item.hidden = true;
       });
       assert.equal(await timeline.getByRole('listitem').count(), 1);
       assert.equal(

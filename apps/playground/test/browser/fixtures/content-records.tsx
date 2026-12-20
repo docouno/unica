@@ -115,6 +115,7 @@ export default function ContentRecords(): ReactElement {
           status="success"
         />
         <TimelineItem title={<a href="#older">Previous</a>} time="Yesterday" />
+        <TimelineItem title="Draft created" markerLabel="Imported" />
       </Timeline>
       <div data-suggestion-boundary="">
         <SuggestionEditor />

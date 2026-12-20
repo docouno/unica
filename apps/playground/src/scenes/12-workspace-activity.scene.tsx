@@ -122,7 +122,6 @@ function WorkspaceActivity() {
               key={event.date + event.time}
               title={event.title}
               time={selected ? event.time : dayLabel(event.date)}
-              status="accent"
             >
               <Text size="body-s" color="muted" dir="auto">
                 {event.count === 1 ? '1 revision' : event.count + ' revisions'}
