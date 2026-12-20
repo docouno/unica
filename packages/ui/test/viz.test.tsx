@@ -246,6 +246,10 @@ it('compares decimal shares and exclusions at the exact limit and reports the re
   rerender(<AllocationBar label="Capacity" items={fractional} max={0.2999999} />);
   expect(screen.getByText('0.0000001 over limit')).toBeTruthy();
   expect(container.querySelector('.unica-allocation-bar-excess')).not.toBeNull();
+  const tiny = fractional.map((item) => ({ ...item, value: 60 * Number.MIN_VALUE }));
+  rerender(<AllocationBar label="Capacity" items={tiny} max={119 * Number.MIN_VALUE} />);
+  expect(screen.getByText(/over limit/)).toBeTruthy();
+  expect(container.querySelector('.unica-allocation-bar-excess')).not.toBeNull();
 });
 
 it('retains the actual reading for very small quantities', () => {
@@ -354,7 +358,12 @@ it('respects canceled clicks and disabled fieldsets on all selection targets', (
   const change = vi.fn();
   const { container, rerender } = render(
     <fieldset onClickCapture={(event) => event.preventDefault()}>
-      <AllocationBar {...budget} selectionMode="single" onValueChange={change} />
+      <AllocationBar
+        {...budget}
+        selectionMode="single"
+        defaultValue={['data']}
+        onValueChange={change}
+      />
       <CalendarHeatmap label="Builds" days={days} onValueChange={change} />
     </fieldset>,
   );
@@ -368,11 +377,23 @@ it('respects canceled clicks and disabled fieldsets on all selection targets', (
   clickTargets();
   rerender(
     <fieldset disabled>
-      <AllocationBar {...budget} selectionMode="single" onValueChange={change} />
+      <AllocationBar
+        {...budget}
+        selectionMode="single"
+        defaultValue={['data']}
+        onValueChange={change}
+      />
       <CalendarHeatmap label="Builds" days={days} onValueChange={change} />
     </fieldset>,
   );
   clickTargets();
+  expect(fireEvent.keyDown(screen.getByRole('button', { name: /Data/ }), { key: 'Escape' })).toBe(
+    true,
+  );
+  expect(
+    fireEvent.keyDown(screen.getByRole('button', { name: /February 29/ }), { key: 'ArrowDown' }),
+  ).toBe(true);
+  expect(change).not.toHaveBeenCalled();
 });
 
 it('leaves canceled and composing keys with the host', () => {

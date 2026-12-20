@@ -1,6 +1,7 @@
 import { useMemo, type ComponentPropsWithRef } from 'react';
 import { useUnicaLocale } from '../core/messages.js';
 import type { DataAttributeValue } from '../core/passiveRoot.js';
+import { withoutOwnedAttributes } from '../core/withoutOwnedAttributes.js';
 
 const owned = [
   'role',
@@ -22,12 +23,7 @@ export type VizRootProps = Omit<ComponentPropsWithRef<'div'>, Owned | 'defaultVa
 // A spread can carry attributes that bypass excess property checks.
 const reserved = new Set(owned.map((name) => name.toLowerCase()));
 export function vizRootAttributes<Props extends object>(props: Props): Props {
-  for (const key of Object.keys(props)) {
-    if (reserved.has(key.toLowerCase())) {
-      Reflect.deleteProperty(props, key);
-    }
-  }
-  return props;
+  return withoutOwnedAttributes(props, reserved);
 }
 
 export type VizSeries = 1 | 2 | 3 | 4 | 5 | 6;

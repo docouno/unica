@@ -54,7 +54,8 @@ function distribution(items: readonly AllocationItem[], max: number) {
     throw new RangeError('AllocationBar requires finite totals.');
   }
   // Shares such as 1/6 and 5/6 can leave a residue below the precision of the total.
-  const remaining = used === max ? 0 : amount(units(limit, exponent) - total);
+  // Distinct subnormal totals can have a decimal difference that rounds to zero.
+  const remaining = used === max ? 0 : amount(units(limit, exponent) - total) || max - used;
   return { used, excluded, ids, keys: [...ids], remaining };
 }
 
@@ -122,10 +123,28 @@ export function AllocationBar({
       change(selectionMode === 'single' ? [id] : [...selected, id]);
     }
   };
-  const preview = (id: string) => (event: PointerEvent) => {
-    if (event.pointerType === 'mouse') {
+  const preview = (id: string) => {
+    const inspect = (event: PointerEvent) => {
+      if (event.pointerType === 'mouse') {
+        cancelLeave();
+        setHover(id);
+      }
+    };
+    return {
+      onPointerEnter: inspect,
+      // Keyboard navigation can clear hover without moving the pointer.
+      onPointerMove: hover === id ? undefined : inspect,
+      onPointerDown: (event: PointerEvent) => {
+        clearFocus();
+        inspect(event);
+      },
+    };
+  };
+  const crossGap = (event: PointerEvent) => {
+    // Scrolling can place a gap under a still pointer without a move event.
+    if (hover && event.pointerType === 'mouse' && event.target === event.currentTarget) {
       cancelLeave();
-      setHover(id);
+      leaveTimer.current = setTimeout(() => setHover(null), 150);
     }
   };
   const excludedText = (n: number) =>
@@ -190,7 +209,7 @@ export function AllocationBar({
                   inlineSize: (item.value / scale) * 100 + '%',
                   color: seriesColor(item.series),
                 }}
-                onPointerEnter={preview(item.id)}
+                {...preview(item.id)}
                 onPointerLeave={() => setHover(null)}
                 onClick={
                   enabled
@@ -218,13 +237,8 @@ export function AllocationBar({
         className="unica-allocation-bar-key"
         role={enabled ? 'group' : 'list'}
         aria-label={label}
-        onPointerMove={(event) => {
-          // Keep the previous preview while crossing a gap. Clear it on a pause.
-          if (hover && event.pointerType === 'mouse' && event.target === event.currentTarget) {
-            cancelLeave();
-            leaveTimer.current = setTimeout(() => setHover(null), 150);
-          }
-        }}
+        onPointerOver={crossGap}
+        onPointerMove={crossGap}
         onPointerLeave={() => {
           cancelLeave();
           setHover(null);
@@ -238,7 +252,7 @@ export function AllocationBar({
             className: 'unica-allocation-bar-choice',
             'data-unica-allocation-bar-selected': dataFlag(pressed),
             'data-unica-allocation-bar-linked': dataFlag(inspected === item.id),
-            onPointerEnter: preview(item.id),
+            ...preview(item.id),
             style: { color: seriesColor(item.series) },
           };
           const content = (
@@ -268,10 +282,10 @@ export function AllocationBar({
               type="button"
               aria-pressed={pressed}
               data-unica-allocation-bar-focus={dataFlag(focus === item.id)}
-              onPointerDown={clearFocus}
               onFocus={(event) => {
                 if (event.currentTarget.matches(':focus-visible')) {
-                  setHover(null);
+                  // A segment can transfer focus to its own button after a Tab.
+                  setHover((current) => (current === item.id ? current : null));
                   setFocus(item.id);
                 }
               }}
@@ -282,7 +296,11 @@ export function AllocationBar({
                 }
               }}
               onKeyDown={(event) => {
-                if (event.defaultPrevented || event.nativeEvent.isComposing) {
+                if (
+                  event.defaultPrevented ||
+                  event.nativeEvent.isComposing ||
+                  event.currentTarget.matches(':disabled')
+                ) {
                   return;
                 }
                 setHover(null);

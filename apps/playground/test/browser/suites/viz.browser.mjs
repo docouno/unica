@@ -209,6 +209,52 @@ export default {
       assert.deepEqual(await linked(), []);
     }
   },
+  'AllocationBar clears the preview when a row gap scrolls under a still pointer': async ({
+    page,
+    mount,
+  }) => {
+    await mount('viz', { reducedMotion: 'reduce' });
+    const legend = page.locator('fieldset .unica-allocation-bar-key');
+    const [first, , third] = await legend.evaluate((node) => {
+      node.parentElement.style.inlineSize = '280px';
+      node.style.maxBlockSize = '74px';
+      node.style.overflow = 'auto';
+      return [...node.children].map((item) => item.getBoundingClientRect());
+    });
+    const x = first.left + 12;
+    const y = first.top + 24;
+    await page.mouse.move(x, y);
+    await legend.locator('[data-unica-allocation-bar-linked]').waitFor();
+    await page.mouse.wheel(0, Math.round((first.bottom + third.top) / 2 - y));
+    await page.waitForFunction(
+      ([x, y]) => document.elementFromPoint(x, y)?.matches('.unica-allocation-bar-key'),
+      [x, y],
+    );
+    await legend.locator('[data-unica-allocation-bar-linked]').waitFor({ state: 'detached' });
+  },
+  'AllocationBar restores pointer feedback after keyboard navigation inside the same group':
+    async ({ page, mount }) => {
+      await mount('viz', { reducedMotion: 'reduce' });
+      const group = page.locator('fieldset .unica-allocation-bar-choice').first();
+      const segment = page.locator('fieldset .unica-allocation-bar-part').first();
+      for (const target of [group, segment]) {
+        await target.click();
+        await page.keyboard.press('Tab');
+        const box = await target.boundingBox();
+        await page.mouse.move(box.x + box.width / 2 + 1, box.y + box.height / 2);
+        assert.equal(
+          await group.evaluate((node) => node.hasAttribute('data-unica-allocation-bar-linked')),
+          true,
+        );
+        await page.mouse.down();
+        await page.mouse.up();
+        assert.equal(await group.getAttribute('aria-pressed'), 'false');
+        assert.notEqual(
+          await group.evaluate((node) => getComputedStyle(node).backgroundColor),
+          'rgba(0, 0, 0, 0)',
+        );
+      }
+    },
   'AllocationBar keeps a quiet multi-selection, keyboard focus and real segment widths': async ({
     page,
     mount,
@@ -324,6 +370,20 @@ export default {
       await hint.waitFor({ state: 'hidden' });
       assert.equal(await page.locator('output').textContent(), '||');
     },
+  'CalendarHeatmap keeps the hovered day hint when focus leaves another day': async ({
+    page,
+    mount,
+  }) => {
+    await mount('viz');
+    const first = page.getByRole('button', { name: /February 16/ });
+    const next = page.getByRole('button', { name: /March 1,/ });
+    const hint = page.locator('.unica-tooltip:popover-open');
+    await first.click();
+    await next.hover();
+    assert.match(await hint.textContent(), /March 1,/);
+    await next.click();
+    assert.match(await hint.textContent(), /March 1,/);
+  },
   'Meter and both visual filters retain readings in forced colors': async ({ page, mount }) => {
     await mount('viz', { forcedColors: 'active', reducedMotion: 'reduce' });
     const meter = page.getByRole('meter', { name: 'Bandwidth' });

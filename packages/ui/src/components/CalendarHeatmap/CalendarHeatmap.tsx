@@ -226,7 +226,10 @@ export function CalendarHeatmap({
                             setTip({ date, node: e.currentTarget });
                           }
                         }}
-                        onBlur={() => setTip(null)}
+                        onBlur={(event) => {
+                          const node = event.currentTarget;
+                          setTip((current) => (current?.node === node ? null : current));
+                        }}
                         onPointerMove={(e) => {
                           // Scrolling a focused day into view can move the grid under a still pointer.
                           if (
@@ -248,7 +251,11 @@ export function CalendarHeatmap({
                           }
                         }}
                         onKeyDown={(e) => {
-                          if (e.defaultPrevented || e.nativeEvent.isComposing) {
+                          if (
+                            e.defaultPrevented ||
+                            e.nativeEvent.isComposing ||
+                            e.currentTarget.matches(':disabled')
+                          ) {
                             return;
                           }
                           if (e.key === 'Escape' && tip) {
