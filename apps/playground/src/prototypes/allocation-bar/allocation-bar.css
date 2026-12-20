@@ -177,6 +177,11 @@ button.viz-budget-choice {
 .viz-budget-choice[data-selected] {
   background: var(--neutral-soft-bg);
 }
+.viz-budget-choice[data-selected] .viz-budget-swatch {
+  border-radius: 0;
+  clip-path: polygon(0 53%, 14% 39%, 37% 62%, 86% 13%, 100% 27%, 37% 90%);
+  transform: scale(1.25);
+}
 .viz-budget-choice:is([data-linked], [data-selected]) .viz-budget-label {
   color: var(--fg-primary);
 }

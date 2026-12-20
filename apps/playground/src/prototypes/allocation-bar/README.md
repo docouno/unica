@@ -20,7 +20,9 @@ Start the legend at the same edge as the track. Each group takes its content wid
 
 Omit `onValueChange` for a passive list with no tab stops. For filtering, pass the active ID as `value` and start with `null` to show all categories. The host filters its detail view and keeps the full distribution in `items`.
 
-At rest, all segments have full intensity. Hover or keyboard focus links a group and its segment without changing the filter. Only the other segments dim. Tab reaches each button, including zero and tiny shares. Clicking a segment focuses its legend button. Click, Enter or Space selects the category. A quiet neutral fill stays on the selection while inspecting another group. In forced colors, an underline identifies the selected label. Repeat the action or press Escape inside the legend to clear the filter. Reserve the outer ring for keyboard focus. Emphasis fades over 120ms and changes immediately with reduced motion.
+At rest, all segments have full intensity. Hover or keyboard focus links a group and its segment without changing the filter. Only the other segments dim. Tab reaches each button, including zero and tiny shares. Clicking a segment focuses its legend button.
+
+Click, Enter or Space selects the category. Its marker becomes a check in the same series color. The check and a quiet neutral fill stay in place while inspecting another group. In forced colors, an underline also identifies the selected label. Repeat the action or press Escape inside the legend to clear the filter. Reserve the outer ring for keyboard focus. Emphasis fades over 120ms and changes immediately with reduced motion.
 
 ## Preview scope
 
