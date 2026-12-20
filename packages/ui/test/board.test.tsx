@@ -37,7 +37,10 @@ it('names groups, counts fragments and leaves empty states and passive cards out
         {null}
       </BoardColumn>
       <BoardColumn columnId="end" title="Done" empty="No items">
-        <>{false}</>
+        <>
+          {false}
+          {''}
+        </>
       </BoardColumn>
     </Board>
   );
@@ -53,6 +56,23 @@ it('names groups, counts fragments and leaves empty states and passive cards out
   expect(container.querySelector('button,[tabindex="0"],[data-unica-board-order]')).toBeNull();
   expect(renderToString(jsx)).toContain('No items');
 });
+it('omits empty optional slots and preserves numeric zero', () => {
+  const { container } = render(
+    <Board aria-label="Queue">
+      <BoardColumn columnId="one" title="Todo">
+        <BoardCard title="First" context={0n} footer={0n} actions={0} />
+        <BoardCard title="Second" context=" " footer={[null, false]} actions={<>{false}</>} />
+      </BoardColumn>
+      <BoardColumn columnId="two" title="Done" empty={0n} />
+      <BoardColumn columnId="three" title="Later" empty={[]} />
+    </Board>,
+  );
+  for (const name of ['context', 'footer', 'card-actions', 'empty']) {
+    const slots = container.querySelectorAll('.unica-board-' + name);
+    expect(slots).toHaveLength(1);
+    expect(slots[0]?.textContent).toBe('0');
+  }
+});
 it('keeps the opener, action and owning form independent', () => {
   const open = vi.fn(),
     act = vi.fn(),
@@ -63,7 +83,7 @@ it('keeps the opener, action and owning form independent', () => {
         <Board aria-label="Team">
           <BoardColumn title="Team" columnId="one">
             <BoardCard
-              title="Open"
+              title={<span>Open</span>}
               onOpen={open}
               actions={
                 <button type="button" onClick={act}>
@@ -85,6 +105,7 @@ it('keeps the opener, action and owning form independent', () => {
   form.reset();
   container.querySelector('fieldset')!.disabled = true;
   opener.click();
+  fireEvent.click(screen.getByText('Open'));
   more.click();
   expect(open).toHaveBeenCalledTimes(1);
   expect(act).toHaveBeenCalledTimes(1);

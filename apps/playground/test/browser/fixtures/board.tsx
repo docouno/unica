@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Board, BoardColumn, BoardCard } from '@docouno/unica';
+import { Board, BoardColumn, BoardCard, Link } from '@docouno/unica';
 import { useBoardDrag, type BoardMove } from '@docouno/unica/dnd';
 
 export default function BoardFixture() {
@@ -21,7 +21,7 @@ export default function BoardFixture() {
           <BoardColumn columnId="two" title="Working">
             <BoardCard
               cardId="a"
-              title="Open record"
+              title={<span>Open record</span>}
               onOpen={() => open((value) => value + 1)}
               actions={
                 <button type="button" name="tool">
@@ -32,13 +32,17 @@ export default function BoardFixture() {
             />
             <BoardCard
               cardId="b"
-              title={<a href="#details">Second</a>}
+              title={
+                <Link href="#details" underline="always">
+                  Second
+                </Link>
+              }
               context="Context"
               footer="Extra"
             />
           </BoardColumn>
           <BoardColumn columnId="three" title="Review">
-            <BoardCard cardId="c" title="Last" />
+            <BoardCard cardId="c" title="Last" context={<>{false}</>} footer={[]} actions={[]} />
           </BoardColumn>
           <BoardColumn columnId="four" title="Done" dropDisabledReason="Locked" />
         </Board>

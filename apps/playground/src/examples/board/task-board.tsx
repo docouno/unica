@@ -24,16 +24,15 @@ export function TaskBoard({
   onMove?: (move: BoardMove) => void;
 }) {
   const groups = taskGroups(sample);
-  const { root, records, move, receipt } = useExampleMoves(
-    () => taskRecords(sample),
-    groups,
-    onMove,
-  );
+  const { root, records, move, receipt } = useExampleMoves(() => taskRecords(sample), groups);
   const draggable = !readOnly && !menuOnly;
   const drag = useBoardDrag({
     order,
     disabled: !draggable,
-    onMove: ({ cardId, columnId, beforeId }) => move(cardId, columnId, beforeId),
+    onMove: (intent) => {
+      onMove?.(intent);
+      move(intent);
+    },
   });
   return (
     <div ref={root} style={{ inlineSize: '100%', minInlineSize: 0 }}>

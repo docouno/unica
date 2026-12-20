@@ -2,6 +2,16 @@ import type { Column } from './types.js';
 
 function copySurface(card: HTMLElement): HTMLElement {
   const copy = card.cloneNode(true) as HTMLElement;
+  // The popover already accounts for the card's margins and relative sizing.
+  Object.assign(copy.style, {
+    margin: '0',
+    inlineSize: '100%',
+    blockSize: '100%',
+    minInlineSize: '0',
+    minBlockSize: '0',
+    maxInlineSize: 'none',
+    maxBlockSize: 'none',
+  });
   // Stripping the popover attribute alone puts closed menus back into the card grid.
   for (const panel of copy.querySelectorAll('[popover]')) {
     panel.remove();
@@ -12,7 +22,6 @@ function copySurface(card: HTMLElement): HTMLElement {
       'id',
       'name',
       'form',
-      'href',
       'for',
       'autofocus',
       'popover',
@@ -25,6 +34,9 @@ function copySurface(card: HTMLElement): HTMLElement {
     ]) {
       node.removeAttribute(name);
     }
+    if (node.matches('a,area')) {
+      node.removeAttribute('href');
+    }
     if (node.matches('button,input,textarea,select,fieldset')) {
       node.setAttribute('disabled', '');
     }
@@ -33,6 +45,7 @@ function copySurface(card: HTMLElement): HTMLElement {
 }
 
 interface Preview {
+  isOpen(): boolean;
   boundsAt(y: number): { top: number; bottom: number };
   position(x: number, y: number): void;
   describe(
@@ -46,10 +59,10 @@ interface Preview {
 
 export function createPreview(
   card: HTMLElement,
-  port: HTMLElement,
-  origin: PointerEvent,
+  source: Column,
+  grab: { x: number; y: number },
 ): Preview | undefined {
-  const doc = port.ownerDocument;
+  const doc = card.ownerDocument;
   const view = doc.defaultView!;
   const box = card.getBoundingClientRect();
   const copy = copySurface(card);
@@ -70,10 +83,17 @@ export function createPreview(
   ghost.style.width = style.width;
   ghost.style.height = style.height;
   ghost.append(copy);
-  port.parentElement!.append(ghost);
+  source.node.append(ghost);
+  const isOpen = () => ghost.matches(':popover-open');
   try {
     ghost.showPopover();
   } catch {
+    ghost.remove();
+    return;
+  }
+
+  // The application can prevent opening through beforetoggle.
+  if (!isOpen()) {
     ghost.remove();
     return;
   }
@@ -82,15 +102,20 @@ export function createPreview(
   // effective zoom can also differ from the scaled board underneath it.
   const frame = ghost.getBoundingClientRect();
   const zoom = ghost.currentCSSZoom || 1;
+  const scale = box.width / parseFloat(style.width);
+  const stack = view.getComputedStyle(source.stack);
+  const margin = parseFloat(style.marginBottom);
+  const gap = (margin + parseFloat(stack.rowGap)) * scale;
+  const padding = (margin + parseFloat(stack.paddingBottom)) * scale;
   copy.style.transform = 'scale(' + box.width / frame.width + ')';
 
   function boundsAt(y: number) {
-    const top = box.top + y - origin.clientY;
+    const top = y - grab.y;
     return { top, bottom: top + box.height };
   }
 
   function position(x: number, y: number) {
-    const left = box.left + x - origin.clientX;
+    const left = x - grab.x;
     const { top, bottom } = boundsAt(y);
     const dx = (left - frame.left) / zoom;
     const dy = (top - frame.top) / zoom;
@@ -125,10 +150,12 @@ export function createPreview(
     hint.removeAttribute('data-unica-board-blocked');
     if (manual && column) {
       const bottom = before
-        ? before.getBoundingClientRect().top
-        : column.stack.getBoundingClientRect().bottom;
+        ? before.getBoundingClientRect().top -
+          gap -
+          parseFloat(view.getComputedStyle(before).marginTop) * scale
+        : column.stack.getBoundingClientRect().bottom - padding;
       if (bottom <= Math.max(viewportTop, column.heading.getBoundingClientRect().bottom)) {
-        const peers = column.cards.filter((item) => item !== card);
+        const peers = column.cards;
         const index = before ? peers.indexOf(before) : peers.length;
         const label = '↑ ' + column.heading.querySelector('.unica-board-column-name')?.textContent;
         const count = index + 1 + ' / ' + (peers.length + 1);
@@ -136,6 +163,8 @@ export function createPreview(
           const name = doc.createElement('span');
           name.textContent = label;
           hint.replaceChildren(name, count);
+        }
+        if (!hint.parentElement) {
           ghost.append(hint);
         }
         return;
@@ -143,5 +172,5 @@ export function createPreview(
     }
     hint.remove();
   }
-  return { boundsAt, position, describe, remove: () => ghost.remove() };
+  return { isOpen, boundsAt, position, describe, remove: () => ghost.remove() };
 }

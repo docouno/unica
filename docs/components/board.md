@@ -42,7 +42,7 @@ Pass columns as direct children of Board. Pass the visible cards as direct child
 | BoardCard | `context?`, `footer?`, `actions?` | React content above, below and at the trailing edge of the first row. Missing rows leave no gap. |
 | BoardCard | `onOpen?: MouseEventHandler<HTMLButtonElement>` | Turns the title into a button with a hit area extending over the card, excluding the actions. |
 
-Keep context and footer passive. Use a short label, owner, date, progress or any combination that helps distinguish records. Badge colors follow the theme. A custom label can use a product palette. Use phrasing content in the title. Keep a linked title separate from `onOpen`. On movable cards the link covers its own text so the rest of the surface can start a drag. Put an independently named [Menu](menu.md) trigger in `actions`. A sole action stays visible. With an openable title, a fine pointer reveals actions on hover, focus within the card or while expanded. Touch keeps them visible.
+Keep context and footer passive. Use a short label, owner, date, progress or any combination that helps distinguish records. Badge colors follow the theme. A custom label can use a product palette. Use phrasing content in the title. Keep a linked title separate from `onOpen`. On movable cards the link covers its own text so the rest of the surface can start a drag. Put an independently named [Menu](menu.md) trigger in `actions`. A sole action stays visible. With an openable title, a fine pointer reveals actions on hover, focus within the card or while expanded. Actions stay visible on touch devices, including those with a mouse attached.
 
 A passive card has no additional tab stop. With `onOpen`, Enter and Space activate the native button. The button uses `type="button"` and respects disabled fieldsets. Board contributes no form values and resetting a form leaves application data unchanged. Give custom action buttons an explicit type.
 
@@ -93,7 +93,7 @@ Use unique nonempty column IDs and unique card IDs across the board. Sorted move
 
 Move about 5px from a card surface to lift it. The pointer remains an arrow and stays at the original grab point. The copy keeps the card's text, labels and layout. Its actions are hidden. Hold near a side to reveal more groups. In manual mode pausing at a vertical edge also scrolls the surrounding page.
 
-The pointer chooses the column, including the space below its last card. In manual mode the moving card's edges control the gap. Drag up until the top edge crosses the middle of the card above, or down until the bottom edge crosses the middle of the card below. This works from any grab point. When entering another column, the top edge sets the initial position. Point at the heading to move to the start.
+The pointer chooses the column, including the space below its last card. In manual mode the moving card's edges control the gap. Drag up until the top edge crosses the middle of the card above, or down until the bottom edge crosses the middle of the card below. This works from any grab point. When entering another column, the top edge sets the initial position. If the gap makes the board taller, that space stays available until the gesture ends. Point at the heading to move to the start.
 
 A blocked target shows its reason beside the copy. Escape, Tab, pointer cancellation, an invalidated collection, releasing outside and returning to the same position leave the data unchanged. A successful pointer drop preserves the reading position.
 

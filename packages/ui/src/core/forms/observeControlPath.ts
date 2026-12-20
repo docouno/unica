@@ -2,6 +2,7 @@ import {
   getDefaultView,
   getLocalName,
   getOwnerDocument,
+  getParentElementSafe,
   getShadowHostSafe,
   isElementNode,
   parentNodeOf,
@@ -78,7 +79,7 @@ export function observeControlPath(
 
 /** Determine the native fieldset restriction for a group rendered on a div. */
 export function isInsideDisabledFieldset(group: HTMLElement): boolean {
-  for (let parent = group.parentElement; parent; parent = parent.parentElement) {
+  for (let parent = getParentElementSafe(group); parent; parent = getParentElementSafe(parent)) {
     if (parent.localName === 'fieldset' && parent.hasAttribute('disabled')) {
       const legend = Array.from(parent.children).find((child) => child.localName === 'legend');
       if (!legend?.contains(group)) {

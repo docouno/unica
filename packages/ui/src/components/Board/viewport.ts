@@ -15,13 +15,16 @@ export function observeBoard(
   const resize = view.ResizeObserver && new view.ResizeObserver(measure);
 
   function measure(): void {
-    if (!port.clientWidth) {
+    const width = port.clientWidth;
+    if (!width) {
       return;
     }
+    const narrow = width <= 500;
+    port.toggleAttribute('data-unica-board-narrow', narrow);
     const columns = port.querySelectorAll<HTMLElement>(':scope > .unica-board-column');
     if (!placed && columns.length) {
       placed = true;
-      if (port.clientWidth <= 500) {
+      if (narrow) {
         const first = Array.from(columns).find((column) =>
           column.querySelector(':scope > .unica-board-stack > .unica-board-card'),
         );
@@ -37,6 +40,22 @@ export function observeBoard(
     setOverflow(port.scrollWidth > port.clientWidth);
   }
 
+  // The action can be visible even when the title or focus ring is clipped.
+  function revealCard(event: FocusEvent): void {
+    const control = event.target as Element;
+    if (!port.hasAttribute('data-unica-board-overflow') || !control.matches(':focus-visible')) {
+      return;
+    }
+    const card = control.closest('.unica-board-card');
+    if (
+      card &&
+      control.closest('.unica-board-strip') === port &&
+      !card.contains(control.closest(':popover-open,dialog:modal'))
+    ) {
+      card.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+    }
+  }
+
   function observeColumns(): void {
     resize?.disconnect();
     resize?.observe(port);
@@ -50,8 +69,10 @@ export function observeBoard(
   }
   const changes = new view.MutationObserver(observeColumns);
   changes.observe(port, { childList: true });
+  port.addEventListener('focusin', revealCard);
   observeColumns();
   return () => {
+    port.removeEventListener('focusin', revealCard);
     changes.disconnect();
     resize?.disconnect();
   };

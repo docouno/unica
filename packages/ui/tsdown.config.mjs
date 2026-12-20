@@ -24,7 +24,7 @@ export default defineConfig({
         },
         {
           name: 'page-compositions',
-          test: /[/\\]src[/\\]components[/\\](?:AuthCardShell|NavTile|PageHeader|SectionLayout|SettingsSection)[/\\][\w-]+\.tsx?$/,
+          test: /[/\\]src[/\\]components[/\\](?:AuthCardShell|Board|NavTile|PageHeader|SectionLayout|SettingsSection)[/\\][\w-]+\.tsx?$/,
         },
         {
           name: 'editor-navigation',

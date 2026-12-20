@@ -2,11 +2,10 @@ import { useMemo, useRef } from 'react';
 import type { RefCallback } from 'react';
 import { isInsideDisabledFieldset } from '../core/forms/observeControlPath.js';
 import { useIsoLayoutEffect } from '../core/useIsoLayoutEffect.js';
-import { readColumns } from './columns.js';
 import { begin } from './session.js';
 import type { BoardDragOptions, BoardMove } from './types.js';
 
-// The compatibility click may arrive after an order change has detached the ref.
+// A pointer-generated click may arrive after an order change has detached the ref.
 // Scope the guard to this press, leaving keyboard activation and the next press alone.
 function guardRelease(port: HTMLElement, pointerId: number): void {
   const events = new port.ownerDocument.defaultView!.AbortController();
@@ -58,21 +57,16 @@ function attach(
     if (
       !card?.dataset.unicaBoardCard ||
       element.closest('.unica-board-strip') !== port ||
-      element.closest(
-        '.unica-board-card-actions,a,button:not(.unica-board-card-title),input,select,textarea,[contenteditable=true],[draggable=true]',
+      card.contains(
+        element.closest(
+          '.unica-board-card-actions,a[href],button:not(.unica-board-card-title),input,select,textarea,[contenteditable=true],[draggable=true]',
+        ),
       )
     ) {
       return;
     }
-    const columns = readColumns(port, manual);
-    const source = columns?.find((column) => column.cards.includes(card));
-    if (!source || !columns) {
-      return;
-    }
     cancel = begin({
       port,
-      columns,
-      source,
       card,
       manual,
       origin: event,

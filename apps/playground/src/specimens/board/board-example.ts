@@ -24,6 +24,7 @@ export function Example() {
       : `
   const [tasks, setTasks] = useState(initial);
   const [receipt, setReceipt] = useState('');
+  const [menuId, setMenuId] = useState(null);
   const prefix = useId();
   function move({cardId, columnId, beforeId}, focus = false) {
     const group = groups.find(g => g.id === columnId);
@@ -37,17 +38,21 @@ export function Example() {
     setTasks(rest);
     const position = rest.filter(t => t.group === columnId).findIndex(t => t.id === cardId) + 1;
     setReceipt(task.title + ' moved to ' + group.title + ', position ' + position);
-    if (focus) requestAnimationFrame(() => document.getElementById(prefix + cardId)?.focus());
+    if (focus) requestAnimationFrame(() => {
+      const action = document.getElementById(prefix + cardId);
+      action?.focus({preventScroll: true});
+      action?.closest('article')?.scrollIntoView({block: 'nearest', inline: 'nearest', behavior: 'instant'});
+    });
   }
   ${draggable ? "const drag = useBoardDrag({ order: '" + (manual ? 'manual' : 'sorted') + "', onMove: move });" : ''}
   function menu(task) {
-    return <Menu size="s">
+    return <Menu size="s" open={menuId === task.id} onOpenChange={open => setMenuId(open ? task.id : null)}>
       <MenuTrigger asChild>
-        <IconButton id={prefix + task.id} aria-label={'Move ' + task.title}
+        <IconButton id={prefix + task.id} style={{ color: 'var(--fg-muted)' }} aria-label={'Move ' + task.title}
           icon={DotsThreeIcon} variant="ghost" tone="neutral" size="s" />
       </MenuTrigger>
       <MenuContent align="end">
-        {groups.map(group => {
+        {menuId === task.id && groups.map(group => {
           const intent = {cardId:task.id, columnId:group.id};
           if (group.dropDisabledReason) return <MenuItem key={group.id} disabled description={group.dropDisabledReason}>{group.title}</MenuItem>;
           ${
@@ -60,7 +65,7 @@ export function Example() {
           return <MenuSub key={group.id}>
             <MenuSubTrigger>{group.title}</MenuSubTrigger>
             <MenuSubContent>
-              {[...peers,null].map((peer,i) => <MenuItem key={peer?.id ?? 'end'}
+              {[...peers,null].map((peer,i) => <MenuItem key={peer?.id ?? ''}
                 disabled={members[i]?.id === task.id}
                 onClick={() => move({...intent,beforeId:peer?.id ?? null}, true)}>
                 {!peer ? 'At the bottom' : i === 0 ? 'At the top' : 'Before ' + peer.title}
@@ -90,7 +95,7 @@ export function Example() {
                   : `context={task.id} footer={(task.label || task.checklist) && <>
                 {task.label && <Badge size="s">{task.label}</Badge>}
                 {task.checklist && <span style={{marginInlineStart:'auto'}}>
-                  <Icon icon={CheckSquareIcon} size="s" /> {task.checklist}
+                  <Icon icon={CheckSquareIcon} size="s" usage="slot" /> <VisuallyHidden>Checklist</VisuallyHidden><bdi>{task.checklist}</bdi>
                 </span>}
               </>}`
               }

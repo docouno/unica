@@ -40,6 +40,21 @@
   cursor: pointer;
   min-inline-size: 11em;
 }
+.notes-title:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+  border-radius: var(--surface-s-radius);
+}
+@media (forced-colors: active) {
+  .notes-title:focus-visible {
+    outline-color: Highlight;
+  }
+}
+@media (pointer: coarse) {
+  .notes-table .notes-title {
+    min-block-size: 44px;
+  }
+}
 .notes-table td:not(:first-child) {
   white-space: nowrap;
 }

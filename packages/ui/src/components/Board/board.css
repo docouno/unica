@@ -1,22 +1,26 @@
 @layer unica.components {
-  .unica-board-root {
+  /* Only the strip sizes the grid row. Avoid invalidating every card when it grows. */
+  @property --_unica-board-row-floor {
+    syntax: '*';
+    inherits: false;
+    initial-value: auto;
+  }
+  .unica-board-strip {
     min-inline-size: 0;
     inline-size: 100%;
-    --_board-card-radius: max(0px, var(--surface-l-radius) - 8px);
     color: var(--fg-primary);
     font-family: var(--font-family-base);
-    container: unica-board / inline-size;
-    display: flex;
-    flex-direction: column;
     min-block-size: 0;
   }
-  .unica-board-strip:where(:not([hidden])) {
+  .unica-board-strip:where(:not([hidden], [popover]:not(:popover-open))) {
     --_board-slot-height: 0px;
+    --_board-slot-margin: 0px;
+    --_unica-board-row-floor: auto;
     --_board-sticky-height: 42px;
     display: grid;
     grid-auto-flow: column;
     grid-auto-columns: minmax(min(100%, 220px), 1fr);
-    grid-template-rows: auto 1fr;
+    grid-template-rows: auto minmax(var(--_unica-board-row-floor), 1fr);
     column-gap: var(--space-12);
   }
   /* The document owns vertical scrolling, including the space below short stacks. */
@@ -25,7 +29,8 @@
     overscroll-behavior-inline: contain;
     padding-block-end: var(--space-8);
   }
-  .unica-board-column:where(:not([hidden])) {
+  .unica-board-column:where(:not([hidden], [popover]:not(:popover-open))) {
+    --_board-card-radius: max(0px, var(--surface-l-radius) - 8px);
     min-inline-size: 0;
     grid-row: 1 / -1;
     display: grid;
@@ -73,7 +78,7 @@
     font-weight: 600;
     letter-spacing: -0.01em;
   }
-  .unica-board-strip:not([data-unica-board-overflow]) .unica-board-heading {
+  .unica-board-strip:not([data-unica-board-overflow]) > .unica-board-column > .unica-board-heading {
     position: sticky;
     inset-block-start: 0;
     z-index: 1;
@@ -91,6 +96,9 @@
     outline: 2px solid var(--focus-ring-color);
     outline-offset: -2px;
     border-radius: var(--surface-s-radius);
+  }
+  .unica-board-strip:focus-visible {
+    outline-offset: 2px;
   }
   .unica-board-column-name {
     min-inline-size: 0;
@@ -121,6 +129,7 @@
   .unica-board-preview > .unica-board-card {
     position: relative;
     flex: none;
+    scroll-margin-inline: 4px;
     padding: 10px 11px;
     gap: 8px;
     background: var(--card-bg);
@@ -146,37 +155,44 @@
     overflow-wrap: anywhere;
     min-inline-size: 0;
   }
-  .unica-board-card-title a {
+  .unica-board-card-title :where(a:not(.unica-link)) {
     color: inherit;
     text-decoration: none;
   }
   button.unica-board-card-title,
-  .unica-board-card-title a {
+  .unica-board-card-title a[href] {
     cursor: pointer;
   }
   .unica-board-card button.unica-board-card-title::after,
-  .unica-board-card-title a::after {
+  .unica-board-card-title a[href]::after {
     content: '';
     position: absolute;
     inset: 0;
     border-radius: var(--surface-s-radius);
   }
-  .unica-board-strip[data-unica-board-order] .unica-board-card[data-unica-board-card] {
+  .unica-board-strip[data-unica-board-order]
+    > .unica-board-column
+    > .unica-board-stack
+    > .unica-board-card[data-unica-board-card],
+  .unica-board-preview > .unica-board-card {
     cursor: default;
     user-select: none;
     touch-action: manipulation;
-  }
-  .unica-board-strip[data-unica-board-order]
-    .unica-board-card[data-unica-board-card]
-    button.unica-board-card-title {
-    cursor: default;
-  }
-  /* Leave the surrounding card available for dragging when its title is a link. */
-  .unica-board-strip[data-unica-board-order]
-    .unica-board-card[data-unica-board-card]
-    .unica-board-card-title
-    a::after {
-    content: none;
+    & > button.unica-board-card-title {
+      cursor: default;
+    }
+    /* Leave the surrounding card available for dragging when its title is a link. */
+    & > .unica-board-card-title a[href]::after {
+      content: none;
+    }
+    @media (pointer: coarse) {
+      & > .unica-board-card-title a {
+        display: inline-block;
+        min-block-size: 44px;
+        min-inline-size: min(44px, 100%);
+        align-content: center;
+      }
+    }
   }
   .unica-board-stack .unica-board-card[data-unica-board-dragging] {
     opacity: 0.35;
@@ -186,19 +202,30 @@
     outline: none;
   }
   .unica-board-card:has(
-    .unica-board-card-title:focus-visible,
-    .unica-board-card-title a:focus-visible
+    > .unica-board-card-title:focus-visible,
+    > .unica-board-card-title a:focus-visible
   ) {
     outline: 2px solid var(--focus-ring-color);
     outline-offset: 2px;
   }
   /* Reserve the action's actual hit area, including larger touch controls. */
-  .unica-board-card:has(.unica-board-card-actions):not([hidden]) {
+  .unica-board-card:has(> .unica-board-card-actions:not(:empty)):not(
+      [hidden],
+      [popover]:not(:popover-open)
+    ) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
   }
-  .unica-board-context + .unica-board-card-title,
+  :is(
+    .unica-board-context,
+    .unica-board-footer,
+    .unica-board-card-actions,
+    .unica-board-empty
+  ):empty {
+    display: none;
+  }
+  .unica-board-context:not(:empty) + .unica-board-card-title,
   .unica-board-footer {
     grid-column: 1 / -1;
   }
@@ -210,9 +237,6 @@
     margin-block: -5px;
     margin-inline-end: -6px;
     color: var(--fg-muted);
-  }
-  .unica-board-card-actions > button {
-    color: inherit;
   }
   .unica-board-context,
   .unica-board-footer {
@@ -230,11 +254,26 @@
     gap: var(--space-4) var(--space-12);
     min-block-size: 20px;
   }
-  @media (hover: hover) and (pointer: fine) {
+  /* Positioned content in passive rows must not mask the title hit area. */
+  .unica-board-card:has(> button.unica-board-card-title, > .unica-board-card-title a[href])
+    > :is(.unica-board-context, .unica-board-footer) {
+    pointer-events: none;
+  }
+  @media (pointer: coarse) {
+    .unica-board-card:has(> button.unica-board-card-title, > .unica-board-card-title a[href]) {
+      min-block-size: 46px;
+    }
+  }
+  @media (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) {
     .unica-board-strip:not([data-unica-board-moving])
-      .unica-board-card:is(
-        [data-unica-board-order] [data-unica-board-card],
-        :has(button.unica-board-card-title, .unica-board-card-title a)
+      > .unica-board-column
+      > .unica-board-stack
+      > .unica-board-card:is(
+        [data-unica-board-order]
+          > .unica-board-column
+          > .unica-board-stack
+          > [data-unica-board-card],
+        :has(> button.unica-board-card-title, > .unica-board-card-title a[href])
       ):hover {
       background: var(--card-bg-hover);
       border-color: var(--card-border-hover);
@@ -242,13 +281,17 @@
     .unica-board-card-actions {
       transition: opacity 100ms;
     }
-    .unica-board-card:has(button.unica-board-card-title, .unica-board-card-title a):not(
+    .unica-board-card:has(> button.unica-board-card-title, > .unica-board-card-title a[href]):not(
         :hover,
         :focus-within,
-        :has([aria-expanded='true'])
+        :has([aria-expanded='true'], :popover-open)
       )
-      .unica-board-card-actions,
-    .unica-board-strip[data-unica-board-moving] .unica-board-card-actions {
+      > .unica-board-card-actions,
+    .unica-board-strip[data-unica-board-moving]
+      > .unica-board-column
+      > .unica-board-stack
+      > .unica-board-card
+      > .unica-board-card-actions:not(:has(:popover-open)) {
       opacity: 0;
       pointer-events: none;
     }
@@ -269,8 +312,6 @@
     overflow: visible;
   }
   .unica-board-preview > .unica-board-card {
-    inline-size: 100%;
-    block-size: 100%;
     transform-origin: top left;
     border-color: color-mix(in srgb, var(--fg-primary) 24%, transparent);
     background: var(--bg-surface-raised);
@@ -309,14 +350,18 @@
   .unica-board-strip[data-unica-board-moving] {
     overflow-anchor: none;
   }
-  .unica-board-strip[data-unica-board-order='manual'] .unica-board-card[data-unica-board-dragging],
-  .unica-board-stack[data-unica-board-slot] .unica-board-empty {
+  .unica-board-strip[data-unica-board-order='manual']
+    > .unica-board-column
+    > .unica-board-stack
+    > .unica-board-card[data-unica-board-dragging],
+  .unica-board-stack[data-unica-board-slot] > .unica-board-empty {
     display: none;
   }
   .unica-board-stack[data-unica-board-slot]::before {
     content: '';
     box-sizing: border-box;
     flex: 0 0 var(--_board-slot-height);
+    margin-block: var(--_board-slot-margin);
     border-radius: var(--_board-card-radius);
     border: 1px dashed var(--fg-muted);
     background: color-mix(in srgb, var(--fg-primary) 5%, transparent);
@@ -331,8 +376,8 @@
   @media (forced-colors: active) {
     .unica-board-strip:focus-visible,
     .unica-board-card:has(
-      .unica-board-card-title:focus-visible,
-      .unica-board-card-title a:focus-visible
+      > .unica-board-card-title:focus-visible,
+      > .unica-board-card-title a:focus-visible
     ) {
       outline-color: Highlight;
     }
@@ -352,12 +397,10 @@
       transition: none;
     }
   }
-  @container unica-board (max-width: 500px) {
-    .unica-board-strip:has(> .unica-board-column + .unica-board-column) {
-      overflow-x: auto;
-    }
-    .unica-board-strip {
-      grid-auto-columns: minmax(min(88%, 310px), 1fr);
-    }
+  .unica-board-strip[data-unica-board-narrow] {
+    grid-auto-columns: minmax(min(88%, 310px), 1fr);
+  }
+  .unica-board-strip[data-unica-board-narrow]:has(> .unica-board-column + .unica-board-column) {
+    overflow-x: auto;
   }
 }

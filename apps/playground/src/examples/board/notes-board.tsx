@@ -224,9 +224,8 @@ export function NotesBoard({
     due: sample !== 'architecture',
   });
   const opener = useRef<HTMLElement | null>(null);
-  function open(note: Note) {
-    const active = root.current?.ownerDocument.activeElement;
-    opener.current = active?.closest('button') ?? null;
+  function open(note: Note, button: HTMLButtonElement) {
+    opener.current = button;
     select(note);
   }
   const show = {
@@ -236,7 +235,7 @@ export function NotesBoard({
   };
   const drag = useBoardDrag({
     disabled: readOnly,
-    onMove: ({ cardId, columnId }) => move(cardId, columnId),
+    onMove: move,
   });
   const board = (
     <Board aria-label="Notes by status" ref={drag} {...subject}>
@@ -260,7 +259,7 @@ export function NotesBoard({
                   key={note.id}
                   cardId={readOnly ? undefined : note.id}
                   title={note.title}
-                  onOpen={() => open(note)}
+                  onOpen={(event) => open(note, event.currentTarget)}
                   actions={!readOnly && <MoveMenu item={note} groups={groups} move={move} />}
                   context={show.area && <Badge size="s">{note.area}</Badge>}
                   footer={
@@ -341,7 +340,11 @@ export function NotesBoard({
                     return (
                       <TableRow key={note.id}>
                         <TableCell>
-                          <button type="button" className="notes-title" onClick={() => open(note)}>
+                          <button
+                            type="button"
+                            className="notes-title"
+                            onClick={(event) => open(note, event.currentTarget)}
+                          >
                             {note.title}
                           </button>
                         </TableCell>

@@ -3,23 +3,20 @@ import type { BoardMove } from '@docouno/unica/dnd';
 
 export type ExampleGroup = { id: string; title: string; dropDisabledReason?: string };
 export type ExampleItem = { id: string; title: string; group: string };
-export type ExampleMove = (
-  id: string,
-  destination: string,
-  beforeId?: string | null,
-  restoreFocus?: boolean,
-) => void;
+export type ExampleMove = (intent: BoardMove, restoreFocus?: boolean) => void;
 
 // Local examples own ordering, permissions and feedback. Board only proposes a destination.
 export function useExampleMoves<T extends ExampleItem>(
   initial: () => readonly T[],
   groups: readonly ExampleGroup[],
-  onMove?: (move: BoardMove) => void,
 ) {
   const [records, setRecords] = useState(initial);
   const [receipt, setReceipt] = useState('');
   const root = useRef<HTMLDivElement>(null);
-  const move: ExampleMove = (id, destination, beforeId, restoreFocus = false) => {
+  const move: ExampleMove = (
+    { cardId: id, columnId: destination, beforeId },
+    restoreFocus = false,
+  ) => {
     const item = records.find((record) => record.id === id);
     const group = groups.find((candidate) => candidate.id === destination);
     if (
@@ -48,8 +45,6 @@ export function useExampleMoves<T extends ExampleItem>(
     }
     rest.splice(index, 0, { ...item, group: group.id });
     setRecords(rest);
-    const intent = { cardId: id, columnId: destination };
-    onMove?.(beforeId === undefined ? intent : { ...intent, beforeId });
     const position =
       rest.filter((item) => item.group === group.id).findIndex((record) => record.id === item.id) +
       1;

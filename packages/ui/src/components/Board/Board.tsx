@@ -4,6 +4,7 @@ import { cx, dataFlag } from '../../core/cx.js';
 import { mergeRefs } from '../../core/mergeRefs.js';
 import { useIsoLayoutEffect } from '../../core/useIsoLayoutEffect.js';
 import { withoutOwnedAttributes } from '../../core/withoutOwnedAttributes.js';
+import { hasSlotContent } from '../../internal/hasSlotContent.js';
 import { Card } from '../Card/index.js';
 import { StatusDot } from '../StatusDot/index.js';
 import type { BoardCardProps, BoardColumnProps, BoardProps } from './types.js';
@@ -15,6 +16,7 @@ const owned = new Set([
   'tabindex',
   'dangerouslysetinnerhtml',
   'data-unica-board-overflow',
+  'data-unica-board-narrow',
   'data-unica-board-moving',
   'data-unica-board-order',
 ]);
@@ -39,10 +41,8 @@ const cardOwned = new Set([
 function countCards(children: ReactNode): number {
   let count = 0;
   Children.forEach(children, (child) => {
-    if (isValidElement<{ children?: ReactNode }>(child) && child.type === Fragment) {
-      count += countCards(child.props.children);
-    } else if (child !== null && child !== undefined) {
-      count++;
+    if (isValidElement<{ children?: ReactNode }>(child)) {
+      count += child.type === Fragment ? countCards(child.props.children) : 1;
     }
   });
   return count;
@@ -59,16 +59,14 @@ export function Board({ ref, className, ...props }: BoardProps): ReactElement {
     }
   }, []);
   return (
-    <div className="unica-board-root">
-      <div
-        {...withoutOwnedAttributes(props, owned)}
-        ref={mergedRef}
-        className={cx('unica-board-strip unica-scrollbar', className)}
-        role="group"
-        tabIndex={overflow ? 0 : -1}
-        data-unica-board-overflow={dataFlag(overflow)}
-      />
-    </div>
+    <div
+      {...withoutOwnedAttributes(props, owned)}
+      ref={mergedRef}
+      className={cx('unica-board-strip unica-scrollbar', className)}
+      role="group"
+      tabIndex={overflow ? 0 : -1}
+      data-unica-board-overflow={dataFlag(overflow)}
+    />
   );
 }
 
@@ -103,7 +101,7 @@ export function BoardColumn({
       </Heading>
       <div className="unica-board-stack">
         {children}
-        {!count && (empty || empty === 0) && <div className="unica-board-empty">{empty}</div>}
+        {!count && hasSlotContent(empty) && <div className="unica-board-empty">{empty}</div>}
       </div>
     </section>
   );
@@ -128,16 +126,24 @@ export function BoardCard({
         className={cx('unica-board-card', className)}
         data-unica-board-card={cardId}
       >
-        {(context || context === 0) && <div className="unica-board-context">{context}</div>}
+        {hasSlotContent(context) && <div className="unica-board-context">{context}</div>}
         {onOpen ? (
-          <button type="button" className="unica-board-card-title" onClick={onOpen}>
+          <button
+            type="button"
+            className="unica-board-card-title"
+            onClick={(event) => {
+              if (!event.currentTarget.matches(':disabled')) {
+                onOpen(event);
+              }
+            }}
+          >
             {title}
           </button>
         ) : (
           <span className="unica-board-card-title">{title}</span>
         )}
-        {(footer || footer === 0) && <div className="unica-board-footer">{footer}</div>}
-        {actions && <div className="unica-board-card-actions">{actions}</div>}
+        {hasSlotContent(footer) && <div className="unica-board-footer">{footer}</div>}
+        {hasSlotContent(actions) && <div className="unica-board-card-actions">{actions}</div>}
       </article>
     </Card>
   );
