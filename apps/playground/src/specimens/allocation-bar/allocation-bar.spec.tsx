@@ -23,6 +23,20 @@ const storage: Allocation[] = [
   { id: 'videos', label: 'Videos', series: 2, value: 66 },
   { id: 'files', label: 'Documents', series: 4, value: 18 },
 ];
+const hours: Allocation[] = [
+  { id: 'planning', label: 'Planning', series: 2, value: 16 },
+  { id: 'development', label: 'Development', series: 1, value: 94 },
+  { id: 'review', label: 'Quality assurance', series: 4, value: 32 },
+  { id: 'support', label: 'Customer support', series: 3, value: 14 },
+];
+const traffic: Allocation[] = [
+  { id: 'direct', label: 'Direct', series: 1, value: 2100 },
+  { id: 'search', label: 'Organic search', series: 3, value: 1500 },
+  { id: 'referral', label: 'Referrals', series: 4, value: 900 },
+  { id: 'other', label: 'Other', series: 5, value: 500 },
+];
+const visits = traffic.reduce((total, item) => total + item.value, 0);
+const percent = new Intl.NumberFormat('en-US', { style: 'percent' });
 function Preview({
   mode,
   interactive,
@@ -101,7 +115,7 @@ export default defineComponent({
   }) => `import { AllocationBar } from '../../prototypes/allocation-bar/allocation-bar.proto.js';
 ${interactive ? "import { useState } from 'react';" : ''}
 export function Budget() {
-  ${interactive ? 'const [value, setValue] = useState(null);' : ''}
+  ${interactive ? 'const [value, setValue] = useState<string | null>(null);' : ''}
   return <AllocationBar label="Token budget" unit="tokens" items={${JSON.stringify(example(scenario))}} max={5600} ${interactive ? 'value={value} onValueChange={setValue}' : ''}/>;
 }`,
   states: [{ id: 'amounts', title: 'Availability and exceptions', rows: 'scenario' }],
@@ -135,16 +149,42 @@ export function Budget() {
       id: 'team',
       title: 'Shared hours',
       mode: 'pinned',
-      caption: 'The hatched portion is real consumption beyond the spending limit.',
+      caption: 'Hatching marks hours billed beyond the team’s allowance.',
       render: () => (
         <Stack gap={12}>
-          <AllocationBar label="Production" unit="hours" max={140} items={storage} />
+          <AllocationBar label="Team capacity" unit="hours" max={140} items={hours} />
           <Text color="muted" size="body-s">
             Additional hours are billed separately.
           </Text>
         </Stack>
       ),
-      code: `<Stack gap={12}><AllocationBar label="Production" unit="hours" items={${JSON.stringify(storage)}} max={140} /><Text color="muted" size="body-s">Additional hours are billed separately.</Text></Stack>`,
+      code: `<Stack gap={12}><AllocationBar label="Team capacity" unit="hours" items={${JSON.stringify(hours)}} max={140} /><Text color="muted" size="body-s">Additional hours are billed separately.</Text></Stack>`,
+    },
+    {
+      id: 'traffic',
+      title: 'Traffic sources',
+      mode: 'pinned',
+      caption:
+        'Each share uses all visits as the denominator. The exact count stays with its source.',
+      render: () => (
+        <AllocationBar
+          label="Traffic sources"
+          summary={<Text weight="medium">{visits.toLocaleString('en-US')} visits by source</Text>}
+          items={traffic.map((item) => ({ ...item, detail: item.value.toLocaleString('en-US') }))}
+          max={visits}
+          formatValue={(count) => percent.format(count / visits)}
+        />
+      ),
+      code: `const traffic = ${JSON.stringify(traffic)} as const;
+const visits = traffic.reduce((total, item) => total + item.value, 0);
+const percent = new Intl.NumberFormat('en-US', { style: 'percent' });
+<AllocationBar
+  label="Traffic sources"
+  summary={<Text weight="medium">{visits.toLocaleString('en-US')} visits by source</Text>}
+  items={traffic.map((item) => ({ ...item, detail: item.value.toLocaleString('en-US') }))}
+  max={visits}
+  formatValue={(count) => percent.format(count / visits)}
+/>`,
     },
   ],
 });

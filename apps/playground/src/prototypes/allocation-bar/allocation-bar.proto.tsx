@@ -27,7 +27,7 @@ export function AllocationBar({
   label: string;
   items: readonly Allocation[];
   max: number;
-  unit: string;
+  unit?: string;
   summary?: ReactNode;
   formatValue?: (amount: number) => string;
   value?: string | null | undefined;
@@ -118,6 +118,8 @@ export function AllocationBar({
       <div className="viz-budget-key" role={enabled ? 'group' : 'list'} aria-label={label}>
         {items.map((item) => {
           const selected = value === item.id;
+          const skipped = item.excluded ?? 0;
+          const detail = item.detail ?? (skipped > 0 ? fmt.format(skipped) + ' excluded' : null);
           const shared = {
             className: 'viz-budget-choice',
             'data-selected': selected || undefined,
@@ -128,17 +130,17 @@ export function AllocationBar({
           };
           const content = (
             <>
-              <span className="viz-budget-swatch" />
-              <span className="viz-budget-label">{item.label}</span>
-              <bdi>{formatValue(item.value)}</bdi>
-              {item.detail ? (
-                <span className="viz-budget-detail">{item.detail}</span>
-              ) : (
-                !!item.excluded && (
-                  <span className="unica-visually-hidden">
-                    {fmt.format(item.excluded)} excluded
-                  </span>
-                )
+              <span className="viz-budget-name">
+                <span className="viz-budget-swatch" />
+                <span className="viz-budget-label">{item.label}</span>
+              </span>
+              <span className="viz-budget-value">
+                <bdi>{formatValue(item.value)}</bdi>
+              </span>
+              {detail && (
+                <span className="viz-budget-detail" data-excluded={skipped > 0 || undefined}>
+                  {detail}
+                </span>
               )}
             </>
           );
