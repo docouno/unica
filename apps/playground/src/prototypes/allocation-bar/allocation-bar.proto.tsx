@@ -29,16 +29,17 @@ export function AllocationBar({
   max: number;
   unit?: string;
   summary?: ReactNode;
-  formatValue?: (amount: number) => string;
+  formatValue?: (amount: number) => ReactNode;
   value?: string | null | undefined;
   onValueChange?: ((id: string | null) => void) | undefined;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<string | null>(null);
+  const [focus, setFocus] = useState<string | null>(null);
   const used = items.reduce((sum, item) => sum + item.value, 0);
   const excluded = items.reduce((sum, item) => sum + (item.excluded ?? 0), 0);
   const scale = Math.max(used, max);
-  const active = hover ?? value;
+  const active = hover ?? focus ?? value;
   const over = used > max;
   const enabled = !!onValueChange;
   const toggle = (id: string) => {
@@ -102,6 +103,7 @@ export function AllocationBar({
                       'button.viz-budget-choice',
                     );
                     choices?.[index]?.focus({ preventScroll: true });
+                    setFocus(null);
                     toggle(item.id);
                   }
                 }}
@@ -130,16 +132,14 @@ export function AllocationBar({
           };
           const content = (
             <>
+              <bdi className="viz-budget-value">{formatValue(item.value)}</bdi>
               <span className="viz-budget-name">
                 <span className="viz-budget-swatch" />
                 <span className="viz-budget-label">{item.label}</span>
               </span>
-              <span className="viz-budget-value">
-                <bdi>{formatValue(item.value)}</bdi>
-              </span>
               {detail && (
                 <span className="viz-budget-detail" data-excluded={skipped > 0 || undefined}>
-                  {detail}
+                  <bdi>{detail}</bdi>
                 </span>
               )}
             </>
@@ -149,9 +149,19 @@ export function AllocationBar({
               key={item.id}
               type="button"
               aria-pressed={selected}
+              data-focus={focus === item.id || undefined}
+              onPointerDown={() => setFocus(null)}
               {...shared}
+              onFocus={(event) => {
+                if (event.currentTarget.matches(':focus-visible')) {
+                  setHover(null);
+                  setFocus(item.id);
+                }
+              }}
+              onBlur={() => setFocus(null)}
               onClick={() => toggle(item.id)}
               onKeyDown={(event) => {
+                setFocus(item.id);
                 if (event.key === 'Escape' && typeof value === 'string') {
                   event.stopPropagation();
                   setHover(null);

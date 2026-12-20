@@ -1,23 +1,27 @@
 # AllocationBar
 
-Show how categories share a capacity or contribute to a total. Use stable IDs and series assignments so the same category keeps its color across filters.
+Show how a few categories share a capacity or contribute to a total. Use stable IDs and series assignments so the same category keeps its color across filters. Use Meter for a single reading and Progress for a running operation.
 
 ## Reading the scale
 
-Each segment has its proportional width, even below one percent. The eight-pixel track keeps its height during selection. The spare end of the track represents available capacity. If actual usage exceeds the limit, the scale expands to the used total and hatches the excess beyond the limit. Excluded amounts never extend the bar.
+Lead with the total in heading-l and its limit in smaller type on the same baseline. Show the available amount and any exclusions alongside them. The summary wraps above the track on narrow screens.
+
+The 8px track shows each positive amount in order, with up to 2px between fills. The unused end represents free capacity. Keep the proportions even for a share smaller than a pixel. If usage exceeds the limit, scale the track to the actual total, mark the limit and hatch the excess. Exclusions never extend the bar. Keep all categories in the legend, including zeros.
 
 ## Reading the legend
 
-Each column keeps its series marker, name and figure together before any interaction. Figures share a baseline when labels wrap. An optional third line adds context. All three lines move together when columns wrap. Keep labels short and prefer a table for many categories or long descriptions.
+Start the legend at the same edge as the track. Each group takes its content width. Put the tabular figure first, then the series marker and name, then an optional detail. Group starts follow the content, independently of segment widths. Use a fine vertical rule only between neighbors on the same line. Wrap whole groups in reading order. At 240–399px, four groups form two pairs with content-sized columns. At widths below 400px, reduce the figure from body-l to heading-s and the label from body-xs to caption-l. Longer text can wrap within a group. Prefer a table for long descriptions or many categories.
 
-- For storage, pass amounts in GB and set `max` to the capacity. The header shows the total used and the free space. The legend shows each amount.
-- For traffic, set `max` to the sum of visits and supply a `summary` with that total. Use `formatValue` to show each share of all visits and `item.detail` to retain the exact count. The host chooses the denominator.
-- For a budget, use `item.excluded` for amounts that did not fit. The third line becomes a warning. A supplied `item.detail` replaces its default message, so include the excluded amount when localizing it.
+- For storage, use GB and set `max` to the capacity. Keep free space visible.
+- For traffic, set `max` to the sum of visits and supply a `summary` with that total. The example uses `formatValue` for the percentage, a smaller percent sign and `item.detail` for the exact count. The host chooses the denominator.
+- For a budget, use `item.excluded` for amounts that did not fit. The detail becomes a warning. A supplied `item.detail` replaces its default message, so include the excluded amount when localizing it.
 
 ## Selecting a category
 
-Omit `onValueChange` for a passive list with no tab stops. For filtering, pass the active ID as `value` and start with `null` to show all categories. The host filters its detail view and keeps the full distribution in `items`. Selecting a segment or its legend button emits the ID. Selecting it again or pressing Escape inside the legend emits `null`. Tab reaches each button, and Enter or Space toggles it. Hover links labels and segments without applying a filter. Zero-width values remain accessible through the legend.
+Omit `onValueChange` for a passive list with no tab stops. For filtering, pass the active ID as `value` and start with `null` to show all categories. The host filters its detail view and keeps the full distribution in `items`.
+
+At rest, all segments have full intensity. Hover or keyboard focus links a group and its segment without changing the filter. Only the other segments dim. Tab reaches each button, including zero and tiny shares. Clicking a segment focuses its legend button. Click, Enter or Space selects the category. A quiet neutral fill stays on the selection while inspecting another group. In forced colors, an underline identifies the selected label. Repeat the action or press Escape inside the legend to clear the filter. Reserve the outer ring for keyboard focus. Emphasis fades over 120ms and changes immediately with reduced motion.
 
 ## Preview scope
 
-Open the Session context scene to try an all-or-nothing budget. Turning off Review checklist lets Research notebook fit. The host owns the policy and the choice of which detail rows to display. The playground uses English formatting and fixed data sets. The module path and types will be finalized at delivery.
+Open the Session context scene to try an all-or-nothing budget. Turning off Review checklist lets Research notebook fit. The host owns the policy and the choice of which detail rows to display. The playground uses English formatting, nonnegative amounts and positive limits. The module path and types will be finalized at delivery.

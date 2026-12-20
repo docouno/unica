@@ -28,3 +28,11 @@
   margin-block: 20px 12px;
   min-block-size: 32px;
 }
+.activity-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.activity-actions:dir(rtl) svg {
+  transform: scaleX(-1);
+}

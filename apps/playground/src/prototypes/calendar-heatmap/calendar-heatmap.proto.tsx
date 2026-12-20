@@ -42,7 +42,7 @@ function calendarLayout(
     return Array.from({ length }, (_, col) => ({ band, col, length }));
   }).flat();
   const columns = Math.max(1, Math.ceil(weeks / bands));
-  const pitch = available / columns;
+  const pitch = Math.min(22, available / columns);
   const monthLabels = days
     .flatMap(({ date }, i) => {
       const week = Math.floor((i + offset) / 7);
@@ -61,14 +61,12 @@ function calendarLayout(
       const remaining = (nextMonth.getTime() - Date.parse(date)) / 86400000;
       const span = Math.floor((((i + offset) % 7) + remaining) / 7);
       const space = (length - col) * pitch;
-      if (span * pitch < 36 && i + remaining < days.length) {
+      if (span * pitch < 32 && i + remaining < days.length) {
         return [];
       }
-      if (space < 36 && band < bands - 1) {
-        return [];
-      }
-      const end = space < 36;
-      return [{ col, band, end, label: formatMonth(date), date }];
+      // Right-align short trailing fragments inside their own band.
+      const end = space < 32;
+      return [{ col, band, length, end, label: formatMonth(date), date }];
     })
     .filter((month, i, labels) => {
       const previous = labels[i - 1];
@@ -76,8 +74,7 @@ function calendarLayout(
         return true;
       }
       // At a tight trailing edge keep the last full month ahead of a partial one.
-      const minSpace = (previous.label.length + month.label.length) * 7 + 10;
-      return (columns - previous.col) * pitch >= minSpace;
+      return (month.length - previous.col) * pitch >= 64;
     });
   return { layout, columns, bands, monthLabels };
 }
@@ -140,7 +137,10 @@ export function CalendarHeatmap({
       {!days.length ? (
         'No activity data'
       ) : (
-        <>
+        <div
+          className="viz-calendar-period"
+          style={{ '--viz-columns': columns } as React.CSSProperties}
+        >
           <div
             role="grid"
             aria-label={label}
@@ -151,28 +151,20 @@ export function CalendarHeatmap({
               }
             }}
             className="viz-calendar-grid"
-            style={
-              {
-                '--viz-columns': columns,
-                gridTemplateRows: Array.from(
-                  { length: bands },
-                  () => '30px repeat(7, var(--viz-cell))',
-                ).join(' '),
-              } as React.CSSProperties
-            }
-            onMouseLeave={() => {
-              if (!tip?.matches(':focus-visible')) {
-                setTip(null);
-              }
+            style={{
+              gridTemplateRows: Array.from(
+                { length: bands },
+                () => '30px repeat(7, var(--viz-cell))',
+              ).join(' '),
             }}
           >
-            {monthLabels.map(({ col, band, end, label: month, date }) => (
+            {monthLabels.map(({ col, band, length, end, label: month, date }) => (
               <span
                 key={date}
                 className="viz-calendar-month"
                 aria-hidden="true"
                 style={{
-                  gridColumn: end ? -2 : col + 2,
+                  gridColumn: end ? length + 1 : col + 2,
                   justifySelf: end ? 'end' : 'start',
                   gridRow: 8 * band + 1,
                 }}
@@ -240,9 +232,17 @@ export function CalendarHeatmap({
                           }
                         }}
                         onBlur={() => setTip(null)}
-                        onPointerEnter={(e) => {
-                          if (e.pointerType === 'mouse') {
+                        onPointerMove={(e) => {
+                          if (e.pointerType === 'mouse' && tip !== e.currentTarget) {
                             setTip(e.currentTarget);
+                          }
+                        }}
+                        onPointerLeave={(e) => {
+                          if (
+                            e.pointerType === 'mouse' &&
+                            !e.currentTarget.matches(':focus-visible')
+                          ) {
+                            setTip(null);
                           }
                         }}
                         onKeyDown={(e) => {
@@ -282,12 +282,14 @@ export function CalendarHeatmap({
           </div>
           <div className="viz-calendar-legend" aria-label={label}>
             {summary && <div className="viz-calendar-summary">{summary}</div>}
-            {legend(thresholds).map((range, i) => (
-              <span key={range}>
-                <i data-level={i} />
-                {range}
-              </span>
-            ))}
+            <div className="viz-calendar-ranges">
+              {legend(thresholds).map((range, i) => (
+                <span key={range}>
+                  <i data-level={i} />
+                  {range}
+                </span>
+              ))}
+            </div>
           </div>
           <Tooltip
             anchor={tip}
@@ -299,7 +301,7 @@ export function CalendarHeatmap({
               }
             }}
           />
-        </>
+        </div>
       )}
     </div>
   );

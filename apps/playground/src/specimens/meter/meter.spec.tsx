@@ -53,6 +53,19 @@ export default defineComponent({
   states: [{ id: 'limits', title: 'Reading and inclusion', rows: 'value', cols: 'excluded' }],
   cases: [
     {
+      id: 'unavailable',
+      title: 'Unknown capacity',
+      mode: 'pinned',
+      kind: 'content',
+      caption: 'A missing limit leaves a dash. Zero usage still has a scale.',
+      render: () => (
+        <Stack gap={8}>
+          <Meter label="Known capacity" value={0} max={100} unit="GB" />
+          <Meter label="Unknown capacity" value={0} max={0} unit="GB" />
+        </Stack>
+      ),
+    },
+    {
       id: 'narrow',
       title: 'Long value in a narrow row',
       mode: 'pinned',

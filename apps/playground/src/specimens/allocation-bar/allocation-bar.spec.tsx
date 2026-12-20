@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Card, CardBody, Stack, Text } from '@docouno/unica';
+import { Card, CardBody, Stack, Text, Title } from '@docouno/unica';
 import { AllocationBar } from '../../prototypes/allocation-bar/allocation-bar.proto.js';
 import type { Allocation } from '../../prototypes/allocation-bar/allocation-bar.proto.js';
 import { defineComponent } from '../../workbench/types.js';
@@ -36,7 +36,7 @@ const traffic: Allocation[] = [
   { id: 'other', label: 'Other', series: 5, value: 500 },
 ];
 const visits = traffic.reduce((total, item) => total + item.value, 0);
-const percent = new Intl.NumberFormat('en-US', { style: 'percent' });
+
 function Preview({
   mode,
   interactive,
@@ -115,7 +115,7 @@ export default defineComponent({
   }) => `import { AllocationBar } from '../../prototypes/allocation-bar/allocation-bar.proto.js';
 ${interactive ? "import { useState } from 'react';" : ''}
 export function Budget() {
-  ${interactive ? 'const [value, setValue] = useState<string | null>(null);' : ''}
+  ${interactive ? 'const [value, setValue] = useState(null);' : ''}
   return <AllocationBar label="Token budget" unit="tokens" items={${JSON.stringify(example(scenario))}} max={5600} ${interactive ? 'value={value} onValueChange={setValue}' : ''}/>;
 }`,
   states: [{ id: 'amounts', title: 'Availability and exceptions', rows: 'scenario' }],
@@ -169,21 +169,40 @@ export function Budget() {
       render: () => (
         <AllocationBar
           label="Traffic sources"
-          summary={<Text weight="medium">{visits.toLocaleString('en-US')} visits by source</Text>}
+          summary={
+            <Stack gap={4}>
+              <Text weight="medium" size="body-s" color="secondary">
+                Visits by source
+              </Text>
+              <Title as="h3" size="heading-l">
+                {visits.toLocaleString('en-US')}
+              </Title>
+            </Stack>
+          }
           items={traffic.map((item) => ({ ...item, detail: item.value.toLocaleString('en-US') }))}
           max={visits}
-          formatValue={(count) => percent.format(count / visits)}
+          formatValue={(count) => (
+            <>
+              {Math.round((count / visits) * 100)}
+              <small>%</small>
+            </>
+          )}
         />
       ),
-      code: `const traffic = ${JSON.stringify(traffic)} as const;
+      code: `const traffic = ${JSON.stringify(traffic)};
 const visits = traffic.reduce((total, item) => total + item.value, 0);
-const percent = new Intl.NumberFormat('en-US', { style: 'percent' });
+
 <AllocationBar
   label="Traffic sources"
-  summary={<Text weight="medium">{visits.toLocaleString('en-US')} visits by source</Text>}
+  summary={
+    <Stack gap={4}>
+      <Text weight="medium" size="body-s" color="secondary">Visits by source</Text>
+      <Title as="h3" size="heading-l">{visits.toLocaleString('en-US')}</Title>
+    </Stack>
+  }
   items={traffic.map((item) => ({ ...item, detail: item.value.toLocaleString('en-US') }))}
   max={visits}
-  formatValue={(count) => percent.format(count / visits)}
+  formatValue={(count) => <>{Math.round(count / visits * 100)}<small>%</small></>}
 />`,
     },
   ],

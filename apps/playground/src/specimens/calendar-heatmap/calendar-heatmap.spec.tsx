@@ -8,13 +8,11 @@ import { withOverlaySurface } from '../shared/with-overlay-surface.js';
 function Example({
   length,
   pattern,
-  detail = false,
   onSelect,
   ...subject
 }: {
   length: number;
   pattern: string;
-  detail?: boolean;
   onSelect?: (date: string | null) => void;
 }) {
   const [selected, select] = useState<string | null>(null);
@@ -24,16 +22,14 @@ function Example({
   return (
     <div style={{ inlineSize: '100%', maxInlineSize: 920, marginInline: 'auto' }}>
       <Stack gap={12}>
-        {detail && (
-          <Text weight="medium" size="body-s">
-            {current
-              ? dayLabel(current.date) +
-                ' — ' +
-                current.count +
-                (current.count === 1 ? ' change' : ' changes')
-              : total.toLocaleString('en-US') + ' changes in ' + length + ' days'}
-          </Text>
-        )}
+        <Text weight="medium" size="body-s" dir="auto">
+          {current
+            ? dayLabel(current.date) +
+              ' — ' +
+              current.count +
+              (current.count === 1 ? ' change' : ' changes')
+            : total.toLocaleString('en-US') + ' changes in ' + length + ' days'}
+        </Text>
         <CalendarHeatmap
           {...subject}
           label="Changes per day"
@@ -48,7 +44,7 @@ function Example({
     </div>
   );
 }
-function snippet(length: number, pattern: string, detail = false) {
+function snippet(length: number, pattern: string) {
   return `import { useState } from 'react';
 import { Stack, Text } from '@docouno/unica';
 import { CalendarHeatmap } from '../../prototypes/calendar-heatmap/calendar-heatmap.proto.js';
@@ -59,7 +55,7 @@ export function Calendar() {
   const current = days.find(day => day.date === selected);
   const total = days.reduce((sum,day)=>sum+day.count,0);
   return <Stack gap={12}>
-    ${detail ? '<Text weight="medium" size="body-s">{current ? dayLabel(current.date) + " — " + current.count + (current.count===1 ? " change" : " changes") : total.toLocaleString("en-US") + " changes in " + days.length + " days"}</Text>' : ''}
+    <Text weight="medium" size="body-s" dir="auto">{current ? dayLabel(current.date) + " — " + current.count + (current.count===1 ? " change" : " changes") : total.toLocaleString("en-US") + " changes in " + days.length + " days"}</Text>
     <CalendarHeatmap label="Changes per day" days={days} value={selected} onValueChange={select}/>
   </Stack>;
 }`;
@@ -110,25 +106,62 @@ export default defineComponent({
       kind: 'behavior',
       mode: 'live',
       caption: 'Weeks wrap to keep the full year in view. Select a day to inspect its total.',
-      render: () => <Example length={365} pattern="regular" detail />,
+      render: () => <Example length={365} pattern="regular" />,
     },
   ],
   compositions: [
     {
       id: 'quarter',
-      title: 'Quarterly total',
+      title: 'Quarterly deployments',
       mode: 'live',
-      caption: 'Select a day to inspect its count.',
-      code: snippet(90, 'regular', true),
-      render: () => <Example length={90} pattern="regular" detail />,
+      caption: 'A different unit and scale. The top band begins at four deployments.',
+      code: `import { useState } from 'react';
+import { Text } from '@docouno/unica';
+import { CalendarHeatmap } from '../../prototypes/calendar-heatmap/calendar-heatmap.proto.js';
+import { activityDays, dayLabel } from '../../prototypes/calendar-heatmap/activity-days.js';
+export function Deployments() {
+  const [selected, select] = useState(null);
+  const days = activityDays(90).map(({date, count}) => ({
+    date, count,
+    description: dayLabel(date) + ' — ' + count + (count === 1 ? ' deployment' : ' deployments')
+  }));
+  const current = days.find(day => day.date === selected);
+  return <CalendarHeatmap label="Deployments per day" days={days}
+    value={selected} onValueChange={select} thresholds={[2, 3, 4]}
+    summary={<Text size="caption-l" dir="auto">{current?.description ?? 'Deployments'}</Text>} />;
+}`,
+      render: function Deployments() {
+        const [selected, select] = useState<string | null>(null);
+        const days = activityDays(90).map(({ date, count }) => ({
+          date,
+          count,
+          description:
+            dayLabel(date) + ' — ' + count + (count === 1 ? ' deployment' : ' deployments'),
+        }));
+        const current = days.find((day) => day.date === selected);
+        return (
+          <CalendarHeatmap
+            label="Deployments per day"
+            days={days}
+            value={selected}
+            onValueChange={select}
+            thresholds={[2, 3, 4]}
+            summary={
+              <Text size="caption-l" dir="auto">
+                {current?.description ?? 'Deployments'}
+              </Text>
+            }
+          />
+        );
+      },
     },
     {
       id: 'peak',
       title: 'Import spike',
       mode: 'live',
       caption: 'A 300-change day shares the top band. Other days retain their original intensity.',
-      code: snippet(180, 'spike', true),
-      render: () => <Example length={180} pattern="spike" detail />,
+      code: snippet(180, 'spike'),
+      render: () => <Example length={180} pattern="spike" />,
     },
   ],
 });
