@@ -57,15 +57,29 @@ export function columnAt(
   return nearest;
 }
 
-export function insertion(column: Column, source: HTMLElement, y: number): HTMLElement | null {
+export function insertion(
+  column: Column,
+  source: HTMLElement,
+  before: HTMLElement | null,
+  y: number,
+  bounds: { top: number; bottom: number },
+): HTMLElement | null {
   const inHeading = y < column.heading.getBoundingClientRect().bottom;
-  return (
-    column.cards.find((card) => {
-      if (card === source) {
-        return false;
-      }
-      const rect = card.getBoundingClientRect();
-      return inHeading || y < rect.top + rect.height / 2;
-    }) ?? null
-  );
+  // Peers above the gap meet the top edge. Peers below it already sit one
+  // card height plus a gutter lower, so compare them with the bottom edge.
+  // The gutter absorbs small reversals after a swap.
+  let edge = bounds.top;
+  for (const card of column.cards) {
+    if (card === source) {
+      continue;
+    }
+    if (card === before) {
+      edge = bounds.bottom;
+    }
+    const rect = card.getBoundingClientRect();
+    if (inHeading || edge < rect.top + rect.height / 2) {
+      return card;
+    }
+  }
+  return null;
 }

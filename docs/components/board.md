@@ -91,7 +91,11 @@ export function TaskQueue({ tasks, onMove, moveMenu }: {
 
 Use unique nonempty column IDs and unique card IDs across the board. Sorted moves send `{ cardId, columnId }` and let the application sort the result. Unkeyed cards in sorted groups remain static. Manual moves also send `beforeId`, the ID of the next card after excluding the source, or `null` to append. Reordering within a group is supported. Every card in manual mode needs an ID, including possible neighbours. Missing or ambiguous keys prevent an unsafe insertion.
 
-Move about 5px from a card surface to lift it. The pointer remains an arrow. Hold near a side to reveal more groups. In manual mode pausing at a vertical edge also scrolls the surrounding page. The whole column accepts a move, including space below the last card. A blocked target shows its reason beside the copy. Escape, Tab, pointer cancellation, an invalidated collection, releasing outside and returning to the same position leave the data unchanged. A successful pointer drop preserves the reading position.
+Move about 5px from a card surface to lift it. The pointer remains an arrow and stays at the original grab point. The copy keeps the card's text, labels and layout. Its actions are hidden. Hold near a side to reveal more groups. In manual mode pausing at a vertical edge also scrolls the surrounding page.
+
+The pointer chooses the column, including the space below its last card. In manual mode the moving card's edges control the gap. Drag up until the top edge crosses the middle of the card above, or down until the bottom edge crosses the middle of the card below. This works from any grab point. When entering another column, the top edge sets the initial position. Point at the heading to move to the start.
+
+A blocked target shows its reason beside the copy. Escape, Tab, pointer cancellation, an invalidated collection, releasing outside and returning to the same position leave the data unchanged. A successful pointer drop preserves the reading position.
 
 ### Equivalent commands
 

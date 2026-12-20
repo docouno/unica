@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { assertFocused, getBox } from '../helpers.mjs';
+import { assertBox, assertFocused, getBox } from '../helpers.mjs';
 
 const queue = (page) => page.getByRole('group', { name: 'Queue' });
 const target = (page, name) => page.getByRole('heading', { name });
@@ -13,6 +13,112 @@ async function lift(page, name = 'Review') {
   await page.mouse.move(to.x + 32, to.y + 12, { steps: 6 });
 }
 export default {
+  'Board keeps a task with nested menus intact and places it by the leading edge in either direction':
+    async ({ page, origin }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(
+        origin + '/?item=board&tab=states&block=placement&family=frost&scheme=dark&vp=1280&raw=1',
+        { waitUntil: 'domcontentloaded', timeout: 20000 },
+      );
+      await page.locator('html[data-wb-ready="1"]').waitFor({ state: 'attached', timeout: 20000 });
+      const column = page.locator('[data-unica-board-column="active"]');
+      const task = column.locator('[data-unica-board-card="UX-51"]');
+      const peer = column.locator('[data-unica-board-card="UX-36"]');
+      const preview = page.locator('.unica-board-preview .unica-board-card');
+      const order = () =>
+        column
+          .locator('[data-unica-board-card]')
+          .evaluateAll((cards) => cards.map((card) => card.dataset.unicaBoardCard));
+      const rows = [
+        '.unica-board-context',
+        '.unica-board-card-title',
+        '.unica-badge',
+        '.unica-board-card-actions',
+      ];
+      assert.ok(await task.locator('[popover]').count());
+      const positions = await Promise.all(rows.map((row) => getBox(task.locator(row))));
+      const source = await getBox(task);
+      const above = await getBox(peer);
+      const x = source.x + 40;
+      const bottom = source.y + source.height - 6;
+      await page.mouse.move(x, bottom);
+      await page.mouse.down();
+      const rise = Math.round(source.y - above.y - above.height * 0.4);
+      await page.mouse.move(x, bottom - rise);
+      await assertBox(preview, { ...source, y: source.y - rise }, { tolerance: 1 });
+      for (const [i, row] of rows.entries()) {
+        const box = positions[i];
+        await assertBox(preview.locator(row), { ...box, y: box.y - rise }, { tolerance: 1 });
+      }
+      assert.equal(await preview.locator('[popover]').count(), 0);
+      assert.ok(bottom - rise > above.y + above.height / 2);
+      assert.ok((await getBox(peer)).y > above.y + source.height);
+      await page.mouse.up();
+      assert.deepEqual(await order(), ['UX-51', 'UX-36']);
+
+      const first = await getBox(task);
+      const below = await getBox(peer);
+      const top = first.y + 6;
+      await page.mouse.move(x, top);
+      await page.mouse.down();
+      const fall = Math.round(below.y + below.height * 0.6 - first.y - first.height);
+      await page.mouse.move(x, top + fall);
+      assert.ok(top + fall < below.y + below.height / 2);
+      assert.ok((await getBox(peer)).y < below.y - first.height);
+      await page.mouse.up();
+      assert.deepEqual(await order(), ['UX-36', 'UX-51']);
+    },
+  'Board resists small reversals at the swap boundary and returns to the original slot without a move':
+    async ({ page, mount }) => {
+      await page.setViewportSize({ width: 1280, height: 720 });
+      await mount('board', { textScale: 120, direction: 'rtl' });
+      const a = page.locator('[data-unica-board-card="a"]');
+      const b = page.locator('[data-unica-board-card="b"]');
+      const source = await getBox(b);
+      const neighbour = await getBox(a);
+      const x = source.x + 20;
+      const y = source.y + source.height - 5;
+      const crossing = y - source.y + neighbour.y + neighbour.height / 2;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x, crossing + 5);
+      assert.equal(await a.getAttribute('data-unica-board-insert-before'), null);
+      await page.mouse.move(x, crossing - 2);
+      assert.equal(await a.getAttribute('data-unica-board-insert-before'), '');
+      await page.mouse.move(x, crossing + 2);
+      assert.equal(await a.getAttribute('data-unica-board-insert-before'), '');
+      await page.mouse.move(x, y);
+      assert.equal(await a.getAttribute('data-unica-board-insert-before'), null);
+      await page.mouse.up();
+      assert.deepEqual(await requests(page), []);
+    },
+  'Board keeps the grab point on a scaled card with a left-hand viewport scrollbar': async ({
+    page,
+    mount,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await mount('board', { direction: 'rtl' });
+    await page.locator('form').evaluate((form) => {
+      form.style.zoom = '0.8';
+      document.documentElement.dir = 'rtl';
+      document.documentElement.style.overflowY = 'scroll';
+    });
+    const card = page.locator('[data-unica-board-card="b"]');
+    const box = await getBox(card);
+    const x = box.x + 30;
+    const y = box.y + box.height - 5;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 33, y - 25);
+    await assertBox(
+      page.locator('.unica-board-preview .unica-board-card'),
+      { ...box, x: box.x + 33, y: box.y - 25 },
+      { tolerance: 1 },
+    );
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+    assert.deepEqual(await requests(page), []);
+  },
   'Board keeps pointer feedback inert, rejects blocked drops and distinguishes exact insertion from a sorted move':
     async ({ page, mount }) => {
       await page.setViewportSize({ width: 1280, height: 720 });

@@ -114,6 +114,9 @@ export function begin({
   }
 
   function locate(top = 0): void {
+    if (!preview) {
+      return;
+    }
     const hit = columnAt(port, columns, x, y);
     const allowed =
       hit &&
@@ -122,9 +125,13 @@ export function begin({
       (manual || hit !== source)
         ? hit
         : undefined;
-    project(allowed, manual && allowed ? insertion(allowed, card, y) : null);
-    preview?.describe(hit, before, manual, top);
-    preview?.position(x, y);
+    const peer =
+      manual && allowed
+        ? insertion(allowed, card, allowed === target ? before : null, y, preview.boundsAt(y))
+        : null;
+    project(allowed, peer);
+    preview.describe(hit, before, manual, top);
+    preview.position(x, y);
   }
   function tick(time: number): void {
     if (!valid()) {
@@ -158,7 +165,7 @@ export function begin({
       port.dataset.unicaBoardMoving = '';
       if (manual) {
         port.style.minBlockSize = port.offsetHeight + 'px';
-        port.style.setProperty('--_board-slot-height', card.offsetHeight + 'px');
+        port.style.setProperty('--_board-slot-height', view.getComputedStyle(card).height);
         project(source, next);
       }
       card.dataset.unicaBoardDragging = '';
