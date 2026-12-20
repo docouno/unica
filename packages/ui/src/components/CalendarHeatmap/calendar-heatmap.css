@@ -68,12 +68,15 @@
     padding: var(--_calendar-heatmap-padding);
     border-radius: calc((2px + var(--_calendar-heatmap-padding)) * var(--radius-factor));
     background-clip: content-box;
-    cursor: pointer;
+    cursor: default;
     position: relative;
     scroll-margin-block: 4px;
   }
+  .unica-calendar-heatmap-day:enabled {
+    cursor: pointer;
+  }
   @media (hover: hover) {
-    .unica-calendar-heatmap-day:hover {
+    .unica-calendar-heatmap-day:enabled:hover {
       outline: 1px solid var(--fg-muted);
       outline-offset: 0;
     }

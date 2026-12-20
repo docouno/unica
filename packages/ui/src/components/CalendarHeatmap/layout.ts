@@ -20,14 +20,18 @@ export function validateDays(days: readonly CalendarHeatmapDay[]): void {
 export function level(n: number, thresholds: readonly [number, number, number]): number {
   return n === 0 ? 0 : n < thresholds[0] ? 1 : n < thresholds[1] ? 2 : n < thresholds[2] ? 3 : 4;
 }
-export function legend([second, third, fourth]: readonly [number, number, number]): string[] {
-  const range = (start: number, end: number) => (start === end ? String(start) : start + '–' + end);
+export function legend(
+  [second, third, fourth]: readonly [number, number, number],
+  numbers: Intl.NumberFormat,
+): string[] {
+  const range = (start: number, end: number) =>
+    start === end ? numbers.format(start) : numbers.format(start) + '–' + numbers.format(end);
   return [
-    '0',
+    numbers.format(0),
     range(1, second - 1),
     range(second, third - 1),
     range(third, fourth - 1),
-    fourth + '+',
+    numbers.format(fourth) + '+',
   ];
 }
 

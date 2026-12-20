@@ -1,4 +1,5 @@
-import type { ComponentPropsWithRef, ReactNode } from 'react';
+import type { ReactNode } from 'react';
+import type { VizRootProps } from '../../internal/viz.js';
 
 export interface CalendarHeatmapDay {
   readonly date: string;
@@ -6,16 +7,7 @@ export interface CalendarHeatmapDay {
   readonly description?: string | undefined;
 }
 
-export type CalendarHeatmapProps = Omit<
-  ComponentPropsWithRef<'div'>,
-  | 'children'
-  | 'role'
-  | 'tabIndex'
-  | 'defaultValue'
-  | 'aria-label'
-  | 'aria-labelledby'
-  | 'dangerouslySetInnerHTML'
-> & {
+export type CalendarHeatmapProps = VizRootProps & {
   readonly label: string;
   readonly days: readonly CalendarHeatmapDay[];
   readonly weekdays?: readonly string[] | undefined;

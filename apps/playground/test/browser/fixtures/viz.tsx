@@ -19,6 +19,8 @@ export default function Viz(): ReactElement {
   const [selected, select] = useState<string[]>([]);
   const [escaped, setEscaped] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [disabled, setDisabled] = useState(false);
+  const [empty, setEmpty] = useState(false);
   return (
     <form
       onSubmit={(event) => {
@@ -31,9 +33,9 @@ export default function Viz(): ReactElement {
         }
       }}
     >
-      <fieldset style={{ minInlineSize: 0, margin: 0, padding: 0, border: 0 }}>
+      <fieldset disabled={disabled} style={{ minInlineSize: 0, margin: 0, padding: 0, border: 0 }}>
         <AllocationBar
-          items={trim ? items.slice(1) : items}
+          items={empty ? [] : trim ? items.slice(1) : items}
           label="Usage"
           max={100}
           selectionMode="multiple"
@@ -44,10 +46,14 @@ export default function Viz(): ReactElement {
         <CalendarHeatmap
           label="Activity"
           defaultValue="2024-02-29"
-          days={(trim ? days.slice(1) : days).map((day) => ({
-            ...day,
-            count: day.count + revision,
-          }))}
+          days={
+            empty
+              ? []
+              : (trim ? days.slice(1) : days).map((day) => ({
+                  ...day,
+                  count: day.count + revision,
+                }))
+          }
         />
       </fieldset>
       <button type="button" onClick={() => setTrim(true)}>
@@ -56,10 +62,21 @@ export default function Viz(): ReactElement {
       <button type="button" onClick={() => setRevision((n) => n + 1)}>
         Refresh
       </button>
+      <button type="button" onClick={() => setDisabled(!disabled)}>
+        Toggle disabled
+      </button>
+      <button type="button" onClick={() => setEmpty(!empty)}>
+        Toggle data
+      </button>
       <output>
         {[selected.join(','), escaped ? 'escaped' : '', submitted ? 'submitted' : ''].join('|')}
       </output>
-      <AllocationBar label="Summary" items={items} max={200} />
+      <AllocationBar
+        label="Summary"
+        items={items}
+        max={60}
+        messages={{ overLimit: (n) => 'Token-Limit überschritten um ' + n }}
+      />
     </form>
   );
 }

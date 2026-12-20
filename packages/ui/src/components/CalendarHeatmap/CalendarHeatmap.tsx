@@ -4,13 +4,14 @@ import { mergeRefs } from '../../core/mergeRefs.js';
 import { useControllableState } from '../../core/useControllableState.js';
 import { useIsoLayoutEffect } from '../../core/useIsoLayoutEffect.js';
 import { useVizButtons } from '../../internal/useVizButtons.js';
-import { useVizNumbers } from '../../internal/viz.js';
+import { useVizNumbers, vizRootAttributes } from '../../internal/viz.js';
 import { Tooltip } from '../Tooltip/index.js';
 import { calendarLayout, legend, level, validateDays } from './layout.js';
 import type { CalendarHeatmapProps } from './types.js';
 import './calendar-heatmap.css';
 
 const defaultWeekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const defaultThresholds = [2, 4, 7] as const;
 
 /** Inspect and select one day in a Monday-first grid of consecutive dates. */
 export function CalendarHeatmap({
@@ -21,7 +22,7 @@ export function CalendarHeatmap({
   onValueChange,
   weekdays = defaultWeekdays,
   formatMonth,
-  thresholds = [2, 4, 7],
+  thresholds = defaultThresholds,
   summary,
   locale,
   emptyMessage = 'No activity data',
@@ -31,14 +32,16 @@ export function CalendarHeatmap({
 }: CalendarHeatmapProps): JSX.Element {
   if (
     weekdays.length !== 7 ||
+    defaultWeekdays.some((_, i) => typeof weekdays[i] !== 'string') ||
     thresholds.length !== 3 ||
-    thresholds.some((n, i) => !Number.isSafeInteger(n) || n < 2 || n <= (thresholds[i - 1] ?? 1))
+    [...thresholds].some((n, i) => !Number.isSafeInteger(n) || n <= (thresholds[i - 1] ?? 1))
   ) {
     throw new RangeError(
       'CalendarHeatmap requires seven weekdays and three increasing integer thresholds above one.',
     );
   }
   const numbers = useVizNumbers(locale);
+  const ranges = useMemo(() => legend(thresholds, numbers), [thresholds, numbers]);
   const formats = useMemo(() => {
     const tag = numbers.resolvedOptions().locale;
     return {
@@ -72,7 +75,9 @@ export function CalendarHeatmap({
   const container = useRef<HTMLDivElement>(null);
   const rootRef = useMemo(() => mergeRefs(container, ref), [ref]);
   const [width, setWidth] = useState(0);
-  const buttons = useVizButtons([...descriptions.keys()]);
+  const keys = useMemo(() => [...descriptions.keys()], [descriptions]);
+  const buttons = useVizButtons(keys);
+  const pointed = useRef<HTMLButtonElement | null>(null);
   const [cursor, setCursor] = useState<string | null>(null);
   const [tip, setTip] = useState<{ date: string; node: HTMLButtonElement } | null>(null);
   const tipLabel = tip ? descriptions.get(tip.date) : undefined;
@@ -85,11 +90,17 @@ export function CalendarHeatmap({
     (key) => key && descriptions.has(key),
   );
   useIsoLayoutEffect(() => {
-    if (tip && !tip.node.isConnected) {
+    if (pointed.current && !pointed.current.isConnected) {
+      pointed.current = null;
+    }
+    if (inside && !container.current?.matches(':focus-within')) {
+      setInside(false);
+    }
+    if (tip && (!tip.node.isConnected || tip.node.matches(':disabled'))) {
       // Focus recovery may already have scheduled a hint for the next day.
       setTip((current) => (current === tip ? null : current));
     }
-  }, [tip, days]);
+  });
   useIsoLayoutEffect(() => {
     const node = container.current;
     if (!node || typeof ResizeObserver === 'undefined') {
@@ -115,7 +126,11 @@ export function CalendarHeatmap({
     [days, offset, weeks, width, formatMonth, formats],
   );
   return (
-    <div {...subject} className={cx('unica-calendar-heatmap', className)} ref={rootRef}>
+    <div
+      {...vizRootAttributes(subject)}
+      className={cx('unica-calendar-heatmap', className)}
+      ref={rootRef}
+    >
       {!days.length ? (
         emptyMessage
       ) : (
@@ -187,7 +202,7 @@ export function CalendarHeatmap({
                       <button
                         type="button"
                         className="unica-calendar-heatmap-day"
-                        ref={buttons.register(date, i)}
+                        ref={buttons.refs[i]}
                         data-unica-calendar-heatmap-level={level(count, thresholds)}
                         aria-pressed={value === date}
                         aria-label={description}
@@ -203,20 +218,30 @@ export function CalendarHeatmap({
                           }
                         }}
                         onBlur={() => setTip(null)}
-                        onPointerEnter={(e) => {
-                          if (e.pointerType === 'mouse') {
+                        onPointerMove={(e) => {
+                          // Scrolling a focused day into view can move the grid under a still pointer.
+                          if (
+                            e.pointerType === 'mouse' &&
+                            pointed.current !== e.currentTarget &&
+                            !e.currentTarget.matches(':disabled')
+                          ) {
+                            pointed.current = e.currentTarget;
                             setTip({ date, node: e.currentTarget });
                           }
                         }}
                         onPointerLeave={(e) => {
-                          if (
-                            e.pointerType === 'mouse' &&
-                            !e.currentTarget.matches(':focus-visible')
-                          ) {
-                            setTip(null);
+                          const node = e.currentTarget;
+                          if (pointed.current === node) {
+                            pointed.current = null;
+                            if (!node.matches(':focus-visible')) {
+                              setTip((current) => (current?.node === node ? null : current));
+                            }
                           }
                         }}
                         onKeyDown={(e) => {
+                          if (e.defaultPrevented || e.nativeEvent.isComposing) {
+                            return;
+                          }
                           if (e.key === 'Escape' && tip) {
                             e.preventDefault();
                             e.stopPropagation();
@@ -254,9 +279,11 @@ export function CalendarHeatmap({
             ))}
           </div>
           <div className="unica-calendar-heatmap-legend">
-            {summary && <div className="unica-calendar-heatmap-summary">{summary}</div>}
+            {summary != null && summary !== false && (
+              <div className="unica-calendar-heatmap-summary">{summary}</div>
+            )}
             <div className="unica-calendar-heatmap-ranges">
-              {legend(thresholds).map((range, i) => (
+              {ranges.map((range, i) => (
                 <span key={range}>
                   <i data-unica-calendar-heatmap-level={i} />
                   {range}

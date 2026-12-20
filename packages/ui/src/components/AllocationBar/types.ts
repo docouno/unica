@@ -1,5 +1,6 @@
-import type { ComponentPropsWithRef, ReactNode } from 'react';
-import type { VizSeries } from '../../internal/viz.js';
+import type { ReactNode } from 'react';
+import type { MessageOverrides } from '../../core/messages.js';
+import type { VizRootProps, VizSeries } from '../../internal/viz.js';
 
 export interface AllocationItem {
   readonly id: string;
@@ -31,23 +32,14 @@ type Selection =
       readonly onValueChange: (ids: string[]) => void;
     };
 
-export type AllocationBarProps = Omit<
-  ComponentPropsWithRef<'div'>,
-  | 'children'
-  | 'role'
-  | 'tabIndex'
-  | 'defaultValue'
-  | 'aria-label'
-  | 'aria-labelledby'
-  | 'dangerouslySetInnerHTML'
-> &
+export type AllocationBarProps = VizRootProps &
   Selection & {
     readonly label: string;
     readonly items: readonly AllocationItem[];
     readonly max: number;
     readonly unit?: string | undefined;
     readonly locale?: string | undefined;
-    readonly messages?: Partial<AllocationBarMessages> | undefined;
+    readonly messages?: MessageOverrides<AllocationBarMessages> | undefined;
     readonly summary?: ReactNode;
     readonly formatValue?: ((amount: number, item: AllocationItem) => ReactNode) | undefined;
   };

@@ -43,3 +43,18 @@ export const invalid = <CalendarHeatmap {...calendar} thresholds={[2, 3]} />;
 export { Meter as RootMeter } from '../src/index.js';
 // @ts-expect-error The react-server entry publishes types only.
 export { CalendarHeatmap as ServerGrid } from '../src/viz-server.js';
+
+export const localized = {
+  ...filter,
+  'data-qa': 'viz',
+  messages: { available: undefined },
+} satisfies AllocationBarProps;
+export const tagged = { ...calendar, 'data-qa': 'viz' } satisfies CalendarHeatmapProps;
+export const fallback = <Meter {...reading} messages={{ of: undefined }} />;
+const owned = { tabIndex: 0, role: 'button' } as const;
+// @ts-expect-error The legend owns its keyboard stops.
+export const extraStop = <AllocationBar {...filter} {...owned} />;
+// @ts-expect-error The grid owns its keyboard stops.
+export const extraGridStop = <CalendarHeatmap {...calendar} {...owned} />;
+// @ts-expect-error A meter owns its accessible reading, including unavailable values.
+export const renamed = <Meter {...reading} aria-labelledby="heading" aria-valuetext="10 MB" />;

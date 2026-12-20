@@ -1,7 +1,7 @@
 import type { CSSProperties, JSX } from 'react';
 import { cx, dataFlag } from '../../core/cx.js';
 import { nonBlank, passiveIndicatorAttributes } from '../../core/passiveRoot.js';
-import { seriesColor, useVizNumbers } from '../../internal/viz.js';
+import { seriesColor, useVizNumbers, vizRootAttributes } from '../../internal/viz.js';
 import type { MeterProps } from './types.js';
 import './meter.css';
 
@@ -23,7 +23,7 @@ export function Meter({
   ...rest
 }: MeterProps): JSX.Element {
   const numbers = useVizNumbers(locale);
-  const root = passiveIndicatorAttributes(rest);
+  const root = vizRootAttributes(passiveIndicatorAttributes(rest));
   const classes = cx('unica-meter', className);
   if (value === null || !Number.isFinite(value) || value < 0 || !Number.isFinite(max) || max <= 0) {
     return (

@@ -22,3 +22,25 @@ it('renders stable readings and an initial calendar without browser measurements
   expect(markup.match(/tabindex="0"/gi)).toHaveLength(1);
   expect(markup).toContain('aria-valuetext="2 of 3"');
 });
+
+it('keeps the name, focus target and owned content intact through untyped spreads', () => {
+  const spread: object = {
+    role: 'button',
+    tabIndex: 0,
+    contentEditable: true,
+    'aria-labelledby': 'other',
+    'aria-valuetext': '10 MB',
+    dangerouslySetInnerHTML: { __html: 'unrelated' },
+  };
+  const markup = renderToString(
+    <>
+      <AllocationBar {...spread} label="Usage" items={[]} max={10} />
+      <CalendarHeatmap {...spread} label="Week" days={[]} />
+      <Meter {...spread} label="Disk" value={null} max={10} />
+    </>,
+  );
+  expect(markup).not.toMatch(
+    /tabindex|aria-labelledby|aria-valuetext|contenteditable|unrelated|role="button"/i,
+  );
+  expect(markup).toContain('Disk, unavailable');
+});

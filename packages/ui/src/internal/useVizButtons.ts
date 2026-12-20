@@ -1,14 +1,38 @@
-import { useRef } from 'react';
+import { useMemo, useRef, type RefCallback } from 'react';
+import { recoverRovingKey } from '../core/collections/navigation.js';
+import { getDocumentActiveElement, getRootActiveElement, getRootNodeSafe } from '../core/dom.js';
 import { useIsoLayoutEffect } from '../core/useIsoLayoutEffect.js';
 
-// Remember focus before React removes a button. Reflow and external focus
-// changes must never pull focus back into the visualization.
+const item = (key: string) => ({ key, label: '' });
+
+// Keep refs stable while the user moves across the same set of days or groups.
+// Use the previous order only if a focused button was actually removed.
 export function useVizButtons(keys: readonly string[]): {
-  register: (key: string, index: number) => (node: HTMLButtonElement | null) => void | (() => void);
+  refs: readonly RefCallback<HTMLButtonElement>[];
   get: (key: string) => HTMLButtonElement | undefined;
 } {
   const nodes = useRef(new Map<string, HTMLButtonElement>());
-  const pending = useRef<{ node: HTMLButtonElement; index: number } | null>(null);
+  const pending = useRef<{
+    node: HTMLButtonElement;
+    key: string;
+    previous: readonly string[];
+  } | null>(null);
+  const refs = useMemo(
+    () =>
+      keys.map((key) => (node: HTMLButtonElement | null) => {
+        if (!node) {
+          return;
+        }
+        nodes.current.set(key, node);
+        return () => {
+          if (getRootActiveElement(getRootNodeSafe(node), node.ownerDocument) === node) {
+            pending.current = { node, key, previous: keys };
+          }
+          nodes.current.delete(key);
+        };
+      }),
+    [keys],
+  );
   useIsoLayoutEffect(() => {
     const removed = pending.current;
     pending.current = null;
@@ -16,24 +40,13 @@ export function useVizButtons(keys: readonly string[]): {
       return;
     }
     const doc = removed.node.ownerDocument;
-    const target = keys[Math.min(removed.index, keys.length - 1)];
-    if (target && doc.activeElement === doc.body) {
+    if (getDocumentActiveElement(doc) !== doc.body) {
+      return;
+    }
+    const target = recoverRovingKey(keys.map(item), removed.previous.map(item), removed.key);
+    if (target) {
       nodes.current.get(target)?.focus({ preventScroll: true });
     }
   });
-  return {
-    register: (key, index) => (node) => {
-      if (!node) {
-        return;
-      }
-      nodes.current.set(key, node);
-      return () => {
-        if (node.ownerDocument.activeElement === node) {
-          pending.current = { node, index };
-        }
-        nodes.current.delete(key);
-      };
-    },
-    get: (key) => nodes.current.get(key),
-  };
+  return { refs, get: (key: string) => nodes.current.get(key) };
 }

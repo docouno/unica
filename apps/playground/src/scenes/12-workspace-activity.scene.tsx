@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
 import {
+  Icon,
   IconButton,
   Button,
   Card,
@@ -28,29 +29,42 @@ const topics = [
   'Planning board',
 ];
 
+const days = activityDays(365);
+const updates = days.reduce((sum, d) => sum + d.count, 0);
+const activeDays = days.filter((day) => day.count > 0);
+const events = activeDays
+  .slice()
+  .reverse()
+  .flatMap((day) => {
+    const topicIndex = Math.floor(Date.parse(day.date) / 86400000);
+    const entry = (offset: number, count: number, time: string) => ({
+      date: day.date,
+      title: topics[(topicIndex + offset) % topics.length],
+      count,
+      time,
+    });
+    return day.count > 1
+      ? [entry(0, day.count - 1, '16:20'), entry(1, 1, '09:15')]
+      : [entry(0, day.count, '16:20')];
+  });
+
+function PreviousDayIcon() {
+  return <Icon usage="slot" size="s" icon={CaretLeftIcon} directional />;
+}
+
+function NextDayIcon() {
+  return <Icon usage="slot" size="s" icon={CaretRightIcon} directional />;
+}
+
 function WorkspaceActivity() {
   const [selected, select] = useState<string | null>(null);
-  const days = activityDays(365);
+  const calendar = useRef<HTMLDivElement>(null);
+  const back = useRef<HTMLButtonElement>(null);
+  const forward = useRef<HTMLButtonElement>(null);
   const index = days.findIndex((day) => day.date === selected);
   const current = days[index];
   const previous = days[index - 1];
   const next = days[index + 1];
-  const updates = days.reduce((sum, d) => sum + d.count, 0);
-  const events = days
-    .filter((day) => day.count > 0)
-    .reverse()
-    .flatMap((day) => {
-      const topicIndex = Math.floor(Date.parse(day.date) / 86400000);
-      const entry = (offset: number, count: number, time: string) => ({
-        date: day.date,
-        title: topics[(topicIndex + offset) % topics.length],
-        count,
-        time,
-      });
-      return day.count > 1
-        ? [entry(0, day.count - 1, '16:20'), entry(1, 1, '09:15')]
-        : [entry(0, day.count, '16:20')];
-    });
   const feed = selected ? events.filter((event) => event.date === selected) : events.slice(0, 4);
   return (
     <div className="activity-example">
@@ -66,10 +80,11 @@ function WorkspaceActivity() {
               {updates.toLocaleString('en-US')} changes in the last year
             </Title>
             <Text size="body-s" color="muted" dir="auto">
-              {days.filter((d) => d.count).length} active days
+              {activeDays.length} active days
             </Text>
           </div>
           <CalendarHeatmap
+            ref={calendar}
             label="Changes per day"
             days={days}
             value={selected}
@@ -93,18 +108,39 @@ function WorkspaceActivity() {
             <IconButton
               size="s"
               aria-label="Previous day"
-              icon={CaretLeftIcon}
+              ref={back}
+              icon={PreviousDayIcon}
               disabled={!previous}
-              onClick={() => previous && select(previous.date)}
+              onClick={() => {
+                if (previous) {
+                  if (index === 1) forward.current?.focus();
+                  select(previous.date);
+                }
+              }}
             />
             <IconButton
               size="s"
               aria-label="Next day"
-              icon={CaretRightIcon}
+              ref={forward}
+              icon={NextDayIcon}
               disabled={!next}
-              onClick={() => next && select(next.date)}
+              onClick={() => {
+                if (next) {
+                  if (index === days.length - 2) back.current?.focus();
+                  select(next.date);
+                }
+              }}
             />
-            <Button size="s" variant="ghost" onClick={() => select(null)}>
+            <Button
+              size="s"
+              variant="ghost"
+              onClick={() => {
+                calendar.current
+                  ?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]')
+                  ?.focus();
+                select(null);
+              }}
+            >
               Clear date
             </Button>
           </div>

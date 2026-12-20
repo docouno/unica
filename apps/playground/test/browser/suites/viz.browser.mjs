@@ -4,6 +4,71 @@ import { assertFocused, textContrast } from '../helpers.mjs';
 const activate = (locator) => locator.evaluate((element) => element.click());
 
 export default {
+  'AllocationBar keeps localized limits and wrapping legends inside narrow panels': async ({
+    page,
+    mount,
+  }) => {
+    await mount('viz', { theme: 'pixel-light', textScale: 120 });
+    const summary = page.getByRole('group', { name: 'Summary' });
+    await summary.getByText('Token-Limit überschritten um 20.01').waitFor();
+    for (const dir of ['ltr', 'rtl']) {
+      const fits = await summary.evaluate((node, direction) => {
+        node.dir = direction;
+        node.style.inlineSize = '254px';
+        const warning = node.querySelector('.unica-allocation-bar-over');
+        const range = document.createRange();
+        range.selectNodeContents(warning);
+        const box = node.getBoundingClientRect();
+        return (
+          node.scrollWidth <= node.clientWidth &&
+          [...range.getClientRects()].every((r) => r.left >= box.left && r.right <= box.right)
+        );
+      }, dir);
+      assert.ok(fits, dir);
+    }
+  },
+  'CalendarHeatmap keeps keyboard hints through scrolling and resets focus after data or availability changes':
+    async ({ page, mount }) => {
+      await page.setViewportSize({ width: 360, height: 320 });
+      await mount('viz');
+      const filter = page.locator('fieldset');
+      const last = filter.getByRole('button', { name: /Text/ });
+      const grid = page.getByRole('grid');
+      const leap = grid.getByRole('button', { name: /February 29/ });
+      const hint = page.locator('.unica-tooltip:popover-open');
+      await last.focus();
+      await page.keyboard.press('Tab');
+      await assertFocused(leap);
+      await grid.getByRole('button', { name: /February 16/ }).hover();
+      await page.waitForFunction(() =>
+        document.querySelector('.unica-tooltip:popover-open')?.textContent.includes('February 16'),
+      );
+      await page.keyboard.press('End');
+      await assertFocused(grid.getByRole('button', { name: /December 30/ }));
+      await page.evaluate(
+        () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+      );
+      assert.match(await hint.textContent(), /December 30/);
+      for (const action of ['Toggle data', 'Toggle disabled']) {
+        const trigger = page.getByText(action);
+        await activate(trigger);
+        await activate(trigger);
+        assert.equal(await leap.getAttribute('tabindex'), '0');
+        await last.focus();
+        await page.keyboard.press('Shift+Tab');
+        await activate(trigger);
+        await activate(trigger);
+        assert.equal(await filter.locator('[data-unica-allocation-bar-focus]').count(), 0);
+        await last.focus();
+        await page.keyboard.press('Tab');
+        await assertFocused(leap);
+        await page.keyboard.press('ArrowDown');
+      }
+      await activate(page.getByText('Toggle disabled'));
+      await activate(filter.getByText('Images'));
+      assert.equal(await page.locator('output').textContent(), '||');
+      assert.equal(await leap.evaluate((node) => getComputedStyle(node).cursor), 'default');
+    },
   'AllocationBar keeps fills distinct and selected details readable': async ({ page, mount }) => {
     await mount('viz', { theme: 'soft-light', reducedMotion: 'reduce' });
     await page.addStyleTag({ content: 'body { background: var(--bg-canvas); }' });
@@ -221,15 +286,17 @@ export default {
     const base = await color(first);
     await first.click();
     assert.notEqual(await color(first), base);
-    const signatures = await page
-      .locator('.unica-calendar-heatmap-ranges i')
-      .evaluateAll((elements) =>
+    const signatures = (selector) =>
+      page.locator(selector).evaluateAll((elements) =>
         elements.map((el) => {
           const style = getComputedStyle(el);
           return [style.backgroundColor, style.borderStyle, style.borderWidth].join('/');
         }),
       );
-    assert.equal(new Set(signatures).size, 5);
+    const swatches = await signatures('.unica-calendar-heatmap-ranges i');
+    assert.equal(new Set(swatches).size, 5);
+    const days = await signatures('.unica-calendar-heatmap-day');
+    assert.deepEqual(new Set(days), new Set(swatches));
     assert.equal(
       await page
         .locator('.unica-meter-track > span')

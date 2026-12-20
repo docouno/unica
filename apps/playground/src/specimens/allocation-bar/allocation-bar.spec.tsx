@@ -3,6 +3,7 @@ import { Card, CardBody, Stack, Text, Title } from '@docouno/unica';
 import { AllocationBar } from '@docouno/unica/viz';
 import type { AllocationItem } from '@docouno/unica/viz';
 import { defineComponent } from '../../workbench/types.js';
+import { eventProp } from '../control-props.js';
 import { withOverlaySurface } from '../shared/with-overlay-surface.js';
 
 function example(mode: string): AllocationItem[] {
@@ -79,6 +80,11 @@ export default defineComponent({
   category: 'Data',
   summary: 'Show a breakdown and optionally filter by one or more categories.',
   props: {
+    onValueChange: eventProp(
+      'Receives selected category IDs when filtering is enabled.',
+      '(ids) => console.log(ids)',
+      '(ids: string[]) => void',
+    ),
     scenario: {
       kind: 'enum',
       group: 'Content',

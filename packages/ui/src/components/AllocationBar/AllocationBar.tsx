@@ -1,9 +1,10 @@
-import { useState, type JSX, type PointerEvent } from 'react';
+import { useMemo, useState, type JSX, type PointerEvent } from 'react';
 import { cx, dataFlag } from '../../core/cx.js';
 import { decimal, units } from '../../core/decimal.js';
 import { useControllableState } from '../../core/useControllableState.js';
+import { useIsoLayoutEffect } from '../../core/useIsoLayoutEffect.js';
 import { useVizButtons } from '../../internal/useVizButtons.js';
-import { seriesColor, useVizNumbers } from '../../internal/viz.js';
+import { seriesColor, useVizNumbers, vizRootAttributes } from '../../internal/viz.js';
 import { Badge } from '../Badge/index.js';
 import type { AllocationBarProps, AllocationItem } from './types.js';
 import './allocation-bar.css';
@@ -44,7 +45,9 @@ function distribution(items: readonly AllocationItem[], max: number) {
   if (!Number.isFinite(used) || !Number.isFinite(excluded)) {
     throw new RangeError('AllocationBar requires finite totals.');
   }
-  return { used, excluded, ids, remaining: amount(units(limit, exponent) - total) };
+  // Shares such as 1/6 and 5/6 can leave a residue below the precision of the total.
+  const remaining = used === max ? 0 : amount(units(limit, exponent) - total);
+  return { used, excluded, ids, keys: [...ids], remaining };
 }
 
 /** A proportional distribution with a passive legend or a category filter. */
@@ -64,9 +67,12 @@ export function AllocationBar({
   className,
   ...root
 }: AllocationBarProps): JSX.Element {
-  const { used, excluded, ids, remaining } = distribution(items, max);
+  const { used, excluded, ids, keys, remaining } = useMemo(
+    () => distribution(items, max),
+    [items, max],
+  );
   const numbers = useVizNumbers(locale);
-  const buttons = useVizButtons([...ids]);
+  const buttons = useVizButtons(keys);
   const [current, change] = useControllableState<readonly string[]>({
     value,
     defaultValue,
@@ -75,6 +81,15 @@ export function AllocationBar({
   const [hover, setHover] = useState<string | null>(null);
   const [focus, setFocus] = useState<string | null>(null);
   const enabled = selectionMode !== 'none';
+  // React can remove or disable a focused button without delivering blur.
+  useIsoLayoutEffect(() => {
+    if (focus && !buttons.get(focus)?.matches(':focus')) {
+      setFocus((current) => (current === focus ? null : current));
+    }
+    if (hover && !ids.has(hover)) {
+      setHover(null);
+    }
+  });
   const selected = new Set<string>();
   if (enabled) {
     for (const id of current) {
@@ -106,7 +121,7 @@ export function AllocationBar({
   const limit = numbers.format(max);
   return (
     <div
-      {...root}
+      {...vizRootAttributes(root)}
       className={cx('unica-allocation-bar', className)}
       role="group"
       aria-label={label}
@@ -129,7 +144,9 @@ export function AllocationBar({
           <div className="unica-allocation-bar-balance">
             {remaining < 0 ? (
               <Badge status="warning">
-                <bdi>{messages?.overLimit?.(balance) ?? balance + ' over limit'}</bdi>
+                <bdi className="unica-allocation-bar-over">
+                  {messages?.overLimit?.(balance) ?? balance + ' over limit'}
+                </bdi>
               </Badge>
             ) : (
               <bdi>{messages?.available?.(balance) ?? balance + ' available'}</bdi>
@@ -224,7 +241,7 @@ export function AllocationBar({
             <button
               {...shared}
               key={item.id}
-              ref={buttons.register(item.id, index)}
+              ref={buttons.refs[index]}
               type="button"
               aria-pressed={pressed}
               data-unica-allocation-bar-focus={dataFlag(focus === item.id)}
@@ -236,8 +253,15 @@ export function AllocationBar({
                 }
               }}
               onBlur={() => setFocus(null)}
-              onClick={() => toggle(item.id)}
+              onClick={(event) => {
+                if (!event.defaultPrevented && !event.currentTarget.matches(':disabled')) {
+                  toggle(item.id);
+                }
+              }}
               onKeyDown={(event) => {
+                if (event.defaultPrevented || event.nativeEvent.isComposing) {
+                  return;
+                }
                 setHover(null);
                 setFocus(item.id);
                 if (event.key === 'Escape' && selected.size > 0) {

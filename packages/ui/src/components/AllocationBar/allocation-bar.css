@@ -38,11 +38,16 @@
   }
   .unica-allocation-bar-balance {
     display: flex;
+    min-inline-size: 0;
+    max-inline-size: 100%;
     flex-direction: column;
     align-items: end;
     gap: 4px;
     font-size: var(--text-size-caption-l);
     color: var(--fg-secondary);
+  }
+  .unica-allocation-bar-over {
+    white-space: normal;
   }
   .unica-allocation-bar-warning {
     color: var(--status-warning-soft-fg);
@@ -105,7 +110,7 @@
     display: flex;
     flex-wrap: wrap;
     gap: 8px var(--_allocation-bar-gap);
-    margin-inline: calc(-1 * var(--_allocation-bar-inset));
+    margin-inline-start: calc(-1 * var(--_allocation-bar-inset));
     /* Clip the leading separator on every flex line, leaving room for focus. */
     clip-path: inset(-4px);
   }

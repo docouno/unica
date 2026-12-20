@@ -263,3 +263,113 @@ it('keeps localized month boundaries aligned with the Gregorian grid', () => {
     screen.getByRole('button', { pressed: false, name: (name) => name.startsWith(date) }),
   ).toBeTruthy();
 });
+
+it('uses the same precision for totals and warnings and never displays negative zero', () => {
+  const values: AllocationItem[] = [
+    { ...items[0]!, value: -0 },
+    { ...items[1]!, value: 1 / 6, excluded: 0 },
+    { ...items[2]!, value: 5 / 6 },
+  ];
+  const { container } = render(
+    <>
+      <AllocationBar label="Capacity" items={values} max={1} />
+      <Meter label="Samples" value={-0} max={1} />
+    </>,
+  );
+  expect(screen.getByText('0 available')).toBeTruthy();
+  expect(container.querySelector('.unica-allocation-bar-excess')).toBeNull();
+  expect(container.textContent).not.toContain('-0');
+  expect(screen.getByRole('meter').getAttribute('aria-valuetext')).toBe('0 of 1');
+});
+
+it('bounds the meter fill independently of the reported amount', () => {
+  const { container, rerender } = render(<Meter label="Size" value={1} max={2} />);
+  const fill = container.querySelector<HTMLElement>('.unica-meter-track > span')!;
+  expect(fill.style.inlineSize).toBe('50%');
+  rerender(<Meter label="Size" value={3} max={2} />);
+  expect(fill.style.inlineSize).toBe('100%');
+});
+
+it('maps boundary counts to the displayed calendar levels, including a zero summary', () => {
+  const period = Array.from({ length: 8 }, (_, count) => ({
+    date: '2024-01-0' + (count + 1),
+    count,
+    description: 'Day ' + count,
+  }));
+  const { container, rerender } = render(
+    <CalendarHeatmap label="Builds" days={period} summary={0} />,
+  );
+  expect(container.querySelector('.unica-calendar-heatmap-summary')?.textContent).toBe('0');
+  const levels = () =>
+    period.map(
+      ({ count }) =>
+        screen.getByRole('button', { name: 'Day ' + count }).dataset.unicaCalendarHeatmapLevel,
+    );
+  expect(levels()).toEqual(['0', '1', '2', '2', '3', '3', '3', '4']);
+  rerender(<CalendarHeatmap label="Builds" days={period} thresholds={[2, 3, 4]} locale="fa-IR" />);
+  expect(levels()).toEqual(['0', '1', '2', '3', '4', '4', '4', '4']);
+  expect(container.querySelector('.unica-calendar-heatmap-ranges')?.textContent).toContain(
+    new Intl.NumberFormat('fa-IR').format(4) + '+',
+  );
+});
+
+it('rejects gaps in weekday and threshold arrays', () => {
+  const weekdays = Array<string>(7);
+  weekdays[6] = 'Sun';
+  expect(() => render(<CalendarHeatmap label="Days" days={days} weekdays={weekdays} />)).toThrow(
+    RangeError,
+  );
+  const thresholds: [number, number, number] = [2, 4, 7];
+  Reflect.deleteProperty(thresholds, '1');
+  expect(() =>
+    render(<CalendarHeatmap label="Days" days={days} thresholds={thresholds} />),
+  ).toThrow(RangeError);
+});
+
+it('recovers the next surviving key after leading categories disappear in a shadow tree', () => {
+  const host = document.createElement('div');
+  document.body.appendChild(host);
+  const root = host.attachShadow({ mode: 'open' });
+  const container = root.appendChild(document.createElement('div'));
+  const all = [...items, { ...items[0]!, id: 'last' }];
+  const view = (source: AllocationItem[]) => (
+    <AllocationBar {...budget} items={source} selectionMode="multiple" onValueChange={vi.fn()} />
+  );
+  try {
+    const { rerender } = render(view(all), { container });
+    const buttons = container.querySelectorAll('button');
+    act(() => buttons[1]!.focus());
+    expect(root.activeElement).toBe(buttons[1]);
+    rerender(view(all.slice(2)));
+    expect(root.activeElement).toBe(buttons[2]);
+  } finally {
+    host.remove();
+  }
+});
+
+it('leaves canceled and composing keys with the host', () => {
+  const change = vi.fn();
+  render(
+    <div
+      onKeyDownCapture={(e) => {
+        if (!e.nativeEvent.isComposing) e.preventDefault();
+      }}
+    >
+      <AllocationBar
+        {...budget}
+        selectionMode="single"
+        defaultValue={['data']}
+        onValueChange={change}
+      />
+      <CalendarHeatmap label="Builds" days={days} />
+    </div>,
+  );
+  const day = screen.getByRole('button', { name: /February 29/ });
+  act(() => day.focus());
+  for (const isComposing of [true, false]) {
+    fireEvent.keyDown(day, { key: 'ArrowDown', isComposing });
+    expect(document.activeElement).toBe(day);
+    fireEvent.keyDown(screen.getByRole('button', { name: /Data/ }), { key: 'Escape', isComposing });
+    expect(change).not.toHaveBeenCalled();
+  }
+});
