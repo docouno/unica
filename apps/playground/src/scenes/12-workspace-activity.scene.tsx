@@ -113,7 +113,9 @@ function WorkspaceActivity() {
               disabled={!previous}
               onClick={() => {
                 if (previous) {
-                  if (index === 1) forward.current?.focus();
+                  if (index === 1) {
+                    forward.current?.focus();
+                  }
                   select(previous.date);
                 }
               }}
@@ -126,7 +128,9 @@ function WorkspaceActivity() {
               disabled={!next}
               onClick={() => {
                 if (next) {
-                  if (index === days.length - 2) back.current?.focus();
+                  if (index === days.length - 2) {
+                    back.current?.focus();
+                  }
                   select(next.date);
                 }
               }}
@@ -175,7 +179,7 @@ export default defineScene({
   title: 'Workspace activity',
   group: 'Knowledge workspace',
   defaultViewport: 1280,
-  uses: ['calendar-heatmap', 'button', 'card', 'title', 'text', 'timeline'],
+  uses: ['calendar-heatmap', 'button', 'card', 'icon', 'title', 'text', 'timeline'],
   summary: 'Inspect activity, select a date to filter the timeline, then select it again to clear.',
   render: WorkspaceActivity,
 });

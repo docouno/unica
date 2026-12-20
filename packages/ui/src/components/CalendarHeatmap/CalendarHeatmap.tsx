@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type JSX, type CSSProperties } from 'react';
+import { useCallback, useMemo, useRef, useState, type JSX, type CSSProperties } from 'react';
 import { cx } from '../../core/cx.js';
 import { mergeRefs } from '../../core/mergeRefs.js';
 import { useControllableState } from '../../core/useControllableState.js';
@@ -76,7 +76,6 @@ export function CalendarHeatmap({
   const rootRef = useMemo(() => mergeRefs(container, ref), [ref]);
   const [width, setWidth] = useState(0);
   const keys = useMemo(() => [...descriptions.keys()], [descriptions]);
-  const buttons = useVizButtons(keys);
   const pointed = useRef<HTMLButtonElement | null>(null);
   const [cursor, setCursor] = useState<string | null>(null);
   const [tip, setTip] = useState<{ date: string; node: HTMLButtonElement } | null>(null);
@@ -86,6 +85,12 @@ export function CalendarHeatmap({
   const offset = first ? (new Date(first).getUTCDay() + 6) % 7 : 0;
   const weeks = Math.ceil((days.length + offset) / 7);
   const [inside, setInside] = useState(false);
+  const onDisable = useCallback(() => {
+    pointed.current = null;
+    setInside(false);
+    setTip(null);
+  }, [setInside, setTip]);
+  const buttons = useVizButtons(keys, onDisable);
   const entry = [inside ? cursor : null, value, cursor, last].find(
     (key) => key && descriptions.has(key),
   );
@@ -207,13 +212,17 @@ export function CalendarHeatmap({
                         aria-pressed={value === date}
                         aria-label={description}
                         tabIndex={date === entry ? 0 : -1}
-                        onClick={() => {
+                        onClick={(event) => {
+                          if (event.defaultPrevented || event.currentTarget.matches(':disabled')) {
+                            return;
+                          }
                           setCursor(date);
                           change(date === value ? null : date);
                         }}
                         onFocus={(e) => {
                           setCursor(date);
                           if (e.currentTarget.matches(':focus-visible')) {
+                            pointed.current = null;
                             setTip({ date, node: e.currentTarget });
                           }
                         }}
@@ -279,7 +288,7 @@ export function CalendarHeatmap({
             ))}
           </div>
           <div className="unica-calendar-heatmap-legend">
-            {summary != null && summary !== false && (
+            {summary !== undefined && summary !== null && typeof summary !== 'boolean' && (
               <div className="unica-calendar-heatmap-summary">{summary}</div>
             )}
             <div className="unica-calendar-heatmap-ranges">

@@ -39,7 +39,16 @@ export default {
       await last.focus();
       await page.keyboard.press('Tab');
       await assertFocused(leap);
-      await grid.getByRole('button', { name: /February 16/ }).hover();
+      const hovered = grid.getByRole('button', { name: /February 16/ });
+      await hovered.hover();
+      await page.waitForFunction(() =>
+        document.querySelector('.unica-tooltip:popover-open')?.textContent.includes('February 16'),
+      );
+      await page.keyboard.press('ArrowDown');
+      await assertFocused(grid.getByRole('button', { name: /March 1,/ }));
+      assert.match(await hint.textContent(), /March 1,/);
+      const box = await hovered.boundingBox();
+      await page.mouse.move(box.x + box.width / 2 + 1, box.y + box.height / 2);
       await page.waitForFunction(() =>
         document.querySelector('.unica-tooltip:popover-open')?.textContent.includes('February 16'),
       );
@@ -51,6 +60,8 @@ export default {
       assert.match(await hint.textContent(), /December 30/);
       for (const action of ['Toggle data', 'Toggle disabled']) {
         const trigger = page.getByText(action);
+        await page.keyboard.press('Escape');
+        await hint.waitFor({ state: 'hidden' });
         await activate(trigger);
         await activate(trigger);
         assert.equal(await leap.getAttribute('tabindex'), '0');
@@ -160,6 +171,43 @@ export default {
     });
     assert.equal(await cursor(group), 'default');
     assert.equal(await cursor(segment), 'default');
+  },
+  'AllocationBar crosses legend gaps without flashing or activating a divider': async ({
+    page,
+    mount,
+  }) => {
+    await mount('viz', { reducedMotion: 'reduce' });
+    const legend = page.locator('fieldset .unica-allocation-bar-key');
+    const linked = () => legend.locator('[data-unica-allocation-bar-linked]').allTextContents();
+    const start = new Date('2026-01-01T00:00:00Z');
+    await page.clock.install({ time: start });
+    await page.clock.pauseAt(new Date(start.getTime() + 1000));
+    for (const dir of ['ltr', 'rtl']) {
+      const [a, b] = await legend.evaluate((node, direction) => {
+        node.dir = direction;
+        return [...node.children].map((choice) => choice.getBoundingClientRect());
+      }, dir);
+      const y = a.top + a.height / 2;
+      const middle = dir === 'ltr' ? (a.right + b.left) / 2 : (a.left + b.right) / 2;
+      const step = dir === 'ltr' ? 1 : -1;
+      await page.mouse.move(a.x + a.width / 2, y);
+      for (const offset of [-4, 0, 4]) {
+        await page.mouse.move(middle + step * offset, y);
+        await page.clock.runFor(90);
+        assert.match((await linked()).join(), /Images/);
+      }
+      await page.mouse.move(b.x + b.width / 2, y);
+      await page.clock.runFor(200);
+      assert.match((await linked()).join(), /Video/);
+      await page.mouse.move(middle, y);
+      await page.clock.runFor(200);
+      assert.deepEqual(await linked(), []);
+      await page.mouse.click(middle, y);
+      assert.equal(await page.locator('output').textContent(), '||');
+      await page.mouse.move(a.x + a.width / 2, y);
+      await page.mouse.move(a.x, a.top - 2);
+      assert.deepEqual(await linked(), []);
+    }
   },
   'AllocationBar keeps a quiet multi-selection, keyboard focus and real segment widths': async ({
     page,
@@ -296,7 +344,23 @@ export default {
     const swatches = await signatures('.unica-calendar-heatmap-ranges i');
     assert.equal(new Set(swatches).size, 5);
     const days = await signatures('.unica-calendar-heatmap-day');
-    assert.deepEqual(new Set(days), new Set(swatches));
+    const levels = await page
+      .locator('.unica-calendar-heatmap-day')
+      .evaluateAll((nodes) => nodes.map((node) => Number(node.dataset.unicaCalendarHeatmapLevel)));
+    assert.equal(new Set(levels).size, 5);
+    assert.deepEqual(
+      days,
+      levels.map((index) => swatches[index]),
+    );
+    const day = page.getByRole('button', { name: /February 16/ });
+    const outline = () => day.evaluate((node) => getComputedStyle(node).outlineColor);
+    await day.hover();
+    const hover = await outline();
+    await day.click();
+    const selected = await outline();
+    assert.notEqual(selected, hover);
+    await page.mouse.move(0, 0);
+    assert.equal(await outline(), selected);
     assert.equal(
       await page
         .locator('.unica-meter-track > span')

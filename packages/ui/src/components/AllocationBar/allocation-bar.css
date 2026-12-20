@@ -134,6 +134,7 @@
   .unica-allocation-bar-choice::before {
     content: '';
     position: absolute;
+    pointer-events: none;
     inset-block: 4px;
     inset-inline-start: calc(var(--_allocation-bar-gap) / -2);
     border-inline-start: 1px solid var(--border-default);

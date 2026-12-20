@@ -62,4 +62,6 @@ At rest, all segments have full intensity. During selection, hover or keyboard f
 
 Hovering a segment or its legend entry changes only the background of an unselected group, even when another group is selected. Only enabled buttons and their segments use the pointer cursor. Passive and disabled groups use the default arrow.
 
+Separators and gaps are neutral. Crossing a gap keeps the previous preview until the pointer reaches another entry. Pausing in a gap for 150ms clears the preview. Leaving the legend clears it immediately. Clicking a separator never changes the selection.
+
 The legend uses two neutral layers over the current surface. Hover uses 7% of the primary foreground. Selection keeps a stronger 13% layer, including while hovered. These subtle fills alone fall below the 3:1 contrast threshold for a state indicator. When users need to confirm an active filter, also show the filtered categories in the results.

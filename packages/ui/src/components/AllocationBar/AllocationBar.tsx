@@ -1,4 +1,12 @@
-import { useMemo, useState, type JSX, type PointerEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type JSX,
+  type PointerEvent,
+} from 'react';
 import { cx, dataFlag } from '../../core/cx.js';
 import { decimal, units } from '../../core/decimal.js';
 import { useControllableState } from '../../core/useControllableState.js';
@@ -18,8 +26,8 @@ function distribution(items: readonly AllocationItem[], max: number) {
   // at the exact limit must never trigger the warning or the excess hatch.
   const limit = decimal(max);
   let exponent = limit.exponent;
-  const amounts = items.map((item) => {
-    if (!item.id.trim() || ids.has(item.id)) {
+  const amounts = Array.from(items, (item) => {
+    if (!item?.id.trim() || ids.has(item.id)) {
       throw new TypeError('AllocationBar requires unique nonempty IDs.');
     }
     ids.add(item.id);
@@ -72,14 +80,18 @@ export function AllocationBar({
     [items, max],
   );
   const numbers = useVizNumbers(locale);
-  const buttons = useVizButtons(keys);
   const [current, change] = useControllableState<readonly string[]>({
     value,
     defaultValue,
     onChange: (next) => onValueChange?.([...next]),
   });
   const [hover, setHover] = useState<string | null>(null);
+  const leaveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const cancelLeave = useCallback(() => clearTimeout(leaveTimer.current), []);
+  useEffect(() => cancelLeave, [cancelLeave]);
   const [focus, setFocus] = useState<string | null>(null);
+  const clearFocus = useCallback(() => setFocus(null), []);
+  const buttons = useVizButtons(keys, clearFocus);
   const enabled = selectionMode !== 'none';
   // React can remove or disable a focused button without delivering blur.
   useIsoLayoutEffect(() => {
@@ -112,6 +124,7 @@ export function AllocationBar({
   };
   const preview = (id: string) => (event: PointerEvent) => {
     if (event.pointerType === 'mouse') {
+      cancelLeave();
       setHover(id);
     }
   };
@@ -181,9 +194,9 @@ export function AllocationBar({
                 onPointerLeave={() => setHover(null)}
                 onClick={
                   enabled
-                    ? () => {
+                    ? (event) => {
                         const button = buttons.get(item.id);
-                        if (button && !button.matches(':disabled')) {
+                        if (!event.defaultPrevented && button && !button.matches(':disabled')) {
                           button.focus({ preventScroll: true });
                           setFocus(null);
                           toggle(item.id);
@@ -205,6 +218,17 @@ export function AllocationBar({
         className="unica-allocation-bar-key"
         role={enabled ? 'group' : 'list'}
         aria-label={label}
+        onPointerMove={(event) => {
+          // Keep the previous preview while crossing a gap. Clear it on a pause.
+          if (hover && event.pointerType === 'mouse' && event.target === event.currentTarget) {
+            cancelLeave();
+            leaveTimer.current = setTimeout(() => setHover(null), 150);
+          }
+        }}
+        onPointerLeave={() => {
+          cancelLeave();
+          setHover(null);
+        }}
       >
         {items.map((item, index) => {
           const pressed = selected.has(item.id);
@@ -215,7 +239,6 @@ export function AllocationBar({
             'data-unica-allocation-bar-selected': dataFlag(pressed),
             'data-unica-allocation-bar-linked': dataFlag(inspected === item.id),
             onPointerEnter: preview(item.id),
-            onPointerLeave: () => setHover(null),
             style: { color: seriesColor(item.series) },
           };
           const content = (
@@ -245,14 +268,14 @@ export function AllocationBar({
               type="button"
               aria-pressed={pressed}
               data-unica-allocation-bar-focus={dataFlag(focus === item.id)}
-              onPointerDown={() => setFocus(null)}
+              onPointerDown={clearFocus}
               onFocus={(event) => {
                 if (event.currentTarget.matches(':focus-visible')) {
                   setHover(null);
                   setFocus(item.id);
                 }
               }}
-              onBlur={() => setFocus(null)}
+              onBlur={clearFocus}
               onClick={(event) => {
                 if (!event.defaultPrevented && !event.currentTarget.matches(':disabled')) {
                   toggle(item.id);

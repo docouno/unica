@@ -185,6 +185,9 @@ it('rejects invalid scales, ambiguous categories and gaps instead of shifting th
   expect(() => render(<AllocationBar {...budget} items={items.concat(items)} />)).toThrow(
     TypeError,
   );
+  const sparse = [...items];
+  Reflect.deleteProperty(sparse, '0');
+  expect(() => render(<AllocationBar {...budget} items={sparse} />)).toThrow(TypeError);
   expect(() =>
     render(<AllocationBar {...budget} items={[{ ...items[0]!, value: NaN }]} />),
   ).toThrow(RangeError);
@@ -347,12 +350,39 @@ it('recovers the next surviving key after leading categories disappear in a shad
   }
 });
 
+it('respects canceled clicks and disabled fieldsets on all selection targets', () => {
+  const change = vi.fn();
+  const { container, rerender } = render(
+    <fieldset onClickCapture={(event) => event.preventDefault()}>
+      <AllocationBar {...budget} selectionMode="single" onValueChange={change} />
+      <CalendarHeatmap label="Builds" days={days} onValueChange={change} />
+    </fieldset>,
+  );
+  const clickTargets = () => {
+    fireEvent.click(screen.getByRole('button', { name: /Data/ }));
+    fireEvent.click(container.querySelector('.unica-allocation-bar-part')!);
+    fireEvent.click(screen.getByRole('button', { name: /February 29/ }));
+    expect(change).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(document.body);
+  };
+  clickTargets();
+  rerender(
+    <fieldset disabled>
+      <AllocationBar {...budget} selectionMode="single" onValueChange={change} />
+      <CalendarHeatmap label="Builds" days={days} onValueChange={change} />
+    </fieldset>,
+  );
+  clickTargets();
+});
+
 it('leaves canceled and composing keys with the host', () => {
   const change = vi.fn();
   render(
     <div
       onKeyDownCapture={(e) => {
-        if (!e.nativeEvent.isComposing) e.preventDefault();
+        if (!e.nativeEvent.isComposing) {
+          e.preventDefault();
+        }
       }}
     >
       <AllocationBar

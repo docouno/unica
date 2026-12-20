@@ -1,13 +1,17 @@
 import { useMemo, useRef, type RefCallback } from 'react';
 import { recoverRovingKey } from '../core/collections/navigation.js';
 import { getDocumentActiveElement, getRootActiveElement, getRootNodeSafe } from '../core/dom.js';
+import { observeControlPath } from '../core/forms/observeControlPath.js';
 import { useIsoLayoutEffect } from '../core/useIsoLayoutEffect.js';
 
 const item = (key: string) => ({ key, label: '' });
 
 // Keep refs stable while the user moves across the same set of days or groups.
 // Use the previous order only if a focused button was actually removed.
-export function useVizButtons(keys: readonly string[]): {
+export function useVizButtons(
+  keys: readonly string[],
+  onDisable: () => void,
+): {
   refs: readonly RefCallback<HTMLButtonElement>[];
   get: (key: string) => HTMLButtonElement | undefined;
 } {
@@ -19,19 +23,30 @@ export function useVizButtons(keys: readonly string[]): {
   } | null>(null);
   const refs = useMemo(
     () =>
-      keys.map((key) => (node: HTMLButtonElement | null) => {
+      keys.map((key, index) => (node: HTMLButtonElement | null) => {
         if (!node) {
           return;
         }
         nodes.current.set(key, node);
+        // A fieldset can disable the group without a child render or a React blur.
+        // All buttons share its availability, so observe just the first one.
+        const stop =
+          index === 0
+            ? observeControlPath(node, () => {
+                if (node.matches(':disabled')) {
+                  onDisable();
+                }
+              })
+            : undefined;
         return () => {
+          stop?.();
           if (getRootActiveElement(getRootNodeSafe(node), node.ownerDocument) === node) {
             pending.current = { node, key, previous: keys };
           }
           nodes.current.delete(key);
         };
       }),
-    [keys],
+    [keys, onDisable],
   );
   useIsoLayoutEffect(() => {
     const removed = pending.current;

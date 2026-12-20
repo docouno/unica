@@ -76,7 +76,7 @@
     cursor: pointer;
   }
   @media (hover: hover) {
-    .unica-calendar-heatmap-day:enabled:hover {
+    .unica-calendar-heatmap-day:where(:enabled):hover {
       outline: 1px solid var(--fg-muted);
       outline-offset: 0;
     }

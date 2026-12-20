@@ -1,4 +1,4 @@
-import { useState, type ReactElement } from 'react';
+import { useState, type ReactElement, type ReactNode } from 'react';
 import { AllocationBar, CalendarHeatmap, Meter, type AllocationItem } from '@docouno/unica/viz';
 import '@docouno/unica/viz.css';
 
@@ -13,13 +13,27 @@ const days = Array.from({ length: 365 }, (_, index) => ({
   count: index % 9,
 }));
 
+// Toggle native availability without rerendering the visualizations.
+function Availability({ children }: { children: ReactNode }) {
+  const [disabled, setDisabled] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setDisabled(!disabled)}>
+        Toggle disabled
+      </button>
+      <fieldset disabled={disabled} style={{ minInlineSize: 0, margin: 0, padding: 0, border: 0 }}>
+        {children}
+      </fieldset>
+    </>
+  );
+}
+
 export default function Viz(): ReactElement {
   const [trim, setTrim] = useState(false);
   const [revision, setRevision] = useState(0);
   const [selected, select] = useState<string[]>([]);
   const [escaped, setEscaped] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-  const [disabled, setDisabled] = useState(false);
   const [empty, setEmpty] = useState(false);
   return (
     <form
@@ -33,7 +47,7 @@ export default function Viz(): ReactElement {
         }
       }}
     >
-      <fieldset disabled={disabled} style={{ minInlineSize: 0, margin: 0, padding: 0, border: 0 }}>
+      <Availability>
         <AllocationBar
           items={empty ? [] : trim ? items.slice(1) : items}
           label="Usage"
@@ -55,15 +69,12 @@ export default function Viz(): ReactElement {
                 }))
           }
         />
-      </fieldset>
+      </Availability>
       <button type="button" onClick={() => setTrim(true)}>
         Shorten
       </button>
       <button type="button" onClick={() => setRevision((n) => n + 1)}>
         Refresh
-      </button>
-      <button type="button" onClick={() => setDisabled(!disabled)}>
-        Toggle disabled
       </button>
       <button type="button" onClick={() => setEmpty(!empty)}>
         Toggle data
