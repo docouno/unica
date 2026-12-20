@@ -3,7 +3,7 @@ import { AllocationBar, CalendarHeatmap, Meter, type AllocationItem } from '@doc
 import '@docouno/unica/viz.css';
 
 const items: AllocationItem[] = [
-  { id: 'a', label: 'Images', series: 1, value: 20 },
+  { id: 'a', label: 'Images', series: 1, value: 20, detail: '12 files' },
   { id: 'b', label: 'Video', series: 2, value: 0 },
   { id: 'c', label: 'Audio', series: 3, value: 60 },
   { id: 'd', label: 'Text', series: 4, value: 0.01 },
@@ -59,6 +59,7 @@ export default function Viz(): ReactElement {
       <output>
         {[selected.join(','), escaped ? 'escaped' : '', submitted ? 'submitted' : ''].join('|')}
       </output>
+      <AllocationBar label="Summary" items={items} max={200} />
     </form>
   );
 }

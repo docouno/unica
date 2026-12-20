@@ -56,6 +56,10 @@ For a controlled filter, initialize `value` to an empty array of IDs. An empty s
 
 In `multiple` mode, each category toggles independently. For example, selecting Role followed by Project shows both sections. Selecting Role again leaves Project. In `single` mode, choosing another category replaces the previous selection. In both modes, deselecting the last category or pressing Escape inside the legend clears the filter.
 
-Tab reaches each legend button, including zero and tiny shares. Click, Enter or Space toggles a category. Clicking a segment also focuses its legend button. Each button exposes its own pressed state. Only the background changes on selection. Keep the label and marker intact. In forced colors, use the system selection background and text colors. Reserve the outer ring for keyboard focus.
+Tab reaches each legend button, including zero and tiny shares. Click, Enter or Space toggles a category. Clicking a segment also focuses its legend button. Each button exposes its own pressed state. Selection strengthens the background, label and optional detail together. Figures, series markers and warning colors stay unchanged. In forced colors, use the system selection background and text colors. Reserve the outer ring for keyboard focus.
 
 At rest, all segments have full intensity. During selection, hover or keyboard focus, the selected and inspected segments stay bright together. The others dim. Inspecting a group leaves the filter untouched. Emphasis fades over 120ms and changes immediately with reduced motion.
+
+Hovering a segment or its legend entry changes only the background of an unselected group, even when another group is selected. Only enabled buttons and their segments use the pointer cursor. Passive and disabled groups use the default arrow.
+
+The legend uses two neutral layers over the current surface. Hover uses 7% of the primary foreground. Selection keeps a stronger 13% layer, including while hovered. These subtle fills alone fall below the 3:1 contrast threshold for a state indicator. When users need to confirm an active filter, also show the filtered categories in the results.

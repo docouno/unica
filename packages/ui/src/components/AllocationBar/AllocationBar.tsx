@@ -89,7 +89,6 @@ export function AllocationBar({
   const scale = Math.max(used, max);
   const inspected = hover && ids.has(hover) ? hover : focus && ids.has(focus) ? focus : null;
   const toggle = (id: string) => {
-    setHover(null);
     if (selected.has(id)) {
       change([...selected].filter((key) => key !== id));
     } else {
@@ -239,11 +238,11 @@ export function AllocationBar({
               onBlur={() => setFocus(null)}
               onClick={() => toggle(item.id)}
               onKeyDown={(event) => {
+                setHover(null);
                 setFocus(item.id);
                 if (event.key === 'Escape' && selected.size > 0) {
                   event.preventDefault();
                   event.stopPropagation();
-                  setHover(null);
                   change([]);
                 }
               }}

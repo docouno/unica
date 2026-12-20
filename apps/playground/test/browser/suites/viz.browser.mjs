@@ -1,16 +1,108 @@
 import assert from 'node:assert/strict';
-import { assertFocused } from '../helpers.mjs';
+import { assertFocused, textContrast } from '../helpers.mjs';
 
 const activate = (locator) => locator.evaluate((element) => element.click());
 
 export default {
+  'AllocationBar keeps fills distinct and selected details readable': async ({ page, mount }) => {
+    await mount('viz', { theme: 'soft-light', reducedMotion: 'reduce' });
+    await page.addStyleTag({ content: 'body { background: var(--bg-canvas); }' });
+    const groups = page.locator('fieldset .unica-allocation-bar-choice');
+    await groups.first().click();
+    await groups.nth(1).hover();
+    const figures = groups.locator('.unica-allocation-bar-value');
+    for (const theme of ['soft-light', 'frost-light', 'pixel-light']) {
+      await page.evaluate((id) => {
+        document.documentElement.dataset.theme = id;
+      }, theme);
+      // The figures share the same ink, so their contrast ratios isolate the fills.
+      const selected = await textContrast(figures.first());
+      const hovered = await textContrast(figures.nth(1));
+      const idle = await textContrast(figures.nth(2));
+      assert.ok(idle / hovered > 1.1, `${theme} hover blends into the surface`);
+      assert.ok(hovered / selected > 1.08, `${theme} selection blends into hover`);
+    }
+    await mount('viz', { theme: 'soft-dark', surface: 'overlay', reducedMotion: 'reduce' });
+    await page.addStyleTag({ content: 'body { background: var(--bg-overlay); }' });
+    await groups.first().click();
+    assert.ok((await textContrast(groups.first().getByText('12 files'))) >= 4.5);
+  },
+  'AllocationBar keeps hover consistent and points only at selectable groups': async ({
+    page,
+    mount,
+  }) => {
+    await mount('viz');
+    const filter = page.locator('fieldset');
+    const summary = page.getByRole('group', { name: 'Summary' });
+    const group = filter.getByRole('button', { name: /Audio/ });
+    const first = filter.getByRole('button', { name: /Images/ });
+    const cursor = (target) => target.evaluate((node) => getComputedStyle(node).cursor);
+    const color = (target) => target.evaluate((node) => getComputedStyle(node).color);
+    const background = (target) =>
+      target.evaluate((node) => getComputedStyle(node).backgroundColor);
+    const transition = (target) =>
+      target.evaluate((node) => {
+        const style = getComputedStyle(node);
+        return [style.transitionProperty, style.transitionDuration, style.transitionTimingFunction];
+      });
+    const name = group.getByText('Audio');
+    assert.deepEqual(await transition(group), ['background-color', '0.12s', 'ease']);
+    assert.deepEqual(await transition(name), ['color', '0.12s', 'ease']);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    assert.equal((await transition(name))[1], '0s');
+    const idle = await background(group);
+    const labelColor = await color(name);
+    const detail = first.getByText('12 files');
+    const detailColor = await color(detail);
+    await group.hover();
+    const hover = await background(group);
+    assert.notEqual(hover, idle);
+    assert.equal(await color(name), labelColor);
+    assert.equal(await cursor(group), 'pointer');
+    await first.hover();
+    assert.equal(await color(detail), detailColor);
+    await first.click();
+    const selected = await background(first);
+    assert.notEqual(selected, hover);
+    await group.hover();
+    assert.equal(await background(group), hover);
+    assert.equal(await color(name), labelColor);
+    assert.equal(await background(first), selected);
+    assert.equal(await color(first.getByText('Images')), await color(first.getByText('20')));
+    assert.equal(await color(detail), labelColor);
+    const segment = filter.locator('.unica-allocation-bar-part').nth(1);
+    await segment.hover();
+    assert.equal(await cursor(segment), 'pointer');
+    assert.equal(await background(group), hover);
+    await segment.click();
+    assert.equal(await background(group), selected);
+    await segment.click();
+    assert.equal(await background(group), hover);
+    assert.equal(await color(name), labelColor);
+    await first.hover();
+    assert.equal(await background(first), selected);
+    await first.click();
+    assert.equal(await background(first), hover);
+    assert.equal(await color(detail), detailColor);
+    const passive = summary.getByRole('listitem').filter({ hasText: 'Audio' });
+    const label = passive.getByText('Audio');
+    await label.hover();
+    assert.equal(await cursor(label), 'default');
+    assert.equal(await cursor(summary.locator('.unica-allocation-bar-part').first()), 'default');
+    assert.equal(await background(passive), hover);
+    await filter.evaluate((node) => {
+      node.disabled = true;
+    });
+    assert.equal(await cursor(group), 'default');
+    assert.equal(await cursor(segment), 'default');
+  },
   'AllocationBar keeps a quiet multi-selection, keyboard focus and real segment widths': async ({
     page,
     mount,
   }) => {
     await mount('viz', { theme: 'frost-light', surface: 'overlay', reducedMotion: 'reduce' });
-    const choices = page.locator('.unica-allocation-bar-choice');
-    const parts = page.locator('.unica-allocation-bar-part');
+    const choices = page.locator('fieldset .unica-allocation-bar-choice');
+    const parts = page.locator('fieldset .unica-allocation-bar-part');
     const result = page.locator('output');
     const first = choices.first();
     const appearance = () =>
@@ -29,7 +121,7 @@ export default {
           transition: style.transitionDuration,
         };
       });
-    await page.getByText('19.99 available').waitFor();
+    await page.getByText('19.99 available', { exact: true }).waitFor();
     const before = await appearance();
     assert.equal(await parts.count(), 3);
     const widths = await parts.evaluateAll((elements) =>
