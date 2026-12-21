@@ -40,6 +40,8 @@ Use `locale` to override the provider locale (fallback `en-US`). The optional `m
 
 Lead with the total in heading-l and its limit in smaller type on the same baseline. Show the available amount and any exclusions alongside them. The summary wraps above the track on narrow screens.
 
+Totals, exclusions and the balance use decimal sums. The default formatter keeps the more precise result of 21 significant digits or 20 fractional digits. If computed fractions add up to the limit at JavaScript number precision, a rounding residue too small to change one unit does not trigger an over-limit warning.
+
 The 8px track shows each positive amount in order, with up to 2px between fills. The unused end represents free capacity. Keep the proportions even for a share smaller than a pixel. If usage exceeds the limit, scale the track to the actual total, mark the limit and hatch the excess. Exclusions never extend the bar. Keep all categories in the legend, including zeros.
 
 ## Reading the legend

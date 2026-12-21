@@ -82,6 +82,7 @@ export function CalendarHeatmap({
     onChange: onValueChange,
   });
   const container = useRef<HTMLDivElement>(null);
+  const grid = useRef<HTMLDivElement>(null);
   const rootRef = useMemo(() => mergeRefs(container, ref), [ref]);
   const [width, setWidth] = useState(0);
   const keys = useMemo(() => [...descriptions.keys()], [descriptions]);
@@ -129,7 +130,7 @@ export function CalendarHeatmap({
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
-  const { layout, columns, bands, monthLabels, pitch } = useMemo(
+  const { layout, columns, bands, monthLabels } = useMemo(
     () =>
       calendarLayout(
         days,
@@ -140,6 +141,58 @@ export function CalendarHeatmap({
       ),
     [days, offset, weeks, width, formatMonth, formats],
   );
+  useIsoLayoutEffect(() => {
+    const node = grid.current;
+    const view = node?.ownerDocument.defaultView;
+    if (!node || !view) {
+      return;
+    }
+    const rows = Array.from(
+      node.querySelectorAll<HTMLElement>('.unica-calendar-heatmap-months'),
+      (row, band) => ({
+        row,
+        labels: monthLabels[band]!,
+        cells: Array.from(row.querySelectorAll<HTMLElement>('bdi')),
+      }),
+    );
+    const place = () => {
+      // Read all sizes before writing positions. Work back from the edge and
+      // omit a name if shifting it would leave its first week uncovered.
+      const sizes = rows.map(({ row, cells }) => ({
+        width: row.clientWidth,
+        names: cells.map((cell) => cell.offsetWidth),
+      }));
+      for (const [band, { labels, cells }] of rows.entries()) {
+        const { width, names } = sizes[band]!;
+        const pitch = (width - 32) / labels[0]!.length;
+        let edge = width;
+        for (let i = cells.length - 1; i >= 0; i--) {
+          const anchor = cells[i]!.parentElement!;
+          const size = names[i]!;
+          const start = 32 + labels[i]!.col * pitch;
+          const position = Math.min(start, edge - size);
+          const visible = position >= 0 && position + size >= start + Math.min(size, pitch) / 2;
+          anchor.style.visibility = visible ? '' : 'hidden';
+          if (visible) {
+            anchor.style.setProperty('--_calendar-heatmap-anchor', `${position}px`);
+            edge = position - 4;
+          }
+        }
+      }
+    };
+    place();
+    if (!view.ResizeObserver) {
+      return;
+    }
+    const observer = new view.ResizeObserver(place);
+    for (const { row, cells } of rows) {
+      observer.observe(row);
+      for (const cell of cells) {
+        observer.observe(cell);
+      }
+    }
+    return () => observer.disconnect();
+  }, [monthLabels]);
   return (
     <div
       {...vizRootAttributes(subject)}
@@ -155,6 +208,7 @@ export function CalendarHeatmap({
         >
           <div
             role="grid"
+            ref={grid}
             aria-label={label}
             onFocusCapture={buttons.onFocusCapture}
             onBlurCapture={buttons.onBlurCapture}
@@ -182,16 +236,18 @@ export function CalendarHeatmap({
                   key={band}
                   className="unica-calendar-heatmap-months"
                   aria-hidden="true"
-                  style={{ gridColumn: `1 / ${first.length + 2}`, gridRow: 8 * band + 1 }}
+                  style={{
+                    gridColumn: `1 / ${first.length + 2}`,
+                    gridRow: 8 * band + 1,
+                  }}
                 >
-                  <span style={{ flexGrow: 32 / pitch + first.col }} />
-                  {months.map(({ date, label: month, col, length }, index) => (
+                  {months.map(({ date, label: month, col }) => (
                     <span
                       key={date}
-                      className="unica-calendar-heatmap-month"
-                      style={{ flexGrow: (months[index + 1]?.col ?? length) - col }}
+                      className="unica-calendar-heatmap-anchor"
+                      style={{ '--_calendar-heatmap-col': col } as CSSProperties}
                     >
-                      <bdi>{month}</bdi>
+                      <bdi className="unica-calendar-heatmap-month">{month}</bdi>
                     </span>
                   ))}
                 </span>

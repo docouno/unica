@@ -37,7 +37,12 @@ export function useVizNumbers(locale: string | undefined): Intl.NumberFormat {
   const tag = locale ?? inherited ?? 'en-US';
   return useMemo(() => {
     // All readings are nonnegative, including measurements rounded to -0.
-    const options = { maximumSignificantDigits: 21, signDisplay: 'never' } as const;
+    const options = {
+      maximumSignificantDigits: 21,
+      maximumFractionDigits: 20,
+      roundingPriority: 'morePrecision',
+      signDisplay: 'never',
+    } as const;
     try {
       return new Intl.NumberFormat([tag, 'en-US'], options);
     } catch {

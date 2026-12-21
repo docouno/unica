@@ -26,6 +26,13 @@ export default function CalendarMonths() {
         locale="vi-VN"
         style={{ inlineSize: 286 }}
       />
+      <CalendarHeatmap
+        label="Crowded year"
+        days={period(1, 1, 365).map((day) => ({ ...day, description: day.date }))}
+        locale="vi-VN"
+        formatMonth={(date) => 'Month ' + date.slice(5, 7)}
+        style={{ inlineSize: 562 }}
+      />
     </div>
   );
 }

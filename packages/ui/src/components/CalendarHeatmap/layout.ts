@@ -48,7 +48,6 @@ interface Layout {
   layout: Week[];
   columns: number;
   bands: number;
-  pitch: number;
   monthLabels: Month[][];
 }
 
@@ -92,5 +91,5 @@ export function calendarLayout(
     }
     monthLabels[band]?.push({ ...cell, label: formatMonth(date), date });
   });
-  return { layout, columns, bands, monthLabels, pitch };
+  return { layout, columns, bands, monthLabels };
 }

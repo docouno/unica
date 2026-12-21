@@ -439,6 +439,7 @@ export default {
             nodes.every(
               (node) =>
                 node.scrollWidth <= node.clientWidth &&
+                getComputedStyle(node).visibility === 'visible' &&
                 node.getBoundingClientRect().bottom <=
                   node.parentElement.getBoundingClientRect().bottom + 1,
             ),
@@ -446,6 +447,29 @@ export default {
           `${grid} clips a month in ${direction}`,
         );
       }
+      const placements = await page.getByRole('grid', { name: 'Crowded year' }).evaluate((grid) => {
+        const row = grid.querySelector('.unica-calendar-heatmap-months').getBoundingClientRect();
+        const days = [...grid.querySelectorAll('button')];
+        return [...grid.querySelectorAll('.unica-calendar-heatmap-month')].flatMap((node) => {
+          const box = node.getBoundingClientRect();
+          if (getComputedStyle(node).visibility === 'hidden' || box.bottom > row.bottom + 1) {
+            return [];
+          }
+          const month = Number(node.textContent.slice(-2));
+          const first = days.find(
+            (day) =>
+              day.getAttribute('aria-label') === '2026-' + node.textContent.slice(-2) + '-01',
+          );
+          const week = first.getBoundingClientRect();
+          const center = week.x + week.width / 2;
+          return [{ month, coversFirstWeek: box.left <= center && center <= box.right }];
+        });
+      });
+      assert.ok(placements.length >= 6);
+      assert.deepEqual(
+        placements.filter((item) => !item.coversFirstWeek),
+        [],
+      );
     }
   },
   'Meter and both visual filters retain readings in forced colors': async ({ page, mount }) => {

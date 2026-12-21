@@ -293,6 +293,30 @@ it('preserves integer totals beyond the safe range for individual readings', () 
   expect(screen.getByText('1 over limit')).toBeTruthy();
 });
 
+it('formats large balances and fractional totals at the same precision', () => {
+  const view = (limit: number, extra: number) => (
+    <AllocationBar
+      label="Capacity"
+      max={limit}
+      items={[
+        { ...items[0]!, value: limit, excluded: limit },
+        { ...items[1]!, value: extra, excluded: extra },
+      ]}
+    />
+  );
+  const { rerender } = render(view(1e21, 1));
+  for (const [limit, extra, total] of [
+    [1e21, 1, '1,000,000,000,000,000,000,001'],
+    [1e14, 0.01, '100,000,000,000,000.01'],
+    [2e16, 1.5, '20,000,000,000,000,001.5'],
+  ] as const) {
+    rerender(view(limit, extra));
+    expect(screen.getByText(total)).toBeTruthy();
+    expect(screen.getByText(total + ' excluded')).toBeTruthy();
+    expect(screen.getByText(extra + ' over limit')).toBeTruthy();
+  }
+});
+
 it('uses the same precision for totals and warnings and never displays negative zero', () => {
   const values: AllocationItem[] = [
     { ...items[0]!, value: -0 },
