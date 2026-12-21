@@ -66,6 +66,7 @@ export default {
     const nested = page.getByTestId('nested-glyph');
     const concealed = page.getByTestId('hidden-glyph');
     const styled = page.getByTestId('style-hidden-glyph');
+    assert.equal(await marks(page.getByTestId('disabled-glyph')), 0);
     assert.equal(await marks(outer), 2);
     assert.equal(await marks(nested), 1);
     assert.equal(await marks(concealed), 1);

@@ -1,0 +1,76 @@
+.context-example {
+  box-sizing: border-box;
+  container-type: inline-size;
+  background: var(--bg-canvas);
+  color: var(--fg-primary);
+  padding: clamp(16px, 5%, 44px);
+  inline-size: 100%;
+  max-inline-size: 820px;
+  margin-inline: auto;
+  text-align: start;
+}
+.context-intro {
+  display: grid;
+  gap: 4px;
+  margin-block-end: 22px;
+}
+.context-intro p {
+  margin: 0;
+}
+.context-list-title {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin-block: 26px 8px;
+  gap: 6px;
+}
+.context-list {
+  border-block: 1px solid var(--border-default);
+}
+.context-source {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px 14px;
+  padding-block: 14px;
+}
+.context-source + .context-source {
+  border-block-start: 1px solid var(--border-subtle);
+}
+.context-source-name {
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+.context-source[data-muted] > :nth-child(3) {
+  --meter-fill-opacity: 0.4;
+}
+.context-notice {
+  display: flex;
+  color: var(--fg-muted);
+  align-items: start;
+  gap: 8px;
+  padding-block-start: 16px;
+}
+.context-notice[data-warning] {
+  color: var(--status-warning-soft-fg);
+}
+.context-notice svg {
+  margin-block-start: 2px;
+  flex: none;
+}
+@container (width < 490px) {
+  .context-source {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 6px 10px;
+  }
+  .context-source > :nth-child(3) {
+    grid-column: 2;
+    justify-self: stretch;
+  }
+  .context-source > :last-child {
+    grid-column: 3;
+    grid-row: 1 / 3;
+  }
+}

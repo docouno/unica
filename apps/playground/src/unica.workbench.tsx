@@ -1,5 +1,8 @@
 import * as UnicaPackage from '@docouno/unica';
+import * as UnicaViz from '@docouno/unica/viz';
+import allocationStart from './specimens/allocation-bar/quick-start.tsx?raw';
 import teamBoardCode from './specimens/board/team-board.tsx?raw';
+import calendarStart from './specimens/calendar-heatmap/quick-start.tsx?raw';
 import { validateCatalog } from './workbench/schema.js';
 import type {
   ComponentDefinition,
@@ -43,11 +46,17 @@ const components: readonly ComponentDefinition[] = Object.values(componentModule
 );
 
 const componentIds = new Set(components.map((entry) => entry.id));
-const exportedUnicaNames = new Set(Object.keys(UnicaPackage));
+const exportedUnicaNames = new Set([...Object.keys(UnicaPackage), ...Object.keys(UnicaViz)]);
 
 const scenes: readonly SceneDefinition[] = Object.values(sceneModules).sort((a, b) =>
   a.id.localeCompare(b.id),
 );
+
+const quickStarts: Readonly<Record<string, string>> = {
+  'allocation-bar': allocationStart,
+  board: teamBoardCode,
+  'calendar-heatmap': calendarStart,
+};
 
 const sharedDocs: Readonly<Record<string, string>> = {
   'checkbox-card': 'choice-card',
@@ -60,20 +69,23 @@ function resolveUnicaDocs(component: ComponentDefinition): ComponentDocsSource |
   const candidates = family && family !== component.id ? [component.id, family] : [component.id];
 
   if (component.status === 'UI') {
+    const importFrom = Object.hasOwn(UnicaViz, component.title)
+      ? '@docouno/unica/viz'
+      : '@docouno/unica';
     const shared = sharedDocs[component.id];
     for (const slug of shared ? [...candidates, shared] : candidates) {
       const key = `../../../docs/components/${slug}.md`;
       const loader = uiDocsModules[key];
       if (loader) {
         return {
-          importFrom: '@docouno/unica',
+          importFrom,
+          ...(quickStarts[slug] && { quickStartCode: quickStarts[slug] }),
           markdown: loader,
-          ...(component.id === 'board' ? { quickStartCode: teamBoardCode } : {}),
           sourceLabel: `docs/components/${slug}.md`,
         };
       }
     }
-    return { importFrom: '@docouno/unica' };
+    return { importFrom };
   }
 
   for (const slug of candidates) {

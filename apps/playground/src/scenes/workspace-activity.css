@@ -1,0 +1,35 @@
+.activity-example {
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: 980px;
+  margin-inline: auto;
+  background: var(--bg-canvas);
+  padding: clamp(16px, 4%, 40px);
+  text-align: start;
+}
+.activity-intro,
+.activity-filter,
+.activity-numbers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  justify-content: space-between;
+  align-items: center;
+}
+.activity-intro {
+  margin-block-end: 20px;
+}
+.activity-numbers {
+  justify-content: start;
+  align-items: baseline;
+  margin-block-end: 14px;
+}
+.activity-filter {
+  margin-block: 20px 12px;
+  min-block-size: 32px;
+}
+.activity-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}

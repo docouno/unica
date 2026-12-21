@@ -96,6 +96,11 @@ export default function ServerFields() {
       <button type="button" onClick={() => setHiddenByClass(!hiddenByClass)}>
         Toggle editor visibility
       </button>
+      <fieldset disabled data-testid="disabled-glyph">
+        <FormField label="Email" status="danger" feedbackIcon={false}>
+          <Input />
+        </FormField>
+      </fieldset>
       <output data-testid="edit-count">{events}</output>
       <button type="reset">Reset fields</button>
     </form>

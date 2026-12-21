@@ -1,4 +1,5 @@
 import '@docouno/unica/styles.css';
+import '@docouno/unica/viz.css';
 import type { ReactElement } from 'react';
 import { THEME_PRESETS, UnicaProvider } from '@docouno/unica';
 import type { ThemeConfig } from '@docouno/unica';

@@ -8,13 +8,15 @@ Every library family lives under `packages/ui/src/components/<Family>/`:
 
 | File | Required | Responsibility |
 | --- | --- | --- |
-| `index.ts` | Yes | Pure barrel (`export` / `export type`). Contains zero logic and zero CSS imports. `packages/ui/src/index.ts` imports every family strictly through `./components/<Family>/index.js`. |
+| `index.ts` | Yes | Pure barrel (`export` / `export type`). Contains zero logic and zero CSS imports. The public entries `src/index.ts` and `src/viz.ts` import their families strictly through `./components/<Family>/index.js`. |
 | `<Name>.tsx` | Yes | Named `export function <Name>(...): ReactElement` (or `JSX.Element`) with a concise JSDoc summary. Imports the colocated family stylesheet directly. |
 | `<family>.css` | Yes | Kebab-case stylesheet wrapped 100% inside `@layer unica.components`. |
 | `types.ts` | When exporting types | Type-only module (`export type` / `export interface`, zero runtime values). Derives unions from `consts.ts` (or re-exports defaultable axes such as `IconSize` and `LinkSize` from `../../core/defaults.js`). |
 | `consts.ts` | When curated axes exist | Leaf module importing only `../../consts.js` and `../../types.js` (zero React, DOM, or CSS imports). Uses literal `as const` objects without spreads. Never create an empty `consts.ts`. |
 
 Optional family-internal files (`context.ts`, sub-components, or helpers) stay colocated in the same folder.
+
+The optional visualization families use `src/viz.ts` and a type-only `src/viz-server.ts` mirror. Keep visualization code out of the root entry. List each visualization stylesheet in `src/viz.css` for the development server and keep the build's CSS group in sync. The published `viz.css` adds these rules to the common theme, reset and component styles in `styles.css`.
 
 ### Named Functions Instead of `displayName`
 

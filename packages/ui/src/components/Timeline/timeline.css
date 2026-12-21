@@ -48,7 +48,7 @@
     inset-block-start: var(--_timeline-marker-center);
     inset-block-end: calc(-1 * (var(--_timeline-row-gap) + var(--_timeline-marker-center)));
     inset-inline-start: calc(var(--_timeline-marker-column) / 2 - 0.5px);
-    border-inline-start: 1px solid var(--border-strong);
+    border-inline-start: 1px solid var(--border-default);
     pointer-events: none;
     content: '';
   }
@@ -61,6 +61,11 @@
     margin-block-start: var(--_timeline-pad);
     block-size: var(--text-size-body-s-lh);
     font-size: var(--text-size-body-s);
+  }
+
+  /* Only decorative neutral dots belong to the axis. */
+  .unica-timeline-marker > [data-unica-mark-status='neutral'][aria-hidden='true'] {
+    --_mark-signal: var(--border-strong);
   }
 
   .unica-timeline-content {

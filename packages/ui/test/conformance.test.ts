@@ -39,6 +39,7 @@ const EXTERNAL_CSS_HOOKS = new Set([
   '--kbd-forced-fg',
   '--kbd-shadow',
   '--list-marker-gutter',
+  '--meter-fill-opacity',
   '--tag-field-radius',
   '--tag-group-gap',
   '--tag-max-width',
@@ -311,6 +312,10 @@ function isInsideForcedColors(node: postcss.Node): boolean {
 describe('Unica package conformance gate', () => {
   const { program, checker, options } = loadSourceProgram();
   const indexSf = program.getSourceFile(resolve(SRC_ROOT, 'index.ts'))!;
+  const vizSf = program.getSourceFile(resolve(SRC_ROOT, 'viz.ts'))!;
+  const publicExports = [indexSf, vizSf].flatMap((file) =>
+    checker.getExportsOfModule(checker.getSymbolAtLocation(file)!),
+  );
   const serverSf = program.getSourceFile(resolve(SRC_ROOT, 'server.ts'))!;
 
   it('maintains 1:1 exported types between index.ts and server.ts with exact server runtime exports', async () => {
@@ -334,8 +339,21 @@ describe('Unica package conformance gate', () => {
       }
     }
 
-    // All component imports/exports in src/index.ts must pass through ./components/<Family>/index.js
-    for (const stmt of indexSf.statements) {
+    const viz = exportsByKind(checker, vizSf);
+    const vizServer = exportsByKind(
+      checker,
+      program.getSourceFile(resolve(SRC_ROOT, 'viz-server.ts'))!,
+    );
+    expect(vizServer.types).toEqual(viz.types);
+    expect(vizServer.values.size).toBe(0);
+    expect([...viz.values].sort()).toEqual(['AllocationBar', 'CalendarHeatmap', 'Meter']);
+    expect(
+      [...viz.values, ...viz.types].filter(
+        (name) => indexExports.values.has(name) || indexExports.types.has(name),
+      ),
+    ).toEqual([]);
+    // All component entries must pass through their family barrel.
+    for (const stmt of [...indexSf.statements, ...vizSf.statements]) {
       if (
         (ts.isImportDeclaration(stmt) || ts.isExportDeclaration(stmt)) &&
         stmt.moduleSpecifier &&
@@ -721,9 +739,8 @@ describe('Unica package conformance gate', () => {
       }
     }
 
-    // Every publicly exported component function from src/index.ts must have leading JSDoc
-    const indexModSym = checker.getSymbolAtLocation(indexSf)!;
-    for (const sym of checker.getExportsOfModule(indexModSym)) {
+    // Every publicly exported component function must have leading JSDoc.
+    for (const sym of publicExports) {
       if (!/^[A-Z]/.test(sym.name)) {
         continue;
       }
@@ -748,10 +765,9 @@ describe('Unica package conformance gate', () => {
   });
 
   it('enforces readonly and explicit undefined on own optional input props (excluding contravariant GlyphSvgProps)', () => {
-    const indexModSym = checker.getSymbolAtLocation(indexSf)!;
     const violations: string[] = [];
 
-    for (const sym of checker.getExportsOfModule(indexModSym)) {
+    for (const sym of publicExports) {
       if (!sym.name.endsWith('Props') || sym.name === 'GlyphSvgProps') {
         continue;
       }
