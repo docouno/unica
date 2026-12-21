@@ -1,6 +1,7 @@
 import * as UnicaPackage from '@docouno/unica';
 import * as UnicaViz from '@docouno/unica/viz';
 import allocationStart from './specimens/allocation-bar/quick-start.tsx?raw';
+import teamBoardCode from './specimens/board/team-board.tsx?raw';
 import calendarStart from './specimens/calendar-heatmap/quick-start.tsx?raw';
 import { validateCatalog } from './workbench/schema.js';
 import type {
@@ -53,6 +54,7 @@ const scenes: readonly SceneDefinition[] = Object.values(sceneModules).sort((a, 
 
 const quickStarts: Readonly<Record<string, string>> = {
   'allocation-bar': allocationStart,
+  board: teamBoardCode,
   'calendar-heatmap': calendarStart,
 };
 

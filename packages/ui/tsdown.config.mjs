@@ -7,7 +7,7 @@ import { createLightningCssOptions } from '../../css.config.mjs';
 const CANONICAL_LAYER_ORDER = '@layer unica.base, unica.tokens, unica.components, unica.utilities;';
 
 export default defineConfig({
-  entry: ['src/index.ts', 'src/server.ts', 'src/viz.ts', 'src/viz-server.ts'],
+  entry: ['src/index.ts', 'src/server.ts', 'src/dnd.ts', 'src/viz.ts', 'src/viz-server.ts'],
   format: ['esm'],
   dts: { isolatedDeclarations: true },
   clean: true,
@@ -33,7 +33,7 @@ export default defineConfig({
         },
         {
           name: 'page-compositions',
-          test: /[/\\]src[/\\]components[/\\](?:AuthCardShell|NavTile|PageHeader|SectionLayout|SettingsSection)[/\\][\w-]+\.tsx?$/,
+          test: /[/\\]src[/\\]components[/\\](?:AuthCardShell|Board|NavTile|PageHeader|SectionLayout|SettingsSection)[/\\][\w-]+\.tsx?$/,
         },
         {
           name: 'editor-navigation',
