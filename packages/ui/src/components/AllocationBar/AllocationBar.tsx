@@ -8,7 +8,7 @@ import {
   type PointerEvent,
 } from 'react';
 import { cx, dataFlag } from '../../core/cx.js';
-import { decimal, units } from '../../core/decimal.js';
+import { decimal, power, units } from '../../core/decimal.js';
 import { useControllableState } from '../../core/useControllableState.js';
 import { useIsoLayoutEffect } from '../../core/useIsoLayoutEffect.js';
 import { useVizButtons } from '../../internal/useVizButtons.js';
@@ -58,17 +58,27 @@ function distribution(items: readonly AllocationItem[], max: number) {
   });
   const total = amounts.reduce((sum, item) => sum + units(item.value, exponent), 0n);
   const skipped = amounts.reduce((sum, item) => sum + units(item.excluded, exponent), 0n);
-  const amount = (n: bigint) => Number(String(n) + 'e' + exponent);
+  // Preserve integral sums even when the individual readings fit in a Number
+  // but their sum no longer does. Only the track needs a floating-point ratio.
+  const factor = power(Math.abs(exponent));
+  const amount = (n: bigint) => {
+    if (exponent >= 0) {
+      return n * factor;
+    }
+    return n % factor === 0n ? n / factor : Number(String(n) + 'e' + exponent);
+  };
   const used = amount(total);
   const excluded = amount(skipped);
-  if (!Number.isFinite(used) || !Number.isFinite(excluded)) {
+  if (!Number.isFinite(Number(used)) || !Number.isFinite(Number(excluded))) {
     throw new RangeError('AllocationBar requires finite totals.');
   }
   // Equal readings have no residue. Subnormal differences are exact in binary,
   // while subtraction of the shortest decimal strings can round them to zero.
-  const difference = max - used;
+  const difference = max - Number(used);
   const remaining =
-    Math.abs(difference) < minNormal ? difference : amount(units(limit, exponent) - total);
+    typeof used === 'number' && Math.abs(difference) < minNormal
+      ? difference
+      : amount(units(limit, exponent) - total);
   return { used, excluded, ids, keys: [...ids], remaining };
 }
 
@@ -127,7 +137,7 @@ export function AllocationBar({
       }
     }
   }
-  const scale = Math.max(used, max);
+  const scale = Math.max(Number(used), max);
   const inspected = hover && ids.has(hover) ? hover : focus && ids.has(focus) ? focus : null;
   const toggle = (id: string) => {
     if (selected.has(id)) {
@@ -160,9 +170,9 @@ export function AllocationBar({
       leaveTimer.current = setTimeout(() => setHover(null), 150);
     }
   };
-  const excludedText = (n: number) =>
+  const excludedText = (n: number | bigint) =>
     messages?.excluded?.(numbers.format(n)) ?? numbers.format(n) + ' excluded';
-  const balance = numbers.format(Math.abs(remaining));
+  const balance = numbers.format(remaining);
   const limit = numbers.format(max);
   return (
     <div
@@ -242,7 +252,7 @@ export function AllocationBar({
         {remaining < 0 && (
           <span
             className="unica-allocation-bar-excess"
-            style={{ inlineSize: (-remaining / scale) * 100 + '%' }}
+            style={{ inlineSize: (-Number(remaining) / scale) * 100 + '%' }}
           />
         )}
       </div>
@@ -250,6 +260,8 @@ export function AllocationBar({
         className="unica-allocation-bar-key"
         role={enabled ? 'group' : 'list'}
         aria-label={label}
+        onFocusCapture={buttons.onFocusCapture}
+        onBlurCapture={buttons.onBlurCapture}
         onPointerOver={crossGap}
         onPointerMove={crossGap}
         onPointerLeave={() => {

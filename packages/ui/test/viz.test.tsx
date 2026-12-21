@@ -279,6 +279,20 @@ it('keeps localized month boundaries aligned with the Gregorian grid', () => {
   ).toBeTruthy();
 });
 
+it('preserves integer totals beyond the safe range for individual readings', () => {
+  const max = Number.MAX_SAFE_INTEGER;
+  const entries: AllocationItem[] = [
+    { ...items[0]!, value: max, excluded: max },
+    { ...items[1]!, value: 2, excluded: 2 },
+  ];
+  const { rerender } = render(<AllocationBar label="Capacity" items={entries} max={max} />);
+  expect(screen.getByText('9,007,199,254,740,993')).toBeTruthy();
+  expect(screen.getByText('9,007,199,254,740,993 excluded')).toBeTruthy();
+  expect(screen.getByText('2 over limit')).toBeTruthy();
+  rerender(<AllocationBar label="Capacity" items={entries} max={max + 1} />);
+  expect(screen.getByText('1 over limit')).toBeTruthy();
+});
+
 it('uses the same precision for totals and warnings and never displays negative zero', () => {
   const values: AllocationItem[] = [
     { ...items[0]!, value: -0 },
@@ -341,7 +355,7 @@ it('rejects gaps in weekday and threshold arrays', () => {
   ).toThrow(RangeError);
 });
 
-it('recovers the next surviving key after leading categories disappear in a shadow tree', () => {
+it('keeps focus through moves and recovers a surviving key in a shadow tree', () => {
   const host = document.createElement('div');
   document.body.appendChild(host);
   const root = host.attachShadow({ mode: 'open' });
@@ -353,6 +367,10 @@ it('recovers the next surviving key after leading categories disappear in a shad
   try {
     const { rerender } = render(view(all), { container });
     const buttons = container.querySelectorAll('button');
+    act(() => buttons[0]!.focus());
+    rerender(view([all[1]!, all[0]!, ...all.slice(2)]));
+    expect(root.activeElement).toBe(buttons[0]);
+    rerender(view(all));
     act(() => buttons[1]!.focus());
     expect(root.activeElement).toBe(buttons[1]);
     rerender(view(all.slice(2)));

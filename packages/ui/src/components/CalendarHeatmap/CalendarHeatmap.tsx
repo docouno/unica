@@ -129,7 +129,7 @@ export function CalendarHeatmap({
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
-  const { layout, columns, bands, monthLabels } = useMemo(
+  const { layout, columns, bands, monthLabels, pitch } = useMemo(
     () =>
       calendarLayout(
         days,
@@ -156,6 +156,8 @@ export function CalendarHeatmap({
           <div
             role="grid"
             aria-label={label}
+            onFocusCapture={buttons.onFocusCapture}
+            onBlurCapture={buttons.onBlurCapture}
             onFocus={() => setInside(true)}
             onBlur={(event) => {
               if (!event.currentTarget.contains(event.relatedTarget)) {
@@ -170,39 +172,28 @@ export function CalendarHeatmap({
               ).join(' '),
             }}
           >
-            {monthLabels.map(({ col, band, length, end, label: month, date }, index) => {
-              // Let the final pair share space when a localized name is wider than its weeks.
-              if (end && monthLabels[index - 1]?.band === band) {
+            {monthLabels.map((months, band) => {
+              const first = months[0];
+              if (!first) {
                 return null;
               }
-              const next = monthLabels[index + 1];
-              const neighbor = next?.band === band ? next : undefined;
-              const stop = neighbor && !neighbor.end ? neighbor.col : length;
               return (
                 <span
-                  key={date}
+                  key={band}
                   className="unica-calendar-heatmap-months"
                   aria-hidden="true"
-                  style={{
-                    gridColumn: `${col === 0 ? 1 : col + 2} / ${stop + 2}`,
-                    marginInlineEnd: stop < length ? 4 : 0,
-                    gridRow: 8 * band + 1,
-                  }}
+                  style={{ gridColumn: `1 / ${first.length + 2}`, gridRow: 8 * band + 1 }}
                 >
-                  {col === 0 && <span className="unica-calendar-heatmap-offset" />}
-                  <span className="unica-calendar-heatmap-month">
-                    <bdi>{month}</bdi>
-                  </span>
-                  {neighbor?.end && (
+                  <span style={{ flexGrow: 32 / pitch + first.col }} />
+                  {months.map(({ date, label: month, col, length }, index) => (
                     <span
+                      key={date}
                       className="unica-calendar-heatmap-month"
-                      style={{
-                        minInlineSize: `calc(var(--_calendar-heatmap-pitch) * ${length - neighbor.col})`,
-                      }}
+                      style={{ flexGrow: (months[index + 1]?.col ?? length) - col }}
                     >
-                      <bdi>{neighbor.label}</bdi>
+                      <bdi>{month}</bdi>
                     </span>
-                  )}
+                  ))}
                 </span>
               );
             })}

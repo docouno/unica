@@ -427,6 +427,8 @@ export default {
         ['Activity', 2],
         ['Four weeks', 2],
         ['Fifteen weeks', 4],
+        ['Two weeks', 1],
+        ['Five months', 5],
       ]) {
         const labels = page
           .getByRole('grid', { name: grid })
@@ -434,7 +436,12 @@ export default {
         assert.equal(await labels.count(), count);
         assert.ok(
           await labels.evaluateAll((nodes) =>
-            nodes.every((node) => node.scrollWidth <= node.clientWidth),
+            nodes.every(
+              (node) =>
+                node.scrollWidth <= node.clientWidth &&
+                node.getBoundingClientRect().bottom <=
+                  node.parentElement.getBoundingClientRect().bottom + 1,
+            ),
           ),
           `${grid} clips a month in ${direction}`,
         );

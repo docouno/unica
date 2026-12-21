@@ -58,6 +58,8 @@ In `multiple` mode, each category toggles independently. For example, selecting 
 
 Tab reaches each legend button, including zero and tiny shares. Click, Enter or Space toggles a category. Clicking a segment also focuses its legend button. Each button exposes its own pressed state. Selection strengthens the background, label and optional detail together. Figures, series markers and warning colors stay unchanged. In forced colors, use the system selection background and text colors. Reserve the outer ring for keyboard focus.
 
+Keep IDs stable when reordering categories. Focus follows the same category through a move. When that category disappears, focus advances to a surviving neighbor in the previous order.
+
 At rest, all segments have full intensity. During selection, hover or keyboard focus, the selected and inspected segments stay bright together. The others dim. Inspecting a group leaves the filter untouched. Emphasis fades over 120ms and changes immediately with reduced motion.
 
 Hovering a segment or its legend entry changes only the background of an unselected group, even when another group is selected. Only enabled buttons and their segments use the pointer cursor. Passive and disabled groups use the default arrow.

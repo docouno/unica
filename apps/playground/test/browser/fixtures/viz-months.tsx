@@ -19,6 +19,13 @@ export default function CalendarMonths() {
       />
       <CalendarHeatmap label="Four weeks" days={period(8, 10, 24)} locale="vi-VN" />
       <CalendarHeatmap label="Fifteen weeks" days={period(6, 1, 99)} locale="vi-VN" />
+      <CalendarHeatmap label="Two weeks" days={period(8, 24, 10)} locale="vi-VN" />
+      <CalendarHeatmap
+        label="Five months"
+        days={period(6, 1, 153)}
+        locale="vi-VN"
+        style={{ inlineSize: 286 }}
+      />
     </div>
   );
 }

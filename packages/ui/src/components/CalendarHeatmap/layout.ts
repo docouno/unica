@@ -40,11 +40,16 @@ interface Week {
   col: number;
   length: number;
 }
+interface Month extends Week {
+  label: string;
+  date: string;
+}
 interface Layout {
   layout: Week[];
   columns: number;
   bands: number;
-  monthLabels: (Week & { end: boolean; label: string; date: string })[];
+  pitch: number;
+  monthLabels: Month[][];
 }
 
 export function calendarLayout(
@@ -65,36 +70,27 @@ export function calendarLayout(
   }).flat();
   const columns = Math.max(1, Math.ceil(weeks / bands));
   const pitch = width ? Math.min(22, available / columns) : 22;
-  const monthLabels = days
-    .flatMap(({ date }, i) => {
-      const week = Math.floor((i + offset) / 7);
-      const cell = layout[week];
-      if (!cell) {
-        return [];
-      }
-      const { col, band, length } = cell;
-      const start = i === 0 || (col === 0 && (i + offset) % 7 === 0);
-      if (!start && !date.endsWith('-01')) {
-        return [];
-      }
-      // Skip a leading fragment when the next month needs the same space.
-      const nextMonth = new Date(date);
-      nextMonth.setUTCMonth(nextMonth.getUTCMonth() + 1, 1);
-      const remaining = (nextMonth.getTime() - Date.parse(date)) / 86400000;
-      const span = Math.floor((((i + offset) % 7) + remaining) / 7);
-      if (span * pitch < 32 && i + remaining < days.length) {
-        return [];
-      }
-      const end = col + span >= length || i + remaining >= days.length;
-      return [{ col, band, length, end, label: formatMonth(date), date }];
-    })
-    .filter((month, i, labels) => {
-      const previous = labels[i - 1];
-      if (!month.end || !previous || previous.band !== month.band) {
-        return true;
-      }
-      // At a tight trailing edge keep the last full month ahead of a partial one.
-      return (month.length - previous.col) * pitch >= 64;
-    });
-  return { layout, columns, bands, monthLabels };
+  const monthLabels = Array.from({ length: bands }, (): Month[] => []);
+  days.forEach(({ date }, i) => {
+    const week = Math.floor((i + offset) / 7);
+    const cell = layout[week];
+    if (!cell) {
+      return;
+    }
+    const { col, band, length } = cell;
+    const start = i === 0 || (col === 0 && (i + offset) % 7 === 0);
+    if (!start && !date.endsWith('-01')) {
+      return;
+    }
+    // Skip a leading fragment when the next month needs the same space.
+    const nextMonth = new Date(date);
+    nextMonth.setUTCMonth(nextMonth.getUTCMonth() + 1, 1);
+    const remaining = (nextMonth.getTime() - Date.parse(date)) / 86400000;
+    const span = Math.floor((((i + offset) % 7) + remaining) / 7);
+    if (span * pitch < 32 && col + span < length && i + remaining < days.length) {
+      return;
+    }
+    monthLabels[band]?.push({ ...cell, label: formatMonth(date), date });
+  });
+  return { layout, columns, bands, monthLabels, pitch };
 }
