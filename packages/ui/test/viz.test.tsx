@@ -371,6 +371,20 @@ it('maps boundary counts to the displayed calendar levels, including a zero summ
   );
 });
 
+it('omits empty calendar summaries so they do not reserve a legend row', () => {
+  const { container, rerender } = render(<CalendarHeatmap label="Builds" days={days} />);
+  const empty = (
+    <>
+      {false}
+      {null}
+    </>
+  );
+  for (const summary of ['', ' ', [], empty]) {
+    rerender(<CalendarHeatmap label="Builds" days={days} summary={summary} />);
+    expect(container.querySelector('.unica-calendar-heatmap-summary')).toBeNull();
+  }
+});
+
 it('rejects gaps in weekday and threshold arrays', () => {
   const weekdays = Array<string>(7);
   weekdays[6] = 'Sun';

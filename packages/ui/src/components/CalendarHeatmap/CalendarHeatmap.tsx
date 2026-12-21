@@ -12,6 +12,7 @@ import { isRTL } from '../../core/dom.js';
 import { mergeRefs } from '../../core/mergeRefs.js';
 import { useControllableState } from '../../core/useControllableState.js';
 import { useIsoLayoutEffect } from '../../core/useIsoLayoutEffect.js';
+import { hasSlotContent } from '../../internal/hasSlotContent.js';
 import { useVizButtons } from '../../internal/useVizButtons.js';
 import { useVizNumbers, vizRootAttributes } from '../../internal/viz.js';
 import { Tooltip } from '../Tooltip/index.js';
@@ -379,7 +380,7 @@ export function CalendarHeatmap({
             ))}
           </div>
           <div className="unica-calendar-heatmap-legend">
-            {summary !== undefined && summary !== null && typeof summary !== 'boolean' && (
+            {hasSlotContent(summary) && (
               <div className="unica-calendar-heatmap-summary">{summary}</div>
             )}
             <div className="unica-calendar-heatmap-ranges">
