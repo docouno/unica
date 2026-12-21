@@ -286,7 +286,10 @@ export default {
     const widths = await parts.evaluateAll((elements) =>
       elements.map((node) => node.getBoundingClientRect().width),
     );
-    assert.ok(widths[2] < 1 && widths[1] > 2.99 * widths[0]);
+    const track = await page.locator('fieldset .unica-allocation-bar-scale').boundingBox();
+    assert.ok(Math.abs(widths[0] - track.width * 0.2) < 0.1);
+    assert.ok(Math.abs(widths[1] - track.width * 0.6) < 0.1);
+    assert.ok(widths[2] > 0 && widths[2] < 1);
     await parts.first().click();
     await assertFocused(first);
     const after = await appearance();

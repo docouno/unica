@@ -320,19 +320,24 @@ it('formats large balances and fractional totals at the same precision', () => {
 it('uses the same precision for totals and warnings and never displays negative zero', () => {
   const values: AllocationItem[] = [
     { ...items[0]!, value: -0 },
-    { ...items[1]!, value: 1 / 6, excluded: 0 },
-    { ...items[2]!, value: 5 / 6 },
+    { ...items[1]!, value: 1 / 6, excluded: 1 / 6 },
+    { ...items[2]!, value: 5 / 6, excluded: 5 / 6 },
   ];
-  const { container } = render(
+  const { container, rerender } = render(
     <>
       <AllocationBar label="Capacity" items={values} max={1} />
       <Meter label="Samples" value={-0} max={1} />
     </>,
   );
   expect(screen.getByText('0 available')).toBeTruthy();
+  expect(screen.getByText('1 excluded')).toBeTruthy();
   expect(container.querySelector('.unica-allocation-bar-excess')).toBeNull();
   expect(container.textContent).not.toContain('-0');
   expect(screen.getByRole('meter').getAttribute('aria-valuetext')).toBe('0 of 1');
+  rerender(<AllocationBar label="Capacity" items={values} max={2} />);
+  expect(screen.getByText('1')).toBeTruthy();
+  expect(screen.getByText('1 excluded')).toBeTruthy();
+  expect(screen.getByText('1 available')).toBeTruthy();
 });
 
 it('bounds the meter fill independently of the reported amount', () => {

@@ -23,6 +23,16 @@ it('renders stable readings and an initial calendar without browser measurements
   expect(markup).toContain('aria-valuetext="2 of 3"');
 });
 
+it('reserves one month guide until the grid can measure the space between labels', () => {
+  const days = Array.from({ length: 60 }, (_, i) => ({
+    date: new Date(Date.UTC(2026, 0, i + 1)).toISOString().slice(0, 10),
+    count: i,
+  }));
+  const markup = renderToString(<CalendarHeatmap label="Builds" days={days} locale="vi-VN" />);
+  expect(markup.match(/class="unica-calendar-heatmap-month"/g)).toHaveLength(1);
+  expect(markup.match(/aria-pressed=/g)).toHaveLength(days.length);
+});
+
 it('keeps the name, focus target and owned content intact through untyped spreads', () => {
   const spread: object = {
     role: 'button',

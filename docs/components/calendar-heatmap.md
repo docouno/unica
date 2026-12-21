@@ -44,6 +44,6 @@ Tab enters the grid once at the selected day, the last inspected day or the late
 
 Reserve 32px for short weekday labels. Short periods stop growing at a 22px day pitch. When a single row would leave less than 10px per day, distribute whole weeks across consecutive bands. Repeat the month and weekday guides. The dates, selection and keyboard focus survive resizing.
 
-Month names start at their first week in the band. Once mounted, the grid measures the labels and can shift a long name toward the weekday gutter while it still covers that week. It omits labels that would collide. Use short names to keep more months visible.
+Before the first measurement, the grid shows a single month guide. Once mounted, it anchors each name to its first week in the band. It measures the labels and can shift a long name toward the weekday gutter while it still covers that week. It omits labels that would collide. Use short names to keep more months visible.
 
 The grid is a dense overview. Keep the selected date and value visible outside the tooltip. The Workspace activity scene pairs a rolling year with a timeline and larger Previous day and Next day buttons for precise touch adjustments after a tap. Clear date restores the recent feed.

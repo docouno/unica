@@ -81,6 +81,10 @@ export function calendarLayout(
     if (!start && !date.endsWith('-01')) {
       return;
     }
+    // Until the first measurement only one label is safe at any width.
+    if (!width && monthLabels[band]?.length) {
+      return;
+    }
     // Skip a leading fragment when the next month needs the same space.
     const nextMonth = new Date(date);
     nextMonth.setUTCMonth(nextMonth.getUTCMonth() + 1, 1);

@@ -56,30 +56,36 @@ function distribution(items: readonly AllocationItem[], max: number) {
     exponent = Math.min(exponent, value.exponent, excluded.exponent);
     return { value, excluded };
   });
-  const total = amounts.reduce((sum, item) => sum + units(item.value, exponent), 0n);
-  const skipped = amounts.reduce((sum, item) => sum + units(item.excluded, exponent), 0n);
-  // Intl accepts exact decimal strings. Round-trip through Number only for
-  // geometry and for subnormal readings, which use binary units above.
-  const amount = (n: bigint): number | Intl.StringNumericLiteral => {
-    const exact = `${n}e${exponent}` as Intl.StringNumericLiteral;
-    const value = Number(exact);
+  const exact = (n: bigint) => `${n}e${exponent}` as Intl.StringNumericLiteral;
+  const sum = (key: 'value' | 'excluded') => {
+    const total = amounts.reduce((n, item) => n + units(item[key], exponent), 0n);
+    const value = Number(exact(total));
     if (!Number.isFinite(value)) {
       throw new RangeError('AllocationBar requires finite totals.');
     }
-    return Math.abs(value) < minNormal ? value : exact;
+    if (Math.abs(value) < minNormal) {
+      return { total, reading: value };
+    }
+    // Normalize computed fractions (such as 1/6 + 5/6) before comparing
+    // with the limit. Keep the exact decimal when rounding to Number
+    // would lose an increment that is distinguishable even at unit scale.
+    const rounded = decimal(value);
+    if (rounded.exponent >= exponent) {
+      const candidate = units(rounded, exponent);
+      if (1 + Math.abs(Number(exact(total - candidate))) === 1) {
+        return { total: candidate, reading: value };
+      }
+    }
+    return { total, reading: exact(total) };
   };
-  const used = amount(total);
-  const excluded = amount(skipped);
+  const { total, reading: used } = sum('value');
+  const { reading: excluded } = sum('excluded');
   const difference = max - Number(used);
+  // Subnormal differences are exact in binary, even at the last step.
   const remaining =
     difference !== 0 && Math.abs(difference) < minNormal
       ? difference
-      : amount(units(limit, exponent) - total);
-  // Computed shares such as 1/6 and 5/6 can leave a fractional rounding
-  // residue. Only absorb it if both the limit and one unit lose it.
-  if (difference === 0 && 1 + Math.abs(Number(remaining)) === 1) {
-    return { used: max, excluded, ids, keys: [...ids], remaining: 0 };
-  }
+      : exact(units(limit, exponent) - total);
   return { used, excluded, ids, keys: [...ids], remaining };
 }
 
