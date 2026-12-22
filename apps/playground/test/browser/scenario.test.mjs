@@ -49,21 +49,67 @@ function harness() {
 
 it('reports the original failure and late events from additional pages until close', async () => {
   const { run, errors, client } = harness();
-  const status = await run(async ({ page, watchPage }) => {
+  const status = await run(async ({ watchPage }) => {
+    const [main] = client.contexts();
     const extra = await client.newContext();
     const popup = watchPage(await extra.newPage());
+    popup.url = () => '/popup';
     extra.once('close', () => {
-      page.emit('pageerror', new Error('late'));
-      popup.emit('console', { type: () => 'error', text: () => 'broken' });
-      popup.emit('response', { status: () => 404, url: () => '/missing' });
+      main.emit('weberror', { error: () => new Error('late') });
+      extra.emit('console', { type: () => 'error', text: () => 'broken', location: () => ({}) });
+      extra.emit('response', { status: () => 404, url: () => '/missing' });
+      popup.emit('crash');
     });
     throw new Error('first');
   });
   expect(status).toBe('failed');
-  expect(errors).toEqual(['first', 'late', 'console.error: broken', 'HTTP 404 from /missing']);
+  expect(errors).toEqual([
+    'first',
+    'late',
+    'console.error: broken',
+    'HTTP 404 from /missing',
+    'Page crashed: /popup',
+  ]);
   expect(client.contexts()).toEqual([]);
   expect(client.close).toHaveBeenCalledOnce();
 });
+
+it('observes navigation and script errors before a popup becomes available', async () => {
+  const { run, errors, client } = harness();
+  const status = await run(async () => {
+    const context = await client.newContext();
+    context.emit('response', { status: () => 418, url: () => '/popup' });
+    context.emit('console', {
+      type: () => 'error',
+      text: () => 'early',
+      location: () => ({ url: '/popup', line: 0, column: 8 }),
+    });
+    context.emit('weberror', { error: () => new Error('script') });
+    await context.newPage();
+  });
+  expect(status).toBe('failed');
+  expect(errors).toEqual(['HTTP 418 from /popup', 'console.error: early at /popup:1:9', 'script']);
+});
+
+it.each([false, true])(
+  'reports SSR console errors immediately and restores the console (render throws: %s)',
+  async (throws) => {
+    const { run, environment, errors } = harness();
+    const original = console.error;
+    const diagnostic = 'Node SSR console.error in test: problem in test';
+    environment.renderFixture.mockImplementationOnce((fixture) => {
+      console.error('problem in %s', fixture);
+      expect(errors).toEqual([diagnostic]);
+      if (throws) {
+        throw new Error('render');
+      }
+      return '<div />';
+    });
+    expect(await run(({ renderFixture }) => renderFixture('test'))).toBe('failed');
+    expect(errors).toEqual(throws ? [diagnostic, 'render'] : [diagnostic]);
+    expect(console.error).toBe(original);
+  },
+);
 
 it('rejects undeclared SSR before the server can capture console output', async () => {
   const { run, environment, errors } = harness();

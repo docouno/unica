@@ -1,4 +1,5 @@
 import { once } from 'node:events';
+import { format } from 'node:util';
 import { chromium } from 'playwright-core';
 
 export async function bounded(operation, limit, message) {
@@ -12,6 +13,27 @@ export async function bounded(operation, limit, message) {
     ]);
   } finally {
     clearTimeout(timer);
+  }
+}
+
+// Keep the capture inside the exclusive render interval. Report immediately
+// so that a later exception cannot hide an earlier console error.
+async function renderWithDiagnostics(fixture, renderFixture, fail) {
+  const originalError = console.error;
+  let firstError;
+  console.error = (...args) => {
+    const error = new Error(`Node SSR console.error in ${fixture}: ${format(...args)}`);
+    firstError ??= error;
+    fail(error);
+  };
+  try {
+    const html = await renderFixture(fixture);
+    if (firstError) {
+      throw firstError;
+    }
+    return html;
+  } finally {
+    console.error = originalError;
   }
 }
 
@@ -55,17 +77,6 @@ export async function runScenario(
   function watchPage(page) {
     if (!observed.has(page)) {
       observed.add(page);
-      page.on('pageerror', fail);
-      page.on('console', (message) => {
-        if (message.type() === 'error') {
-          fail(new Error(`console.error: ${message.text()}`));
-        }
-      });
-      page.on('response', (response) => {
-        if (response.status() >= 400) {
-          fail(new Error(`HTTP ${response.status()} from ${response.url()}`));
-        }
-      });
       page.on('crash', () => fail(new Error(`Page crashed: ${page.url()}`)));
     }
     return page;
@@ -73,6 +84,20 @@ export async function runScenario(
 
   browser.on('context', (context) => {
     contexts.add(context);
+    // A popup can receive its document and log errors before the page event.
+    context.on('weberror', (event) => fail(event.error()));
+    context.on('console', (message) => {
+      if (message.type() === 'error') {
+        const { url, line, column } = message.location();
+        const source = url ? ` at ${url}:${line + 1}:${column + 1}` : '';
+        fail(new Error(`console.error: ${message.text()}${source}`));
+      }
+    });
+    context.on('response', (response) => {
+      if (response.status() >= 400) {
+        fail(new Error(`HTTP ${response.status()} from ${response.url()}`));
+      }
+    });
     context.on('page', watchPage);
   });
 
@@ -82,7 +107,7 @@ export async function runScenario(
       if (!ssr) {
         throw new Error('Declare this scenario as an SSR user before running in parallel');
       }
-      return renderFixture(fixture);
+      return renderWithDiagnostics(fixture, renderFixture, fail);
     });
     rendering = output.catch(() => {});
     return track(output);

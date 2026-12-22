@@ -101,22 +101,11 @@ export async function withBrowser(run) {
 
     async function renderFixture(fixture) {
       assert.ok(serverFixtures.has(fixture), `Unknown server fixture: ${fixture}`);
-      const ssrErrors = [];
-      const originalError = console.error;
-      console.error = (...args) => {
-        ssrErrors.push(args.map(String).join(' '));
-      };
-      try {
-        const { default: Fixture } = await server.ssrLoadModule(
-          `/test/browser/fixtures/${fixture}.tsx`,
-        );
-        assert.equal(typeof Fixture, 'function', `Unknown server fixture: ${fixture}`);
-        const html = renderToString(createElement(Fixture));
-        assert.deepEqual(ssrErrors, [], `Node SSR console.error in ${fixture}`);
-        return html;
-      } finally {
-        console.error = originalError;
-      }
+      const { default: Fixture } = await server.ssrLoadModule(
+        `/test/browser/fixtures/${fixture}.tsx`,
+      );
+      assert.equal(typeof Fixture, 'function', `Unknown server fixture: ${fixture}`);
+      return renderToString(createElement(Fixture));
     }
 
     const unavailable = new AbortController();
