@@ -63,6 +63,8 @@ export default {
 
 Scenarios that exercise a public workbench route receive the loopback `origin`. Open the route with `page.goto(new URL('/?item=select&tab=states', origin).href)`. Create extra contexts through `page.context().browser()` so the runner owns their cleanup. It watches pages on that connection for uncaught errors, console errors and HTTP responses with status 400 or above. You can also call `watchPage(await context.newPage())` before navigation. Registering the same page twice is safe.
 
+This includes tabs created by modified clicks. Give application links a valid destination within the test. For example, the [pagination suite](../apps/playground/test/browser/suites/pagination.browser.mjs) provides a local response for a results URL that replaces the fixture query string.
+
 The helpers expose viewport hit-testing, bounding boxes with an optional tolerance, and native form submission and reset. `submitForm` captures ordered FormData entries on the native form's `submit` event and cancels navigation. Entries include repeated names, the clicked submitter, and file metadata. See the [native scenarios](../apps/playground/test/browser/suites/native.browser.mjs) for complete examples.
 
 For a hydration scenario, `renderFixture(fixture)` renders the fixture component in Node. Insert that HTML into a dedicated browser container so the scenario can inspect the parsed DOM before hydrating it. See the [form authority suite](../apps/playground/test/browser/suites/form-authority.browser.mjs) for an example.
@@ -70,6 +72,6 @@ For a hydration scenario, `renderFixture(fixture)` renders the fixture component
 Register the exact `[suite, name]` pair in [exclusive.mjs](../apps/playground/test/browser/exclusive.mjs) for either shared resource.
 
 - Use `ssr` for any call to `renderFixture`, including through a helper. Rendering captures the process-wide error console. Undeclared parallel renders fail before this capture starts.
-- Use `clipboard` when reading or writing the real system clipboard, including keyboard shortcuts and copy buttons. Prepare any content you expect to paste in the scenario itself.
+- Use `clipboard` when reading or writing the real clipboard, including keyboard shortcuts and copy buttons. A middle click on a control or a link without an address can also trigger a native paste on Linux. Prepare any content you expect to paste in the scenario itself.
 
-These scenarios run alone through cleanup. Update reservations when renaming or deleting a case. Discovery rejects stale and duplicate reservations.
+These scenarios run alone through cleanup. If both resources apply, register the case once under `ssr` so it also has permission to render. Update reservations when renaming or deleting a case. Discovery rejects stale and duplicate reservations.

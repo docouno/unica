@@ -68,6 +68,7 @@ export const exclusive = {
       'Pagination SSR exposes only the chosen representation and hydrates the same anchors',
     ],
     ['pickers', 'Closed pickers submit on first server paint and hydrate the same native carrier'],
+    // This SSR reservation also covers middle-click paste on disabled sources.
     [
       'popover',
       'Popover applies disabled to native links and composed sources and restores focus to an available source',
@@ -137,10 +138,19 @@ export const exclusive = {
       'Tooltip preserves SSR names and restores missing author descriptions after hydration',
     ],
   ],
+  // On Linux, a middle click on a control or an addressless link can trigger paste.
   clipboard: [
     [
       'binary-consumers',
       'Context menu offers document actions for selected text only when enabled',
+    ],
+    [
+      'button',
+      'Button pending actions preserve focus and reject click, keyboard, reset and implicit submit',
+    ],
+    [
+      'button',
+      'Button asChild removes the reachable URL during pending and keeps only owned focus',
     ],
     [
       'content-records',
@@ -154,6 +164,15 @@ export const exclusive = {
       'hover-preview',
       'Hover previews keep a drag-out selection for copy and let Tab resume the document order',
     ],
+    [
+      'link',
+      'Link delegates router events once and swaps to an addressless fallback with both refs attached',
+    ],
+    [
+      'list',
+      'List router delegation keeps native modified visits, new tabs and same-origin downloads',
+    ],
+    ['number-input', 'NumberInput press cadence and canceled contacts do not leak a release click'],
     [
       'pagination-workbench',
       'Pagination archive keeps both artboards across Copy Link, Bounds and history',

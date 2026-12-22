@@ -43,7 +43,7 @@ make test-browser suite=workspace-navigation
 | Change | Verification |
 | --- | --- |
 | Prose only | Review the diff, consistency and links. If a changed document is rendered by the Workbench, consider the views and browser contracts that read it. |
-| Playground only | Run `make check test build app=playground package=`. Inspect the affected views. Include full Chromium for browser contracts. |
+| Playground only | Run `make check test build app=playground package=`. This also checks and builds the UI dependency. Inspect the affected views. Include full Chromium for browser contracts. |
 | UI package only | Run `make check test build package package=ui app=`. Include affected consumers, browser contracts and visual checks when applicable. |
 | Browser runner | Check and test the playground, build it, compare discovery with the previous catalog, exercise selection, interruption and replay, and run full Chromium. |
 | Library and playground | Use the combined command below. This workspace has one package target, UI. Recheck the target list if registration changes. |

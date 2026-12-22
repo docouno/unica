@@ -136,6 +136,12 @@ export default {
     const before = await next.elementHandle();
     await page.keyboard.press('Space');
     await selected(pager, 'Page 12');
+    // The modified click opens a results URL without the fixture's query parameters.
+    await page
+      .context()
+      .route(new URL('?page=13', page.url()).href, (route) =>
+        route.fulfill({ contentType: 'text/html', body: '<title>Page 13</title>' }),
+      );
     await next.dispatchEvent('click', { ctrlKey: true, button: 0 });
     await selected(pager, 'Page 12');
     await page.keyboard.press('Enter');
