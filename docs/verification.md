@@ -30,6 +30,14 @@ make exec app=playground command='pnpm exec vitest run --config vitest.config.mj
 
 [Browser tests](browser-tests.md) and [visual captures](workbench.md#address-and-capture-a-view) read source directly. Neither performs a package build. After a browser failure, use the exact command printed on stderr or replay the failed run after the fix. Targeted checks help diagnose a change. Keep the final gate separate.
 
+For a browser runner change, start with the Node tests and compare the selected names before launching Chromium.
+
+```sh
+make exec app=playground command='pnpm exec vitest run --config vitest.config.mjs --configLoader native --no-cache --no-fsModuleCache test/browser/'
+make test-browser list=1 suite=workspace-navigation
+make test-browser suite=workspace-navigation
+```
+
 ## Deliver
 
 | Change | Verification |

@@ -3,6 +3,8 @@ import { writeFile } from 'node:fs/promises';
 import process from 'node:process';
 import { inspect } from 'node:util';
 import { command, discover, identity, select } from './catalog.mjs';
+import { exclusive } from './exclusive.mjs';
+import { reservations, schedule, workerCount } from './queue.mjs';
 import { ledger, readReport, summaryLine } from './report.mjs';
 
 const started = performance.now();
@@ -12,7 +14,8 @@ const {
   BROWSER_scenario: scenario,
   BROWSER_failed: failed,
   BROWSER_list: list,
-  BROWSER_workers: workers = '1',
+  BROWSER_workers: request,
+  BROWSER_PROFILE: profile,
   BROWSER_RUN: id,
 } = process.env;
 
@@ -29,7 +32,8 @@ async function main() {
     (run) => readReport(run).failures,
   );
   const { mode, cases, total, filter } = selection;
-  assert.equal(workers, '1', 'Use workers=1');
+  const resources = reservations(catalog, exclusive);
+  const workers = workerCount(request, profile);
   const suites = [...new Set(cases.map((item) => item.suite))];
   const scope = `${mode} selected=${cases.length} total=${total} filter=${filter}`;
   if (mode === 'LIST') {
@@ -53,24 +57,26 @@ async function main() {
     const { withBrowser } = await import('./environment.mjs');
     const { runScenario } = await import('./scenario.mjs');
     await withBrowser(async (environment) => {
-      for (const item of cases) {
+      await schedule(cases, workers, resources, environment.signal, async (item, signal, ssr) => {
         results.start(item);
         const start = elapsed();
         console.log(`START ${identity(item)}`);
         const logFailure = (error) => {
           diagnostic(`FAIL ${identity(item)}\n${inspect(error)}\n${command(item)}`);
         };
-        const status = await runScenario(environment, item, logFailure).catch((error) => {
-          if (environment.signal.aborted && error === environment.signal.reason) {
-            diagnostic(`CANCELLED ${identity(item)}`);
-          } else {
-            logFailure(error);
-          }
-          throw error;
-        });
+        const status = await runScenario({ ...environment, signal, ssr }, item, logFailure).catch(
+          (error) => {
+            if (signal.aborted && error === signal.reason) {
+              diagnostic(`CANCELLED ${identity(item)}`);
+            } else {
+              logFailure(error);
+            }
+            throw error;
+          },
+        );
         results.finish(item, status);
         console.log(`${status.toUpperCase()} ${identity(item)} (${elapsed() - start}ms)`);
-      }
+      });
     });
   } catch (error) {
     aborted = true;
@@ -80,12 +86,8 @@ async function main() {
   if (report.complete) {
     // The launcher prints the verdict only after the container exits normally.
     try {
-      if (report.failed) {
-        await writeFile('/result/report.json', JSON.stringify(report), { flag: 'wx' });
-        return 10;
-      }
-      await writeFile('/result/passed', summaryLine(report), { flag: 'wx' });
-      return 0;
+      await writeFile('/result/report.json', JSON.stringify(report), { flag: 'wx' });
+      return report.failed ? 10 : 0;
     } catch (error) {
       diagnostic(`Cannot save browser result: ${inspect(error)}`);
       report.complete = false;

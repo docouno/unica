@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
-import { lstatSync, readFileSync } from 'node:fs';
+import { lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { identity } from './catalog.mjs';
 
-export function readReport(id, pending = false) {
+export function readReport(id, exitStatus) {
   assert.match(id, /^[a-zA-Z0-9]{16}$/u, 'Invalid browser run id');
+  const pending = exitStatus !== undefined;
   const artifacts = resolve(import.meta.dirname, '../../../../.artifacts');
   const root = join(artifacts, 'test-browser');
   const directory = join(root, pending ? `.${id}` : id);
@@ -12,12 +13,17 @@ export function readReport(id, pending = false) {
   for (const parent of [artifacts, root, directory]) {
     assert.ok(lstatSync(parent).isDirectory(), 'Expected a local browser report directory');
   }
+  if (pending) {
+    assert.deepEqual(readdirSync(directory), ['report.json'], 'Unexpected browser result files');
+  }
   const file = lstatSync(path);
   assert.ok(file.isFile() && file.nlink === 1, 'Expected a regular browser report');
-  return validateReport(JSON.parse(readFileSync(path, 'utf8')), id);
+  return validateReport(JSON.parse(readFileSync(path, 'utf8')), id, exitStatus);
 }
 
-export function validateReport(report, id) {
+// A published replay must describe a failure. Only the launcher may verify
+// a successful result, using the status of the container that produced it.
+export function validateReport(report, id, exitStatus = 10) {
   const {
     version,
     run,
@@ -42,12 +48,14 @@ export function validateReport(report, id) {
     [total, selected, completed, passed, failed].every(Number.isSafeInteger) &&
       Number.isSafeInteger(duration) &&
       duration >= 0 &&
+      selected > 0 &&
       total >= selected &&
       (mode !== 'FULL' || total === selected) &&
       completed === selected &&
       unexecuted === 0 &&
       passed >= 0 &&
-      failed > 0 &&
+      failed >= 0 &&
+      exitStatus === (failed ? 10 : 0) &&
       passed + failed === completed &&
       Array.isArray(failures) &&
       failures.length === failed,

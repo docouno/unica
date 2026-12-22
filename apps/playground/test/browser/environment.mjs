@@ -9,6 +9,7 @@ import { chromium } from 'playwright-core';
 import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { build, createServer } from 'vite';
+import { iconDependencies } from './icon-deps.mjs';
 import { bounded } from './scenario.mjs';
 import { uiSource } from './ui-source.mjs';
 
@@ -83,11 +84,7 @@ export async function withBrowser(run) {
       logLevel: 'error',
       plugins: [uiSource(root), hoverPreviewCopy(root), devkitWorkspaceSource(), react()],
       resolve: { dedupe: ['react', 'react-dom'] },
-      optimizeDeps: {
-        entries: ['test/browser/index.html'],
-        // Bundle icon entry points before a fixture reaches the navigation timeout.
-        include: ['@phosphor-icons/react', '@phosphor-icons/react/ssr'],
-      },
+      optimizeDeps: { entries: ['test/browser/index.html'], ...iconDependencies(root) },
       server: { host: '127.0.0.1', port: 0, watch: null, hmr: false },
     });
     await server.listen();

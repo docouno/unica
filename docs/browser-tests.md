@@ -35,7 +35,11 @@ Vite serves current UI source and CSS over container loopback. The run needs nei
 
 On the first client request the runner groups the JavaScript behind the main UI entry in memory. Public and direct imports share the same module instances. React stays external to this bundle. Vite still handles CSS, inline styles, imports with queries, late Workbench resources and server rendering. The runner discards its temporary files and in-memory graph at the end of the command.
 
-Each scenario gets a fresh Playwright browser context. `workers=1` forces serial execution without changing the selection. The scenario budget is 30 seconds. The primary page allows 5 seconds for actions, 10 seconds for navigation and 20 seconds to reach fixture readiness. Release resources you create and use the provided `signal` to cancel Node waits when a scenario ends.
+The client dependency optimizer reads named icon imports from playground sources and browser fixtures on each run. It uses the installed Phosphor package and keeps the full entries for namespace imports, dynamic imports and re-exports. No icon list needs to be maintained.
+
+Each scenario gets a fresh Playwright connection and browser context. The runner schedules up to two cases at once in a single Chromium process when it can confirm Linux cgroup v2 quotas of at least 8 CPUs and 16 GiB. Lower or unconfirmed limits select one worker. Use `workers=1` for serial diagnostics without changing the selection. An explicit `workers=2` requires the same confirmed limits. Other values fail.
+
+The 30-second budget starts when a scenario takes a slot. The primary page allows 5 seconds for actions, 10 seconds for navigation and 20 seconds to reach fixture readiness. Release resources you create and use the provided `signal` to cancel Node waits when a scenario ends. The slot stays occupied through cleanup. If the runner cannot finish cleanup, it stops the queue and reports an incomplete run.
 
 ## Add a scenario
 
@@ -62,3 +66,10 @@ Scenarios that exercise a public workbench route receive the loopback `origin`. 
 The helpers expose viewport hit-testing, bounding boxes with an optional tolerance, and native form submission and reset. `submitForm` captures ordered FormData entries on the native form's `submit` event and cancels navigation. Entries include repeated names, the clicked submitter, and file metadata. See the [native scenarios](../apps/playground/test/browser/suites/native.browser.mjs) for complete examples.
 
 For a hydration scenario, `renderFixture(fixture)` renders the fixture component in Node. Insert that HTML into a dedicated browser container so the scenario can inspect the parsed DOM before hydrating it. See the [form authority suite](../apps/playground/test/browser/suites/form-authority.browser.mjs) for an example.
+
+Register the exact `[suite, name]` pair in [exclusive.mjs](../apps/playground/test/browser/exclusive.mjs) for either shared resource.
+
+- Use `ssr` for any call to `renderFixture`, including through a helper. Rendering captures the process-wide error console. Undeclared parallel renders fail before this capture starts.
+- Use `clipboard` when reading or writing the real system clipboard, including keyboard shortcuts and copy buttons. Prepare any content you expect to paste in the scenario itself.
+
+These scenarios run alone through cleanup. Update reservations when renaming or deleting a case. Discovery rejects stale and duplicate reservations.

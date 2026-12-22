@@ -13,7 +13,7 @@ afterEach(() => {
 
 function harness() {
   const controller = new AbortController();
-  const environment = { signal: controller.signal, renderFixture: vi.fn() };
+  const environment = { signal: controller.signal, renderFixture: vi.fn(), ssr: true };
   const errors = [];
   const client = new EventEmitter();
   const contexts = new Set();
@@ -63,6 +63,16 @@ it('reports the original failure and late events from additional pages until clo
   expect(errors).toEqual(['first', 'late', 'console.error: broken', 'HTTP 404 from /missing']);
   expect(client.contexts()).toEqual([]);
   expect(client.close).toHaveBeenCalledOnce();
+});
+
+it('rejects undeclared SSR before the server can capture console output', async () => {
+  const { run, environment, errors } = harness();
+  environment.ssr = false;
+  const status = await run(({ renderFixture }) => renderFixture('unknown'));
+  expect(status).toBe('failed');
+  expect(errors).toHaveLength(1);
+  expect(errors[0]).toMatch(/Declare.*SSR/);
+  expect(environment.renderFixture).not.toHaveBeenCalled();
 });
 
 it('serializes renders and waits for pending SSR even after another operation rejects', async () => {

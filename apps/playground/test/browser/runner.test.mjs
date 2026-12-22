@@ -87,6 +87,18 @@ describe('browser catalog', () => {
 });
 
 describe('failure reports', () => {
+  it('requires the container exit status to agree with the entire result', () => {
+    const success = { ...failed, passed: 3, failed: 0, failures: [] };
+    expect(validateReport(success, id, 0)).toEqual(success);
+    const empty = { ...success, total: 0, selected: 0, completed: 0, passed: 0 };
+    expect(() => validateReport(empty, id, 0)).toThrow();
+    expect(() => validateReport({ ...success, passed: 2 }, id, 0)).toThrow();
+    expect(() => validateReport(success, id)).toThrow();
+    expect(() => validateReport(failed, id, 0)).toThrow();
+    expect(() => validateReport(failed, id, 1)).toThrow();
+    expect(validateReport(failed, id, 10)).toEqual(failed);
+  });
+
   it('replays exact failures in current order or rejects the whole request', () => {
     const read = (run) => validateReport(failed, run).failures;
     const replay = select([...cases].reverse(), { failed: id }, read);

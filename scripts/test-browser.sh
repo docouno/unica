@@ -33,6 +33,39 @@ for key in $BROWSER_KEYS; do
     fail 'clear MAKEFLAGS and GNUMAKEFLAGS, then use make test-browser list=1'
 done
 
+# A Docker child can report unlimited CPU under a restricted outer cgroup.
+# Restrict concurrency to the measured host profile, including parent quotas.
+parallel_profile() {
+  local line path cpu period memory cpu_known=0 memory_known=0
+  read -r line < /proc/self/cgroup || return 1
+  [[ $line == 0::/* ]] || return 1
+  path=/sys/fs/cgroup${line#0::}
+  path=${path%/}
+  while [[ $path == /sys/fs/cgroup* ]]; do
+    [[ -d $path ]] || return 1
+    if [[ -e $path/cpu.max ]]; then
+      read -r cpu period < "$path/cpu.max" || return 1
+      if [[ $cpu != max ]]; then
+        (( period > 0 && cpu >= 8 * period )) || return 1
+        cpu_known=1
+      fi
+    fi
+    if [[ -e $path/memory.max ]]; then
+      read -r memory < "$path/memory.max" || return 1
+      if [[ $memory != max ]]; then
+        (( memory >= 16 * 1024 ** 3 )) || return 1
+        memory_known=1
+      fi
+    fi
+    path=${path%/*}
+  done
+  (( cpu_known && memory_known ))
+}
+
+if parallel_profile; then
+  options+=(-e BROWSER_PROFILE=1)
+fi
+
 if ! preflight=$(sh "$loader" cli --offline doctor . 2>&1); then
   printf '%s\n' "$preflight" >&2
   fail 'prepare the local environment with make visual-setup.'
@@ -61,26 +94,20 @@ status=0
   exec node test/browser/run.mjs' || status=$?
 
 case $status in
-  0)
-    if [[ $seen != *' list '* ]]; then
-      [[ -f $pending/passed && ! -L $pending/passed && ! -e $pending/report.json ]] ||
-        fail 'INCOMPLETE run. Missing or inconsistent completion marker'
-      summary=$(< "$pending/passed")
-      [[ $summary == *" PASSED run=$id "* ]] || fail 'INCOMPLETE run. Invalid completion marker'
-      printf '%s\n' "$summary"
+  0|10)
+    if [[ $seen == *' list '* ]]; then
+      exit "$status"
     fi
-    ;;
-  10)
-    # Only ordinary scenario failures can publish a replay. Validate the
-    # closed container's result again through the read-only workspace.
-    [[ -n ${pending:-} && ! -L $pending && -d $pending && ! -e $pending/passed ]] ||
-      fail 'INCOMPLETE run. Missing or inconsistent failure result'
-    summary=$("${container[@]}" "$image" node test/browser/verify-report.mjs "$id") ||
-      fail 'INCOMPLETE run. Invalid failure report'
-    mv -T -n -- "$pending" "$reports/$id"
-    [[ ! -e $pending ]] || fail 'run identifier collision'
+    # Check the final balance through the read-only mount after the runner
+    # exits. Only ordinary scenario failures can publish a replay.
+    summary=$("${container[@]}" "$image" node test/browser/verify-report.mjs "$id" "$status") ||
+      fail 'INCOMPLETE run. Missing or inconsistent browser result'
+    if (( status == 10 )); then
+      mv -T -n -- "$pending" "$reports/$id"
+      [[ ! -e $pending ]] || fail 'run identifier collision'
+      printf 'Replay failures with make test-browser failed=%s\n' "$id" >&2
+    fi
     printf '%s\n' "$summary"
-    printf 'Replay failures with make test-browser failed=%s\n' "$id" >&2
     ;;
   125) fail 'check the local container environment with make visual-setup.' ;;
   *) printf 'test-browser: INCOMPLETE (exit %s)\n' "$status" >&2 ;;

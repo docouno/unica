@@ -16,7 +16,7 @@ export async function bounded(operation, limit, message) {
 }
 
 export async function runScenario(
-  { endpoint, origin, renderFixture, signal: runSignal },
+  { endpoint, origin, renderFixture, signal: runSignal, ssr },
   item,
   report,
 ) {
@@ -79,6 +79,9 @@ export async function runScenario(
   function render(fixture) {
     const output = rendering.then(() => {
       signal.throwIfAborted();
+      if (!ssr) {
+        throw new Error('Declare this scenario as an SSR user before running in parallel');
+      }
       return renderFixture(fixture);
     });
     rendering = output.catch(() => {});
