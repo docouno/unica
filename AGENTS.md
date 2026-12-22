@@ -17,7 +17,7 @@ All toolchains run inside pinned Devkit containers on Linux x86_64 with Docker E
 | `make fix` | Apply deterministic formatting and lint autofixes |
 | `make test` | Run unit and component test suites across registered components |
 | `make visual-setup` | Prepare the shared container image, dependencies, and Chromium cache |
-| `make test-browser` | Run offline Chromium tests against UI source. See [Browser Tests](docs/browser-tests.md) for fixture and suite conventions. |
+| `make test-browser` | Run all Chromium contracts offline. Use `list=1`, `suite=...`, `scenario=...` or `failed=...` for [discovery and iteration](docs/browser-tests.md). |
 | `make build` | Build `packages/ui` and `apps/playground` |
 | `make package` | Pack `@docouno/unica` and verify exports (`publint` + `attw`) |
 | `make dev app=playground` / `make up app=playground headless=1` | Start the interactive 6-preset Vite workbench (foreground or background) with sticky per-checkout host ports |
@@ -26,6 +26,8 @@ All toolchains run inside pinned Devkit containers on Linux x86_64 with Docker E
 | `make visual` | Render deterministic `2x` PNG screenshots. See [capture parameters](docs/workbench.md#address-and-capture-a-view) for `item`, `tab`, `family`, `scheme`, `mode`, `slice`, `block`, `bounds`, and environment flags. |
 
 Scope commands during iteration with `package=ui` or `app=playground` (for example `make check package=ui` or `make test package=ui`). Checks and builds keep source, configuration, and lockfiles read-only.
+
+For cross-workspace delivery use [Verification](docs/verification.md). On a clean checkout, `make check test build package app= package=` builds UI once. A selector applies to every goal in that invocation. Only a successful, complete `FULL` run of `make test-browser` covers the browser gate. After fixing a failure, replay it first, then verify the corrected inputs in full.
 
 To add or update dependencies with the accepted pnpm toolchain (use `app=playground` for the playground, or omit the selector and pass `-w` for the root Node workspace):
 

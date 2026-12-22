@@ -8,7 +8,7 @@ export default defineConfig({
   resolve: { dedupe: ['react', 'react-dom'] },
   test: {
     environment: 'jsdom',
-    include: ['src/**/*.test.{ts,tsx}'],
+    include: ['src/**/*.test.{ts,tsx}', 'test/browser/*.test.mjs'],
     globals: false,
     passWithNoTests: false,
     reporters: ['default', new RunnableTestsReporter()],

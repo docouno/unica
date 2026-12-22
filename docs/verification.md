@@ -1,0 +1,52 @@
+# Verification
+
+Choose the smallest check that can expose the current problem. Before delivery, verify the affected contracts on stable inputs. Run heavy Make commands one at a time.
+
+## Iterate
+
+Run `make setup` on a fresh checkout. Run `make visual-setup` once for Chromium. Repeat preparation when inputs or the local environment change. `make info` and `make doctor` help diagnose readiness. Each capture checks its own prerequisites.
+
+For example, after a Button change, test the library source directly and exercise the browser contract.
+
+```sh
+make exec package=ui command='pnpm exec vitest run --config vitest.config.mjs --configLoader native --no-cache --no-fsModuleCache test/button.test.tsx'
+make exec package=ui command='pnpm exec eslint --max-warnings 0 src/components/Button/Button.tsx test/button.test.tsx'
+make test-browser suite=button scenario='Button preserves native submit, cancel, validation and reset through external form association'
+make visual item=button tab=states slice=roles family=all scheme=both out=button-roles.png
+```
+
+Vitest's native config loader and the two cache switches keep this diagnostic usable in a read-only container even before the first full test. For a shell change, run the relevant playground test.
+
+```sh
+make exec app=playground command='pnpm exec vitest run --config vitest.config.mjs --configLoader native --no-cache --no-fsModuleCache src/workbench/StoryFrame.test.tsx'
+```
+
+Playground Vitest consumers of `@docouno/unica` read the package build. Rebuild if it is missing or the library changed. A stale build can hide the defect. For example, check the Button inspector with the following pair.
+
+```sh
+make build package=ui app=
+make exec app=playground command='pnpm exec vitest run --config vitest.config.mjs --configLoader native --no-cache --no-fsModuleCache src/unica.contract.test.tsx -t "connects the Button inspector"'
+```
+
+[Browser tests](browser-tests.md) and [visual captures](workbench.md#address-and-capture-a-view) read source directly. Neither performs a package build. After a browser failure, use the exact command printed on stderr or replay the failed run after the fix. Targeted checks help diagnose a change. Keep the final gate separate.
+
+## Deliver
+
+| Change | Verification |
+| --- | --- |
+| Prose only | Review the diff, consistency and links. If a changed document is rendered by the Workbench, consider the views and browser contracts that read it. |
+| Playground only | Run `make check test build app=playground package=`. Inspect the affected views. Include full Chromium for browser contracts. |
+| UI package only | Run `make check test build package package=ui app=`. Include affected consumers, browser contracts and visual checks when applicable. |
+| Browser runner | Check and test the playground, build it, compare discovery with the previous catalog, exercise selection, interruption and replay, and run full Chromium. |
+| Library and playground | Use the combined command below. This workspace has one package target, UI. Recheck the target list if registration changes. |
+
+Clear inherited Make flags for delivery. Explicit empty selectors cover both registered components even if the environment contains `app` or `package`.
+
+```sh
+env -u MAKEFLAGS -u MFLAGS -u MAKEOVERRIDES -u GNUMAKEFLAGS make check test build package app= package=
+env -u MAKEFLAGS -u MFLAGS -u MAKEOVERRIDES -u GNUMAKEFLAGS make test-browser
+```
+
+The first invocation shares the prerequisite `build/packages/ui` across all four goals. Adding `package=ui` here also scopes `check`, `test` and `build` to UI. For a separate package gate use `make package app= package=ui`. Use `--trace` to inspect the executed targets. Check the exit code of each command, both Vitest suites and the package checks including `publint` and `attw`. Include the relevant captures in the [Workbench workflow](workbench.md).
+
+For Chromium, require exit zero, `FULL PASSED`, identical selected, total, completed and passed counts, and zero failed or unexecuted cases. Keep inputs fixed throughout, including fixtures, styles and files loaded late. Use an isolated checkout for timing and final verification. Record the commit and tree and check `git status --porcelain -uall` before and after. Discard a result if an input changed during execution, even if it was restored. Repeat affected checks after changes, failures or unresolved uncertainty. A passing replay still requires a successful full run on the corrected inputs.

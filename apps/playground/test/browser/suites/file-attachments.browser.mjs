@@ -103,7 +103,7 @@ async function settle(page) {
 
 export default {
   'File attachments keep picker candidates separate and submit the original multipart bytes':
-    async ({ page, mount }) => {
+    async ({ page, mount, signal }) => {
       await mount('file-attachments');
       const form = page.locator(root);
       assert.equal(await form.evaluate((owner) => owner.checkValidity()), false);
@@ -157,16 +157,19 @@ export default {
       // Capture the native request at the receiving HTTP server. DevTools
       // request metadata can omit the contents of disk-backed multipart files.
       const receiver = createServer();
-      receiver.listen(0, '127.0.0.1');
-      await once(receiver, 'listening');
+      const disconnect = () => receiver.closeAllConnections();
+      signal.addEventListener('abort', disconnect, { once: true });
       try {
+        receiver.listen(0, '127.0.0.1');
+        await once(receiver, 'listening', { signal });
         const { port } = receiver.address();
         await form.evaluate((owner, url) => {
           owner.action = url;
         }, `http://127.0.0.1:${port}/attachments`);
-        const request = once(receiver, 'request');
-        await button(page, 'Submit attachments').click({ noWaitAfter: true });
-        const [message, reply] = await request;
+        const [[message, reply]] = await Promise.all([
+          once(receiver, 'request', { signal }),
+          button(page, 'Submit attachments').click({ noWaitAfter: true }),
+        ]);
         const chunks = [];
         for await (const chunk of message) {
           chunks.push(chunk);
@@ -184,7 +187,11 @@ export default {
         assert.equal(incoming.getAll('uploads')[0], 'same-name control');
         assert.equal(await incoming.getAll('uploads')[1].text(), 'verified content');
       } finally {
-        receiver.close();
+        signal.removeEventListener('abort', disconnect);
+        await new Promise((resolve, reject) => {
+          receiver.close((error) => (error ? reject(error) : resolve()));
+          disconnect();
+        });
       }
     },
 
