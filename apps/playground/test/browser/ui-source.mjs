@@ -1,6 +1,7 @@
 import { dirname, resolve } from 'node:path';
 import react from '@vitejs/plugin-react';
 import { build } from 'vite';
+import { isClientModule } from './client-modules.mjs';
 
 // Compile only the static JS graph reachable from the main UI entry. Keep a
 // facade for every source module so private fixture imports share its state.
@@ -32,7 +33,7 @@ export function uiSource(root) {
             }
           },
           moduleParsed({ id }) {
-            if (id.startsWith(ui + '/') && id !== entry && /\.[jt]sx?$/u.test(id)) {
+            if (id.startsWith(ui + '/') && id !== entry && isClientModule(id)) {
               this.emitFile({ type: 'chunk', id, preserveSignature: 'strict' });
             }
           },
@@ -85,7 +86,7 @@ export function uiSource(root) {
         // an inline identity map of the entire bundle on every navigation.
         return { code: chunks.get(id.slice(prefix.length)), map: { mappings: '' } };
       }
-      if (id.startsWith(ui + '/') && !id.includes('?') && /\.[jt]sx?$/u.test(id)) {
+      if (id.startsWith(ui + '/') && isClientModule(id)) {
         pending ??= compile();
         await pending;
         return modules.get(id);

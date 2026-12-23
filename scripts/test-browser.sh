@@ -32,13 +32,20 @@ options=()
 seen=' '
 for ((i = 1; i < ${#argv[@]}; ++i)); do
   arg=${argv[i]}
-  if takes_operand "$arg"; then
-    (( ++i ))
-    [[ ${argv[i]-} != *=* ]] ||
-      fail 'ambiguous option operand. Pass filters directly with make test-browser list=1'
+  if [[ $arg == -* ]]; then
+    # GNU Make can consume -list=1 as -l and -workers=1 as -w -o.
+    for key in $BROWSER_OPTIONS; do
+      [[ $arg != "-$key"* && $arg != "--$key"* ]] ||
+        fail 'pass options without dashes. Use make test-browser list=1'
+    done
+    if takes_operand "$arg"; then
+      (( ++i ))
+      [[ ${argv[i]-} != *=* ]] ||
+        fail 'ambiguous option operand. Pass filters directly with make test-browser list=1'
+    fi
     continue
   fi
-  [[ $arg == -* || $arg != *=* ]] && continue
+  [[ $arg == *=* ]] || continue
   key=${arg%%=*}
   [[ $key =~ ^[a-z]+$ && " $BROWSER_KEYS " == *" $key "* && $seen != *" $key "* ]] ||
     fail 'unknown or repeated argument. Use make test-browser list=1'

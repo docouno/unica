@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -25,6 +26,34 @@ const failed = {
   duration: 0,
   failures: [first, second],
 };
+
+describe('browser launcher arguments', () => {
+  // Keep the parent process alive for the launcher's procfs read. The empty
+  // loader and non-directory cache stop even valid arguments before Docker.
+  function launch(...args) {
+    const script = join(import.meta.dirname, '../../../../scripts/test-browser.sh');
+    const result = spawnSync(
+      'bash',
+      ['-c', 'bash "$0" /dev/null /dev/null image; exit $?', script, 'test-browser', ...args],
+      { encoding: 'utf8', env: { BROWSER_KEYS: '', BROWSER_OPTIONS: 'list workers' } },
+    );
+    expect(result.status).toBe(1);
+    return result.stderr;
+  }
+
+  it.each(['-list=1', '-workers=1', '-list:1', '-workers'])(
+    'rejects a browser parameter consumed as a Make flag (%s)',
+    (arg) => {
+      expect(launch(arg)).toContain('make test-browser list=1');
+    },
+  );
+
+  it('passes ordinary Make flags and their operands through to preflight', () => {
+    expect(launch('-l2', '-w', '-j2', '--what-if=file', '-W', 'README.md')).toContain(
+      'Chromium cache missing',
+    );
+  });
+});
 
 describe('browser catalog', () => {
   it('lists generated names in file and declaration order, including nested suites', async () => {

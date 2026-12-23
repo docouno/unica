@@ -2,6 +2,7 @@ import { globSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseSync } from 'vite';
+import { clientModuleGlob } from './client-modules.mjs';
 
 const icons = '@phosphor-icons/react';
 
@@ -13,7 +14,7 @@ export function iconDependencies(root) {
   const names = new Map(include.map((key) => [key, new Set()]));
   const files = globSync(
     ['src', 'test/browser', '../../packages/ui/test/browser'].map(
-      (dir) => dir + '/**/*.{js,mjs,jsx,ts,tsx}',
+      (dir) => dir + '/' + clientModuleGlob,
     ),
     { cwd: root, exclude: ['test/browser/suites/**', 'test/browser/**/*.test.mjs'] },
   );

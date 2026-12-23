@@ -36,14 +36,17 @@ it('keeps named imports from different icon entries separate, including aliases'
   expect(plugin.load('/unrelated')).toBeUndefined();
 });
 
-it('includes shared browser client modules outside the fixture directory', () => {
-  const file = 'test/browser/button-glyph.tsx';
-  const result = options("import { AcornIcon } from '@phosphor-icons/react'", file);
-  expect(result.rolldownOptions.plugins[0].load(client)).toContain('export { AcornIcon }');
-  expect(options("import * as Icons from '@phosphor-icons/react'", file)).toEqual({
-    include: [pkg, pkg + '/ssr'],
-  });
-});
+it.each(['js', 'jsx', 'mjs', 'ts', 'tsx', 'mts'])(
+  'includes shared browser modules outside the fixture directory (.%s)',
+  (extension) => {
+    const file = 'test/browser/button-glyph.' + extension;
+    const result = options("import { AcornIcon } from '@phosphor-icons/react'", file);
+    expect(result.rolldownOptions.plugins[0].load(client)).toContain('export { AcornIcon }');
+    expect(options("import * as Icons from '@phosphor-icons/react'", file)).toEqual({
+      include: [pkg, pkg + '/ssr'],
+    });
+  },
+);
 
 it.each([
   "import * as Icons from '@phosphor-icons/react'",

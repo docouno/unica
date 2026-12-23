@@ -19,7 +19,9 @@ make test-browser
 | `FOCUSED` | Any explicit `suite`, `scenario` or `failed` selection, even if it matches every case. |
 | `FULL` | Omit all selectors and `list`. Every scenario in the current catalog runs once. Only this mode can pass the [browser gate](verification.md). |
 
-A suite is the path below `apps/playground/test/browser/suites/` without `.browser.mjs`. Scenario names are literal, case-sensitive strings. Use both parameters if a name occurs in multiple suites. Empty, unknown, repeated, ambiguous and unmatched arguments fail. Pass each assignment directly to Make. Same-name environment variables are ignored. If Make flags inject a selection, clear the inherited flags as shown in [Verification](verification.md).
+A suite is the path below `apps/playground/test/browser/suites/` without `.browser.mjs`. Scenario names are literal, case-sensitive strings. Use both parameters if a name occurs in multiple suites. Empty, unknown, repeated, ambiguous and unmatched arguments fail.
+
+Pass each option directly to Make as `key=value` without leading dashes. Same-name environment variables are ignored. If Make flags inject a selection, clear the inherited flags as shown in [Verification](verification.md).
 
 ## Diagnose and replay
 
@@ -33,7 +35,7 @@ Successful runs leave no report. A failure saves counts and failed identities in
 
 Vite serves current UI source and CSS over container loopback. The run needs neither an existing Workbench server nor a build of `packages/ui`. Use `make test` for Vitest, including the runner's own control tests.
 
-On the first client request the runner groups the JavaScript behind the main UI entry in memory. Public and direct imports share the same module instances. React stays external to this bundle. Vite still handles CSS, inline styles, imports with queries, late Workbench resources and server rendering. The runner discards its temporary files and in-memory graph at the end of the command.
+On the first client request the runner groups the JavaScript behind the main UI entry in memory. Public and direct imports share the same module instances for `.js`, `.jsx`, `.mjs`, `.ts`, `.tsx` and `.mts` sources. React stays external to this bundle. Vite still handles CSS, inline styles, imports with queries, late Workbench resources and server rendering. The runner discards its temporary files and in-memory graph at the end of the command.
 
 The client dependency optimizer reads named icon imports from playground sources, shared browser modules and fixtures on each run. It uses the installed Phosphor package and keeps the full entries for namespace imports, dynamic imports and re-exports. No icon list needs to be maintained.
 
