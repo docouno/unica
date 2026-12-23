@@ -8,6 +8,9 @@ export function holdRoute(page, respond = (route) => route.continue()) {
     async handle(route) {
       if (await gate.promise) {
         await respond(route);
+      } else {
+        // Playwright waits for a route action even after the callback returns.
+        await route.abort();
       }
     },
     release: () => gate.resolve(true),

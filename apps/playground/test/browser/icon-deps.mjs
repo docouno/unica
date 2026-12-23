@@ -6,12 +6,19 @@ import { clientModuleGlob } from './client-modules.mjs';
 
 const icons = '@phosphor-icons/react';
 
+// Public subpaths such as /ssr and /dist/ssr can share a single optimizer input.
+function iconEntry(specifier) {
+  if (specifier === icons || specifier?.startsWith(icons + '/')) {
+    return fileURLToPath(import.meta.resolve(specifier));
+  }
+}
+
 // Pre-bundling both complete entries makes every new context load thousands
 // of icons. Feed the optimizer named re-exports from the installed package.
 // Keep the full entries when the import surface is open-ended.
 export function iconDependencies(root) {
   const include = [icons, icons + '/ssr'];
-  const names = new Map(include.map((key) => [key, new Set()]));
+  const names = new Map(include.map((key) => [iconEntry(key), new Set()]));
   const files = globSync(
     ['src', 'test/browser', '../../packages/ui/test/browser'].map(
       (dir) => dir + '/' + clientModuleGlob,
@@ -28,13 +35,13 @@ export function iconDependencies(root) {
       errors.length ||
       module.dynamicImports.length ||
       module.staticExports.some(({ entries }) =>
-        entries.some(({ moduleRequest }) => names.has(moduleRequest?.value)),
+        entries.some(({ moduleRequest }) => names.has(iconEntry(moduleRequest?.value))),
       )
     ) {
       return { include };
     }
     for (const { moduleRequest, entries } of module.staticImports) {
-      const imports = names.get(moduleRequest.value);
+      const imports = names.get(iconEntry(moduleRequest.value));
       if (!imports) {
         continue;
       }
@@ -51,11 +58,10 @@ export function iconDependencies(root) {
   }
 
   const entries = new Map();
-  for (const [key, used] of names) {
+  for (const [path, used] of names) {
     if (!used.size) {
       continue;
     }
-    const path = fileURLToPath(import.meta.resolve(key));
     const original = path + '?all';
     entries.set(path, `export { ${[...used].join(', ')} } from ${JSON.stringify(original)};`);
     entries.set(original, readFileSync(path, 'utf8'));

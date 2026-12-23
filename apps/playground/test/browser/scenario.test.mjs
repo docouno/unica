@@ -72,15 +72,31 @@ it('does not interpret a returned status as a successful test', async () => {
   expect(errors).toHaveLength(1);
 });
 
-it('releases pending routes on page close without trying to respond', async () => {
+it('aborts each held request if the page closes before release', async () => {
   const page = new EventEmitter();
   const respond = vi.fn();
   const gate = holdRoute(page, respond);
-  const waiting = [gate.handle('a'), gate.handle('b')];
+  const routes = [{ abort: vi.fn() }, { abort: vi.fn() }];
+  const waiting = routes.map(gate.handle);
   page.emit('close');
   gate.release();
   await Promise.all(waiting);
   expect(respond).not.toHaveBeenCalled();
+  for (const route of routes) {
+    expect(route.abort).toHaveBeenCalledOnce();
+  }
+});
+
+it('continues a released request exactly once even if the page then closes', async () => {
+  const page = new EventEmitter();
+  const gate = holdRoute(page);
+  const route = { abort: vi.fn(), continue: vi.fn() };
+  const pending = gate.handle(route);
+  gate.release();
+  page.emit('close');
+  await pending;
+  expect(route.continue).toHaveBeenCalledOnce();
+  expect(route.abort).not.toHaveBeenCalled();
 });
 
 it('reports the original failure and late events from additional pages until close', async () => {

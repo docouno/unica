@@ -37,7 +37,7 @@ Vite serves current UI source and CSS over container loopback. The run needs nei
 
 On the first client request the runner groups the JavaScript behind the main UI entry in memory. Public and direct imports share the same module instances for `.js`, `.jsx`, `.mjs`, `.ts`, `.tsx` and `.mts` sources. React stays external to this bundle. Vite still handles CSS, inline styles, imports with queries, late Workbench resources and server rendering. The runner discards its temporary files and in-memory graph at the end of the command.
 
-The client dependency optimizer reads named icon imports from playground sources, shared browser modules and fixtures on each run. It uses the installed Phosphor package and keeps the full entries for namespace imports, dynamic imports and re-exports. No icon list needs to be maintained.
+The client dependency optimizer reads named icon imports from playground sources, shared browser modules and fixtures on each run. It combines imports that resolve to the same file in the installed Phosphor package, including `/ssr` and `/dist/ssr`. It keeps the full entries for namespace imports, dynamic imports and re-exports. No icon list needs to be maintained.
 
 Each scenario gets a fresh Playwright connection and browser context. The runner schedules up to two cases at once in a single Chromium process when it can confirm Linux cgroup v2 quotas of at least 8 CPUs and 16 GiB. Lower or unconfirmed limits select one worker. Use `workers=1` for serial diagnostics without changing the selection. An explicit `workers=2` requires the same confirmed limits. Other values fail. With [heavy CPU throttling](verification-benchmarks.md#lower-cpu-limits), the first fixture can time out even with a single worker.
 
@@ -69,7 +69,9 @@ Scenarios that exercise a public workbench route receive the loopback `origin`. 
 
 This includes tabs created by modified clicks. Give application links a valid destination within the test. For example, the [pagination suite](../apps/playground/test/browser/suites/pagination.browser.mjs) provides a local response for a results URL that replaces the fixture query string.
 
-Start an event wait and its triggering action together with `Promise.all` so both rejections have a handler. Use [`holdRoute`](../apps/playground/test/browser/helpers.mjs) for delayed responses and the scenario's `signal` to cancel Node waits. Register owned resources with `onCleanup` as soon as you create them. The runner aborts the signal and awaits each cleanup alongside browser context closure, including after a timeout. See the [file attachment receiver](../apps/playground/test/browser/suites/file-attachments.browser.mjs) for an example.
+Start an event wait and its triggering action together with `Promise.all` so both rejections have a handler. Use [`holdRoute`](../apps/playground/test/browser/helpers.mjs) for delayed responses. If the page closes before release, the helper aborts each held request so Playwright can finish handling it.
+
+Use the scenario's `signal` to cancel Node waits. Register owned resources with `onCleanup` as soon as you create them. The runner aborts the signal and awaits each cleanup alongside browser context closure, including after a timeout. See the [file attachment receiver](../apps/playground/test/browser/suites/file-attachments.browser.mjs) for an example.
 
 The helpers expose viewport hit-testing, bounding boxes with an optional tolerance, and native form submission and reset. `submitForm` captures ordered FormData entries on the native form's `submit` event and cancels navigation. Entries include repeated names, the clicked submitter, and file metadata. See the [native scenarios](../apps/playground/test/browser/suites/native.browser.mjs) for complete examples.
 

@@ -36,6 +36,18 @@ it('keeps named imports from different icon entries separate, including aliases'
   expect(plugin.load('/unrelated')).toBeUndefined();
 });
 
+it('combines named imports that resolve to the same SSR entry', () => {
+  const result = options(`
+    import { CopyIcon } from '@phosphor-icons/react/ssr';
+    import { AcornIcon } from '@phosphor-icons/react/dist/ssr';
+    import { PencilIcon } from '@phosphor-icons/react/dist/ssr/index';
+  `);
+  const [plugin] = result.rolldownOptions.plugins;
+  expect(plugin.load(fileURLToPath(import.meta.resolve(pkg + '/ssr')))).toContain(
+    'export { CopyIcon, AcornIcon, PencilIcon }',
+  );
+});
+
 it.each(['js', 'jsx', 'mjs', 'ts', 'tsx', 'mts'])(
   'includes shared browser modules outside the fixture directory (.%s)',
   (extension) => {
@@ -53,6 +65,8 @@ it.each([
   "const icons = await import('@phosphor-icons/react')",
   "export * from '@phosphor-icons/react'",
   "import { SSR } from '@phosphor-icons/react'",
+  "import * as Icons from '@phosphor-icons/react/dist/ssr'",
+  "export { AcornIcon } from '@phosphor-icons/react/dist/ssr/index'",
 ])('keeps the original package entries for %s', (source) => {
   expect(options(source)).toEqual({ include: [pkg, pkg + '/ssr'] });
 });
