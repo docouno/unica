@@ -58,3 +58,16 @@ env -u MAKEFLAGS -u MFLAGS -u MAKEOVERRIDES -u GNUMAKEFLAGS make test-browser
 The first invocation shares the prerequisite `build/packages/ui` across all four goals. Adding `package=ui` here also scopes `check`, `test` and `build` to UI. For a separate package gate use `make package app= package=ui`. Use `--trace` to inspect the executed targets. Check the exit code of each command, both Vitest suites and the package checks including `publint` and `attw`. Include the relevant captures in the [Workbench workflow](workbench.md).
 
 For Chromium, require exit zero, `FULL PASSED`, identical selected, total, completed and passed counts, and zero failed or unexecuted cases. Keep inputs fixed throughout, including fixtures, styles and files loaded late. Use an isolated checkout for timing and final verification. Record the commit and tree and check `git status --porcelain -uall` before and after. Discard a result if an input changed during execution, even if it was restored. Repeat affected checks after changes, failures or unresolved uncertainty. A passing replay still requires a successful full run on the corrected inputs.
+
+## Measured example
+
+On Linux with eight CPUs and 16 GiB, the median of three repeats was **7.7 seconds for one scenario** and **10.2 seconds for the seven in `workspace-navigation`**. Both commands finished within 12 seconds on all four attempts. The previous Make target always executed the full catalog.
+
+| Check on a prepared checkout | Before | After | CPU seconds before → after |
+| --- | --- | --- | --- |
+| Full Chromium, cold | 68.2 min | 19.5 min | 7,907 → 3,667 |
+| Full Chromium, warm | 65.1 min | 19.4 min | 7,515 → 3,618 |
+| Delivery with one capture, cold | 79.1 min | 28.9 min | 9,171 → 4,804 |
+| Delivery with one capture, warm | 75.0 min | 27.4 min | 8,724 → 4,591 |
+
+Times use the same product sources and 1,211 scenarios. Delivery times sum the required commands using the first successful full run in each state. Peak sampled memory grew 0.8–14.4%. All four baseline runs passed. Two of four new runs failed, with three intermittent failures in 4,844 first attempts. See [measurements and reproduction steps](verification-benchmarks.md) for all outcomes, replays, setup costs and limits.

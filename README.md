@@ -89,7 +89,7 @@ make dev app=playground
 | `make down [cleanup=1]` | Stop services (keep port leases by default; pass `cleanup=1` to release them) |
 | `make visual` | Render deterministic `2x` PNG screenshots into `.artifacts/visual/` |
 
-For a quick browser check, run `make visual-setup` once, then `make test-browser suite=workspace-navigation` or copy a single command from `make test-browser list=1`. A failed run prints replay instructions. Focused runs are for iteration.
+For a quick browser check, run `make visual-setup` once, then `make test-browser suite=workspace-navigation` or copy a single command from `make test-browser list=1`. A completed run with failed cases prints a replay command. Focused runs are for iteration.
 
 For changes spanning the UI package and playground, `make check test build package app= package=` shares the library build. Run `make test-browser` separately for browser contracts. See [Verification](docs/verification.md) for clean delivery commands and when to repeat a check.
 

@@ -37,7 +37,7 @@ On the first client request the runner groups the JavaScript behind the main UI 
 
 The client dependency optimizer reads named icon imports from playground sources and browser fixtures on each run. It uses the installed Phosphor package and keeps the full entries for namespace imports, dynamic imports and re-exports. No icon list needs to be maintained.
 
-Each scenario gets a fresh Playwright connection and browser context. The runner schedules up to two cases at once in a single Chromium process when it can confirm Linux cgroup v2 quotas of at least 8 CPUs and 16 GiB. Lower or unconfirmed limits select one worker. Use `workers=1` for serial diagnostics without changing the selection. An explicit `workers=2` requires the same confirmed limits. Other values fail.
+Each scenario gets a fresh Playwright connection and browser context. The runner schedules up to two cases at once in a single Chromium process when it can confirm Linux cgroup v2 quotas of at least 8 CPUs and 16 GiB. Lower or unconfirmed limits select one worker. Use `workers=1` for serial diagnostics without changing the selection. An explicit `workers=2` requires the same confirmed limits. Other values fail. With [heavy CPU throttling](verification-benchmarks.md#lower-cpu-limits), the first fixture can time out even with a single worker.
 
 The 30-second budget starts when a scenario takes a slot. The primary page allows 5 seconds for actions, 10 seconds for navigation and 20 seconds to reach fixture readiness. Release resources you create and use the provided `signal` to cancel Node waits when a scenario ends. The slot stays occupied through cleanup. If the runner cannot finish cleanup, it stops the queue and reports an incomplete run.
 
