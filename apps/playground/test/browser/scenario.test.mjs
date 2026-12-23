@@ -54,7 +54,22 @@ it('fails a wrapper that returns a generator without running its body', async ()
     yield 'never executed';
   }
   expect(await run(() => scenario())).toBe('failed');
-  expect(errors).toEqual(['Scenario returned an unexecuted generator']);
+  expect(errors).toEqual(['Scenario returned a value. Await the checks and return nothing.']);
+});
+
+it('fails a scenario that returns its checks instead of executing them', async () => {
+  const { run, errors } = harness();
+  const checks = vi.fn();
+  const factory = () => checks;
+  expect(await run(async () => factory())).toBe('failed');
+  expect(checks).not.toHaveBeenCalled();
+  expect(errors).toEqual(['Scenario returned a value. Await the checks and return nothing.']);
+});
+
+it('does not interpret a returned status as a successful test', async () => {
+  const { run, errors } = harness();
+  expect(await run(() => false)).toBe('failed');
+  expect(errors).toHaveLength(1);
 });
 
 it('releases pending routes on page close without trying to respond', async () => {

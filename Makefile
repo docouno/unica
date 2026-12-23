@@ -96,7 +96,10 @@ visual: visual-setup
 # values and let the launcher compare them with this Make process's argv.
 ifneq ($(filter test-browser,$(MAKECMDGOALS)),)
 override browser_options := list suite scenario failed workers
-ifneq ($(filter $(browser_options),$(MAKECMDGOALS)),)
+# A malformed assignment such as suite:button becomes another goal. Catch it
+# before Make can run the full catalog on the way to that unknown target.
+override browser_option_goals := $(filter $(addsuffix %,$(browser_options)),$(MAKECMDGOALS))
+ifneq ($(or $(browser_option_goals),$(findstring :,$(MAKECMDGOALS))),)
 $(error test-browser: pass options as key=value. Use make test-browser list=1)
 endif
 override export BROWSER_KEYS := $(strip $(foreach key,$(.VARIABLES),$(if $(filter command,$(origin $(key))),$(key))))

@@ -1,6 +1,5 @@
 import { once } from 'node:events';
 import { format } from 'node:util';
-import { isGeneratorObject } from 'node:util/types';
 import { chromium } from 'playwright-core';
 
 export async function bounded(operation, limit, message) {
@@ -159,8 +158,9 @@ export async function runScenario(
         cleanups.push(close);
       },
     });
-    if (isGeneratorObject(result)) {
-      throw new Error('Scenario returned an unexecuted generator');
+    // A forgotten factory call can return the test itself without running it.
+    if (!signal.aborted && result !== undefined) {
+      throw new Error('Scenario returned a value. Await the checks and return nothing.');
     }
   }
 

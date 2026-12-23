@@ -8,9 +8,16 @@ export function identity({ suite, name }) {
   return JSON.stringify([suite, name]);
 }
 
-// Make strips leading whitespace. Each command must fit on one line of LIST.
+// Each name must survive both UTF-8 output and Make's assignment parsing.
+// Docker can turn malformed input bytes into U+FFFD before Node sees them.
 function addressable(value) {
-  return value && value === value.trimStart() && !value.includes('\0') && !/[\r\n]/u.test(value);
+  return (
+    value &&
+    value === value.trimStart() &&
+    value.isWellFormed() &&
+    !value.includes('\0') &&
+    !/[\r\n\u2028\u2029\ufffd]/u.test(value)
+  );
 }
 
 export async function discover(directory = join(import.meta.dirname, 'suites')) {

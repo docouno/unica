@@ -45,7 +45,9 @@ The 30-second budget starts when a scenario takes a slot. The primary page allow
 
 Add a React default export under `apps/playground/test/browser/fixtures/`. Import shipped components from `@docouno/unica`. Fixtures that need private UI internals can live under `packages/ui/test/browser/` and be re-exported from the playground fixture directory.
 
-Export a map of scenario names to async functions in a `*.browser.mjs` file under `apps/playground/test/browser/suites/`. Use single-line suite paths and names without leading whitespace so the printed commands round-trip through Make. Discovery rejects generator functions. For example, add `focus.browser.mjs` next to the other suites to use the existing `native` fixture.
+Export a map of scenario names to async functions in a `*.browser.mjs` file under `apps/playground/test/browser/suites/`. Use well-formed Unicode and keep suite paths and names on one line without leading whitespace so the printed commands round-trip through Make. Spell the replacement character as `U+FFFD` in names. The literal character could match a malformed argument after Docker converts it to UTF-8.
+
+Run all checks inside the scenario and finish without returning a value (`Promise<void>`). A wrapper can return a helper's promise if it resolves to `undefined`. Discovery rejects generators. Returning a function, iterator or status value fails the scenario. For example, add `focus.browser.mjs` next to the other suites to use the existing `native` fixture.
 
 ```js
 import { assertFocused, pressKeys } from '../helpers.mjs';
