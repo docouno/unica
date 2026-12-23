@@ -96,6 +96,9 @@ visual: visual-setup
 # values and let the launcher compare them with this Make process's argv.
 ifneq ($(filter test-browser,$(MAKECMDGOALS)),)
 override browser_options := list suite scenario failed workers
+ifneq ($(filter $(browser_options),$(MAKECMDGOALS)),)
+$(error test-browser: pass options as key=value. Use make test-browser list=1)
+endif
 override export BROWSER_KEYS := $(strip $(foreach key,$(.VARIABLES),$(if $(filter command,$(origin $(key))),$(key))))
 ifneq ($(filter-out $(browser_options),$(BROWSER_KEYS)),)
 $(error test-browser: unknown parameter. Use make test-browser list=1)

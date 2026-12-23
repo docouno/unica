@@ -1,5 +1,6 @@
 import { once } from 'node:events';
 import { format } from 'node:util';
+import { isGeneratorObject } from 'node:util/types';
 import { chromium } from 'playwright-core';
 
 export async function bounded(operation, limit, message) {
@@ -50,7 +51,7 @@ export async function runScenario(
   const controller = new AbortController();
   const { signal } = controller;
   const observed = new WeakSet();
-  const contexts = new Set();
+  const cleanups = [];
   const errors = new Set();
   const pending = new Set();
   let rendering = Promise.resolve();
@@ -68,7 +69,9 @@ export async function runScenario(
       () => pending.delete(operation),
       (error) => {
         pending.delete(operation);
-        fail(error);
+        if (!signal.aborted || (error !== signal.reason && error?.cause !== signal.reason)) {
+          fail(error);
+        }
       },
     );
     return operation;
@@ -83,7 +86,7 @@ export async function runScenario(
   }
 
   browser.on('context', (context) => {
-    contexts.add(context);
+    cleanups.push(() => context.close());
     // A popup can receive its document and log errors before the page event.
     context.on('weberror', (event) => fail(event.error()));
     context.on('console', (message) => {
@@ -144,32 +147,45 @@ export async function runScenario(
       await page.locator('[data-browser-ready]').waitFor({ state: 'attached', timeout: 20000 });
     }
 
-    await item.run({
+    const result = await item.run({
       page,
       mount: (...args) => track(mount(...args)),
       renderFixture: render,
       origin,
       watchPage,
       signal,
+      onCleanup(close) {
+        signal.throwIfAborted();
+        cleanups.push(close);
+      },
     });
+    if (isGeneratorObject(result)) {
+      throw new Error('Scenario returned an unexecuted generator');
+    }
   }
 
-  async function cleanup(body) {
+  async function cleanup() {
     controller.abort();
-    const settled = Promise.allSettled([body, ...pending]);
-    const closed = await Promise.allSettled([...contexts].map((context) => context.close()));
-    await settled;
-    for (const outcome of closed) {
-      if (outcome.status === 'rejected') {
-        throw outcome.reason;
+    let failed = false;
+    const closing = cleanups.map(async (close) => {
+      try {
+        await close();
+      } catch (error) {
+        failed = true;
+        fail(error);
       }
+    });
+    await Promise.allSettled([...pending, ...closing]);
+    if (failed) {
+      throw new Error('Scenario cleanup failed');
     }
     if (!browser.isConnected() || browser.contexts().length) {
       throw new Error('Chromium disconnected or a context survived cleanup');
     }
   }
 
-  const body = runSignal.aborted ? Promise.resolve() : execute();
+  // Keep observing the body if the deadline wins the race.
+  const body = runSignal.aborted ? Promise.resolve() : track(execute());
   try {
     runSignal.throwIfAborted();
     const interrupted = once(runSignal, 'abort', { signal }).then(() => runSignal.throwIfAborted());
@@ -184,7 +200,7 @@ export async function runScenario(
     }
   }
   try {
-    await bounded(cleanup(body), 5000, 'Scenario cleanup timed out');
+    await bounded(cleanup(), 5000, 'Scenario cleanup timed out');
   } finally {
     await bounded(browser.close(), 5000, 'Browser connection did not close');
   }

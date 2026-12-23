@@ -1,5 +1,19 @@
 import assert from 'node:assert/strict';
 
+// Closing the page must also release a handler left waiting by a failed assertion.
+export function holdRoute(page, respond = (route) => route.continue()) {
+  const gate = Promise.withResolvers();
+  page.once('close', () => gate.resolve(false));
+  return {
+    async handle(route) {
+      if (await gate.promise) {
+        await respond(route);
+      }
+    },
+    release: () => gate.resolve(true),
+  };
+}
+
 export async function pressKeys(page, ...keys) {
   for (const key of keys) {
     await page.keyboard.press(key);

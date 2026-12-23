@@ -2,6 +2,7 @@
 import { EventEmitter } from 'node:events';
 import { afterEach, expect, it, vi } from 'vitest';
 import { chromium } from 'playwright-core';
+import { holdRoute } from './helpers.mjs';
 import { runScenario } from './scenario.mjs';
 
 vi.mock('playwright-core', () => ({ chromium: { connect: vi.fn() } }));
@@ -46,6 +47,26 @@ function harness() {
     run: (run) => runScenario(environment, { run }, (error) => errors.push(error.message)),
   };
 }
+
+it('fails a wrapper that returns a generator without running its body', async () => {
+  const { run, errors } = harness();
+  async function* scenario() {
+    yield 'never executed';
+  }
+  expect(await run(() => scenario())).toBe('failed');
+  expect(errors).toEqual(['Scenario returned an unexecuted generator']);
+});
+
+it('releases pending routes on page close without trying to respond', async () => {
+  const page = new EventEmitter();
+  const respond = vi.fn();
+  const gate = holdRoute(page, respond);
+  const waiting = [gate.handle('a'), gate.handle('b')];
+  page.emit('close');
+  gate.release();
+  await Promise.all(waiting);
+  expect(respond).not.toHaveBeenCalled();
+});
 
 it('reports the original failure and late events from additional pages until close', async () => {
   const { run, errors, client } = harness();
@@ -170,15 +191,61 @@ it('cancels a timed-out wait and closes only its own additional context', async 
   expect(await other).toBe('passed');
 });
 
-it('rejects a failed cleanup even after an ordinary failure', async () => {
+it('retains all cleanup errors even after an ordinary failure', async () => {
   const { run, errors, client } = harness();
   await expect(
-    run(() => {
+    run(({ onCleanup }) => {
       client.contexts()[0].close.mockRejectedValue(new Error('close failed'));
+      onCleanup(() => {
+        throw new Error('receiver close failed');
+      });
       throw new Error('assertion');
     }),
-  ).rejects.toThrow('close failed');
-  expect(errors).toContain('assertion');
+  ).rejects.toThrow('Scenario cleanup failed');
+  expect(errors).toEqual(['assertion', 'receiver close failed', 'close failed']);
+  expect(client.close).toHaveBeenCalledOnce();
+});
+
+it('keeps the connection until registered resources finish closing', async () => {
+  const { run, errors, client } = harness();
+  const started = Promise.withResolvers();
+  const finished = Promise.withResolvers();
+  const result = run(({ signal, onCleanup }) => {
+    onCleanup(() => {
+      started.resolve(signal.aborted);
+      return finished.promise;
+    });
+    throw new Error('assertion');
+  });
+  expect(await started.promise).toBe(true);
+  expect(client.close).not.toHaveBeenCalled();
+  finished.resolve();
+  expect(await result).toBe('failed');
+  expect(errors).toEqual(['assertion']);
+  expect(client.close).toHaveBeenCalledOnce();
+});
+
+it.each([false, true])('aborts on a resource close failure (timeout: %s)', async (timeout) => {
+  vi.useFakeTimers();
+  const { run, errors, client } = harness();
+  const result = run(async ({ onCleanup, signal }) => {
+    onCleanup(async () => {
+      throw new Error('receiver close failed');
+    });
+    if (timeout) {
+      await new Promise((resolve) => signal.addEventListener('abort', resolve, { once: true }));
+      throw new Error('late failure');
+    }
+  });
+  const failure = expect(result).rejects.toThrow('Scenario cleanup failed');
+  await vi.advanceTimersByTimeAsync(30001);
+  await failure;
+  expect(errors).toContain('receiver close failed');
+  if (timeout) {
+    expect(errors).toContain('Scenario timed out after 30000ms');
+    expect(errors).toContain('late failure');
+  }
+  expect(client.contexts()).toEqual([]);
   expect(client.close).toHaveBeenCalledOnce();
 });
 

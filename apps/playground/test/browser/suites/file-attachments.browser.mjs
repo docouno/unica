@@ -103,7 +103,7 @@ async function settle(page) {
 
 export default {
   'File attachments keep picker candidates separate and submit the original multipart bytes':
-    async ({ page, mount, signal }) => {
+    async ({ page, mount, signal, onCleanup }) => {
       await mount('file-attachments');
       const form = page.locator(root);
       assert.equal(await form.evaluate((owner) => owner.checkValidity()), false);
@@ -127,9 +127,10 @@ export default {
       await eventLog(page, 2);
       assert.equal(await form.evaluate((owner) => owner.checkValidity()), true);
 
-      const pending = page.waitForEvent('filechooser');
-      await picker(page).press('Space');
-      const replacement = await pending;
+      const [replacement] = await Promise.all([
+        page.waitForEvent('filechooser'),
+        picker(page).press('Space'),
+      ]);
       assert.deepEqual(await readEntries(form, 'schema'), [first]);
       await replacement.setFiles({
         name: 'wrong.txt',
@@ -157,42 +158,39 @@ export default {
       // Capture the native request at the receiving HTTP server. DevTools
       // request metadata can omit the contents of disk-backed multipart files.
       const receiver = createServer();
-      const disconnect = () => receiver.closeAllConnections();
-      signal.addEventListener('abort', disconnect, { once: true });
-      try {
-        receiver.listen(0, '127.0.0.1');
-        await once(receiver, 'listening', { signal });
-        const { port } = receiver.address();
-        await form.evaluate((owner, url) => {
-          owner.action = url;
-        }, `http://127.0.0.1:${port}/attachments`);
-        const [[message, reply]] = await Promise.all([
-          once(receiver, 'request', { signal }),
-          button(page, 'Submit attachments').click({ noWaitAfter: true }),
-        ]);
-        const chunks = [];
-        for await (const chunk of message) {
-          chunks.push(chunk);
-        }
-        reply.writeHead(200, { 'Content-Type': 'text/html' });
-        reply.end('<title>Receipt</title>');
-        assert.equal(message.method, 'POST');
-        const incoming = await new Response(Buffer.concat(chunks), {
-          headers: { 'Content-Type': message.headers['content-type'] },
-        }).formData();
-        assert.equal(incoming.get('schema').name, first.name);
-        assert.ok(
-          Buffer.from(await incoming.get('schema').arrayBuffer()).equals(Buffer.from(first.bytes)),
-        );
-        assert.equal(incoming.getAll('uploads')[0], 'same-name control');
-        assert.equal(await incoming.getAll('uploads')[1].text(), 'verified content');
-      } finally {
-        signal.removeEventListener('abort', disconnect);
-        await new Promise((resolve, reject) => {
-          receiver.close((error) => (error ? reject(error) : resolve()));
-          disconnect();
-        });
+      onCleanup(
+        () =>
+          new Promise((resolve, reject) => {
+            receiver.close((error) => (error ? reject(error) : resolve()));
+            receiver.closeAllConnections();
+          }),
+      );
+      receiver.listen(0, '127.0.0.1');
+      await once(receiver, 'listening', { signal });
+      const { port } = receiver.address();
+      await form.evaluate((owner, url) => {
+        owner.action = url;
+      }, `http://127.0.0.1:${port}/attachments`);
+      const [[message, reply]] = await Promise.all([
+        once(receiver, 'request', { signal }),
+        button(page, 'Submit attachments').click({ noWaitAfter: true }),
+      ]);
+      const chunks = [];
+      for await (const chunk of message) {
+        chunks.push(chunk);
       }
+      reply.writeHead(200, { 'Content-Type': 'text/html' });
+      reply.end('<title>Receipt</title>');
+      assert.equal(message.method, 'POST');
+      const incoming = await new Response(Buffer.concat(chunks), {
+        headers: { 'Content-Type': message.headers['content-type'] },
+      }).formData();
+      assert.equal(incoming.get('schema').name, first.name);
+      assert.ok(
+        Buffer.from(await incoming.get('schema').arrayBuffer()).equals(Buffer.from(first.bytes)),
+      );
+      assert.equal(incoming.getAll('uploads')[0], 'same-name control');
+      assert.equal(await incoming.getAll('uploads')[1].text(), 'verified content');
     },
 
   'File attachments admit mixed batches, count raw entries and settle controlled feedback at commit':

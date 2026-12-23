@@ -11,13 +11,33 @@ cache=$2
 image=$3
 shift 3
 
+# An operand such as the file in "-W list=1" cannot prove that a filter
+# was passed explicitly. GNU Make accepts short clusters and long prefixes.
+takes_operand() {
+  local option
+  [[ $1 =~ ^-[^-CEfIoW]*[CEfIoW]$ ]] && return 0
+  [[ $1 == --?* ]] || return 1
+  for option in --directory --eval --file --makefile --include-dir --old-file \
+                --assume-old --what-if --new-file --assume-new --jobserver-auth --jobserver-fds; do
+    [[ $option == "$1"* ]] && return 0
+  done
+  return 1
+}
+
 # GNU Make drops leading whitespace and collapses repeated assignments.
 # Reject ambiguous or inherited filters before passing anything to Docker.
 mapfile -d '' -t argv < "/proc/$PPID/cmdline" || fail 'cannot verify Make arguments in procfs'
 (( ${#argv[@]} >= 2 )) || fail 'cannot verify Make arguments in procfs'
 options=()
 seen=' '
-for arg in "${argv[@]:1}"; do
+for ((i = 1; i < ${#argv[@]}; ++i)); do
+  arg=${argv[i]}
+  if takes_operand "$arg"; then
+    (( ++i ))
+    [[ ${argv[i]-} != *=* ]] ||
+      fail 'ambiguous option operand. Pass filters directly with make test-browser list=1'
+    continue
+  fi
   [[ $arg == -* || $arg != *=* ]] && continue
   key=${arg%%=*}
   [[ $key =~ ^[a-z]+$ && " $BROWSER_KEYS " == *" $key "* && $seen != *" $key "* ]] ||

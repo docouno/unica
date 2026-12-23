@@ -35,17 +35,17 @@ Vite serves current UI source and CSS over container loopback. The run needs nei
 
 On the first client request the runner groups the JavaScript behind the main UI entry in memory. Public and direct imports share the same module instances. React stays external to this bundle. Vite still handles CSS, inline styles, imports with queries, late Workbench resources and server rendering. The runner discards its temporary files and in-memory graph at the end of the command.
 
-The client dependency optimizer reads named icon imports from playground sources and browser fixtures on each run. It uses the installed Phosphor package and keeps the full entries for namespace imports, dynamic imports and re-exports. No icon list needs to be maintained.
+The client dependency optimizer reads named icon imports from playground sources, shared browser modules and fixtures on each run. It uses the installed Phosphor package and keeps the full entries for namespace imports, dynamic imports and re-exports. No icon list needs to be maintained.
 
 Each scenario gets a fresh Playwright connection and browser context. The runner schedules up to two cases at once in a single Chromium process when it can confirm Linux cgroup v2 quotas of at least 8 CPUs and 16 GiB. Lower or unconfirmed limits select one worker. Use `workers=1` for serial diagnostics without changing the selection. An explicit `workers=2` requires the same confirmed limits. Other values fail. With [heavy CPU throttling](verification-benchmarks.md#lower-cpu-limits), the first fixture can time out even with a single worker.
 
-The 30-second budget starts when a scenario takes a slot. The primary page allows 5 seconds for actions, 10 seconds for navigation and 20 seconds to reach fixture readiness. Release resources you create and use the provided `signal` to cancel Node waits when a scenario ends. The slot stays occupied through cleanup. If the runner cannot finish cleanup, it stops the queue and reports an incomplete run.
+The 30-second budget starts when a scenario takes a slot. The primary page allows 5 seconds for actions, 10 seconds for navigation and 20 seconds to reach fixture readiness. The slot stays occupied through cleanup. If the runner cannot finish cleanup, it stops the queue and reports an incomplete run.
 
 ## Add a scenario
 
 Add a React default export under `apps/playground/test/browser/fixtures/`. Import shipped components from `@docouno/unica`. Fixtures that need private UI internals can live under `packages/ui/test/browser/` and be re-exported from the playground fixture directory.
 
-Export a map of scenario names to async functions in a `*.browser.mjs` file under `apps/playground/test/browser/suites/`. For example, add `focus.browser.mjs` next to the other suites to use the existing `native` fixture.
+Export a map of scenario names to async functions in a `*.browser.mjs` file under `apps/playground/test/browser/suites/`. Use single-line suite paths and names without leading whitespace so the printed commands round-trip through Make. Discovery rejects generator functions. For example, add `focus.browser.mjs` next to the other suites to use the existing `native` fixture.
 
 ```js
 import { assertFocused, pressKeys } from '../helpers.mjs';
@@ -64,6 +64,8 @@ export default {
 Scenarios that exercise a public workbench route receive the loopback `origin`. Open the route with `page.goto(new URL('/?item=select&tab=states', origin).href)`. Create extra contexts through `page.context().browser()` so the runner owns their cleanup. It watches pages on that connection for uncaught errors, console errors and HTTP responses with status 400 or above. You can also call `watchPage(await context.newPage())` before navigation. Registering the same page twice is safe.
 
 This includes tabs created by modified clicks. Give application links a valid destination within the test. For example, the [pagination suite](../apps/playground/test/browser/suites/pagination.browser.mjs) provides a local response for a results URL that replaces the fixture query string.
+
+Start an event wait and its triggering action together with `Promise.all` so both rejections have a handler. Use [`holdRoute`](../apps/playground/test/browser/helpers.mjs) for delayed responses and the scenario's `signal` to cancel Node waits. Register owned resources with `onCleanup` as soon as you create them. The runner aborts the signal and awaits each cleanup alongside browser context closure, including after a timeout. See the [file attachment receiver](../apps/playground/test/browser/suites/file-attachments.browser.mjs) for an example.
 
 The helpers expose viewport hit-testing, bounding boxes with an optional tolerance, and native form submission and reset. `submitForm` captures ordered FormData entries on the native form's `submit` event and cancels navigation. Entries include repeated names, the clicked submitter, and file metadata. See the [native scenarios](../apps/playground/test/browser/suites/native.browser.mjs) for complete examples.
 

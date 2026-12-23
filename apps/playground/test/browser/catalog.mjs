@@ -2,9 +2,15 @@ import assert from 'node:assert/strict';
 import { globSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { isGeneratorFunction } from 'node:util/types';
 
 export function identity({ suite, name }) {
   return JSON.stringify([suite, name]);
+}
+
+// Make strips leading whitespace. Each command must fit on one line of LIST.
+function addressable(value) {
+  return value && value === value.trimStart() && !value.includes('\0') && !/[\r\n]/u.test(value);
 }
 
 export async function discover(directory = join(import.meta.dirname, 'suites')) {
@@ -14,13 +20,16 @@ export async function discover(directory = join(import.meta.dirname, 'suites')) 
     const suite = file.slice(0, -'.browser.mjs'.length);
     const { default: tests } = await import(pathToFileURL(join(directory, file)).href);
     assert.ok(
-      suite && tests && typeof tests === 'object' && !Array.isArray(tests),
+      addressable(suite) && tests && typeof tests === 'object' && !Array.isArray(tests),
       `Invalid browser suite: ${file}`,
     );
     const entries = Object.entries(tests);
     assert.ok(entries.length, `Empty browser suite: ${file}`);
     for (const [name, run] of entries) {
-      assert.ok(name.trim() && typeof run === 'function', `Invalid scenario: ${file} / ${name}`);
+      assert.ok(
+        addressable(name) && typeof run === 'function' && !isGeneratorFunction(run),
+        `Invalid scenario: ${file} / ${JSON.stringify(name)}`,
+      );
       const item = { suite, name, run };
       const key = identity(item);
       assert.ok(!keys.has(key), `Duplicate scenario: ${key}`);

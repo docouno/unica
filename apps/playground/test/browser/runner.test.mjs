@@ -50,18 +50,39 @@ describe('browser catalog', () => {
     }
   });
 
-  it.each(['{}', 'null', '[]', '{ "": () => {} }', '{ broken: 10 }'])(
-    'rejects malformed or empty exports (%s)',
-    async (source) => {
-      const directory = mkdtempSync(join(tmpdir(), 'runner-test-'));
-      try {
-        writeFileSync(join(directory, 'missing.browser.mjs'), `export default ${source};`);
-        await expect(discover(directory)).rejects.toThrow(/Invalid|Empty/);
-      } finally {
-        rmSync(directory, { recursive: true, force: true });
-      }
-    },
-  );
+  it.each([
+    '{}',
+    'null',
+    '[]',
+    '{ "": () => {} }',
+    '{ " leading": async () => {} }',
+    '{ "two\\nlines": async () => {} }',
+    '{ "null\\0byte": async () => {} }',
+    '{ broken: 10 }',
+    '{ *broken() {} }',
+    '{ async *broken() {} }',
+  ])('rejects malformed or empty exports (%s)', async (source) => {
+    const directory = mkdtempSync(join(tmpdir(), 'runner-test-'));
+    try {
+      writeFileSync(join(directory, 'missing.browser.mjs'), `export default ${source};`);
+      await expect(discover(directory)).rejects.toThrow(/Invalid|Empty/);
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
+  it('rejects suite paths that cannot be passed literally to Make', async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'runner-test-'));
+    try {
+      writeFileSync(
+        join(directory, ' leading.browser.mjs'),
+        'export default { ok: async () => {} };',
+      );
+      await expect(discover(directory)).rejects.toThrow(/Invalid browser suite/);
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
 
   it('selects by literal identity and quotes a runnable command', () => {
     expect(select(cases, { suite: 'one', scenario: first.name }).cases).toEqual([first]);

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { mkdirSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
 import { iconDependencies } from './icon-deps.mjs';
@@ -9,12 +9,13 @@ import { iconDependencies } from './icon-deps.mjs';
 const pkg = '@phosphor-icons/react';
 const client = fileURLToPath(import.meta.resolve(pkg));
 
-function options(code) {
+function options(code, file = 'src/view.tsx') {
   const temp = mkdtempSync(join(tmpdir(), 'icon-test-'));
   try {
     const root = join(temp, 'apps', 'playground');
-    mkdirSync(join(root, 'src'), { recursive: true });
-    writeFileSync(join(root, 'src/view.tsx'), code);
+    const path = join(root, file);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, code);
     return iconDependencies(root);
   } finally {
     rmSync(temp, { recursive: true, force: true });
@@ -33,6 +34,15 @@ it('keeps named imports from different icon entries separate, including aliases'
     'export { CopyIcon }',
   );
   expect(plugin.load('/unrelated')).toBeUndefined();
+});
+
+it('includes shared browser client modules outside the fixture directory', () => {
+  const file = 'test/browser/button-glyph.tsx';
+  const result = options("import { AcornIcon } from '@phosphor-icons/react'", file);
+  expect(result.rolldownOptions.plugins[0].load(client)).toContain('export { AcornIcon }');
+  expect(options("import * as Icons from '@phosphor-icons/react'", file)).toEqual({
+    include: [pkg, pkg + '/ssr'],
+  });
 });
 
 it.each([

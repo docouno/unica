@@ -393,9 +393,7 @@ export default {
       base.target = '_blank';
       document.head.append(base);
     });
-    const popupPromise = page.waitForEvent('popup');
-    await route.click();
-    const external = await popupPromise;
+    const [external] = await Promise.all([page.waitForEvent('popup'), route.click()]);
     assert.equal(await page.getByTestId('changes').textContent(), '');
     await external.close();
     await page.evaluate(() => document.querySelector('base').remove());

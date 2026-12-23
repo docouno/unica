@@ -12,10 +12,10 @@ export function iconDependencies(root) {
   const include = [icons, icons + '/ssr'];
   const names = new Map(include.map((key) => [key, new Set()]));
   const files = globSync(
-    ['src', 'test/browser/fixtures', '../../packages/ui/test/browser'].map(
+    ['src', 'test/browser', '../../packages/ui/test/browser'].map(
       (dir) => dir + '/**/*.{js,mjs,jsx,ts,tsx}',
     ),
-    { cwd: root },
+    { cwd: root, exclude: ['test/browser/suites/**', 'test/browser/**/*.test.mjs'] },
   );
   for (const file of files) {
     const source = readFileSync(resolve(root, file), 'utf8');

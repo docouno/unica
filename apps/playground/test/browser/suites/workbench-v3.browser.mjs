@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
-import { assertFocused } from '../helpers.mjs';
+import { assertFocused, holdRoute } from '../helpers.mjs';
 
 async function navigate(page, params) {
   await page.evaluate((nextParams) => {
@@ -16,17 +16,14 @@ async function navigate(page, params) {
 }
 
 async function holdMarkdown(page, item) {
-  const gate = Promise.withResolvers();
+  const gate = holdRoute(page);
   const match = (url) => url.pathname.endsWith('/' + item + '.md');
-  await page.route(match, async (route) => {
-    await gate.promise;
-    await route.continue();
-  });
+  await page.route(match, gate.handle);
   return async () => {
     const finished = page.waitForEvent('requestfinished', (request) =>
       match(new URL(request.url())),
     );
-    gate.resolve();
+    gate.release();
     await finished;
     await page.unroute(match);
   };
@@ -406,11 +403,8 @@ export default {
       const heading = page.getByRole('heading', { name: 'Native geometry', exact: true });
       const preview = (url) => url.pathname.endsWith('/jsxPreview.tsx');
       for (const move of [false, true]) {
-        const format = Promise.withResolvers();
-        await page.route(preview, async (route) => {
-          await format.promise;
-          await route.continue();
-        });
+        const format = holdRoute(page);
+        await page.route(preview, format.handle);
         await page.goto(address.href, { waitUntil: 'commit' });
         await heading.waitFor({ timeout: 30_000 });
         await assertFocused(heading);
@@ -420,7 +414,7 @@ export default {
           await page.keyboard.type('in');
           await assertFocused(search);
         }
-        format.resolve();
+        format.release();
         await page.locator('#wb-usage-quick-start pre:not([data-wb-pending])').waitFor();
         if (move) {
           const search = page.getByRole('searchbox', { name: 'Search components and scenes' });
@@ -446,12 +440,11 @@ export default {
     origin,
   }) => {
     await page.setViewportSize({ width: 1440, height: 950 });
-    const inter = Promise.withResolvers();
-    const mono = Promise.withResolvers();
-    await page.route(/\.woff2(?:\?|$)/, async (route) => {
-      await (route.request().url().includes('inter-latin') ? inter : mono).promise;
-      await route.continue();
-    });
+    const inter = holdRoute(page);
+    const mono = holdRoute(page);
+    await page.route(/\.woff2(?:\?|$)/, (route) =>
+      (route.request().url().includes('inter-latin') ? inter : mono).handle(route),
+    );
     const source = new URL('/?item=listbox&tab=usage&scale=120&dir=rtl', origin);
     await page.goto(source.href, { waitUntil: 'commit' });
     const link = page.getByRole('link', { name: 'native scrollbar treatment', exact: true });
@@ -462,7 +455,7 @@ export default {
     await page.locator('#wb-usage-quick-start pre:not([data-wb-pending])').waitFor();
     await assertFocused(heading);
     assert.equal(await page.evaluate(() => document.fonts.status), 'loading');
-    inter.resolve();
+    inter.release();
     await page.evaluate(async () => {
       await document.fonts.load('14px "Inter Variable"');
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
@@ -473,7 +466,7 @@ export default {
       interim && interim.y >= 0 && interim.y + interim.height <= 950,
       JSON.stringify(interim),
     );
-    mono.resolve();
+    mono.release();
     await page.locator('html[data-wb-ready="1"]').waitFor();
     const box = await heading.boundingBox();
     assert.ok(box && box.y >= 0 && box.y + box.height <= 950, JSON.stringify(box));
@@ -2284,14 +2277,8 @@ export default {
     await page.locator('html[data-wb-ready="1"]').waitFor({ state: 'attached', timeout: 20_000 });
 
     const font = '**/inter-latin-wght-italic.woff2';
-    let releaseFont;
-    const fontGate = new Promise((resolve) => {
-      releaseFont = resolve;
-    });
-    await page.route(font, async (route) => {
-      await fontGate;
-      await route.continue();
-    });
+    const fontGate = holdRoute(page);
+    await page.route(font, fontGate.handle);
 
     const board = page.locator('[data-wb-block="glyphs"] .wb-artboard');
     const link = board.getByRole('link', { name: 'Writing for Web Accessibility' });
@@ -2299,23 +2286,24 @@ export default {
     const label = outline.locator('[data-wb-bounds-label]');
     let fallbackWidth;
     try {
-      const requested = page.waitForRequest(font, { timeout: 20_000 });
-      await navigate(page, {
-        item: 'link',
-        tab: 'states',
-        block: 'glyphs',
-        family: 'frost',
-        scheme: 'light',
-        vp: '360',
-        dir: 'rtl',
-        scale: '120',
-        bounds: '1',
-      });
-      await requested;
+      await Promise.all([
+        page.waitForRequest(font, { timeout: 20_000 }),
+        navigate(page, {
+          item: 'link',
+          tab: 'states',
+          block: 'glyphs',
+          family: 'frost',
+          scheme: 'light',
+          vp: '360',
+          dir: 'rtl',
+          scale: '120',
+          bounds: '1',
+        }),
+      ]);
       await label.waitFor({ timeout: 20_000 });
       fallbackWidth = await link.evaluate((node) => node.offsetWidth);
     } finally {
-      releaseFont();
+      fontGate.release();
     }
 
     await page.evaluate(() => document.fonts.ready);
