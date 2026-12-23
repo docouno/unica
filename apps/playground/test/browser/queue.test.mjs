@@ -3,19 +3,23 @@ import { expect, it } from 'vitest';
 import { identity } from './catalog.mjs';
 import { reservations, schedule, workerCount } from './queue.mjs';
 
-const cases = ['one', 'two', 'render', 'three', 'clipboard', 'four'].map((name) => ({
-  suite: 'sample',
-  name,
-}));
+const cases = ['one', 'two', 'render', 'three', 'clipboard', 'four', 'timing', 'five'].map(
+  (name) => ({
+    suite: 'sample',
+    name,
+  }),
+);
 const resources = new Map([
   [identity(cases[2]), 'ssr'],
   [identity(cases[4]), 'clipboard'],
+  [identity(cases[6]), 'timing'],
 ]);
 
 it('rejects stale and duplicate reservations before scheduling', () => {
   const ssr = [['sample', 'render']];
   const clipboard = [['sample', 'clipboard']];
-  expect(reservations(cases, { ssr, clipboard })).toEqual(resources);
+  const timing = [['sample', 'timing']];
+  expect(reservations(cases, { ssr, clipboard, timing })).toEqual(resources);
   expect(() => reservations(cases.slice(0, 3), { ssr, clipboard })).toThrow(/Stale/);
   expect(() => reservations(cases, { ssr, clipboard: ssr })).toThrow(/Duplicate/);
 });
@@ -47,8 +51,8 @@ it('waits for cleanup on both sides of each exclusive interval', async () => {
       if (resources.has(identity(item))) {
         expect(active.size).toBe(0);
       }
-      expect(active.has('render') || active.has('clipboard')).toBe(false);
-      active.add(item.name);
+      expect([...active].some((other) => resources.has(identity(other)))).toBe(false);
+      active.add(item);
       started.push(item.name);
       if (item.name === 'one') {
         await first.promise;
@@ -60,7 +64,7 @@ it('waits for cleanup on both sides of each exclusive interval', async () => {
         beganRendering.resolve();
         await release.promise;
       }
-      active.delete(item.name);
+      active.delete(item);
     },
   );
   await second.promise;

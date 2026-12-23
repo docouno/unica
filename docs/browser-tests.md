@@ -77,3 +77,5 @@ Register the exact `[suite, name]` pair in [exclusive.mjs](../apps/playground/te
 - Use `clipboard` when reading or writing the real clipboard, including keyboard shortcuts and copy buttons. A middle click on a control or a link without an address can also trigger a native paste on Linux. Prepare any content you expect to paste in the scenario itself.
 
 These scenarios run alone through cleanup. If both resources apply, register the case once under `ssr` so it also has permission to render. Update reservations when renaming or deleting a case. Discovery rejects stale and duplicate reservations.
+
+The `timing` entry isolates one nested Dialog focus check. A parallel neighbor made its [existing race](verification-benchmarks.md#intermittent-cases) more frequent. The scenario keeps the same actions, assertions and time limits.
