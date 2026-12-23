@@ -1,8 +1,8 @@
 # Verification measurements
 
-For daily commands, see [Verification](verification.md). The [comparison](#reproduce-the-comparison) keeps product sources, host and quotas fixed. **Baseline** is the original runner at `528e36f`. **Updated** is the runner at `6a4d4d8`.
+For daily commands, see [Verification](verification.md). The [comparison](#reproduce-the-comparison) keeps product sources, host and quotas fixed. **Baseline** is the original runner at `528e36f`. **Updated** is the runner at `bc5f3a4`.
 
-Three intermediate versions show where failures occurred. `b9f466c` included source delivery, concurrency and diagnostics. `7620c32` tightened discovery, cleanup and icon import handling. `aa68b0d` isolated one [Dialog focus check](#intermittent-cases). The updated runner also rejects ambiguous selectors and scenarios that return a value, including uncalled test factories.
+[Earlier runs](#intermediate-measurements) include the intermediate versions and their failures.
 
 Pairs show **elapsed seconds / CPU seconds** unless labeled otherwise. Command times include Make startup, preflight, containers and cleanup. Peak memory is a [sampled estimate](#resource-accounting) of proportional set size (PSS).
 
@@ -10,7 +10,9 @@ Pairs show **elapsed seconds / CPU seconds** unless labeled otherwise. Command t
 
 ## Full Chromium
 
-The updated `make test-browser` ran **3.68–3.83× faster cold and 3.62–3.87× faster warm**. CPU use fell 57.0–57.8% cold and 55.4–59.6% warm. Peak sampled PSS ranged from 12.5% lower to 5.0% higher. Each speedup divides the baseline time by the updated time. The ranges compare every updated run with both baseline runs in the same cache state.
+The updated `make test-browser` ran **3.32–3.68× faster cold and 3.41–3.74× faster warm**. CPU use fell 52.0–56.3% cold and 52.6–58.6% warm. Peak sampled PSS ranged from 9.3% lower to 10.3% higher. Each speedup divides the baseline time by the updated time. The ranges compare every updated run with both baseline runs in the same cache state.
+
+**Cold** is the first run in a fresh, prepared checkout without local results or build products. **Warm** repeats on unchanged inputs. Each browser invocation starts Chromium and Vite with a new temporary directory. Each case gets a fresh context. OS caches can persist. Visual captures also retain their own Vite cache.
 
 | Checkout | Run | Elapsed s | CPU s | Peak PSS MiB | Case p90 s | Failures |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -18,38 +20,24 @@ The updated `make test-browser` ran **3.68–3.83× faster cold and 3.62–3.87�
 | Baseline 1 | warm | 3,904.2 | 7,515.2 | 2,738 | 6.64 | — |
 | Baseline 2 | cold | 3,982.5 | 7,781.3 | 2,995 | 6.72 | — |
 | Baseline 2 | warm | 4,159.1 | 8,240.6 | 2,958 | 6.91 | — |
-| `b9f466c` 1 | cold | 1,155.6 | 3,592.2 | 3,019 | 3.23 | FloatingToolbar, Tooltip |
-| `b9f466c` 1 | warm | 1,160.2 | 3,584.8 | 3,000 | 3.26 | Toast |
-| `b9f466c` 2 | cold | 1,171.2 | 3,666.8 | 3,092 | 3.23 | — |
-| `b9f466c` 2 | warm | 1,162.8 | 3,618.3 | 2,994 | 3.38 | — |
-| `7620c32` 1 | cold | 1,111.5 | 3,425.3 | 2,572 | 3.11 | — |
-| `7620c32` 1 | warm | 1,152.3 | 3,564.6 | 2,432 | 3.27 | — |
-| `7620c32` 2 | cold | 1,163.8 | 3,602.7 | 2,529 | 3.26 | — |
-| `7620c32` 2 | warm | 1,125.0 | 3,518.8 | 2,703 | 3.24 | — |
-| `aa68b0d` 1 | cold | 1,168.4 | 3,630.4 | 2,512 | 3.30 | — |
-| `aa68b0d` 1 | warm | 1,177.3 | 3,649.1 | 2,568 | 3.29 | — |
-| `aa68b0d` 2 | cold | 1,136.9 | 3,536.0 | 2,678 | 3.30 | Tooltip |
-| `aa68b0d` 2 | warm | 1,133.4 | 3,505.2 | 2,687 | 3.23 | — |
-| Updated 1 | cold | 1,083.5 | 3,347.5 | 2,836 | 3.06 | — |
-| Updated 1 | warm | 1,079.2 | 3,353.0 | 2,803 | 3.14 | — |
-| Updated 2 | cold | 1,068.6 | 3,335.5 | 2,744 | 3.16 | — |
-| Updated 2 | warm | 1,075.5 | 3,325.4 | 2,589 | 3.02 | — |
+| Updated 1 | cold | 1,112.2 | 3,454.3 | 2,716 | 3.21 | — |
+| Updated 1 | warm | 1,110.8 | 3,415.0 | 2,972 | 3.19 | — |
+| Updated 2 | cold | 1,198.7 | 3,737.2 | 2,882 | 3.43 | — |
+| Updated 2 | warm | 1,146.6 | 3,560.6 | 3,021 | 3.22 | — |
 
 Case p90 is the 90th percentile of the durations printed by each runner. The elapsed and CPU totals cover the entire invocation.
 
-Each command ran the same 1,211 scenarios in 119 suites exactly once. All four optimized versions matched the independently expanded catalog in `list=1` and in start order, including all eight `styles` cases and their six generated names. Every start had one result. There were no skips, cancellations, automatic retries or infrastructure errors.
+Each command ran the same 1,211 scenarios in 119 suites exactly once. The updated runner and all four [intermediate versions](#intermediate-measurements) matched the independently expanded catalog in `list=1` and in start order, including all eight `styles` cases and their six generated names. Every start had one result. There were no skips, cancellations, automatic retries or infrastructure errors.
 
-All four baseline commands passed (0 failures in 4,844 attempts). The runner at `b9f466c` reported three failures in 4,844 attempts (0.062%). Two waits timed out and one assertion failed. Both commands in its first checkout failed. We investigated the [intermittent cases](#intermittent-cases), replayed each report explicitly and ran a second cold and warm pair on **both** revisions in new checkouts. All four of these commands passed.
+All four commands passed on both the baseline and the updated runner (4,844/4,844 cases each). The sample is too small to establish a change in failure rate.
 
-We repeated both pairs after each subsequent change. The four regular runs at `7620c32` passed. A [separate probe](#observing-shared-state) exposed a timing issue when a second case ran concurrently. The runner at `aa68b0d` passed three of four full commands. Tooltip failed once in 4,844 first attempts (0.021%). Four explicit replays on unchanged inputs passed. The failure report stayed unchanged.
+The runner at `b9f466c` reported three failures in 4,844 attempts (0.062%). Two waits timed out and one assertion failed. Both commands in its first checkout failed. We investigated the [intermittent cases](#intermittent-cases), replayed each report explicitly and ran a second cold and warm pair on **both** revisions in new checkouts. All four of these commands passed.
 
-All four commands on the updated runner passed (4,844/4,844). The sample is too small to establish a change in failure rate.
-
-**Cold** is the first run in a fresh, prepared checkout without local results or build products. **Warm** repeats on unchanged inputs. Each browser invocation starts Chromium and Vite with a new temporary directory. Each case gets a fresh context. OS caches can persist. Visual captures also retain their own Vite cache.
+We repeated both pairs after each subsequent change. The four regular runs at `7620c32` and the four at `6a4d4d8` passed. A [separate probe](#observing-shared-state) exposed a timing issue when a second case ran concurrently. The runner at `aa68b0d` passed three of four full commands. Tooltip failed once in 4,844 first attempts (0.021%). Four explicit replays on unchanged inputs passed. The failure report stayed unchanged.
 
 ### Short runs and worker count
 
-On the eight-CPU host both commands finished in under 11 seconds on the updated runner.
+On the eight-CPU host the updated runner finished each of the two commands below in under 11 seconds on all four attempts. Listing all 1,211 cases took 2.2 seconds.
 
 ```sh
 make test-browser scenario='Mounts fixtures that have no visible content'
@@ -58,56 +46,52 @@ make test-browser suite=workspace-navigation
 
 The old command always ran the full catalog. Its short timings require the [diagnostic selector](#catalog-and-diagnostic-sample). Every selection executed exactly the requested cases. Repeats show the median and range of three commands. Memory is first and median repeat peak PSS.
 
-The first two replay rows use the two failed runs on `b9f466c`. Dialog covers an [instrumented pass](#observing-shared-state) on `7620c32`. We replayed Pagination after a repair. All other replays used unchanged inputs.
+The first two replay rows use the failed runs on `b9f466c`. Dialog covers an [instrumented pass](#observing-shared-state) on `7620c32`. We replayed Pagination after a repair. The other replay rows in this table used unchanged inputs.
 
 | Check | First s / CPU s | Repeat s (range) | Repeat CPU s (range) | Peak MiB first / repeat |
 | --- | --- | --- | --- | --- |
 | Baseline, one | 9.7 / 32.5 | 7.3 (7.3–9.2) | 23.5 (23.5–29.3) | 1,387 / 1,453 |
-| `b9f466c`, one | 10.1 / 30.0 | 7.7 (7.5–8.3) | 24.8 (24.7–27.5) | 1,639 / 1,644 |
-| `7620c32`, one | 7.7 / 26.7 | 6.6 (6.6–7.2) | 19.2 (18.9–24.6) | 1,474 / 1,539 |
-| `aa68b0d`, one | 7.4 / 24.7 | 6.9 (6.8–7.0) | 22.0 (19.6–22.6) | 1,625 / 1,615 |
-| Updated, one | 7.4 / 26.9 | 7.5 (7.3–8.2) | 26.5 (24.0–27.1) | 1,398 / 1,401 |
+| Updated, one | 7.4 / 23.8 | 7.4 (7.3–7.6) | 23.5 (22.9–24.4) | 1,624 / 1,686 |
 | Baseline, seven | 14.9 / 44.4 | 16.2 (14.8–17.7) | 47.2 (43.5–51.5) | 1,608 / 1,634 |
-| `b9f466c`, seven | 9.7 / 28.8 | 10.2 (10.2–12.0) | 32.1 (31.7–36.3) | 1,809 / 1,803 |
-| `7620c32`, seven | 10.8 / 29.4 | 9.6 (9.5–12.5) | 28.4 (28.2–37.7) | 1,669 / 1,663 |
-| `aa68b0d`, seven | 9.6 / 28.9 | 10.0 (9.5–10.4) | 30.3 (28.6–31.7) | 1,738 / 1,733 |
-| Updated, seven | 10.1 / 31.8 | 10.2 (9.6–10.3) | 32.0 (29.0–35.3) | 1,553 / 1,533 |
+| Updated, seven | 10.8 / 31.8 | 10.6 (10.4–10.7) | 32.1 (32.0–33.6) | 1,802 / 1,849 |
+| Updated, 72 | 126.1 / 499.5 | 150.7 (136.6–157.3) | 590.8 (537.1–594.2) | 2,580 / 2,548 |
 | Replay Toolbar + Tooltip | 9.0 / 25.8 | 9.0 (8.8–9.3) | 25.8 (24.2–26.1) | 1,755 / 1,755 |
 | Replay Toast | 7.6 / 24.0 | 7.8 (7.3–8.3) | 25.9 (22.7–28.3) | 1,640 / 1,681 |
 | Replay Dialog | 13.1 / 33.7 | 10.7 (8.1–13.0) | 30.0 (25.1–34.0) | 1,776 / 1,781 |
 | Replay Tooltip (`aa68b0d`) | 9.5 / 27.0 | 8.7 (8.5–9.0) | 22.3 (22.0–23.5) | 1,503 / 1,562 |
 | Pilot replay, Pagination | 7.4 / 23.4 | 10.0 (9.8–10.5) | 25.7 (25.3–26.7) | 1,493 / 1,454 |
-| `b9f466c`, 72 | 141.2 / 566.5 | 142.7 (138.1–152.2) | 567.5 (545.7–590.9) | 2,345 / 2,291 |
-| `7620c32`, 72 | 122.3 / 481.7 | 130.9 (122.8–133.7) | 517.2 (481.6–519.2) | 2,476 / 2,523 |
-| `aa68b0d`, 72 | 131.8 / 519.1 | 127.2 (125.5–132.5) | 496.6 (495.0–524.1) | 2,572 / 2,582 |
-| Updated, 72 | 123.8 / 492.3 | 129.6 (129.2–130.7) | 514.2 (510.4–519.8) | 2,310 / 2,338 |
 
-Each row represents four successful invocations. The largest suite, `make test-browser suite=workbench-v3`, selected exactly 72 cases in each run. Its 129.6 s median on the updated runner illustrates why a one-minute goal applies to a single case or a small group. On one case the new and old diagnostic timings were close. Make now provides this selection directly.
+Each row represents four successful invocations. The largest suite, `make test-browser suite=workbench-v3`, selected exactly 72 cases in each run. Its 150.7 s median on the updated runner illustrates why a one-minute goal applies to a single case or a small group. On one case the new and old diagnostic timings were close. Make now provides this selection directly.
 
-We selected the worker limit on a fixed sample including SSR, clipboard, Workbench and fixture tests. The pilot added icon optimization to UI grouping. We repeated the comparison after [improving popup and server error reporting](#observing-shared-state), after isolating Dialog and after the final changes. Four workers were a diagnostic experiment. The supported settings are one and two.
+We selected the worker limit on a fixed sample including SSR, clipboard, Workbench and fixture tests. The pilot added icon optimization to UI grouping. We repeated the comparison after [improving popup and server error reporting](#observing-shared-state), after isolating Dialog and after each subsequent change. Four workers were a diagnostic experiment. The supported settings are one and two.
 
 | Mixed sample (45) | First s / CPU s | Repeat s (range) | Repeat CPU s (range) | Peak MiB first / repeat |
 | --- | --- | --- | --- | --- |
 | Baseline | 133.7 / 284.8 | 144.7 (142.8–151.9) | 330.1 (312.4–342.9) | 2,448 / 2,465 |
+| Updated, 1 worker | 88.7 / 178.3 | 85.8 (84.8–87.0) | 169.4 (169.2–177.9) | 2,135 / 2,064 |
+| Updated, 2 workers | 70.3 / 179.5 | 70.3 (62.1–74.8) | 184.3 (153.7–189.2) | 2,121 / 2,091 |
+| Updated, 4 workers | 58.1 / 162.0 | 58.0 (56.1–59.7) | 163.1 (160.8–165.5) | 2,238 / 2,284 |
 | UI grouping only | 122.1 / 223.4 | 121.0 (113.8–125.9) | 216.6 (202.3–231.2) | 2,339 / 2,397 |
 | Pilot, 1 worker | 93.9 / 194.6 | 80.0 (76.5–80.0) | 157.5 (149.3–158.5) | 2,069 / 1,981 |
 | Pilot, 2 workers | 64.7 / 168.1 | 71.6 (61.0–73.3) | 186.3 (153.3–191.7) | 2,066 / 2,073 |
 | Pilot, 4 workers | 63.5 / 180.9 | 69.8 (57.7–73.9) | 190.2 (166.0–205.5) | 2,232 / 2,240 |
-| `b9f466c`, 1 worker | 81.9 / 164.3 | 83.6 (81.0–95.3) | 171.2 (167.8–198.8) | 1,833 / 1,899 |
-| `b9f466c`, 2 workers | 64.9 / 168.9 | 67.4 (65.1–77.7) | 170.7 (165.5–205.6) | 1,893 / 1,944 |
-| `b9f466c`, 4 workers | 60.4 / 173.0 | 69.9 (69.9–73.0) | 202.4 (201.3–209.5) | 2,079 / 2,118 |
-| `aa68b0d`, 1 worker | 76.3 / 159.7 | 77.6 (76.3–78.9) | 154.4 (150.3–158.6) | 1,888 / 1,879 |
-| `aa68b0d`, 2 workers | 61.1 / 155.8 | 60.5 (57.9–61.9) | 157.9 (149.8–160.6) | 1,922 / 1,920 |
-| `aa68b0d`, 4 workers | 54.7 / 154.4 | 56.1 (55.6–56.1) | 155.1 (152.9–157.3) | 2,074 / 2,102 |
-| Updated, 1 worker | 78.3 / 162.0 | 78.8 (77.4–79.0) | 154.2 (152.0–156.6) | 2,061 / 2,048 |
-| Updated, 2 workers | 60.7 / 154.3 | 58.9 (58.4–64.0) | 151.4 (149.3–168.9) | 2,091 / 2,105 |
-| Updated, 4 workers | 54.9 / 154.8 | 56.6 (55.4–56.6) | 153.6 (152.5–156.1) | 2,130 / 2,216 |
 
 Two workers were the lowest count to halve both the first sample time and the median repeat in the pilot and on `b9f466c`. On `b9f466c` two workers took 59% and 52% of the baseline CPU time respectively. Four cut 4.6 s on the first run but added 2.5 s, 31.8 CPU seconds and 174 MiB of peak PSS on the median repeat.
 
-On the updated runner, one worker gave 1.71× on the first attempt and 1.84× on the median repeat. Two gave 2.20× and 2.46×, using 54% and 46% of baseline CPU respectively. On the median repeat four workers saved another 2.3 seconds but cost 2.2 additional CPU seconds and 111 MiB of peak PSS. Two workers were the smallest configuration to reach 2× on both measures across all four comparisons.
+On the updated runner, one worker gave 1.51× on the first attempt and 1.69× on the median repeat. Two gave 1.90× and 2.06×, using 63% and 56% of baseline CPU respectively. The first two-worker run fell short of 2× on this subset. On the median repeat four workers saved 12.4 s and 21.1 CPU seconds over two, with 193 MiB more peak PSS. The full catalog is the acceptance workload.
 
-All samples passed, including a separate reverse-order run with two workers in each comparison (pilot 63.7 / 157.6, `b9f466c` 79.5 / 203.1, `aa68b0d` 62.1 / 158.4, updated 60.7 / 151.8). The event streams confirmed that six SSR and four clipboard cases ran alone through cleanup. In each parallel run 25 cases started while another was running.
+All mixed samples passed, including a separate reverse-order run with two workers in each comparison (pilot 63.7 / 157.6, `b9f466c` 79.5 / 203.1, `aa68b0d` 62.1 / 158.4, `6a4d4d8` 60.7 / 151.8, updated 69.1 / 180.2). The event streams confirmed that six SSR and four clipboard cases ran alone through cleanup. In each parallel run 25 cases started while another was running.
+
+To check sensitivity to execution order we ran the same 45 cases in [four additional rounds](#catalog-and-diagnostic-sample) with the baseline and all three worker counts. All 720 executions passed. Each row gives the median and range across the four rounds.
+
+| Runner | Elapsed s | CPU s | Peak MiB | Speedup in the same round |
+| --- | --- | --- | --- | --- |
+| Baseline | 128.3 (125.9–130.9) | 277.6 (267.3–283.9) | 2,561 (2,457–2,617) | — |
+| 1 worker | 80.7 (76.2–88.2) | 161.3 (150.5–175.0) | 2,040 (1,897–2,171) | 1.58 (1.48–1.67)× |
+| 2 workers | 61.4 (60.3–62.8) | 155.6 (151.4–161.6) | 2,103 (2,011–2,211) | 2.08 (2.02–2.17)× |
+| 4 workers | 56.4 (52.9–58.8) | 154.5 (149.0–160.9) | 2,259 (2,151–2,304) | 2.28 (2.23–2.38)× |
+
+Four workers saved another 5.3 s over two in the median paired comparison. They raised peak PSS by 92–168 MiB in every round. CPU time fell in two rounds and rose in two, ranging from 12.6 s less to 7.4 s more. We kept the two-worker limit and verified it on the full catalog. Four-worker measurements cover only the sample.
 
 During the pilot, separate `make test-browser workers=1` full runs took 1,974.0 / 3,661.2 and 1,903.3 / 3,538.6, close to the 2× threshold. The first timed out in FloatingToolbar. The second passed (1/2 failed runs, 1/2,422 failed cases). Explicit replays passed in 8.6 s, then 10.2 s (10.0–10.5), leaving the failure report unchanged.
 
@@ -117,9 +101,11 @@ With `workers=1` the runner at `aa68b0d` completed all 2,422 cases in two diagno
 
 Four explicit `workers=1` replays of the cold report on unchanged inputs each selected the same case. All four passed. The first took 8.9 s and the other three 8.0 (7.3–8.1) s. The original report stayed unchanged.
 
-Both full runs with `workers=1` passed on the updated runner (2,422/2,422). Cold took 1,730.5 / 3,193.8 (2,703 MiB, 2.30–2.37×) and warm took 1,801.4 / 3,349.7 (2,636 MiB, 2.17–2.31×).
+Both full serial runs passed at `6a4d4d8` (1,730.5 / 3,193.8 cold and 1,801.4 / 3,349.7 warm).
 
-One worker cleared 2× on the updated full catalog but stayed below 2× on the mixed sample in all four series. Two workers saved 10.8–12.1 minutes per full run relative to one in matching cache states. CPU time ranged from 0.7% lower to 4.8% higher. We chose two for a consistent speedup on both workloads within the baseline CPU budget. The default drops to one for lower or unconfirmed quotas.
+Both full serial runs passed on the updated runner (2,422/2,422). Cold took 1,886.1 / 3,541.5 (2,677 MiB, 2.11–2.17×) and warm took 1,969.4 / 3,676.3 (2,706 MiB, 1.98–2.11×).
+
+One worker fell short of 2× in one warm full comparison and in all five mixed series. Two workers cleared 2× in every full comparison within the baseline CPU budget. In matching cache states they saved 11.5–14.3 minutes per full run over one worker. CPU time relative to one ranged from 7.1% lower to 5.5% higher. The default drops to one for lower or unconfirmed quotas.
 
 ### Lower CPU limits
 
@@ -129,7 +115,7 @@ An initial single-case probe on `b9f466c` hit the 20 s fixture readiness limit a
 
 At `7620c32` the first attempt also timed out (30.6 s, throttled in 282 of 299 periods). The next three passed in 24.6, 19.5 and 27.0 s. Its explicit replay passed in 22.5 s. All four passed on `aa68b0d` (20.3 s, then 21.1 s, range 18.1–23.0).
 
-All four attempts on the updated runner passed. The first took 23.0 s and the remaining three took a median 19.9 (19.1–20.5) s.
+All four attempts passed at `6a4d4d8` (23.0 s, then 19.9 s, range 19.1–20.5) and on the updated runner. On the updated runner the first took 21.0 s, followed by a median 19.8 (19.6–20.9) s.
 
 Setting `RAYON_NUM_THREADS` to one or two in separate probes still produced two and one timeouts in four attempts respectively. Pinning the runner to one CPU passed four times with elapsed times from 16.6 to 28.6 s. We kept the original timeouts and left thread and CPU placement to the environment. Even serial startup can time out under heavy throttling.
 
@@ -145,16 +131,10 @@ There is one full browser run on the success path and two on the failure path. W
 | --- | --- | --- | --- | --- | --- |
 | Baseline | cold | 4,744.4 / 9,170.7 | 4,754.1 / 9,181.9 | 8,778.5 / 17,065.6 | 8,788.2 / 17,076.8 |
 | Baseline | warm | 4,500.4 / 8,723.6 | 4,510.2 / 8,734.9 | 8,534.5 / 16,618.5 | 8,544.3 / 16,629.8 |
-| `b9f466c` | cold | 1,732.3 / 4,804.4 | 1,740.5 / 4,811.6 | 2,966.7 / 8,637.9 | 2,974.8 / 8,645.2 |
-| `b9f466c` | warm | 1,643.8 / 4,590.7 | 1,651.9 / 4,598.0 | 2,878.2 / 8,424.3 | 2,886.3 / 8,431.5 |
-| `7620c32` | cold | 1,608.1 / 4,431.1 | 1,616.2 / 4,438.9 | 2,762.8 / 8,031.0 | 2,770.9 / 8,038.8 |
-| `7620c32` | warm | 1,621.7 / 4,549.6 | 1,629.8 / 4,557.4 | 2,776.4 / 8,149.5 | 2,784.5 / 8,157.3 |
-| `aa68b0d` | cold | 1,657.3 / 4,656.0 | 1,665.5 / 4,664.1 | 2,729.4 / 7,975.5 | 2,737.7 / 7,983.6 |
-| `aa68b0d` | warm | 1,636.0 / 4,583.9 | 1,644.3 / 4,592.1 | 2,708.1 / 7,903.4 | 2,716.4 / 7,911.6 |
-| Updated | cold | 1,539.8 / 4,305.9 | 1,548.0 / 4,314.2 | 2,625.4 / 7,661.4 | 2,633.5 / 7,669.7 |
-| Updated | warm | 1,549.4 / 4,302.1 | 1,557.6 / 4,310.4 | 2,635.0 / 7,657.7 | 2,643.2 / 7,666.0 |
+| Updated | cold | 1,585.8 / 4,431.5 | 1,593.3 / 4,438.9 | 2,750.7 / 8,061.2 | 2,758.2 / 8,068.6 |
+| Updated | warm | 1,570.1 / 4,354.4 | 1,577.6 / 4,361.8 | 2,735.0 / 7,984.1 | 2,742.5 / 7,991.5 |
 
-The updated runner and combined Make command cut prepared verification from 79.1 to **25.7 minutes** cold and from 75.0 to **25.8 minutes** warm. The estimated savings are 68% and 66% of elapsed time and 53% and 51% of CPU respectively. With a controlled failure the estimates fell from 146.3 to 43.8 minutes cold and from 142.2 to 43.9 minutes warm.
+The updated runner and combined Make command cut prepared verification from 79.1 to **26.4 minutes** cold and from 75.0 to **26.2 minutes** warm. The estimated savings are 67% and 65% of elapsed time and 52% and 50% of CPU respectively. With a controlled failure the estimates fell from 146.3 to 45.8 minutes cold and from 142.2 to 45.6 minutes warm.
 
 For the two failed runs on `b9f466c`, adding the failed full command and one explicit replay to the successful route would bring the total to 2,896.9 / 8,422.3 cold and 2,811.6 / 8,199.6 warm. This is a separate estimate. It excludes investigation time.
 
@@ -171,31 +151,22 @@ Checkouts 1 and 2 correspond to the [full Chromium runs](#full-chromium). The ex
 | Baseline 1 | Local | 5.0 / 6.5 | 4.8 / 4.8 | 9.8 / 11.3 |
 | Baseline extra | Download | 7.9 / 12.2 | 3.5 / 3.6 | 11.4 / 15.8 |
 | Baseline 2 | Download | 10.2 / 10.4 | 3.6 / 3.6 | 13.8 / 14.0 |
-| `b9f466c` extra | Local | 4.6 / 3.6 | 3.6 / 3.7 | 8.2 / 7.3 |
-| `b9f466c` 1 | Download | 9.4 / 10.5 | 3.5 / 3.6 | 12.9 / 14.0 |
-| `b9f466c` 2 | Download | 12.0 / 13.8 | 4.5 / 4.6 | 16.5 / 18.4 |
-| `7620c32` extra | Local | 4.7 / 4.3 | 3.5 / 3.5 | 8.2 / 7.8 |
-| `7620c32` 1 | Download | 9.9 / 17.4 | 3.5 / 3.5 | 13.4 / 20.9 |
-| `7620c32` 2 | Download | 13.5 / 22.2 | 5.9 / 3.9 | 19.3 / 26.1 |
-| `aa68b0d` extra | Local | 4.0 / 3.9 | 4.2 / 4.2 | 8.3 / 8.2 |
-| `aa68b0d` 1 | Download | 9.4 / 14.2 | 3.6 / 3.6 | 13.0 / 17.9 |
-| `aa68b0d` 2 | Download | 8.9 / 13.6 | 3.6 / 3.7 | 12.5 / 17.3 |
-| Updated extra | Local | 4.7 / 4.7 | 3.5 / 3.6 | 8.1 / 8.3 |
-| Updated 1 | Download | 7.5 / 13.0 | 3.4 / 3.5 | 10.9 / 16.5 |
-| Updated 2 | Download | 9.5 / 16.8 | 3.5 / 3.6 | 13.0 / 20.4 |
+| Updated extra | Local | 3.9 / 3.8 | 3.5 / 3.6 | 7.5 / 7.4 |
+| Updated 1 | Download | 11.9 / 13.6 | 4.6 / 4.7 | 16.6 / 18.3 |
+| Updated 2 | Download | 7.5 / 10.9 | 3.8 / 3.8 | 11.2 / 14.7 |
 
-Across the four updated runs, 1,098 scenarios per run started alongside a neighbor. The 61 exclusive cases took 75.9–84.5 s in total per run. Holding printed case durations fixed, even perfect balancing between two workers has a lower bound of the exclusive time plus half the remaining case time. Actual elapsed times were just 21.0–23.4 s above that bound, including all startup and cleanup. Queue balancing alone offers little room to reach 20 minutes.
+Across the four updated runs, 1,098 scenarios per run started alongside a neighbor. The 61 exclusive cases took 81.5–88.0 s in total per run. Holding printed case durations fixed, even perfect balancing between two workers has a lower bound of the exclusive time plus half the remaining case time. Actual elapsed times were just 23.8–25.8 s above that bound, including all startup and cleanup. Queue balancing alone offers little room to reach 20 minutes.
 
 The budgets below use the updated runner and keep all gates, eight CPUs and 16 GiB. Local figures assume a prepared checkout. CI estimates include local-cache setup and assume zero queueing. Actual CI capacity, queue times and image and browser downloads are unknown.
 
 | Budget | Seconds left for full Chromium, cold / warm | Excess minutes for whole cycle, cold / warm |
 | --- | --- | --- |
-| Local 15 min | 444 / 430 | 10.7 / 10.8 |
-| Local 20 min | 744 / 730 | 5.7 / 5.8 |
-| CI 10 min | 136 / 122 | 15.8 / 16.0 |
-| Release CI 20 min | 736 / 722 | 5.8 / 6.0 |
+| Local 15 min | 426 / 441 | 11.4 / 11.2 |
+| Local 20 min | 726 / 741 | 6.4 / 6.2 |
+| CI 10 min | 119 / 133 | 16.6 / 16.3 |
+| Release CI 20 min | 719 / 733 | 6.6 / 6.3 |
 
-One way to test the 20-minute budget is to run full Chromium on one machine and the remaining gates on another, each with those quotas. With perfect overlap the browser alone would take 18.1 minutes cold and 18.0 warm before preparation. This leaves little room for startup or queueing. Reaching ten minutes would require further changes. These are local projections. No CI timings were measured.
+One way to test the 20-minute budget is to run full Chromium on one machine and the remaining gates on another, each with those quotas. With perfect overlap the browser alone would take 18.5 minutes cold and 18.5 warm before preparation. This leaves little room for startup or queueing. Reaching ten minutes would require further changes. These are local projections. No CI timings were measured.
 
 ## Make targets and captures
 
@@ -203,19 +174,19 @@ We timed target boundaries with `make --trace`. The baseline uses four separate 
 
 | Make target | Baseline cold | Baseline warm | Updated cold | Updated warm | Updated separate warm |
 | --- | --- | --- | --- | --- | --- |
-| `check/packages/ui` | 184.8 / 298.4 | 149.2 / 250.9 | 149.6 / 248.6 | 144.3 / 240.8 | 143.4 / 240.5 |
-| `build/packages/ui` | 87.3 / 149.5 | 95.6 / 179.9 | 18.2 / 33.4 | 18.3 / 34.0 | 73.2 / 133.2 |
-| `check-playground` | 264.6 / 413.6 | 243.0 / 382.7 | 188.3 / 305.8 | 220.4 / 350.4 | 195.9 / 321.9 |
-| `test-playground` | 38.9 / 92.0 | 31.2 / 79.3 | 28.2 / 71.1 | 23.0 / 63.2 | 30.8 / 83.5 |
-| `test/packages/ui` | 49.3 / 248.8 | 49.6 / 258.3 | 48.1 / 242.6 | 43.1 / 222.9 | 42.1 / 220.7 |
-| `build-playground` | 4.4 / 12.2 | 10.4 / 30.3 | 4.2 / 11.6 | 4.5 / 11.8 | 4.8 / 13.3 |
-| `package/packages/ui` | 4.8 / 7.3 | 4.2 / 6.2 | 3.9 / 5.7 | 4.0 / 5.8 | 4.0 / 5.9 |
-| Devkit snapshots | 0.7 / 0.8 | 0.8 / 0.9 | 0.7 / 0.8 | 0.7 / 0.8 | 0.7 / 0.8 |
-| Total | 635.0 / 1,222.6 | 584.1 / 1,188.5 | 441.3 / 919.6 | 458.2 / 929.6 | 495.0 / 1,019.7 |
+| `check/packages/ui` | 184.8 / 298.4 | 149.2 / 250.9 | 150.9 / 248.0 | 151.4 / 249.9 | 142.0 / 238.0 |
+| `build/packages/ui` | 87.3 / 149.5 | 95.6 / 179.9 | 18.2 / 31.4 | 18.8 / 34.2 | 72.4 / 127.1 |
+| `check-playground` | 264.6 / 413.6 | 243.0 / 382.7 | 203.2 / 326.6 | 193.7 / 313.7 | 203.1 / 326.2 |
+| `test-playground` | 38.9 / 92.0 | 31.2 / 79.3 | 30.2 / 77.4 | 31.6 / 80.5 | 29.7 / 80.4 |
+| `test/packages/ui` | 49.3 / 248.8 | 49.6 / 258.3 | 47.5 / 241.8 | 42.8 / 221.4 | 41.9 / 218.3 |
+| `build-playground` | 4.4 / 12.2 | 10.4 / 30.3 | 4.6 / 13.2 | 4.8 / 14.5 | 4.3 / 11.9 |
+| `package/packages/ui` | 4.8 / 7.3 | 4.2 / 6.2 | 4.0 / 5.8 | 3.8 / 5.7 | 3.9 / 5.8 |
+| Devkit snapshots | 0.7 / 0.8 | 0.8 / 0.9 | 0.7 / 0.7 | 0.7 / 0.7 | 0.7 / 0.8 |
+| Total | 635.0 / 1,222.6 | 584.1 / 1,188.5 | 459.3 / 944.9 | 447.7 / 920.6 | 497.9 / 1,008.5 |
 
-All routes ran formatting, lint, both TypeScript configurations, Vitest, builds, distribution type checks, CSS, client and server entries, visualization checks, `publint` and `attw`. Playground passed 557 tests on the baseline and 632 on the update, including 75 runner tests. UI passed the same 775. The receipt and all 44 files matched, with archive SHA-256 `f8165ad4fd0c4c4010cbf5dd42a9058240c3233996efe33956599c79d933f571`. Peak sampled PSS was 2,179 / 2,167 MiB on the baseline and 2,159 / 2,170 MiB on the update, cold / warm. The separate warm run on the update peaked at 2,185 MiB.
+All routes ran formatting, lint, both TypeScript configurations, Vitest, builds, distribution type checks, CSS, client and server entries, visualization checks, `publint` and `attw`. Playground passed 557 tests on the baseline and 643 on the update, including 86 runner tests. UI passed the same 775. The receipt and all 44 files matched, with archive SHA-256 `f8165ad4fd0c4c4010cbf5dd42a9058240c3233996efe33956599c79d933f571`. Peak sampled PSS was 2,179 / 2,167 MiB on the baseline and 2,213 / 2,175 MiB on the update, cold / warm. The separate warm run on the update peaked at 2,180 MiB.
 
-On the updated checkout four separate goals built UI four times. Combining the goals shared one build and saved 55.0 / 99.2 on that step. Across all four goals the saving was 36.8 / 90.1. Run-to-run variation matters here. For example, `check-playground` took 32 s longer on the warm combined run than on the cold one. This outweighed the gains from faster tests and explains why the warm delivery estimate is slightly higher.
+On the updated checkout the separate invocations built UI four times. Combining the goals shared one build and saved 53.5 / 92.9 on that step. Across all four goals the saving was 50.2 / 87.9.
 
 The same comparison on `7620c32` gave 481.7 / 971.1 combined cold, 457.3 / 965.5 combined warm and 518.8 / 1,054.3 separate warm. The build alone saved 56.2 / 102.8 in the warm pair, with 61.5 / 88.8 saved overall.
 
@@ -247,12 +218,9 @@ The [iteration commands](verification.md#iterate) on unchanged files with a curr
 | Revision | First preflight | First render | Repeat preflight | Repeat render | Four frames total |
 | --- | --- | --- | --- | --- | --- |
 | Baseline | 3.7 / 3.8 | 12.2 / 37.7 | 3.6 / 3.7 | 8.5 / 16.2 | 54.0 / 104.5 |
-| `b9f466c` | 3.7 / 3.8 | 12.2 / 38.5 | 3.7 / 3.8 | 8.7 / 16.7 | 53.1 / 103.5 |
-| `7620c32` | 3.6 / 3.6 | 11.2 / 31.1 | 3.6 / 3.7 | 8.5 / 15.9 | 55.4 / 98.1 |
-| `aa68b0d` | 3.5 / 3.5 | 12.0 / 38.2 | 3.5 / 3.5 | 8.2 / 16.0 | 50.3 / 99.9 |
-| Updated | 3.4 / 3.5 | 11.6 / 35.3 | 3.6 / 3.6 | 8.4 / 15.9 | 50.6 / 97.4 |
+| Updated | 3.5 / 3.6 | 10.8 / 28.8 | 3.4 / 3.4 | 8.1 / 15.4 | 49.6 / 90.6 |
 
-The capture path was unchanged. Each render includes launch. Repeat columns show the median of the next three captures. The first frame on the updated checkout cost 15.0 / 38.8 including preflight. Repeats took 12.0 (11.5–12.1) elapsed seconds and 19.6 (19.0–20.1) CPU seconds. All 20 images (2880 × 2738) matched, SHA-256 `96a48a34875d86208e5ef18e3402baa756fb4cf12e8db89f5fc40e0ff4170cb0`.
+The capture path was unchanged. Each render includes launch. Repeat columns show the median of the next three captures. The first frame on the updated checkout cost 14.3 / 32.3 including preflight. Repeats took 11.6 (11.4–12.3) elapsed seconds and 18.8 (18.8–20.6) CPU seconds. All 24 images (2880 × 2738) matched, SHA-256 `96a48a34875d86208e5ef18e3402baa756fb4cf12e8db89f5fc40e0ff4170cb0`.
 
 ## Cost of a code change
 
@@ -341,24 +309,17 @@ Name and stack times start at Make launch and end when the recipient sees the Bu
 | Baseline 1 | 748.7 | 3,822.3 | 3,822.5 / 7,285.5 | content-records | 3,036 | — | — |
 | Baseline 2 | 801.7 | 4,033.9 | 4,034.1 / 7,894.9 | hover-preview | 2,994 | — | — |
 | Baseline 3 | 803.2 | 4,041.5 | 4,041.7 / 7,932.9 | — | 2,837 | — | — |
-| `b9f466c` 1 | 230.9 | 230.9 | 1,211.6 / 3,762.7 | — | 2,533 | 11.4 / 37.9 | 11.4 / 32.9 |
-| `b9f466c` 2 | 232.9 | 232.9 | 1,212.7 / 3,724.0 | — | 2,821 | 9.4 / 30.2 | 8.3 / 26.0 |
-| `b9f466c` 3 | 231.1 | 231.1 | 1,225.5 / 3,804.6 | — | 2,931 | 12.0 / 36.7 | 11.8 / 29.5 |
-| `7620c32` 1 | 220.8 | 220.8 | 1,126.1 / 3,500.6 | — | 2,748 | 7.8 / 23.8 | 7.8 / 23.2 |
-| `7620c32` 2 | 218.7 | 218.7 | 1,138.8 / 3,553.7 | — | 3,048 | 7.8 / 23.3 | 8.1 / 22.9 |
-| `7620c32` 3 | 226.3 | 226.3 | 1,160.4 / 3,598.3 | — | 2,863 | 7.8 / 23.9 | 7.4 / 20.4 |
-| `aa68b0d` 1 | 197.0 | 197.0 | 1,056.5 / 3,270.8 | — | 2,740 | 7.6 / 24.0 | 7.9 / 24.7 |
-| `aa68b0d` 2 | 201.0 | 201.0 | 1,065.3 / 3,326.5 | — | 2,594 | 7.5 / 24.6 | 7.4 / 20.5 |
-| `aa68b0d` 3 | 196.5 | 196.5 | 1,039.2 / 3,216.0 | — | 2,735 | 7.8 / 22.9 | 7.6 / 23.7 |
-| Updated 1 | 201.2 | 201.2 | 1,055.1 / 3,286.2 | — | 2,672 | 8.8 / 33.0 | 7.9 / 23.8 |
-| Updated 2 | 214.2 | 214.2 | 1,084.6 / 3,342.0 | — | 2,899 | 6.9 / 22.4 | 7.8 / 23.2 |
-| Updated 3 | 203.6 | 203.6 | 1,069.5 / 3,308.5 | content-records | 2,983 | 8.2 / 24.3 | 7.9 / 22.7 |
+| Updated 1 | 206.0 | 206.0 | 1,062.8 / 3,291.8 | — | 2,485 | 12.2 / 47.4 | 8.2 / 26.2 |
+| Updated 2 | 206.9 | 206.9 | 1,154.6 / 3,567.7 | — | 2,805 | 11.7 / 37.8 | 7.8 / 24.2 |
+| Updated 3 | 199.2 | 199.2 | 1,147.8 / 3,582.0 | — | 2,799 | 10.2 / 31.9 | 6.9 / 19.1 |
+
+On the updated runner the median wait for the Button stack fell from **4,033.9 to 206.0 s** (199.2–206.9 on the update). The command to replay all failures appeared at 1,147.8 (1,062.8–1,154.6) s. The individual command arrived with the stack. Reproduction printed the stack after 10.9 (9.6–11.5) s and finished in 11.7 (10.2–12.2) s. Confirmation after repair took 7.8 (6.9–8.2) s. Each replay selected only Button and kept the original report unchanged.
 
 The runner at `b9f466c` reduced median time to the stack from 4,033.9 (3,822.3–4,041.5) to 231.1 (230.9–232.9) s. It printed the replay command for the entire failure set only after verifying the final result, 1,212.7 (1,211.6–1,225.5) s from launch. Reproduction showed the stack after 10.6 (8.7–11.2) s and exited in 11.4 (9.4–12.0) s. Confirmation after the repair took 11.4 (8.3–11.8) s. Each trial selected Button alone on both replays and preserved the original report.
 
 On `7620c32` the Button stack arrived after 220.8 s (218.7–226.3). The command for the full failure set followed after 1,138.8 s (1,126.1–1,160.4). Each replay selected Button alone. Reproduction showed the stack after 7.2 s (7.1–7.2) and exited in 7.8 s in all three trials to the nearest tenth. Confirmation took 7.8 s (7.4–8.1). All original reports remained unchanged.
 
-On the updated runner the Button stack arrived in **203.6 s** (201.2–214.2). The replay command followed at 1,069.5 (1,055.1–1,084.6) s. Reproduction printed the stack after 6.9 (6.3–8.1) s and finished in 8.2 (6.9–8.8) s. Confirmation after repair took 7.9 (7.8–7.9) s. The first two trials replayed Button alone. The third also recorded a [FloatingToolbar timeout](#intermittent-cases), seen in the first baseline trial too. Replaying the same report selected both cases each time. Only Button failed before repair and both passed afterward. The original reports remained unchanged.
+The third trial at `6a4d4d8` caught a [FloatingToolbar timeout](#intermittent-cases), as in the first baseline trial. Each replay of that report selected both cases. Only Button failed before repair and both passed afterward.
 
 In an earlier version, before the [new-tab and render diagnostics](#browser-work-and-isolation), both regular full runs passed in 1,240.1 / 3,866.2 and 1,198.0 / 3,702.8. Three additional injected failures on that version also identified Button alone (median stack time 208.1 s, range 201.8–222.4 s). We kept these trials separate and repeated verification on the corrected runner.
 
@@ -428,24 +389,25 @@ An instrumented run on `b9f466c` passed all 1,211 cases. We saw 45 scenarios usi
 
 At `7620c32` one such pass failed in Dialog (1/1,211, 1,135.1 / 3,548.8). Four explicit single-case replays passed on unchanged inputs. A second instrumented pass was clean (1,150.9 / 3,559.8). Both runs kept all 60 resource users exclusive. These extra runs are separate from the unmodified comparisons.
 
-The instrumented passes on `aa68b0d` (1,049.8 / 3,251.1) and the updated runner (1,049.0 / 3,254.1) each passed all 1,211 cases. We again observed 46 renders in 45 cases and 16 clipboard users, with one overlap. We verified all 61 exclusive intervals, including Dialog, in both passes and across their regular two-worker runs. Each starts after the preceding work completes and ends before the next start.
+The instrumented passes on `aa68b0d` (1,049.8 / 3,251.1), `6a4d4d8` (1,049.0 / 3,254.1) and the updated runner (1,133.9 / 3,509.3) each passed all 1,211 cases. We again observed 46 renders in 45 cases and 16 clipboard users, with one overlap. We verified all 61 exclusive intervals, including Dialog, in all three passes and across their regular two-worker runs. Each starts after the preceding work completes and ends before the next start.
 
 ### Additional controls
 
 - Direct and public imports shared React and UI state. Three intentional query copies plus the normal import produced four different overlay registration functions. Dropping queries collapsed them to one. Changing UI and CSS without a build changed the next result. The ordered 90 style elements matched across page, iframe and shadow root. Separate controls inspected inline styles and CSSOM fallback rules in both directions.
-- Late Markdown, fonts and JSX formatting remained interceptable. On the baseline, `b9f466c` and `7620c32`, one formatting case can revisit the same fragment without requesting the module again. We forced a fresh document for each visit separately and checked that a missing interception failed.
+- Late Markdown, fonts and JSX formatting remained interceptable. On the baseline and the updated runner, one formatting case can revisit the same fragment without requesting the module again. We forced a fresh document for each visit separately and checked that a missing interception failed.
 - Overlapping and subsequent contexts checked storage, cookies, media, direction and routes. A missing POST, stalled touch mount and early rejection during slow SSR exercised cancellation. An uncooperative wait stopped the run. Injected page, console, HTTP and server errors stayed with their cases.
-- A synthetic catalog covered ambiguous and literal names, generated cases, incorrect parameters, injected Make flags, two simultaneous launches and interruption. On the updated runner a fast failure reached redirected stderr at 2.505 s while a slower neighbor ended at 4.209 s. Replaying two failures through both repairs preserved the first report. Truncated, stale, linked and incomplete reports were rejected. Cleanup, publication and process exit failures blocked replay.
+- A synthetic catalog covered ambiguous and literal names, generated cases, incorrect parameters, injected Make flags, two simultaneous launches and interruption. On the updated runner a fast failure reached redirected stderr at 2.627 s while a slower neighbor ended at 4.331 s. Replaying two failures through both repairs preserved the first report. Truncated, stale, linked and incomplete reports were rejected. Cleanup, publication and process exit failures blocked replay.
 - On `7620c32`, removing a picker or suppressing an image request failed only the affected case. The next case ran. Breaking receiver shutdown, even after a timeout, stopped the queue without a replay. Four injected failures left five handlers waiting on the earlier runner and zero after the update. A named icon import in a shared browser module outside the fixture directory rendered correctly.
-- We registered the Stepper test factory itself and then wrapped it to return the test function. Both mistakes used to pass without checking any presets. The updated runner caught both. After restoring the scenario we replayed each report and verified that it selected only the repaired case covering all six presets. Malformed selectors such as `suite:button` and ambiguous Unicode names failed before execution.
+- We registered the Stepper test factory itself and then wrapped it to return the test function. Both mistakes used to pass without checking any presets. The updated runner caught both. Each report selected just the repaired case covering all six presets. Malformed selectors such as `suite:button`, `-list=1` and `-workers=1` and ambiguous Unicode names failed before execution.
+- We imported a named icon from a shared `.mts` module using both `.mjs` and `.mts` specifiers. Both worked. For `.ts`, `.tsx`, `.mts`, `.js`, `.jsx` and `.mjs` sources, direct and public imports returned the same object. Adding a query returned a different object in each case.
 
 ## Reproduce the comparison
 
-Use independent, disposable checkouts of the baseline and the updated version with the [repository prerequisites](../README.md). From the repository root, select the measured commit or the commit that introduced this report if the change was squashed.
+Use independent, disposable checkouts of the baseline and the updated version with the [repository prerequisites](../README.md). From the repository root, select the measured commit or the last revision of this report if the branch was squashed or rebased. Check the runner hash before timing either version.
 
 ```sh
-candidate=$(git rev-parse --verify --quiet '6a4d4d8^{commit}' ||
-  git log -1 --format=%H --diff-filter=A -- docs/verification-benchmarks.md)
+candidate=$(git rev-parse --verify --quiet 'bc5f3a4^{commit}' ||
+  git log -1 --format=%H -- docs/verification-benchmarks.md)
 git ls-tree "$candidate" -- Makefile apps/playground/test/browser apps/playground/vitest.config.mjs scripts/test-browser.sh | sha256sum
 mkdir -p .artifacts/bench
 git clone --local --no-checkout . .artifacts/bench/before
@@ -462,6 +424,7 @@ Verify the runner inputs against the SHA-256 below. If a revision is unavailable
 | `7620c32` | `923acf5de51930b3ea6c5a4cc39f305f8f546c5f073ac5b9c34b0f34ffc8f325` |
 | `aa68b0d` | `7eba96443c63bd62a19b844c2827755bfe7e00da5bc2429e558e937488fb9d91` |
 | `6a4d4d8` | `b2307841dbfa074cd443311f2b5934a668297b469747af9db410b1052974e0e2` |
+| `bc5f3a4` | `1995f3b251e7c3b174cf099a6bd2fcaeb732036fb5d8a93b7b0d26eeb17574a1` |
 
 In each copy, record `git rev-parse HEAD HEAD^{tree}` and `git status --porcelain -uall` before and after each command. Verify that `packages/ui`, `apps/playground/src`, browser fixtures, the lockfile and Devkit match. Keep inputs fixed, including dynamic imports. Watch source directories for writes, removals and renames. Discard a run on any change or watcher overflow.
 
@@ -555,7 +518,9 @@ On the measured eight-CPU profile, compare `workers=1` and `workers=2` in the mo
 
 The grouping-only trial predates the icon optimization and concurrent queue. Use `a8de101` where available. To isolate the same change with the final runner, use `workers=1` and replace `...iconDependencies(root)` in `environment.mjs` with `include: ['@phosphor-icons/react', '@phosphor-icons/react/ssr']` in the disposable copy. This variation still includes the final queue. The five additional clipboard reservations, the results tab and the Dialog focus check are outside this sample.
 
-Compare the selected identities and the start and outcome streams for each invocation. For the order check, reverse the array of 45 pairs and run one more time with two workers. For each timed selection, keep the first command and three repeats. Remove all instrumentation before measuring a full run with `make test-browser workers=1`.
+Compare selected identities and the start and outcome streams. For each worker count, keep the first command and three repeats. Reverse the array of 45 pairs and run once more with two workers.
+
+For the additional four rounds, use the original order of pairs. Use a fresh prepared checkout per revision and run one command per condition per round. Let `A` denote the baseline and each digit denote the worker count on the update. Run `A142`, `12A4`, `241A` and `4A21` in sequence. Each condition occupies each position once and directly precedes every other condition once within a round. Compute speedups and paired differences within each round before taking medians. Remove all instrumentation before measuring a full run with `make test-browser workers=1`.
 
 ### Resource accounting
 
@@ -574,6 +539,133 @@ For equivalent measurements on a host with delegated cgroups, use the following 
 | Baseline 1 | warm | 13.1 | 0.76 | 19,433 | 212 | 20.38 |
 | Baseline 2 | cold | 19.3 | 0.53 | 19,825 | 79 | 20.38 |
 | Baseline 2 | warm | 15.2 | 0.57 | 20,682 | 261 | 20.38 |
+| Updated 1 | cold | 5.5 | 0.45 | 5,534 | 144 | 6.23 |
+| Updated 1 | warm | 5.3 | 0.43 | 5,530 | 87 | 6.23 |
+| Updated 2 | cold | 3.9 | 0.48 | 5,962 | 249 | 6.23 |
+| Updated 2 | warm | 12.0 | 0.45 | 5,701 | 137 | 6.23 |
+
+Free space was measured at command start. Other CPU is the mean number of cores used outside the measured process trees. Missed PSS reads occurred when individual processes exited. There were no permission failures. The container used a 128 MiB temporary filesystem and a 256 MiB shared-memory mount. No use of the latter was visible at this interval. All `memory.events` deltas, including `max`, `oom` and `oom_kill`, were zero. The sampled peaks cannot establish the remaining memory margin.
+
+Background CPU was higher during the first cold baseline. Comparing the second baseline separately with the updated cold runs gives 3.32–3.58×. These figures describe this machine and workload. The differences between adjacent optimized versions also include changes in load.
+
+No other tasks used these checkouts. The capture step covering the shared Chromium installation lock and a probe launch took 0.90–1.54 s across all 24 frames, including any wait.
+
+## Intermediate measurements
+
+`b9f466c` included source delivery, concurrency and diagnostics. `7620c32` tightened discovery, cleanup and icon import handling. `aa68b0d` isolated one [Dialog focus check](#intermittent-cases). `6a4d4d8` caught ambiguous selectors and scenarios that returned an uncalled test function. The updated runner rejects dashed browser options and handles the same six module extensions in icon discovery and UI delivery. The links return to the baseline and updated results. Pairs are elapsed seconds / CPU seconds.
+
+**[Chromium](#full-chromium)**
+
+| Checkout | Run | Elapsed s | CPU s | Peak PSS MiB | Case p90 s | Failures |
+| --- | --- | --- | --- | --- | --- | --- |
+| `b9f466c` 1 | cold | 1,155.6 | 3,592.2 | 3,019 | 3.23 | FloatingToolbar, Tooltip |
+| `b9f466c` 1 | warm | 1,160.2 | 3,584.8 | 3,000 | 3.26 | Toast |
+| `b9f466c` 2 | cold | 1,171.2 | 3,666.8 | 3,092 | 3.23 | — |
+| `b9f466c` 2 | warm | 1,162.8 | 3,618.3 | 2,994 | 3.38 | — |
+| `7620c32` 1 | cold | 1,111.5 | 3,425.3 | 2,572 | 3.11 | — |
+| `7620c32` 1 | warm | 1,152.3 | 3,564.6 | 2,432 | 3.27 | — |
+| `7620c32` 2 | cold | 1,163.8 | 3,602.7 | 2,529 | 3.26 | — |
+| `7620c32` 2 | warm | 1,125.0 | 3,518.8 | 2,703 | 3.24 | — |
+| `aa68b0d` 1 | cold | 1,168.4 | 3,630.4 | 2,512 | 3.30 | — |
+| `aa68b0d` 1 | warm | 1,177.3 | 3,649.1 | 2,568 | 3.29 | — |
+| `aa68b0d` 2 | cold | 1,136.9 | 3,536.0 | 2,678 | 3.30 | Tooltip |
+| `aa68b0d` 2 | warm | 1,133.4 | 3,505.2 | 2,687 | 3.23 | — |
+| `6a4d4d8` 1 | cold | 1,083.5 | 3,347.5 | 2,836 | 3.06 | — |
+| `6a4d4d8` 1 | warm | 1,079.2 | 3,353.0 | 2,803 | 3.14 | — |
+| `6a4d4d8` 2 | cold | 1,068.6 | 3,335.5 | 2,744 | 3.16 | — |
+| `6a4d4d8` 2 | warm | 1,075.5 | 3,325.4 | 2,589 | 3.02 | — |
+
+**[Short runs](#short-runs-and-worker-count)**
+
+| Check | First s / CPU s | Repeat s (range) | Repeat CPU s (range) | Peak MiB first / repeat |
+| --- | --- | --- | --- | --- |
+| `b9f466c`, one | 10.1 / 30.0 | 7.7 (7.5–8.3) | 24.8 (24.7–27.5) | 1,639 / 1,644 |
+| `7620c32`, one | 7.7 / 26.7 | 6.6 (6.6–7.2) | 19.2 (18.9–24.6) | 1,474 / 1,539 |
+| `aa68b0d`, one | 7.4 / 24.7 | 6.9 (6.8–7.0) | 22.0 (19.6–22.6) | 1,625 / 1,615 |
+| `6a4d4d8`, one | 7.4 / 26.9 | 7.5 (7.3–8.2) | 26.5 (24.0–27.1) | 1,398 / 1,401 |
+| `b9f466c`, seven | 9.7 / 28.8 | 10.2 (10.2–12.0) | 32.1 (31.7–36.3) | 1,809 / 1,803 |
+| `7620c32`, seven | 10.8 / 29.4 | 9.6 (9.5–12.5) | 28.4 (28.2–37.7) | 1,669 / 1,663 |
+| `aa68b0d`, seven | 9.6 / 28.9 | 10.0 (9.5–10.4) | 30.3 (28.6–31.7) | 1,738 / 1,733 |
+| `6a4d4d8`, seven | 10.1 / 31.8 | 10.2 (9.6–10.3) | 32.0 (29.0–35.3) | 1,553 / 1,533 |
+| `b9f466c`, 72 | 141.2 / 566.5 | 142.7 (138.1–152.2) | 567.5 (545.7–590.9) | 2,345 / 2,291 |
+| `7620c32`, 72 | 122.3 / 481.7 | 130.9 (122.8–133.7) | 517.2 (481.6–519.2) | 2,476 / 2,523 |
+| `aa68b0d`, 72 | 131.8 / 519.1 | 127.2 (125.5–132.5) | 496.6 (495.0–524.1) | 2,572 / 2,582 |
+| `6a4d4d8`, 72 | 123.8 / 492.3 | 129.6 (129.2–130.7) | 514.2 (510.4–519.8) | 2,310 / 2,338 |
+
+**[Worker count](#short-runs-and-worker-count)**
+
+| Mixed sample (45) | First s / CPU s | Repeat s (range) | Repeat CPU s (range) | Peak MiB first / repeat |
+| --- | --- | --- | --- | --- |
+| `b9f466c`, 1 worker | 81.9 / 164.3 | 83.6 (81.0–95.3) | 171.2 (167.8–198.8) | 1,833 / 1,899 |
+| `b9f466c`, 2 workers | 64.9 / 168.9 | 67.4 (65.1–77.7) | 170.7 (165.5–205.6) | 1,893 / 1,944 |
+| `b9f466c`, 4 workers | 60.4 / 173.0 | 69.9 (69.9–73.0) | 202.4 (201.3–209.5) | 2,079 / 2,118 |
+| `aa68b0d`, 1 worker | 76.3 / 159.7 | 77.6 (76.3–78.9) | 154.4 (150.3–158.6) | 1,888 / 1,879 |
+| `aa68b0d`, 2 workers | 61.1 / 155.8 | 60.5 (57.9–61.9) | 157.9 (149.8–160.6) | 1,922 / 1,920 |
+| `aa68b0d`, 4 workers | 54.7 / 154.4 | 56.1 (55.6–56.1) | 155.1 (152.9–157.3) | 2,074 / 2,102 |
+| `6a4d4d8`, 1 worker | 78.3 / 162.0 | 78.8 (77.4–79.0) | 154.2 (152.0–156.6) | 2,061 / 2,048 |
+| `6a4d4d8`, 2 workers | 60.7 / 154.3 | 58.9 (58.4–64.0) | 151.4 (149.3–168.9) | 2,091 / 2,105 |
+| `6a4d4d8`, 4 workers | 54.9 / 154.8 | 56.6 (55.4–56.6) | 153.6 (152.5–156.1) | 2,130 / 2,216 |
+
+**[Delivery](#cost-of-a-full-verification)**
+
+| Revision | Run | First pass | With setup | Failure and fix | With setup |
+| --- | --- | --- | --- | --- | --- |
+| `b9f466c` | cold | 1,732.3 / 4,804.4 | 1,740.5 / 4,811.6 | 2,966.7 / 8,637.9 | 2,974.8 / 8,645.2 |
+| `b9f466c` | warm | 1,643.8 / 4,590.7 | 1,651.9 / 4,598.0 | 2,878.2 / 8,424.3 | 2,886.3 / 8,431.5 |
+| `7620c32` | cold | 1,608.1 / 4,431.1 | 1,616.2 / 4,438.9 | 2,762.8 / 8,031.0 | 2,770.9 / 8,038.8 |
+| `7620c32` | warm | 1,621.7 / 4,549.6 | 1,629.8 / 4,557.4 | 2,776.4 / 8,149.5 | 2,784.5 / 8,157.3 |
+| `aa68b0d` | cold | 1,657.3 / 4,656.0 | 1,665.5 / 4,664.1 | 2,729.4 / 7,975.5 | 2,737.7 / 7,983.6 |
+| `aa68b0d` | warm | 1,636.0 / 4,583.9 | 1,644.3 / 4,592.1 | 2,708.1 / 7,903.4 | 2,716.4 / 7,911.6 |
+| `6a4d4d8` | cold | 1,539.8 / 4,305.9 | 1,548.0 / 4,314.2 | 2,625.4 / 7,661.4 | 2,633.5 / 7,669.7 |
+| `6a4d4d8` | warm | 1,549.4 / 4,302.1 | 1,557.6 / 4,310.4 | 2,635.0 / 7,657.7 | 2,643.2 / 7,666.0 |
+
+**[Preparation](#preparation-and-timing-budgets)**
+
+| Checkout | Packages | `make setup` | `make visual-setup` | Total |
+| --- | --- | --- | --- | --- |
+| `b9f466c` extra | Local | 4.6 / 3.6 | 3.6 / 3.7 | 8.2 / 7.3 |
+| `b9f466c` 1 | Download | 9.4 / 10.5 | 3.5 / 3.6 | 12.9 / 14.0 |
+| `b9f466c` 2 | Download | 12.0 / 13.8 | 4.5 / 4.6 | 16.5 / 18.4 |
+| `7620c32` extra | Local | 4.7 / 4.3 | 3.5 / 3.5 | 8.2 / 7.8 |
+| `7620c32` 1 | Download | 9.9 / 17.4 | 3.5 / 3.5 | 13.4 / 20.9 |
+| `7620c32` 2 | Download | 13.5 / 22.2 | 5.9 / 3.9 | 19.3 / 26.1 |
+| `aa68b0d` extra | Local | 4.0 / 3.9 | 4.2 / 4.2 | 8.3 / 8.2 |
+| `aa68b0d` 1 | Download | 9.4 / 14.2 | 3.6 / 3.6 | 13.0 / 17.9 |
+| `aa68b0d` 2 | Download | 8.9 / 13.6 | 3.6 / 3.7 | 12.5 / 17.3 |
+| `6a4d4d8` extra | Local | 4.7 / 4.7 | 3.5 / 3.6 | 8.1 / 8.3 |
+| `6a4d4d8` 1 | Download | 7.5 / 13.0 | 3.4 / 3.5 | 10.9 / 16.5 |
+| `6a4d4d8` 2 | Download | 9.5 / 16.8 | 3.5 / 3.6 | 13.0 / 20.4 |
+
+**[Captures](#repeated-diagnostics-and-captures)**
+
+| Revision | First preflight | First render | Repeat preflight | Repeat render | Four frames total |
+| --- | --- | --- | --- | --- | --- |
+| `b9f466c` | 3.7 / 3.8 | 12.2 / 38.5 | 3.7 / 3.8 | 8.7 / 16.7 | 53.1 / 103.5 |
+| `7620c32` | 3.6 / 3.6 | 11.2 / 31.1 | 3.6 / 3.7 | 8.5 / 15.9 | 55.4 / 98.1 |
+| `aa68b0d` | 3.5 / 3.5 | 12.0 / 38.2 | 3.5 / 3.5 | 8.2 / 16.0 | 50.3 / 99.9 |
+| `6a4d4d8` | 3.4 / 3.5 | 11.6 / 35.3 | 3.6 / 3.6 | 8.4 / 15.9 | 50.6 / 97.4 |
+
+**[Controlled failures](#time-to-diagnose-a-failure)**
+
+| Series | Name at s | Stack at s | Full s / CPU s | Other failures | Peak MiB | Reproduce s / CPU s | Repaired s / CPU s |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `b9f466c` 1 | 230.9 | 230.9 | 1,211.6 / 3,762.7 | — | 2,533 | 11.4 / 37.9 | 11.4 / 32.9 |
+| `b9f466c` 2 | 232.9 | 232.9 | 1,212.7 / 3,724.0 | — | 2,821 | 9.4 / 30.2 | 8.3 / 26.0 |
+| `b9f466c` 3 | 231.1 | 231.1 | 1,225.5 / 3,804.6 | — | 2,931 | 12.0 / 36.7 | 11.8 / 29.5 |
+| `7620c32` 1 | 220.8 | 220.8 | 1,126.1 / 3,500.6 | — | 2,748 | 7.8 / 23.8 | 7.8 / 23.2 |
+| `7620c32` 2 | 218.7 | 218.7 | 1,138.8 / 3,553.7 | — | 3,048 | 7.8 / 23.3 | 8.1 / 22.9 |
+| `7620c32` 3 | 226.3 | 226.3 | 1,160.4 / 3,598.3 | — | 2,863 | 7.8 / 23.9 | 7.4 / 20.4 |
+| `aa68b0d` 1 | 197.0 | 197.0 | 1,056.5 / 3,270.8 | — | 2,740 | 7.6 / 24.0 | 7.9 / 24.7 |
+| `aa68b0d` 2 | 201.0 | 201.0 | 1,065.3 / 3,326.5 | — | 2,594 | 7.5 / 24.6 | 7.4 / 20.5 |
+| `aa68b0d` 3 | 196.5 | 196.5 | 1,039.2 / 3,216.0 | — | 2,735 | 7.8 / 22.9 | 7.6 / 23.7 |
+| `6a4d4d8` 1 | 201.2 | 201.2 | 1,055.1 / 3,286.2 | — | 2,672 | 8.8 / 33.0 | 7.9 / 23.8 |
+| `6a4d4d8` 2 | 214.2 | 214.2 | 1,084.6 / 3,342.0 | — | 2,899 | 6.9 / 22.4 | 7.8 / 23.2 |
+| `6a4d4d8` 3 | 203.6 | 203.6 | 1,069.5 / 3,308.5 | content-records | 2,983 | 8.2 / 24.3 | 7.9 / 22.7 |
+
+**[Resource samples](#resource-accounting)**
+
+| Checkout | Run | Free GiB | Other CPU cores | PSS samples | Missed reads | Peak tmp MiB |
+| --- | --- | --- | --- | --- | --- | --- |
 | `b9f466c` 1 | cold | 20.0 | 0.54 | 5,750 | 205 | 6.23 |
 | `b9f466c` 1 | warm | 20.0 | 0.53 | 5,749 | 235 | 6.23 |
 | `b9f466c` 2 | cold | 22.3 | 0.54 | 5,799 | 227 | 6.23 |
@@ -586,13 +678,7 @@ For equivalent measurements on a host with delegated cgroups, use the following 
 | `aa68b0d` 1 | warm | 7.0 | 0.56 | 5,858 | 262 | 6.23 |
 | `aa68b0d` 2 | cold | 7.1 | 0.54 | 5,663 | 221 | 6.23 |
 | `aa68b0d` 2 | warm | 7.3 | 0.51 | 5,627 | 287 | 6.23 |
-| Updated 1 | cold | 7.0 | 0.52 | 5,400 | 213 | 6.23 |
-| Updated 1 | warm | 7.0 | 0.51 | 5,381 | 236 | 6.23 |
-| Updated 2 | cold | 6.7 | 0.50 | 5,316 | 256 | 6.23 |
-| Updated 2 | warm | 6.7 | 0.50 | 5,361 | 200 | 6.23 |
-
-Free space was measured at command start. Other CPU is the mean number of cores used outside the measured process trees. Missed PSS reads occurred when individual processes exited. There were no permission failures. The container used a 128 MiB temporary filesystem and a 256 MiB shared-memory mount. No use of the latter was visible at this interval. All `memory.events` deltas, including `max`, `oom` and `oom_kill`, were zero. The sampled peaks cannot establish the remaining memory margin.
-
-Background CPU was higher during the first cold baseline. Comparing the second baseline separately with the updated cold runs gives 3.68–3.73×. These figures describe this machine and workload. The differences between adjacent optimized versions also include changes in load.
-
-No other tasks used these checkouts. The capture step covering the shared Chromium installation lock and a probe launch took 0.90–1.54 s across all 20 frames, including any wait.
+| `6a4d4d8` 1 | cold | 7.0 | 0.52 | 5,400 | 213 | 6.23 |
+| `6a4d4d8` 1 | warm | 7.0 | 0.51 | 5,381 | 236 | 6.23 |
+| `6a4d4d8` 2 | cold | 6.7 | 0.50 | 5,316 | 256 | 6.23 |
+| `6a4d4d8` 2 | warm | 6.7 | 0.50 | 5,361 | 200 | 6.23 |
