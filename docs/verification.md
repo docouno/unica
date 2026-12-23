@@ -61,19 +61,19 @@ For Chromium, require exit zero, `FULL PASSED`, identical selected, total, compl
 
 ## Measured example
 
-On Linux with eight CPUs and 16 GiB, the median of three repeats was **6.9 seconds for one scenario** and **10.0 seconds for the seven in `workspace-navigation`**. Both commands finished within 11 seconds on all four attempts. The previous Make target always executed the full catalog.
+On Linux with eight CPUs and 16 GiB, the median of three repeats was **7.5 seconds for one scenario** and **10.2 seconds for the seven in `workspace-navigation`**. Both commands finished within 11 seconds on all four attempts. The previous Make target always executed the full catalog.
 
 | Check on a prepared checkout | Before | Updated | CPU seconds before → updated |
 | --- | --- | --- | --- |
-| Full Chromium, cold | 68.2 min | 19.5 min | 7,907 → 3,630 |
-| Full Chromium, warm | 65.1 min | 19.6 min | 7,515 → 3,649 |
-| Delivery with one capture, cold | 79.1 min | 27.6 min | 9,171 → 4,656 |
-| Delivery with one capture, warm | 75.0 min | 27.3 min | 8,724 → 4,584 |
-| Delivery with a browser failure and repair, cold | 146.3 min | 45.5 min | 17,066 → 7,975 |
-| Delivery with a browser failure and repair, warm | 142.2 min | 45.1 min | 16,619 → 7,903 |
+| Full Chromium, cold | 68.2 min | 18.1 min | 7,907 → 3,348 |
+| Full Chromium, warm | 65.1 min | 18.0 min | 7,515 → 3,353 |
+| Delivery with one capture, cold | 79.1 min | 25.7 min | 9,171 → 4,306 |
+| Delivery with one capture, warm | 75.0 min | 25.8 min | 8,724 → 4,302 |
+| Delivery with a browser failure and repair, cold | 146.3 min | 43.8 min | 17,066 → 7,661 |
+| Delivery with a browser failure and repair, warm | 142.2 min | 43.9 min | 16,619 → 7,658 |
 
-These times compare `528e36f` and `aa68b0d` on the same product sources and 1,211 scenarios. Delivery times sum the required commands using the first successful full run in each state. Across all pairs with the same cache state, full Chromium ran **3.32–3.67× faster** using 51.4–57.5% less CPU. Peak sampled memory fell 0.9–16.1%.
+These times compare `528e36f` and `6a4d4d8` on the same product sources and 1,211 scenarios. Delivery times sum the required commands using the first successful full run in each state. Across all pairs with the same cache state, full Chromium ran **3.62–3.87× faster** using 55.4–59.6% less CPU. Peak sampled memory ranged from 12.5% lower to 5.0% higher.
 
-In three controlled Button failures per version, the median wait for the stack trace fell from 67.2 to 3.3 minutes. The failure path includes a failed full run and verification after repair. On the updated runner it also includes two targeted replays. The estimates exclude the time spent editing and investigating.
+In three controlled Button failures per version, the median wait for the stack trace fell from 67.2 to 3.4 minutes. The failure path includes a failed full run and verification after repair. On the updated runner it also includes two targeted replays. The estimates exclude the time spent editing and investigating.
 
-All four baseline runs passed. The updated runner passed three of four full commands. Tooltip failed once in 4,844 first attempts (0.021%). Four explicit replays on unchanged inputs passed. The same Tooltip failure occurred on the baseline in a separate diagnostic run. See [measurements and reproduction steps](verification-benchmarks.md) for all outcomes, replays, setup costs and limits.
+All four regular runs per version passed (4,844/4,844 cases each). Separate diagnostic runs exposed intermittent problems, including a FloatingToolbar timeout on both versions. See [measurements and reproduction steps](verification-benchmarks.md) for all outcomes, replays, setup costs and limits.
