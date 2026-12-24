@@ -1,3 +1,21 @@
+# GNU Make 4.4 exports command-line variables to $(shell ...) while reading
+# Devkit. Capture browser options literally before the first include.
+ifneq ($(filter test-browser,$(MAKECMDGOALS)),)
+override export BROWSER_OPTIONS := list suite scenario failed workers
+# A malformed assignment such as suite:button becomes another goal. Catch it
+# before Make can run the full catalog on the way to that unknown target.
+override browser_option_goals := $(filter $(addsuffix %,$(BROWSER_OPTIONS)),$(MAKECMDGOALS))
+ifneq ($(or $(browser_option_goals),$(findstring :,$(MAKECMDGOALS))),)
+$(error test-browser: pass options as key=value. Use make test-browser list=1)
+endif
+override export BROWSER_KEYS := $(strip $(foreach key,$(.VARIABLES),$(if $(filter command,$(origin $(key))),$(key))))
+ifneq ($(filter-out $(BROWSER_OPTIONS),$(BROWSER_KEYS)),)
+$(error test-browser: unknown parameter. Use make test-browser list=1)
+endif
+$(foreach key,$(BROWSER_KEYS),$(eval override export BROWSER_$(key) := $$(value $(key))))
+unexport $(BROWSER_OPTIONS)
+endif
+
 include .devkit/runtime/devkit.mk
 include .devkit/runtime/toolchains.env
 
@@ -91,24 +109,6 @@ visual: visual-setup
 		-v "$$(pwd)/.artifacts/visual:/workspace/.artifacts/visual" \
 		$(VISUAL_IMAGE) \
 		node scripts/visual.mjs
-
-# Make may inherit command-line assignments through MAKEFLAGS. Keep literal
-# values and let the launcher compare them with this Make process's argv.
-ifneq ($(filter test-browser,$(MAKECMDGOALS)),)
-override export BROWSER_OPTIONS := list suite scenario failed workers
-# A malformed assignment such as suite:button becomes another goal. Catch it
-# before Make can run the full catalog on the way to that unknown target.
-override browser_option_goals := $(filter $(addsuffix %,$(BROWSER_OPTIONS)),$(MAKECMDGOALS))
-ifneq ($(or $(browser_option_goals),$(findstring :,$(MAKECMDGOALS))),)
-$(error test-browser: pass options as key=value. Use make test-browser list=1)
-endif
-override export BROWSER_KEYS := $(strip $(foreach key,$(.VARIABLES),$(if $(filter command,$(origin $(key))),$(key))))
-ifneq ($(filter-out $(BROWSER_OPTIONS),$(BROWSER_KEYS)),)
-$(error test-browser: unknown parameter. Use make test-browser list=1)
-endif
-$(foreach key,$(BROWSER_KEYS),$(eval override export BROWSER_$(key) := $$(value $(key))))
-unexport $(BROWSER_OPTIONS)
-endif
 
 # Preparation is explicit so the test path never installs or downloads anything.
 test-browser:
