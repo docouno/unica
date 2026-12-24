@@ -1,207 +1,110 @@
 import assert from 'node:assert/strict';
-import { globSync } from 'node:fs';
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
-import { test } from 'node:test';
-import { devkitWorkspaceSource } from '@docouno/env/vite';
-import react from '@vitejs/plugin-react';
-import { chromium } from 'playwright-core';
-import { createElement } from 'react';
-import { renderToString } from 'react-dom/server';
-import { build, createServer } from 'vite';
+import { writeFile } from 'node:fs/promises';
+import process from 'node:process';
+import { inspect } from 'node:util';
+import { command, discover, identity, select } from './catalog.mjs';
+import { exclusive } from './exclusive.mjs';
+import { reservations, schedule, workerCount } from './queue.mjs';
+import { ledger, readReport, summaryLine } from './report.mjs';
 
-const scenarioFiles = globSync('suites/**/*.browser.mjs', { cwd: import.meta.dirname }).sort();
-const scenarios = [];
-for (const file of scenarioFiles) {
-  const { default: suite } = await import(new URL(file, import.meta.url).href);
-  scenarios.push(...Object.entries(suite));
-}
-assert.ok(scenarios.length, 'No browser tests found in suites/**/*.browser.mjs');
+const started = performance.now();
+const elapsed = () => Math.round(performance.now() - started);
+const {
+  BROWSER_suite: suite,
+  BROWSER_scenario: scenario,
+  BROWSER_failed: failed,
+  BROWSER_list: list,
+  BROWSER_workers: request,
+  BROWSER_PROFILE: profile,
+  BROWSER_RUN: id,
+} = process.env;
 
-// Cold Vite transforms for a fixture can compete with build processes in nearby worktrees.
-const fixtureStartupTimeout = 20_000;
-
-function hoverPreviewCopy(root) {
-  const id = '\0unica-hover-preview-copy';
-  let bundle;
-  async function compile() {
-    // Rebuild the dependency graph to duplicate its module state while sharing React peers.
-    const result = await build({
-      configFile: false,
-      logLevel: 'error',
-      root,
-      plugins: [react()],
-      build: {
-        lib: {
-          entry: resolve(root, '../../packages/ui/test/browser/hover-preview-copy.ts'),
-          formats: ['es'],
-          fileName: 'hover-preview-copy',
-        },
-        minify: false,
-        write: false,
-        rolldownOptions: { external: [/^react(?:-dom)?(?:\/|$)/] },
-      },
-    });
-    const output = Array.isArray(result)
-      ? result.flatMap((bundle) => bundle.output)
-      : result.output;
-    const entry = output.find((chunk) => chunk.type === 'chunk' && chunk.isEntry);
-    assert.ok(entry && entry.dynamicImports.length === 0);
-    return entry.code;
-  }
-  return {
-    name: 'unica-browser-hover-preview-copy',
-    enforce: 'pre',
-    resolveId(source) {
-      return source.endsWith('/hover-preview-copy.js') ? id : undefined;
-    },
-    load(resolved) {
-      if (resolved === id) {
-        bundle ??= compile();
-        return bundle;
-      }
-      return undefined;
-    },
-  };
+function diagnostic(message) {
+  // SSR temporarily captures console.error. Never route runner failures through it.
+  process.stderr.write(`${message}\n`);
 }
 
-async function runScenario(t, browser, origin, renderFixture, scenario) {
-  const context = await browser.newContext({ viewport: { width: 800, height: 600 } });
-  t.after(() => context.close());
-  const errors = [];
-  function watchPage(page) {
-    page.on('pageerror', (error) => errors.push(error.message));
-    page.on('console', (message) => {
-      if (message.type() === 'error') {
-        errors.push(message.text());
-      }
-    });
-    page.on('response', (response) => {
-      if (response.status() >= 400) {
-        errors.push(`HTTP ${response.status()} from ${response.url()}`);
-      }
-    });
-    return page;
-  }
-
-  const page = watchPage(await context.newPage());
-  page.setDefaultTimeout(5000);
-  page.setDefaultNavigationTimeout(10000);
-
-  async function mount(
-    fixture,
-    {
-      theme = 'soft-dark',
-      surface = 'base',
-      textScale = 100,
-      direction = 'ltr',
-      forcedColors = 'none',
-      reducedMotion = 'no-preference',
-    } = {},
-  ) {
-    await page.emulateMedia({ forcedColors, reducedMotion });
-    const url = new URL('/test/browser/index.html', origin);
-    url.search = new URLSearchParams({
-      fixture,
-      theme,
-      surface,
-      textScale,
-      direction,
-    }).toString();
-    await page.goto(url.href, { waitUntil: 'commit' });
-    await page
-      .locator('[data-browser-ready]')
-      .waitFor({ state: 'attached', timeout: fixtureStartupTimeout });
-  }
-
-  try {
-    await scenario({ page, mount, renderFixture, origin, watchPage });
-  } catch (error) {
-    if (!errors.length) {
-      throw error;
-    }
-    throw new Error(`${error.message}\nBrowser errors:\n${errors.join('\n')}`, { cause: error });
-  }
-  assert.deepEqual(errors, [], 'Browser errors');
-}
-
-async function launchChromium() {
-  try {
-    return await chromium.launch({
-      headless: true,
-      chromiumSandbox: false,
-      ignoreDefaultArgs: ['--hide-scrollbars'],
-    });
-  } catch (error) {
-    throw new Error('Chromium launch failed. Run make visual-setup.', { cause: error });
-  }
-}
-
-const cacheDir = await mkdtemp(join(tmpdir(), 'unica-browser-'));
-let browser;
-let server;
-try {
-  browser = await launchChromium();
-  const root = resolve(import.meta.dirname, '../..');
-  server = await createServer({
-    configFile: false,
-    root,
-    cacheDir,
-    logLevel: 'error',
-    plugins: [hoverPreviewCopy(root), devkitWorkspaceSource(), react()],
-    resolve: { dedupe: ['react', 'react-dom'] },
-    optimizeDeps: {
-      entries: ['test/browser/index.html'],
-      // Bundle icon entry points before a fixture reaches the navigation timeout.
-      include: ['@phosphor-icons/react', '@phosphor-icons/react/ssr'],
-    },
-    server: { host: '127.0.0.1', port: 0, watch: null, hmr: false },
-  });
-  await server.listen();
-  const address = server.httpServer?.address();
-  assert.ok(address && typeof address === 'object', 'Vite needs a loopback TCP address');
-  const origin = `http://127.0.0.1:${address.port}`;
-
-  const serverFixtures = new Set(
-    globSync('fixtures/*.tsx', { cwd: import.meta.dirname }).map((file) =>
-      file.slice('fixtures/'.length, -'.tsx'.length),
-    ),
+async function main() {
+  const catalog = await discover();
+  const selection = select(
+    catalog,
+    { suite, scenario, failed, list },
+    (run) => readReport(run).failures,
   );
-
-  async function renderFixture(fixture) {
-    assert.ok(serverFixtures.has(fixture), `Unknown server fixture: ${fixture}`);
-    const ssrErrors = [];
-    const originalError = console.error;
-    console.error = (...args) => {
-      ssrErrors.push(args.map(String).join(' '));
-    };
-    try {
-      const { default: Fixture } = await server.ssrLoadModule(
-        `/test/browser/fixtures/${fixture}.tsx`,
-      );
-      assert.equal(typeof Fixture, 'function', `Unknown server fixture: ${fixture}`);
-      const html = renderToString(createElement(Fixture));
-      assert.deepEqual(ssrErrors, [], `Node SSR console.error in ${fixture}`);
-      return html;
-    } finally {
-      console.error = originalError;
+  const { mode, cases, total, filter } = selection;
+  const resources = reservations(catalog, exclusive);
+  const workers = workerCount(request, profile);
+  const suites = [...new Set(cases.map((item) => item.suite))];
+  const scope = `${mode} selected=${cases.length} total=${total} filter=${filter}`;
+  if (mode === 'LIST') {
+    for (const item of cases) {
+      console.log(command(item));
+    }
+    console.log(`${scope} suites=${suites.length} executed=0 duration=${elapsed()}ms`);
+    return 0;
+  }
+  assert.ok(id, 'Use make test-browser to launch the browser suite');
+  console.log(`${scope} run=${id} workers=${workers} suites=${suites.join(',')}`);
+  if (mode === 'FOCUSED') {
+    for (const item of cases) {
+      console.log(`SELECT ${identity(item)}`);
     }
   }
 
-  for (const [name, scenario] of scenarios) {
-    await test(name, { timeout: 30000 }, (t) =>
-      runScenario(t, browser, origin, renderFixture, scenario),
-    );
-  }
-} finally {
+  const results = ledger(selection, id);
+  let aborted = false;
   try {
-    await browser?.close();
-  } finally {
+    const { withBrowser } = await import('./environment.mjs');
+    const { runScenario } = await import('./scenario.mjs');
+    await withBrowser(async (environment) => {
+      await schedule(cases, workers, resources, environment.signal, async (item, signal, ssr) => {
+        results.start(item);
+        const start = elapsed();
+        console.log(`START ${identity(item)}`);
+        const logFailure = (error) => {
+          diagnostic(`FAIL ${identity(item)}\n${inspect(error)}\n${command(item)}`);
+        };
+        const status = await runScenario({ ...environment, signal, ssr }, item, logFailure).catch(
+          (error) => {
+            if (signal.aborted && error === signal.reason) {
+              diagnostic(`CANCELLED ${identity(item)}`);
+            } else {
+              logFailure(error);
+            }
+            throw error;
+          },
+        );
+        results.finish(item, status);
+        console.log(`${status.toUpperCase()} ${identity(item)} (${elapsed() - start}ms)`);
+      });
+    });
+  } catch (error) {
+    aborted = true;
+    diagnostic(`Browser run aborted: ${inspect(error)}`);
+  }
+  const report = results.summary(aborted, elapsed());
+  if (report.complete) {
+    // The launcher prints the verdict only after the container exits normally.
     try {
-      await server?.close();
-    } finally {
-      await rm(cacheDir, { recursive: true, force: true });
+      await writeFile('/result/report.json', JSON.stringify(report), { flag: 'wx' });
+      return report.failed ? 10 : 0;
+    } catch (error) {
+      diagnostic(`Cannot save browser result: ${inspect(error)}`);
+      report.complete = false;
     }
   }
+  console.log(summaryLine(report));
+  return 1;
 }
+
+process.exitCode = 1;
+try {
+  process.exitCode = await main();
+} catch (error) {
+  diagnostic(`test-browser: ${inspect(error)}\nUse make test-browser list=1`);
+}
+// A leaked Node handle must not hold the container open or publish a replay.
+setTimeout(() => {
+  diagnostic('Browser runner did not exit after cleanup');
+  process.exit(1);
+}, 5000).unref();

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { assertBox, assertFocused, assertHitTarget, getBox } from '../helpers.mjs';
+import { assertBox, assertFocused, assertHitTarget, getBox, holdRoute } from '../helpers.mjs';
 
 const themes = [
   'soft-dark',
@@ -380,17 +380,13 @@ for (const direction of ['ltr', 'rtl']) {
 
 scenarios['Skeleton shares a diagonal band and phase with a late Frost overlay and nested scroll'] =
   async ({ page, mount }) => {
-    let releaseImage;
-    const imageReady = new Promise((resolve) => {
-      releaseImage = resolve;
-    });
-    await page.route('**/wave-intrinsic.svg', async (route) => {
-      await imageReady;
-      await route.fulfill({
+    const image = holdRoute(page, (route) =>
+      route.fulfill({
         contentType: 'image/svg+xml',
         body: '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="16"></svg>',
-      });
-    });
+      }),
+    );
+    await page.route('**/wave-intrinsic.svg', image.handle);
     await mount('skeleton-wave', { theme: 'frost-dark' });
     const samples =
       '[data-wave-sample], [data-wave-text] > span > span, [data-wave-intrinsic], [data-wave-overlay]';
@@ -503,7 +499,7 @@ scenarios['Skeleton shares a diagonal band and phase with a late Frost overlay a
     closeTo(shifted[0].left - moved[0].left, 32, 'attribute-driven layout change');
     assert.ok(aligned(shifted), JSON.stringify(shifted));
 
-    releaseImage();
+    image.release();
     await page.getByTestId('wave-image').evaluate((node) => node.decode());
     await settleLayout();
     const loaded = await page.evaluate(coordinates, samples);

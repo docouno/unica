@@ -231,9 +231,7 @@ export default {
       const close = workspace.getByRole('button', { name: 'Dismiss file validation summary' });
       const browse = workspace.getByLabel('Browse files', { exact: true });
       const choose = async (filename) => {
-        const pending = page.waitForEvent('filechooser');
-        await picker.click();
-        const chooser = await pending;
+        const [chooser] = await Promise.all([page.waitForEvent('filechooser'), picker.click()]);
         await chooser.setFiles(files(filename));
       };
 

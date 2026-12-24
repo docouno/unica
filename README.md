@@ -81,13 +81,17 @@ make dev app=playground
 | `make fix` | Apply formatting and lint autofixes |
 | `make test` | Run unit and component test suites |
 | `make visual-setup` | Prepare the shared container image, dependencies, and Chromium cache |
-| `make test-browser` | Run real-browser contract tests against UI source in offline Chromium |
+| `make test-browser` | Run the full offline Chromium suite against UI source. Use `list=1` to find focused commands. |
 | `make build` | Build `packages/ui` and `apps/playground` |
 | `make package` | Pack `@docouno/unica` and verify ESM/TypeScript exports |
 | `make dev app=playground` / `make up app=playground headless=1` | Start the interactive 6-preset Vite workbench with per-checkout sticky host ports |
 | `make info [json=1]` | Show checkout readiness, running services, and preview addresses |
 | `make down [cleanup=1]` | Stop services (keep port leases by default; pass `cleanup=1` to release them) |
 | `make visual` | Render deterministic `2x` PNG screenshots into `.artifacts/visual/` |
+
+For a quick browser check, run `make visual-setup` once, then `make test-browser suite=workspace-navigation` or copy a single command from `make test-browser list=1`. A completed run with failed cases prints a replay command. Focused runs are for iteration.
+
+For changes spanning the UI package and playground, `make check test build package app= package=` shares the library build. Run `make test-browser` separately for browser contracts. See [Verification](docs/verification.md) for clean delivery commands and when to repeat a check.
 
 ## Documentation
 

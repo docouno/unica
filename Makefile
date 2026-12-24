@@ -92,28 +92,24 @@ visual: visual-setup
 		$(VISUAL_IMAGE) \
 		node scripts/visual.mjs
 
+# Make may inherit command-line assignments through MAKEFLAGS. Keep literal
+# values and let the launcher compare them with this Make process's argv.
+ifneq ($(filter test-browser,$(MAKECMDGOALS)),)
+override export BROWSER_OPTIONS := list suite scenario failed workers
+# A malformed assignment such as suite:button becomes another goal. Catch it
+# before Make can run the full catalog on the way to that unknown target.
+override browser_option_goals := $(filter $(addsuffix %,$(BROWSER_OPTIONS)),$(MAKECMDGOALS))
+ifneq ($(or $(browser_option_goals),$(findstring :,$(MAKECMDGOALS))),)
+$(error test-browser: pass options as key=value. Use make test-browser list=1)
+endif
+override export BROWSER_KEYS := $(strip $(foreach key,$(.VARIABLES),$(if $(filter command,$(origin $(key))),$(key))))
+ifneq ($(filter-out $(BROWSER_OPTIONS),$(BROWSER_KEYS)),)
+$(error test-browser: unknown parameter. Use make test-browser list=1)
+endif
+$(foreach key,$(BROWSER_KEYS),$(eval override export BROWSER_$(key) := $$(value $(key))))
+unexport $(BROWSER_OPTIONS)
+endif
+
 # Preparation is explicit so the test path never installs or downloads anything.
 test-browser:
-	@if ! preflight="$$(sh $(devkit_loader) cli --offline doctor . 2>&1)"; then \
-		printf '%s\n' "$$preflight" 'test-browser: prepare the local environment with make visual-setup.' >&2; \
-		exit 1; \
-	fi
-	@if [ ! -d "$(PLAYWRIGHT_CACHE)" ]; then \
-		printf '%s\n' 'test-browser: Chromium cache missing. Run make visual-setup.' >&2; \
-		exit 1; \
-	fi
-	@docker run --pull=never $(VISUAL_CONTAINER_FLAGS) \
-		-v "$(PLAYWRIGHT_CACHE):/ms-playwright:ro" \
-		$(VISUAL_IMAGE) \
-		sh -c '\
-			if ! node scripts/visual-ready.mjs; then \
-				printf "%s\n" "test-browser: prepare the local environment with make visual-setup." >&2; \
-				exit 1; \
-			fi; \
-			exec node --test --test-reporter=spec test/browser/run.mjs' || { \
-			status=$$?; \
-			if [ "$$status" -eq 125 ]; then \
-				printf '%s\n' 'test-browser: check the local container environment with make visual-setup.' >&2; \
-			fi; \
-			exit "$$status"; \
-		}
+	@exec bash scripts/test-browser.sh "$(devkit_loader)" "$(PLAYWRIGHT_CACHE)" "$(VISUAL_IMAGE)" $(VISUAL_CONTAINER_FLAGS)

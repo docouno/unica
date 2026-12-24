@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { getBox } from '../helpers.mjs';
+import { getBox, holdRoute } from '../helpers.mjs';
 
 const base = '**/avatar-test/';
 const ready = '[data-unica-avatar-image-ready]';
@@ -15,21 +15,34 @@ function respond(route, { color = 'red', size = 40, broken = false, cache = 'no-
   });
 }
 
-async function delayed(page, name, options) {
+async function delayed(page, signal, name, options) {
+  signal.throwIfAborted();
   const arrived = Promise.withResolvers();
-  const release = Promise.withResolvers();
   const answered = Promise.withResolvers();
-  await page.route(base + name, async (route) => {
+  signal.addEventListener(
+    'abort',
+    () => {
+      arrived.resolve();
+      answered.resolve();
+    },
+    { once: true },
+  );
+  const response = holdRoute(page, (route) =>
+    respond(route, options).then(answered.resolve, answered.reject),
+  );
+  await page.route(base + name, (route) => {
     arrived.resolve();
-    await release.promise;
-    await respond(route, options);
-    answered.resolve();
+    return response.handle(route);
   });
   return {
-    arrived: arrived.promise,
-    release: async () => {
-      release.resolve();
+    async waitForRequest() {
+      await arrived.promise;
+      signal.throwIfAborted();
+    },
+    async release() {
+      response.release();
       await answered.promise;
+      signal.throwIfAborted();
     },
   };
 }
@@ -55,16 +68,16 @@ async function assertFallback(portrait, text) {
 const scenarios = {};
 for (const broken of [false, true]) {
   scenarios[`Avatar ignores a late ${broken ? 'error' : 'success'} from the previous portrait`] =
-    async ({ page, mount }) => {
-      const previous = await delayed(page, 'pending.svg', { broken });
-      const current = await delayed(page, 'sam.svg', { color: 'green' });
+    async ({ page, mount, signal }) => {
+      const previous = await delayed(page, signal, 'pending.svg', { broken });
+      const current = await delayed(page, signal, 'sam.svg', { color: 'green' });
       await mount('avatar-image');
       const avatar = page.getByTestId('portrait');
       const frame = await avatar.elementHandle();
       const box = await getBox(avatar);
 
       await button(page, 'Pending Alex').click();
-      await previous.arrived;
+      await previous.waitForRequest();
       await assertFallback(avatar, 'AR');
       const staleImage = await avatar.locator('img').evaluateHandle((image) => {
         const result = { image, event: null };
@@ -79,7 +92,7 @@ for (const broken of [false, true]) {
       });
 
       await button(page, 'Sam with candidates').click();
-      await current.arrived;
+      await current.waitForRequest();
       await assertFallback(avatar, 'SC');
       assert.equal(await avatar.getAttribute('aria-label'), 'Sam Chen');
       assert.equal(await avatar.locator('img').getAttribute('src'), null);
@@ -98,18 +111,18 @@ for (const broken of [false, true]) {
 export default {
   ...scenarios,
   'Avatar replaces a ready versioned portrait with the new initials while its replacement loads':
-    async ({ page, mount }) => {
+    async ({ page, mount, signal }) => {
       await page.route(base + 'alex-v1.svg', (route) =>
         respond(route, { cache: 'public, max-age=3600' }),
       );
-      const next = await delayed(page, 'sam-v2.svg', { color: 'green' });
+      const next = await delayed(page, signal, 'sam-v2.svg', { color: 'green' });
       await mount('avatar-image');
       const avatar = page.getByTestId('portrait');
       await button(page, 'Ready Alex').click();
       await assertCandidate(avatar, 'alex-v1.svg');
       const firstImage = await avatar.locator('img').elementHandle();
       await button(page, 'New version').click();
-      await next.arrived;
+      await next.waitForRequest();
       await assertFallback(avatar, 'SC');
       assert.equal(await firstImage.evaluate((image) => image.isConnected), false);
       await next.release();
@@ -129,19 +142,20 @@ export default {
   'Avatar lets the browser select a new width candidate without remounting the same image': async ({
     page,
     mount,
+    signal,
   }) => {
     await page.setViewportSize({ width: 420, height: 500 });
     await page.route(base + 'small.svg', (route) =>
       respond(route, { cache: 'public, max-age=3600' }),
     );
-    const large = await delayed(page, 'large.svg', { size: 80, color: 'green' });
+    const large = await delayed(page, signal, 'large.svg', { size: 80, color: 'green' });
     await mount('avatar-image');
     const avatar = page.getByTestId('portrait');
     await button(page, 'Responsive').click();
     await assertCandidate(avatar, 'small.svg');
     const image = await avatar.locator('img').elementHandle();
     await page.setViewportSize({ width: 800, height: 500 });
-    await large.arrived;
+    await large.waitForRequest();
     assert.equal(await avatar.locator('img').evaluate((node, old) => node === old, image), true);
     await large.release();
     await page.waitForFunction((node) => node.currentSrc.endsWith('/large.svg'), image);
