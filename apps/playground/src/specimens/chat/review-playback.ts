@@ -15,7 +15,7 @@ export const completedRun: ReviewRun = {
   matches: false,
 };
 
-export function useReviewPlayback() {
+export function useReviewPlayback(duration = finishMs) {
   const [runs, setRuns] = useState<Record<number, ReviewRun>>({});
   const [active, setActive] = useState<{ id: number; started: number; matches: boolean } | null>(
     null,
@@ -25,8 +25,8 @@ export function useReviewPlayback() {
       return;
     }
     const timer = window.setInterval(() => {
-      const elapsed = Math.min(performance.now() - active.started, finishMs);
-      const done = elapsed >= finishMs;
+      const elapsed = Math.min(performance.now() - active.started, duration);
+      const done = elapsed >= duration;
       setRuns((previous) => ({
         ...previous,
         [active.id]: {
@@ -41,7 +41,7 @@ export function useReviewPlayback() {
       }
     }, 150);
     return () => window.clearInterval(timer);
-  }, [active]);
+  }, [active, duration]);
   function start(id: number, matches: boolean): void {
     if (active) {
       return;
@@ -57,7 +57,7 @@ export function useReviewPlayback() {
     if (!active) {
       return;
     }
-    const elapsed = Math.min(performance.now() - active.started, finishMs);
+    const elapsed = Math.min(performance.now() - active.started, duration);
     setRuns((previous) => ({
       ...previous,
       [active.id]: { status: 'stopped', elapsed, started: active.started, matches: active.matches },

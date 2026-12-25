@@ -21,7 +21,7 @@ import {
   PlusIcon,
 } from '@phosphor-icons/react';
 import { useRef, useState } from 'react';
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { ChatComposer } from '../../prototypes/chat/chat.proto.js';
 
 export const checklist = 'Release checklist';
@@ -37,6 +37,7 @@ export interface DraftMessage {
 
 export function MessageDraft({
   assistant,
+  jump,
   initialContext,
   sampleFile,
   formMarker,
@@ -44,6 +45,7 @@ export function MessageDraft({
   send,
 }: {
   assistant: boolean;
+  jump: ReactNode;
   initialContext: boolean;
   sampleFile?: string | undefined;
   formMarker?: { readonly 'data-wb-form': '' } | undefined;
@@ -159,6 +161,7 @@ export function MessageDraft({
               </MenuGroup>
             </MenuContent>
           </Menu>
+          {jump}
           {assistant && (
             <Menu size="s">
               <MenuTrigger asChild>

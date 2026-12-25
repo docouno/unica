@@ -1,7 +1,13 @@
 import { Link } from '@docouno/unica';
 import { defineComponent } from '../../workbench/types.js';
 import { ExampleSurface } from '../shared/example-surface.js';
-import { ConversationStudy, FullPageChat, NotebookStudy } from './chat.examples.js';
+import {
+  ConversationStudy,
+  FullPageChat,
+  NotebookStudy,
+  ReviewDetails,
+  ReviewPlan,
+} from './chat.examples.js';
 
 const studyImport = "import { ConversationStudy } from './chat.examples.js';";
 
@@ -44,6 +50,32 @@ export default defineComponent({
   ],
   cases: [
     {
+      id: 'plan',
+      title: 'Plan in progress',
+      kind: 'content',
+      mode: 'pinned',
+      caption:
+        'The first task is complete. Another is underway and the last has not started. Expand or collapse the same list.',
+      render: ({ ctx }) => (
+        <ExampleSurface surface={ctx.surface}>
+          <ReviewPlan run={{ status: 'working', elapsed: 2000, started: 0, matches: false }} />
+        </ExampleSurface>
+      ),
+    },
+    {
+      id: 'details',
+      title: 'Review a plan before starting',
+      kind: 'behavior',
+      mode: 'live',
+      reset: true,
+      caption: 'Inspect the proposed steps, start the local review, then stop or run it again.',
+      render: ({ ctx }) => (
+        <ExampleSurface surface={ctx.surface}>
+          <ReviewDetails />
+        </ExampleSurface>
+      ),
+    },
+    {
       id: 'reply',
       title: 'Multiline reply',
       kind: 'behavior',
@@ -64,7 +96,7 @@ export default defineComponent({
       mode: 'live',
       reset: true,
       caption:
-        'An assistant conversation with a scrollable history and a fixed place to write. A sample file and the current page are attached to the draft.',
+        'An assistant conversation with a scrollable history and a fixed place to write. The current page is available as context.',
       render: ({ ctx }) => (
         <ExampleSurface surface={ctx.surface}>
           <div className="chat-page-link">
@@ -94,7 +126,7 @@ export default defineComponent({
         },
       },
       caption:
-        'Replay the sample review with Retry response. Inspect its steps and source, then apply the edit to the checklist. Placement moves the conversation between a page and a side panel.',
+        'Replay the sample review with Retry response. Expand the source in the first reply, then apply the edit to the checklist. Placement moves the conversation between a page and a side panel.',
       render: ({ ctx }) => (
         <ExampleSurface surface={ctx.surface}>
           <NotebookStudy panel={ctx.story?.controls.placement === 'panel'} />

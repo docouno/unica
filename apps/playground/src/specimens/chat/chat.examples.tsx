@@ -1,45 +1,51 @@
-import { Avatar, Button, IconButton, Spinner, Text, Title } from '@docouno/unica';
+import { Avatar, Blockquote, Button, CopyButton, IconButton, Text, Title } from '@docouno/unica';
 import {
   BookOpenIcon,
   BookOpenTextIcon,
-  CaretDownIcon,
   CheckIcon,
   PencilSimpleLineIcon,
   ChatsCircleIcon,
-  CopyIcon,
   ArrowClockwiseIcon,
-  ListChecksIcon,
-  MagnifyingGlassIcon,
   PaperclipIcon,
-  SparkleIcon,
 } from '@phosphor-icons/react';
-import { Fragment, useId, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import { MessageDraft, checklist as section } from './message-draft.js';
 import type { DraftMessage, ReplyMode } from './message-draft.js';
 import { completedRun, workMs, revealedText, useReviewPlayback } from './review-playback.js';
 import type { ReviewRun } from './review-playback.js';
-import { ChatMessage, ChatTranscript } from '../../prototypes/chat/chat.proto.js';
+import '../../prototypes/chat/chat.css';
+import {
+  ChatActivity,
+  ChatDisclosure,
+  ChatMessage,
+  ChatTranscript,
+  ChatJump,
+  ChatResult,
+  ChatRevision,
+  TaskPlan,
+} from '../../prototypes/chat/chat.proto.js';
 
 const oldLine = 'Email support once the release is live.';
 const newLine = 'Post the release link in the support channel before rollout.';
-type EditState = 'proposed' | 'applied' | 'dismissed';
+type EditState = 'proposed' | 'applied' | 'dismissed' | 'outdated';
 
 function SupportSource(): ReactElement {
   return (
-    <details className="chat-source">
-      <summary>
-        <BookOpenTextIcon />
+    <ChatDisclosure
+      className="chat-source"
+      label={
         <span>
+          <BookOpenTextIcon />
           Support handoff <small> · Decision log</small>
         </span>
-        <CaretDownIcon />
-      </summary>
-      <blockquote dir="auto">
+      }
+    >
+      <Blockquote dir="auto">
         “Post the release link in the support channel before rollout so the on-call team can review
         it.”
-      </blockquote>
-    </details>
+      </Blockquote>
+    </ChatDisclosure>
   );
 }
 
@@ -48,68 +54,128 @@ const supportAnswer =
 const currentAnswer =
   'The support step now matches the handoff decision. The support channel receives the release link before rollout.';
 const reviewSteps = [
-  {
-    at: 0,
-    label: 'Reading the checklist',
-    detail: 'Found the support step in Release checklist.',
-    icon: BookOpenIcon,
-  },
+  { at: 0, label: 'Find the current instructions', detail: 'Opened Release checklist.' },
   {
     at: 1400,
-    label: 'Checking the decision',
-    detail: 'Opened the rollout decision in Support handoff.',
-    icon: MagnifyingGlassIcon,
+    label: 'Check the handoff decision',
+    detail: 'Read the rollout decision in Support handoff.',
   },
-  {
-    at: 3100,
-    label: 'Comparing instructions',
-    detail: 'Compared the channel and the timing of the handoff.',
-    icon: PencilSimpleLineIcon,
-  },
+  { at: 3100, label: 'Compare the timing and channel', detail: 'Compared the timing and channel.' },
 ];
 
-function WorkSummary({ run }: { run: ReviewRun }): ReactElement {
-  const listId = useId();
-  const reading = run.status === 'working' && run.elapsed < workMs;
-  const [disclosure, setDisclosure] = useState<{ reading: boolean; open: boolean } | null>(null);
-  const expanded = disclosure?.reading === reading ? disclosure.open : reading;
-  const steps = reviewSteps.filter((step) => step.at <= run.elapsed);
-  const seconds = Math.round(
-    (run.status === 'stopped' ? run.elapsed : Math.min(run.elapsed, workMs)) / 1000,
+export function ReviewPlan({ run }: { run: ReviewRun }): ReactElement {
+  const [open, setOpen] = useState(true);
+  return (
+    <ChatResult>
+      <PlanSteps run={run} open={open} onOpenChange={setOpen} />
+    </ChatResult>
   );
-  const current = steps.at(-1)!;
+}
+
+function PlanSteps({
+  run,
+  open,
+  onOpenChange,
+}: {
+  run: ReviewRun | undefined;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}): ReactElement {
+  const stopped = run?.status === 'stopped';
+  return (
+    <TaskPlan
+      title="Review plan"
+      open={open}
+      onOpenChange={onOpenChange}
+      tasks={reviewSteps.map(({ label, at }, i) => {
+        const state =
+          run && run.elapsed >= (reviewSteps[i + 1]?.at ?? workMs)
+            ? 'done'
+            : !run || run.elapsed < at
+              ? 'waiting'
+              : stopped
+                ? 'blocked'
+                : 'active';
+        return {
+          id: label,
+          label,
+          state,
+          statusLabel: {
+            done: 'Done',
+            waiting: 'Pending',
+            blocked: 'Stopped',
+            active: 'In progress',
+          }[state],
+        };
+      })}
+    />
+  );
+}
+
+export function ReviewDetails(): ReactElement {
+  const { runs, activeId, start, stop } = useReviewPlayback(workMs);
+  const run = runs[0];
+  const [open, setOpen] = useState(true);
+  const complete = run?.status === 'complete';
+  return (
+    <div className="chat-plan-demo">
+      <ChatResult
+        actions={
+          activeId !== undefined ? (
+            <Button size="s" variant="secondary" onClick={stop}>
+              Stop review
+            </Button>
+          ) : (
+            <Button
+              size="s"
+              tone="accent"
+              variant="secondary"
+              onClick={() => {
+                setOpen(true);
+                start(0, false);
+              }}
+            >
+              {run ? 'Run again' : 'Start review'}
+            </Button>
+          )
+        }
+      >
+        <strong>Check the release handoff</strong>
+        <PlanSteps run={run} open={open} onOpenChange={setOpen} />
+      </ChatResult>
+      {complete && (
+        <p>
+          <bdi>{supportAnswer}</bdi>
+        </p>
+      )}
+    </div>
+  );
+}
+
+function WorkSummary({ run }: { run: ReviewRun }): ReactElement {
+  const [expanded, setExpanded] = useState<boolean>();
+  const events = reviewSteps
+    .filter((_, index) => run.elapsed >= (reviewSteps[index + 1]?.at ?? workMs))
+    .map((step) => step.detail);
+  const busy = run.status === 'working' && run.elapsed < workMs;
   const label =
     run.status === 'stopped'
-      ? `Stopped after ${seconds}s`
-      : reading
-        ? current.label
-        : `Worked for ${seconds}s`;
+      ? 'Review stopped'
+      : busy
+        ? events.length === 0
+          ? 'Reading the checklist'
+          : events.length === 1
+            ? 'Checking the decision'
+            : 'Comparing the handoff'
+        : 'Compared 2 pages';
   return (
-    <div className="chat-activity">
-      <button
-        type="button"
-        className="chat-activity-toggle"
-        aria-expanded={expanded}
-        aria-controls={listId}
-        onClick={() => setDisclosure({ reading, open: !expanded })}
-      >
-        {reading ? <Spinner size="s" /> : <ListChecksIcon aria-hidden="true" />}
-        <span>{label}</span>
-        {reading && <small>{seconds}s</small>}
-        <CaretDownIcon aria-hidden="true" />
-      </button>
-      <ol hidden={!expanded} id={listId}>
-        {steps.map(({ label: stepLabel, detail, icon: Glyph }, index) => (
-          <li key={stepLabel}>
-            <Glyph aria-hidden="true" />
-            <div>
-              <strong>{stepLabel}</strong>
-              {run.elapsed >= (reviewSteps[index + 1]?.at ?? workMs) && <p>{detail}</p>}
-            </div>
-          </li>
-        ))}
-      </ol>
-    </div>
+    <ChatActivity
+      open={expanded ?? busy}
+      onOpenChange={setExpanded}
+      events={events}
+      busy={busy}
+      label={label}
+    />
   );
 }
 
@@ -128,7 +194,6 @@ function NotebookReply({
   retry: () => void;
   busy: boolean;
 }): ReactElement {
-  const [copy, setCopy] = useState<'idle' | 'copied' | 'failed'>('idle');
   const matches = run.matches;
   const answer = matches ? currentAnswer : supportAnswer;
   const showEdit = mode === 'Auto' && !matches && run.status === 'complete';
@@ -136,113 +201,83 @@ function NotebookReply({
   return (
     <ChatMessage
       author="Workspace assistant"
-      time={run === completedRun ? '10:24' : 'Now'}
-      marker={
-        <span className="chat-spark">
-          <SparkleIcon weight="fill" />
-        </span>
-      }
-    >
-      <WorkSummary key={run.started} run={run} />
-      {visible && (
-        <p dir="auto" className="chat-answer-text">
-          {visible}
-        </p>
-      )}
-      {run.status === 'complete' && <SupportSource />}
-      {showEdit && (
-        <div className="chat-edit">
-          <div className="chat-edit-heading">
-            <PencilSimpleLineIcon />
-            {section}
-            <span> · Support</span>
-          </div>
-          <div className="chat-change">
-            <span aria-hidden="true">−</span>
-            <del>{oldLine}</del>
-          </div>
-          <div className="chat-change">
-            <span aria-hidden="true">+</span>
-            <ins>{newLine}</ins>
-          </div>
-          <div className="chat-edit-actions">
-            {edit === 'proposed' ? (
-              <>
-                <Button
-                  size="s"
-                  tone="neutral"
-                  variant="secondary"
-                  onClick={() => onEdit('applied')}
-                >
-                  Apply edit
-                </Button>
-                <Button size="s" variant="ghost" onClick={() => onEdit('dismissed')}>
-                  Dismiss
-                </Button>
-              </>
-            ) : (
-              <>
-                <span role="status">{edit === 'applied' ? 'Edit applied' : 'Edit dismissed'}</span>
-                <Button size="s" variant="ghost" onClick={() => onEdit('proposed')}>
-                  Undo
-                </Button>
-              </>
-            )}
-          </div>
-        </div>
-      )}
-      {!showEdit && mode === 'Auto' && edit === 'applied' && (
-        <div className="chat-edit-actions">
-          <span role="status">Edit applied</span>
-          <Button size="s" variant="ghost" onClick={() => onEdit('proposed')}>
-            Undo
-          </Button>
-        </div>
-      )}
-      {run.status !== 'working' && (
-        <div className="chat-reply-actions">
-          {visible && (
-            <IconButton
-              size="s"
-              variant="ghost"
-              aria-label="Copy response"
-              title="Copy response"
-              icon={copy === 'copied' ? CheckIcon : CopyIcon}
-              onClick={() => {
-                const text = [
+      actions={
+        run.status !== 'working' && (
+          <>
+            {visible && (
+              <CopyButton
+                compact
+                label="Copy response"
+                text={[
                   visible,
                   run.status === 'complete' ? 'Source: Support handoff' : '',
                   showEdit ? newLine : '',
                 ]
                   .filter(Boolean)
-                  .join('\n\n');
-                if (!navigator.clipboard) {
-                  setCopy('failed');
-                  return;
-                }
-                void navigator.clipboard.writeText(text).then(
-                  () => setCopy('copied'),
-                  () => setCopy('failed'),
-                );
-              }}
-            />
-          )}
-          <IconButton
-            size="s"
-            variant="ghost"
-            disabled={busy}
-            icon={ArrowClockwiseIcon}
-            aria-label="Retry response"
-            title="Retry response"
-            onClick={() => {
-              setCopy('idle');
-              retry();
-            }}
-          />
-          <small role="status">
-            {copy === 'copied' ? 'Copied' : copy === 'failed' ? 'Copy unavailable' : ''}
-          </small>
-        </div>
+                  .join('\n\n')}
+              />
+            )}
+            {edit !== 'applied' && (
+              <IconButton
+                size="s"
+                variant="ghost"
+                disabled={busy}
+                icon={ArrowClockwiseIcon}
+                aria-label="Retry response"
+                title="Retry response"
+                onClick={retry}
+              />
+            )}
+          </>
+        )
+      }
+      showByline={false}
+    >
+      <WorkSummary key={run.started} run={run} />
+      {visible && (
+        <p>
+          <bdi>{visible}</bdi>
+        </p>
+      )}
+      {showEdit && (
+        <ChatResult
+          actions={
+            <>
+              {edit === 'outdated' ? (
+                <span role="status">Superseded by another edit</span>
+              ) : edit === 'proposed' ? (
+                <>
+                  <Button size="s" variant="ghost" onClick={() => onEdit('dismissed')}>
+                    Dismiss
+                  </Button>
+                  <Button
+                    size="s"
+                    tone="neutral"
+                    variant="secondary"
+                    onClick={() => onEdit('applied')}
+                  >
+                    Apply edit
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <span role="status">
+                    {edit === 'applied' ? 'Edit applied' : 'Edit dismissed'}
+                  </span>
+                  <Button size="s" variant="ghost" onClick={() => onEdit('proposed')}>
+                    Undo
+                  </Button>
+                </>
+              )}
+            </>
+          }
+        >
+          <div className="chat-edit-heading">
+            <PencilSimpleLineIcon />
+            {section} · Support
+          </div>
+          <ChatRevision before={oldLine} after={newLine} />
+        </ChatResult>
       )}
     </ChatMessage>
   );
@@ -265,8 +300,21 @@ function TeamTurns(): ReactElement {
       >
         We agreed to review the release link in the channel before rollout.
       </ChatMessage>
+      <ChatMessage author="Support" continuation time="10:26">
+        That gives the on-call team time to read the notes.
+      </ChatMessage>
       <ChatMessage author="You" time="10:27" outgoing>
         Got it. I’ll update the handoff step.
+      </ChatMessage>
+      <ChatMessage author="You" continuation time="10:28" outgoing>
+        Can we use the same channel for the rollback notice?
+      </ChatMessage>
+      <ChatMessage
+        author="Support"
+        time="10:29"
+        marker={<Avatar name="Support" alt="" size="xs" />}
+      >
+        Yes, reply to the release link so the updates stay together.
       </ChatMessage>
     </>
   );
@@ -283,7 +331,7 @@ export function ConversationStudy({
   pageHeading = false,
   standalone = false,
   formMarker,
-  edit = 'proposed',
+  applied,
   onEdit,
 }: {
   notebook?: boolean;
@@ -292,27 +340,53 @@ export function ConversationStudy({
   pageHeading?: boolean;
   standalone?: boolean;
   formMarker?: { readonly 'data-wb-form': '' };
-  edit?: EditState;
-  onEdit?: (state: EditState) => void;
+  applied?: number | null;
+  onEdit?: (id: number | null) => void;
 }): ReactElement {
   const Heading = pageHeading ? 'h1' : 'h3';
+  const [dismissed, setDismissed] = useState<number[]>([]);
   const [turns, setTurns] = useState<SentTurn[]>([]);
   const sequence = useRef(0);
   const transcript = useRef<HTMLOListElement>(null);
   const following = useRef(true);
+  const lastFollow = useRef<number | null>(null);
+  const [away, setAway] = useState(false);
+  function follow(): void {
+    const node = transcript.current;
+    if (node) {
+      node.scrollTop = node.scrollHeight;
+      lastFollow.current = node.scrollTop;
+    }
+    following.current = true;
+    setAway(false);
+  }
   const { runs, activeId, start, stop } = useReviewPlayback();
   const assistant = notebook && Boolean(onEdit);
+  const hasAppliedEdit = applied !== null && applied !== undefined;
   useLayoutEffect(() => {
-    if (following.current && (turns.length || runs[0]) && transcript.current) {
-      transcript.current.scrollTop = transcript.current.scrollHeight;
+    const node = transcript.current;
+    if (!node || !assistant) {
+      return;
     }
-  }, [turns.length, runs]);
+    const observer = new ResizeObserver(() => {
+      if (following.current) {
+        follow();
+      } else {
+        setAway(node.scrollHeight - node.clientHeight - node.scrollTop >= 8);
+      }
+    });
+    observer.observe(node);
+    for (const child of node.children) {
+      observer.observe(child);
+    }
+    return () => observer.disconnect();
+  }, [assistant, turns.length]);
   function send(draft: DraftMessage): void {
     const id = ++sequence.current;
     following.current = true;
     setTurns((previous) => [...previous, { ...draft, id }]);
     if (assistant) {
-      start(id, edit === 'applied');
+      start(id, hasAppliedEdit);
     }
   }
   function reply(id: number, mode: ReplyMode): ReactElement | null {
@@ -321,12 +395,36 @@ export function ConversationStudy({
     }
     return (
       <NotebookReply
-        edit={edit}
-        onEdit={onEdit}
+        edit={
+          applied === id
+            ? 'applied'
+            : hasAppliedEdit
+              ? 'outdated'
+              : dismissed.includes(id)
+                ? 'dismissed'
+                : 'proposed'
+        }
+        onEdit={(state) => {
+          if (state === 'applied') {
+            onEdit(id);
+          }
+          if (state === 'dismissed') {
+            setDismissed((previous) => [...previous, id]);
+          }
+          if (state === 'proposed') {
+            if (applied === id) {
+              onEdit(null);
+            }
+            setDismissed((previous) => previous.filter((value) => value !== id));
+          }
+        }}
         mode={mode}
         run={runs[id] ?? completedRun}
         busy={activeId !== undefined}
-        retry={() => start(id, edit === 'applied')}
+        retry={() => {
+          following.current = id === sequence.current;
+          start(id, hasAppliedEdit);
+        }}
       />
     );
   }
@@ -348,15 +446,34 @@ export function ConversationStudy({
       {(!standalone || turns.length > 0) && (
         <ChatTranscript
           ref={transcript}
+          group={!assistant && !standalone}
+          onInspect={(atEnd) => {
+            following.current = activeId !== undefined && atEnd;
+            lastFollow.current = transcript.current?.scrollTop ?? null;
+          }}
           onScroll={(event) => {
             const el = event.currentTarget;
+            if (following.current && el.scrollTop === lastFollow.current) {
+              return;
+            }
+            lastFollow.current = null;
             following.current = el.scrollHeight - el.scrollTop - el.clientHeight < 8;
+            setAway(!following.current);
           }}
         >
           {!standalone &&
             (assistant ? (
               <>
-                <ChatMessage author="You" time="10:24" outgoing>
+                <ChatMessage author="You" outgoing showByline={false}>
+                  When does Support need the release link?
+                </ChatMessage>
+                <ChatMessage author="Workspace assistant" showByline={false}>
+                  <p>
+                    <bdi>Before rollout, so the on-call team can review the notes.</bdi>
+                  </p>
+                  <SupportSource />
+                </ChatMessage>
+                <ChatMessage author="You" outgoing showByline={false}>
                   Bring the support step in this checklist up to date with the handoff decision.
                 </ChatMessage>
                 {reply(0, 'Auto')}
@@ -364,9 +481,15 @@ export function ConversationStudy({
             ) : (
               <TeamTurns />
             ))}
-          {turns.map((turn) => (
+          {turns.map((turn, index) => (
             <Fragment key={turn.id}>
-              <ChatMessage author="You" time="Now" outgoing>
+              <ChatMessage
+                author="You"
+                time="Now"
+                outgoing
+                showByline={!assistant}
+                continuation={!assistant && index > 0}
+              >
                 {turn.notes.map((note) => (
                   <small key={note} className="chat-sent-meta">
                     <BookOpenIcon />
@@ -392,6 +515,7 @@ export function ConversationStudy({
           initialContext={initialContext}
           sampleFile={sampleFile}
           assistant={assistant}
+          jump={away && <ChatJump label="Jump to latest message" onClick={follow} />}
           formMarker={formMarker}
           stop={activeId === undefined ? undefined : stop}
           send={send}
@@ -410,7 +534,7 @@ export function NotebookStudy({
   fullPage?: boolean;
   sampleFile?: string;
 }): ReactElement {
-  const [edit, setEdit] = useState<EditState>('proposed');
+  const [applied, setApplied] = useState<number | null>(null);
   return (
     <div
       className="chat-workspace"
@@ -436,16 +560,16 @@ export function NotebookStudy({
           <Title as="h4" size="body-m">
             Support
           </Title>
-          <p className="chat-target-line" data-applied={edit === 'applied'}>
-            {edit === 'applied' && <CheckIcon aria-label="Updated" />}
-            {edit === 'applied' ? newLine : oldLine}
+          <p className="chat-target-line" data-applied={applied !== null}>
+            {applied !== null && <CheckIcon aria-label="Updated" />}
+            {applied !== null ? newLine : oldLine}
           </p>
         </article>
         <ConversationStudy
           pageHeading={fullPage}
           sampleFile={sampleFile}
-          edit={edit}
-          onEdit={setEdit}
+          applied={applied}
+          onEdit={setApplied}
         />
       </div>
     </div>
@@ -453,5 +577,5 @@ export function NotebookStudy({
 }
 
 export function FullPageChat({ standalone = false }: { standalone?: boolean }): ReactElement {
-  return <NotebookStudy panel={false} fullPage={standalone} sampleFile="handoff-notes.md" />;
+  return <NotebookStudy panel={false} fullPage={standalone} />;
 }
