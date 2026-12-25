@@ -319,7 +319,7 @@ it('uses symmetric full-row hover plates without negative bleed and mutes adjace
       .trim();
     if (
       sel.includes(
-        '.unica-list-item-layout:has(> .unica-list-item-action:is(a[href], button:enabled):hover)',
+        '.unica-list-item-layout:hover:has(> .unica-list-item-action:is(a[href], button:enabled))',
       )
     ) {
       hasFullRowHover = true;

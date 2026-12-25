@@ -1,3 +1,4 @@
+import { insertionIndex, type VerticalBounds } from './insertion.js';
 import type { Column } from './types.js';
 
 export function readColumns(port: HTMLElement, manual: boolean): Column[] | null {
@@ -61,36 +62,9 @@ export function columnAt(
   return nearest;
 }
 
-export function insertion(
-  column: Column,
-  gap: number,
-  y: number,
-  bounds: { top: number; bottom: number },
-): number {
+export function insertion(column: Column, gap: number, y: number, bounds: VerticalBounds): number {
   if (y < column.heading.getBoundingClientRect().bottom) {
     return 0;
   }
-  const peers = column.cards;
-  function middle(index: number): number {
-    const rect = peers[index]!.getBoundingClientRect();
-    return rect.top + rect.height / 2;
-  }
-  // Check immediate neighbours first. Search only the side crossed by the
-  // leading edge, even when a single pointer update spans the whole stack.
-  const up = gap > 0 && bounds.top < middle(gap - 1);
-  if (!up && (gap === peers.length || bounds.bottom < middle(gap))) {
-    return gap;
-  }
-  const edge = up ? bounds.top : bounds.bottom;
-  let low = up ? 0 : gap + 1;
-  let high = up ? gap - 1 : peers.length;
-  while (low < high) {
-    const mid = Math.floor((low + high) / 2);
-    if (edge < middle(mid)) {
-      high = mid;
-    } else {
-      low = mid + 1;
-    }
-  }
-  return low;
+  return insertionIndex(column.cards, gap, bounds);
 }

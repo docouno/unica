@@ -78,6 +78,18 @@ export default {
         reducedMotion: 'reduce',
       });
       const trigger = page.getByRole('button', { name: 'Archive' });
+      const edges = await trigger.evaluate((el) => {
+        const header = el.closest('.unica-record-frame-header');
+        return ['name', 'signal', 'support'].map(
+          (slot) =>
+            header.querySelector('.unica-record-frame-' + slot + ' bdi').getBoundingClientRect()
+              .right,
+        );
+      });
+      assert.ok(
+        edges.every((edge) => Math.abs(edge - edges[0]) < 1),
+        'Wrapped status and supporting text align with the title after its icon in RTL',
+      );
       const checkbox = page.getByRole('checkbox', { name: 'Select archive' });
       await checkbox.check();
       await page.getByRole('button', { name: 'Pin 0' }).click();
@@ -462,12 +474,22 @@ export default {
       await page.keyboard.press(dir === 'ltr' ? 'ArrowRight' : 'ArrowLeft');
       await assertFocused(last);
       assert.ok(await toolbar.evaluate((el) => Math.abs(el.scrollLeft) > 0));
-      await toolbar.evaluate((el) => {
-        el.style.width = 'auto';
-      });
-      await page.waitForFunction(
-        () => document.activeElement.closest('[role=toolbar]').clientWidth > 80,
+      // Let the toolbar observe its natural width between the two 80px cases.
+      // Reading layout alone can coalesce both resizes into the same frame.
+      await toolbar.evaluate(
+        (el) =>
+          new Promise((resolve) => {
+            const observer = new ResizeObserver(() => {
+              if (el.clientWidth > 80) {
+                observer.disconnect();
+                resolve();
+              }
+            });
+            observer.observe(el);
+            el.style.width = 'auto';
+          }),
       );
+      await assertFocused(last);
     }
     await toolbar.evaluate((el) => {
       el.dir = 'ltr';

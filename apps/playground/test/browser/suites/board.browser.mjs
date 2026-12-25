@@ -18,7 +18,352 @@ async function lift(page, name = 'Review') {
   await page.mouse.move(to.x + 32, to.y + 12, { steps: 6 });
   await frame(page);
 }
+async function touch(page) {
+  const client = await page.context().newCDPSession(page);
+  await client.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+  return (type, x, y, second = false) =>
+    client.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints:
+        x === undefined
+          ? []
+          : second
+            ? [
+                { x, y, id: 0 },
+                { x: x + 50, y, id: 1 },
+              ]
+            : [{ x, y, id: 0 }],
+    });
+}
+
+async function acceptFirst(page) {
+  await page.locator('[data-unica-board-card="a"]').evaluate((card) => {
+    const target = card
+      .closest('.unica-board-strip')
+      .querySelector('[data-unica-board-column="one"] .unica-board-stack');
+    target.replaceChildren(card.cloneNode(true));
+    card.remove();
+  });
+}
 export default {
+  'Board keeps keyboard focus opaque and distinguishes identical column names': async ({
+    page,
+    mount,
+  }) => {
+    await mount('board', { theme: 'pixel-light' });
+    await page.getByRole('button', { name: 'Change order' }).click();
+    await queue(page).evaluate((el) => {
+      for (const label of el.querySelectorAll('.unica-board-column-name')) {
+        label.textContent = 'Review';
+      }
+    });
+    const card = page.locator('[data-unica-board-card="c"]');
+    await card.focus();
+    await page.keyboard.press('Space');
+    assert.equal(await card.evaluate((el) => getComputedStyle(el).opacity), '1');
+    assert.equal(await card.evaluate((el) => getComputedStyle(el).borderTopStyle), 'dashed');
+    for (const index of [2, 1]) {
+      await page.keyboard.press('ArrowLeft');
+      assert.equal(
+        await queue(page).evaluate((el) => el.nextElementSibling.textContent),
+        'Review, column ' + index + ' of 4',
+      );
+    }
+    await page.keyboard.press('Escape');
+  },
+  'Board cancels a held touch on a second contact and pans at the narrow edge': async ({
+    page,
+    mount,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await mount('board');
+    const send = await touch(page);
+    const board = queue(page);
+    const card = page.locator('[data-unica-board-card="a"]');
+    const ghost = page.locator('.unica-board-preview');
+    const box = await getBox(card);
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    await send('touchStart', x, y);
+    await ghost.waitFor();
+    await send('touchStart', x, y, true);
+    await ghost.waitFor({ state: 'detached' });
+    await send('touchEnd');
+    const before = await board.evaluate((el) => el.scrollLeft);
+    await send('touchStart', x, y);
+    await ghost.waitFor();
+    const port = await getBox(board);
+    await send('touchMove', port.x + port.width - 9, y);
+    await page.waitForFunction(
+      (left) => document.querySelector('.unica-board-strip').scrollLeft > left + 40,
+      before,
+    );
+    await send('touchCancel');
+    assert.deepEqual(await requests(page), []);
+    assert.equal(await page.getByTestId('opened').textContent(), '0');
+  },
+  'Board leaves an early vertical swipe with the surrounding page': async ({ page, mount }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await mount('board');
+    const send = await touch(page);
+    await page.evaluate(() => {
+      document.body.style.height = '200vh';
+    });
+    const box = await getBox(page.locator('[data-unica-board-card="a"]'));
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    await send('touchStart', x, y);
+    for (const dy of [10, 25, 40, 60]) {
+      await send('touchMove', x, y - dy);
+    }
+    await send('touchEnd');
+    await page.waitForFunction(() => window.scrollY > 10);
+    assert.deepEqual(await requests(page), []);
+    assert.equal(await page.locator('.unica-board-preview').count(), 0);
+  },
+  'Board keeps a delayed focus request through repeated confirmation': async ({ page, mount }) => {
+    await mount('board');
+    const title = page.getByRole('button', { name: 'Open record' });
+    await title.focus();
+    await page.keyboard.press('Space');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.down('Enter');
+    await page.keyboard.down('Enter');
+    await page.keyboard.up('Enter');
+    await acceptFirst(page);
+    await frame(page);
+    await assertFocused(title);
+  },
+  'Board consumes repeated confirmation until the next independent Enter': async ({
+    page,
+    mount,
+  }) => {
+    await mount('board');
+    await page.getByRole('button', { name: 'Open record' }).focus();
+    await page.keyboard.press('Space');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.down('Enter');
+    await page.keyboard.down('Enter');
+    await page.keyboard.up('Enter');
+    assert.equal(await page.getByTestId('opened').textContent(), '0');
+    await page.keyboard.press('Enter');
+    assert.equal(await page.getByTestId('opened').textContent(), '1');
+  },
+  'Board cancels a passive pickup when a containing fieldset is disabled briefly': async ({
+    page,
+    mount,
+  }) => {
+    await mount('board');
+    await page.locator('[data-unica-board-card="c"]').focus();
+    await page.keyboard.press('Space');
+    await page.keyboard.press('ArrowLeft');
+    const slot = page.locator('.unica-board-keyboard-slot');
+    await slot.waitFor();
+    await page.locator('fieldset').evaluate((el) => {
+      el.disabled = true;
+    });
+    await frame(page);
+    assert.equal(await slot.count(), 0);
+    await page.locator('fieldset').evaluate((el) => {
+      el.disabled = false;
+    });
+    await page.keyboard.press('Enter');
+    assert.deepEqual(await requests(page), []);
+  },
+  'Board reveals an accepted reorder past a tall sibling': async ({ page, origin }) => {
+    await page.setViewportSize({ width: 1440, height: 440 });
+    await page.goto(
+      origin + '/?item=board&tab=states&block=placement&family=soft&scheme=light&vp=1280&raw=1',
+      { waitUntil: 'domcontentloaded', timeout: 20000 },
+    );
+    await page.locator('html[data-wb-ready="1"]').waitFor({ state: 'attached', timeout: 20000 });
+    await page.addStyleTag({ content: '[data-unica-board-card="UX-51"]{height:680px}' });
+    const card = page.locator('[data-unica-board-card="UX-36"]');
+    await card.focus();
+    for (const key of ['Space', 'ArrowDown', 'Enter']) {
+      await page.keyboard.press(key);
+    }
+    await frame(page);
+    await assertFocused(card);
+    assert.equal(
+      await card.evaluate((el) => el.previousElementSibling?.dataset.unicaBoardCard),
+      'UX-51',
+    );
+    const box = await getBox(card);
+    assert.ok(box.y >= -1 && box.y + box.height <= 441);
+  },
+  'Board respects locked origins and reveals the gap and the restored source': async ({
+    page,
+    mount,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 440 });
+    await mount('board');
+    const title = page.getByRole('button', { name: 'Open record' });
+    await title.focus();
+    await title.evaluate(
+      (el) => (el.closest('.unica-board-column').dataset.unicaBoardDropDisabled = 'Locked'),
+    );
+    for (const key of ['Space', 'ArrowDown', 'Enter']) {
+      await page.keyboard.press(key);
+    }
+    assert.deepEqual(await requests(page), []);
+    for (const finish of ['Escape', 'Enter']) {
+      await page.keyboard.press('Space');
+      await page.keyboard.press('ArrowLeft');
+      const gap = await getBox(page.locator('.unica-board-keyboard-slot'));
+      assert.ok(gap.x >= 0 && gap.x + gap.width <= 360);
+      await page.keyboard.press(finish);
+      await frame(page);
+      const restored = await getBox(title);
+      assert.ok(restored.x >= 0 && restored.x + restored.width <= 360);
+      await assertFocused(title);
+    }
+    assert.deepEqual(await requests(page), [{ cardId: 'a', columnId: 'one', beforeId: null }]);
+  },
+  'Board supports a bottom-edge touch grab past the final short card': async ({ page, mount }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await mount('board');
+    const send = await touch(page);
+    for (const zoom of [1, 0.4]) {
+      await page.addStyleTag({
+        content:
+          'form{zoom:' +
+          zoom +
+          '}[data-unica-board-card="a"]{height:160px}[data-unica-board-card="b"]{height:40px;overflow:hidden}',
+      });
+      await frame(page);
+      const card = await getBox(page.locator('[data-unica-board-card="a"]'));
+      const column = await getBox(page.locator('[data-unica-board-column="two"]'));
+      await send('touchStart', card.x + 12, card.y + card.height - 2);
+      await page.locator('.unica-board-preview').waitFor();
+      await send('touchMove', card.x + 12, column.y + column.height - 2);
+      await frame(page);
+      await send('touchEnd');
+    }
+    assert.deepEqual(
+      await requests(page),
+      Array(2).fill({ cardId: 'a', columnId: 'two', beforeId: null }),
+    );
+  },
+  'Board leaves keyboard focus outside when a delayed request is accepted after Tab': async ({
+    page,
+    mount,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await mount('board');
+    const title = page.getByRole('button', { name: 'Open record' });
+    await title.focus();
+    for (const key of ['Space', 'ArrowLeft', 'Enter', 'Tab', 'Tab']) {
+      await page.keyboard.press(key);
+    }
+    const outside = page.getByRole('link', { name: 'Second' });
+    await assertFocused(outside);
+    await acceptFirst(page);
+    await frame(page);
+    await assertFocused(outside);
+    assert.deepEqual(await requests(page), [{ cardId: 'a', columnId: 'one', beforeId: null }]);
+  },
+  'Board ignores a blocked touch target and submits a sorted move without an insertion key':
+    async ({ page, mount }) => {
+      await page.setViewportSize({ width: 1280, height: 720 });
+      await mount('board');
+      await page.getByRole('button', { name: 'Change order' }).click();
+      const send = await touch(page);
+      const title = page.getByRole('button', { name: 'Open record' });
+      for (const name of [/Done/, /Ready/]) {
+        const from = await getBox(title);
+        const to = await getBox(target(page, name));
+        await send('touchStart', from.x + 8, from.y + 12);
+        await page.locator('.unica-board-preview').waitFor();
+        await send('touchMove', to.x + 24, to.y + 10);
+        await frame(page);
+        await send('touchEnd');
+      }
+      assert.deepEqual(await requests(page), [{ cardId: 'a', columnId: 'one' }]);
+    },
+
+  'Board keeps a tap, consumes a stationary hold and places a held card with one touch': async ({
+    page,
+    mount,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await mount('board');
+    const send = await touch(page);
+    const title = page.getByRole('button', { name: 'Open record' });
+    const preview = page.locator('.unica-board-preview');
+    const start = async () => {
+      const from = await getBox(title);
+      await send('touchStart', from.x + 8, from.y + 10);
+    };
+    await start();
+    await send('touchEnd');
+    assert.equal(await page.getByTestId('opened').textContent(), '1');
+    await start();
+    await preview.waitFor();
+    await send('touchEnd');
+    assert.deepEqual(await requests(page), []);
+    assert.equal(await page.getByTestId('opened').textContent(), '1');
+    await start();
+    await preview.waitFor();
+    const to = await getBox(target(page, /Review/));
+    await send('touchMove', to.x + 40, to.y + 8);
+    await frame(page);
+    await send('touchEnd');
+    assert.deepEqual(await requests(page), [{ cardId: 'a', columnId: 'three', beforeId: 'c' }]);
+    await start();
+    await preview.waitFor();
+    await send('touchCancel');
+    assert.equal(await preview.count(), 0);
+    await start();
+    await send('touchEnd');
+    assert.equal(await page.getByTestId('opened').textContent(), '2');
+    assert.equal((await requests(page)).length, 1);
+  },
+  'Board hands an immediate touch swipe to the scroll owner': async ({ page, mount }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await mount('board');
+    const send = await touch(page);
+    const board = queue(page);
+    await board.evaluate((el) => {
+      el.scrollLeft = el.querySelector('[data-unica-board-column="two"]').offsetLeft - 24;
+      el.ownerDocument.body.style.height = '200vh';
+    });
+    const from = await getBox(page.locator('[data-unica-board-card="a"]'));
+    const x = from.x + from.width / 2;
+    const y = from.y + from.height / 2;
+    const before = await board.evaluate((el) => el.scrollLeft);
+    await send('touchStart', x, y);
+    for (const delta of [15, 30, 50, 80]) {
+      await send('touchMove', x - delta, y);
+    }
+    await send('touchEnd');
+    await frame(page);
+    assert.ok((await board.evaluate((el) => el.scrollLeft)) > before);
+    assert.deepEqual(await requests(page), []);
+    assert.equal(await page.locator('.unica-board-preview').count(), 0);
+  },
+  'Board uses Space to pick up, arrows to choose and Enter to request exactly one move': async ({
+    page,
+    mount,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await mount('board');
+    const title = page.getByRole('button', { name: 'Open record' });
+    await title.focus();
+    await page.keyboard.press('Space');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Escape');
+    await assertFocused(title);
+    assert.deepEqual(await requests(page), []);
+    await page.keyboard.press('Space');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    assert.deepEqual(await requests(page), [{ cardId: 'a', columnId: 'three', beforeId: null }]);
+    assert.equal(await page.getByTestId('opened').textContent(), '0');
+    await page.keyboard.press('Enter');
+    assert.equal(await page.getByTestId('opened').textContent(), '1');
+  },
   'Board cancels a rejected or externally dismissed preview': async ({ page, mount }) => {
     await page.setViewportSize({ width: 1280, height: 720 });
     await mount('board');
@@ -313,7 +658,7 @@ export default {
     assert.equal(await page.locator('.unica-board-preview').count(), 0);
     assert.deepEqual(await requests(page), []);
   },
-  'Board keeps a task with nested menus intact and places it by the leading edge in either direction':
+  'Board keeps the task preview intact and places it by the leading edge in either direction':
     async ({ page, origin }) => {
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto(
@@ -329,13 +674,8 @@ export default {
         column
           .locator('[data-unica-board-card]')
           .evaluateAll((cards) => cards.map((card) => card.dataset.unicaBoardCard));
-      const rows = [
-        '.unica-board-context',
-        '.unica-board-card-title',
-        '.unica-badge',
-        '.unica-board-card-actions',
-      ];
-      assert.ok(await task.locator('[popover]').count());
+      const rows = ['.unica-board-context', '.unica-board-card-title', '.unica-badge'];
+      assert.equal(await task.locator('[popover]').count(), 0);
       assert.equal(await column.locator('[role="menuitem"]').count(), 0);
       const positions = await Promise.all(rows.map((row) => getBox(task.locator(row))));
       const source = await getBox(task);
@@ -369,13 +709,14 @@ export default {
       await page.mouse.up();
       assert.deepEqual(await order(), ['UX-36', 'UX-51']);
 
-      const action = task.locator('[data-move]');
-      await action.focus();
+      await task.focus();
+      await page.keyboard.press('Space');
+      await page.keyboard.press('ArrowRight');
+      await page.keyboard.press('ArrowRight');
       await page.keyboard.press('Enter');
-      await assertFocused(page.getByRole('menuitem', { name: 'To do' }));
-      await page.keyboard.press('End');
-      await page.keyboard.press('Enter');
-      const moved = page.locator('[data-unica-board-column="done"] [data-move="UX-51"]');
+      const moved = page.locator(
+        '[data-unica-board-column="done"] [data-unica-board-card="UX-51"]',
+      );
       await moved.waitFor();
       await frame(page);
       await assertFocused(moved);

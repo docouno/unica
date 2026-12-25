@@ -1,0 +1,231 @@
+@layer unica.components {
+  .unica-drag-handle:where(:not([hidden], [popover]:not(:popover-open))) {
+    display: inline-grid;
+  }
+  .unica-drag-handle {
+    place-items: center;
+    flex: none;
+    inline-size: 26px;
+    min-block-size: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--size-s-radius);
+    background: transparent;
+    color: var(--fg-muted);
+    touch-action: manipulation;
+    -webkit-touch-callout: none;
+    user-select: none;
+    cursor: grab;
+  }
+  /* Keep the action in the Tab order without a column of idle grips. */
+  @media (hover: hover) and (pointer: fine) {
+    .unica-list-item:not(:hover, :focus-within) .unica-drag-handle:not([data-unica-drag-source]) {
+      opacity: 0;
+    }
+  }
+  [data-unica-virtual-key]
+    > .unica-list-item-layout:has(> .unica-drag-handle:enabled)
+    > .unica-list-item-content:not(.unica-list-item-action) {
+    user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: manipulation;
+  }
+  /* A passive record is already its own pointer target. Keep the keyboard
+     button available without showing another affordance on hover. */
+  [data-unica-virtual-key]
+    > .unica-list-item-layout
+    > .unica-list-item-content:not(.unica-list-item-action)
+    ~ .unica-drag-handle:not(:focus, [data-unica-drag-source]) {
+    opacity: 0;
+    pointer-events: none;
+  }
+  [data-unica-virtual-key][data-unica-list-lifted] > .unica-list-item-layout > .unica-drag-handle {
+    opacity: 0;
+  }
+  .unica-record-frame-main > [data-unica-drag-id] {
+    user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: manipulation;
+  }
+  .unica-record-frame-static[data-unica-drag-id]:focus-visible {
+    outline: 2px solid var(--focus-ring-color);
+    outline-offset: -2px;
+  }
+  .unica-drag-grip {
+    inline-size: 10px;
+    block-size: 15px;
+    background: radial-gradient(circle, currentColor 1.25px, transparent 1.5px) 0 0/5px 5px;
+  }
+  .unica-drag-handle:hover:not(:disabled) {
+    background: color-mix(in srgb, currentColor 8%, transparent);
+    color: var(--fg-primary);
+  }
+  .unica-drag-handle:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+  .unica-drag-handle:focus-visible {
+    outline: 2px solid var(--focus-ring-color);
+    outline-offset: -2px;
+  }
+  .unica-list-item:has(> .unica-list-slot),
+  .unica-list-item[data-unica-drag-zone],
+  .unica-tree-view > [role='tree'][data-unica-drag-zone] {
+    position: relative;
+  }
+  :is(.unica-tree-item, .unica-drag-handle)[data-unica-drag-source]:not(:focus-visible) {
+    opacity: 0.55;
+  }
+  .unica-record-frame-main > [data-unica-drag-source]:focus-visible:not([data-unica-list-lifted] *),
+  .unica-tree-item[data-unica-drag-source]:focus-visible {
+    outline-style: dashed;
+  }
+  .unica-drag-handle[data-unica-drag-source]:focus-visible {
+    background: var(--fg-primary);
+    color: var(--bg-canvas);
+    cursor: grabbing;
+  }
+  :is(
+    .unica-tree-item,
+    .unica-tree-node,
+    .unica-list-item,
+    .unica-navigation-list[role='tree']
+  )[data-unica-drag-zone='inside'] {
+    outline: 2px solid var(--focus-ring-color);
+    outline-offset: -2px;
+  }
+  :is(
+    .unica-tree-item,
+    .unica-list-item,
+    .unica-navigation-list[role='tree']
+  )[data-unica-drag-zone='unavailable'] {
+    outline: 2px dashed var(--fg-muted);
+    outline-offset: -2px;
+  }
+  .unica-drag-unavailable {
+    position: absolute;
+    inset-block-start: var(--space-4);
+    inset-inline-end: var(--space-4);
+    max-inline-size: calc(100% - var(--space-8));
+    padding-inline: var(--space-4);
+    pointer-events: none;
+    color: var(--fg-primary);
+    background: var(--bg-canvas);
+    font-size: var(--text-size-body-xs);
+    border-radius: var(--size-s-radius);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    z-index: 1;
+  }
+  .unica-tree-item[data-unica-drag-zone='before']::before,
+  .unica-tree-node[data-unica-drag-zone='after']::after {
+    content: '';
+    position: absolute;
+    pointer-events: none;
+    inset-inline: 0;
+    border-block-start: 2px solid var(--focus-ring-color);
+    z-index: 1;
+  }
+  .unica-tree-item[data-unica-drag-zone='before']::before {
+    inset-block-start: 0;
+  }
+  .unica-tree-node[data-unica-drag-zone='after']::after {
+    inset-block-end: 0;
+  }
+  /* The end of an expanded branch may be thousands of rows away. */
+  .unica-tree-node[data-unica-drag-zone='after'] > .unica-tree-item[aria-expanded='true']::after {
+    content: 'After';
+    pointer-events: none;
+    position: absolute;
+    inset-inline-end: var(--space-4);
+    padding-inline: var(--space-8);
+    background: var(--bg-canvas);
+    color: var(--fg-primary);
+    border: 1px solid var(--focus-ring-color);
+    font-size: var(--text-size-body-xs);
+    border-radius: var(--size-s-radius);
+  }
+  .unica-list-preview:popover-open {
+    position: fixed;
+    box-sizing: border-box;
+    max-inline-size: none;
+    max-block-size: none;
+    padding: 0;
+    border: 0;
+    margin: 0;
+    background: transparent;
+    color: inherit;
+    overflow: visible;
+  }
+  .unica-list-preview * {
+    pointer-events: none;
+  }
+  .unica-list-preview::before,
+  .unica-list-slot {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .unica-list-preview::before {
+    z-index: -1;
+    background: var(--bg-surface-raised);
+    box-shadow: var(--shadow-m);
+  }
+  .unica-list-preview[data-unica-drag-blocked] {
+    opacity: 0.45;
+  }
+  .unica-list-slot {
+    box-sizing: border-box;
+    border: 1px dashed color-mix(in srgb, var(--fg-primary) 38%, transparent);
+    background: color-mix(in srgb, var(--fg-primary) 5%, transparent);
+  }
+  .unica-tree-preview {
+    padding: var(--space-4) var(--space-8);
+    color: var(--fg-primary);
+    border-radius: var(--size-s-radius);
+    font: inherit;
+    font-size: var(--text-size-body-xs);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .unica-drag-preview {
+    position: fixed;
+    inset: 0 auto auto 0;
+    margin: 0;
+    pointer-events: none;
+  }
+  @media (pointer: coarse) {
+    .unica-drag-handle {
+      min-block-size: 44px;
+      inline-size: 44px;
+    }
+  }
+  @media (forced-colors: active) {
+    .unica-drag-handle[data-unica-drag-source]:focus-visible {
+      border: 2px dashed Highlight;
+    }
+    .unica-list-slot {
+      border-color: Highlight;
+    }
+    .unica-drag-grip {
+      forced-color-adjust: none;
+      color: ButtonText;
+    }
+    :is(
+      .unica-tree-item,
+      .unica-tree-node,
+      .unica-list-item,
+      .unica-navigation-list[role='tree']
+    )[data-unica-drag-zone] {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
+    }
+    .unica-tree-item[data-unica-drag-zone='before']::before,
+    .unica-tree-node[data-unica-drag-zone='after']::after {
+      border-color: Highlight;
+    }
+  }
+}

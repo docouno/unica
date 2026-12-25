@@ -163,6 +163,24 @@ it('retains the supplied event order and exposes marker semantics only on reques
   expect(screen.queryByRole('listitem')).toBeNull();
 });
 
+it('mounts lazy record details on first expansion and retains them on collapse', () => {
+  render(
+    <DisclosureList>
+      <CollapsibleRow label="Inspection" lazyMount>
+        <input aria-label="Draft" defaultValue="Initial" />
+      </CollapsibleRow>
+    </DisclosureList>,
+  );
+  const trigger = screen.getByRole('button', { name: 'Inspection' });
+  expect(screen.queryByLabelText('Draft')).toBeNull();
+  fireEvent.click(trigger);
+  const draft = screen.getByRole('textbox');
+  fireEvent.click(trigger);
+  expect(screen.queryByRole('textbox')).toBeNull();
+  fireEvent.click(trigger);
+  expect(screen.getByRole('textbox')).toBe(draft);
+});
+
 it('separates selection, row actions, controlled disclosure and the retained form draft', () => {
   const proposed = vi.fn();
   const command = vi.fn();

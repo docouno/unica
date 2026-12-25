@@ -19,7 +19,7 @@ export default defineComponent({
     defaultTheme: 'frost-dark',
     fitViewport: true,
     caption:
-      'Drag a task or use its menu. Sorted puts the latest change first here. Manual lets you choose a position. Read-only tasks are static.',
+      'Drag a task, hold it on touch, or press Space and use the arrow keys. Sorted puts the latest change first here. Manual lets you choose a position. Read-only tasks are static.',
   },
   props: {
     order: choice(
@@ -39,7 +39,7 @@ export default defineComponent({
     },
     compact: { ...toggle('Content', 'Keep only the title and available actions.'), demo: true },
     readOnly: {
-      ...toggle('Behavior', 'Remove move actions and turn off dragging.'),
+      ...toggle('Behavior', 'Turn off movement.'),
       demo: true,
     },
     onMove: eventProp(
@@ -73,7 +73,7 @@ export default defineComponent({
       rows: 'readOnly',
       fixed: { sample: 'long' },
       caption:
-        'Long words wrap clear of the menu. Compare the first row under one-line and multiline headings.',
+        'Long words wrap within the card. Compare the first row under one-line and multiline headings.',
     },
   ],
   cases: [
@@ -84,7 +84,7 @@ export default defineComponent({
       kind: 'behavior',
       reset: true,
       caption:
-        'Place a task between the two in progress, then move it to the top of that column. Try the same placement from the menu. Escape cancels a drag.',
+        'Place a task between the two in progress, then move it to the top of that column. Repeat with Space, arrow keys and Enter. Escape cancels a drag.',
       render: ({ ctx }) => <TaskBoard order="manual" subject={ctx.subject} />,
     },
     {
@@ -103,8 +103,7 @@ export default defineComponent({
       mode: 'live',
       kind: 'behavior',
       reset: true,
-      caption:
-        'Drag over Done or check the menu. Both explain the restriction. Try In review to place the task.',
+      caption: 'Drag over Done to see the restriction. Try In review to place the task.',
       render: ({ ctx }) => <TaskBoard sample="restricted" order="manual" subject={ctx.subject} />,
     },
     {
@@ -157,14 +156,15 @@ export default defineComponent({
       render: withOverlaySurface(({ ctx }) => <TeamBoard subject={ctx.subject} />, 'border-box'),
     },
     {
-      id: 'menu',
-      title: 'Reorder by menu',
+      id: 'keyboard',
+      title: 'Reorder with the keyboard',
       mode: 'live',
       reset: true,
-      caption: 'Use the visible menu on a task to choose a group and position. Dragging is off.',
-      code: boardExample({ order: 'manual' }, true),
+      caption:
+        'Focus a task and press Space. Move between groups and positions with the arrow keys. Enter places it and Escape cancels.',
+      code: boardExample({ order: 'manual' }),
       render: withOverlaySurface(
-        ({ ctx }) => <TaskBoard order="manual" menuOnly subject={ctx.subject} />,
+        ({ ctx }) => <TaskBoard order="manual" subject={ctx.subject} />,
         'border-box',
       ),
     },

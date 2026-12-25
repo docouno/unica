@@ -37,14 +37,14 @@ Pass columns as direct children of Board. Pass the visible cards as direct child
 | BoardColumn | `columnId: string`, `title: string` | Required stable group ID and visible heading. The section ref points to the named group. |
 | BoardColumn | `headingLevel?: 1 … 6`, `empty?: ReactNode` | Default heading level 3. Empty groups keep their title and count. |
 | BoardColumn | `status?: StatusDotStatus` or `marker?: ReactNode` | Use a status dot, a custom marker such as an avatar, or neither. Convey important distinctions in text. |
-| BoardColumn | `dropDisabledReason?: string` | A nonempty reason blocks incoming drops. Show the restriction in the marker and the same reason in the move menu. |
-| BoardCard | `title: ReactNode`, `cardId?: string` | Required title. Supply an ID to opt a card into pointer movement. The ref points to the article. |
+| BoardColumn | `dropDisabledReason?: string` | A nonempty reason blocks incoming drops. Show the restriction in the marker. |
+| BoardCard | `title: ReactNode`, `cardId?: string` | Required title. Supply an ID to opt a card into movement. The ref points to the article. |
 | BoardCard | `context?`, `footer?`, `actions?` | React content above, below and at the trailing edge of the first row. Missing rows leave no gap. |
 | BoardCard | `onOpen?: MouseEventHandler<HTMLButtonElement>` | Turns the title into a button with a hit area extending over the card, excluding the actions. |
 
-Keep context and footer passive. Use a short label, owner, date, progress or any combination that helps distinguish records. Badge colors follow the theme. A custom label can use a product palette. Use phrasing content in the title. Keep a linked title separate from `onOpen`. On movable cards the link covers its own text so the rest of the surface can start a drag. Put an independently named [Menu](menu.md) trigger in `actions`. A sole action stays visible. With an openable title, a fine pointer reveals actions on hover, focus within the card or while expanded. Actions stay visible on touch devices, including those with a mouse attached.
+Keep context and footer passive. Use a short label, owner, date, progress or any combination that helps distinguish records. Badge colors follow the theme. A custom label can use a product palette. Use phrasing content in the title. Keep a linked title separate from `onOpen`. On movable cards the link covers its own text so the rest of the surface can start a drag. For extra actions, put an independently named [Menu](menu.md) trigger in `actions`. A sole action stays visible. With an openable title, a fine pointer reveals actions on hover, focus within the card or while expanded. Actions stay visible on touch devices, including those with a mouse attached.
 
-A passive card has no additional tab stop. With `onOpen`, Enter and Space activate the native button. The button uses `type="button"` and respects disabled fieldsets. Board contributes no form values and resetting a form leaves application data unchanged. Give custom action buttons an explicit type.
+Without the movement adapter a passive card has no additional tab stop. In this mode with `onOpen`, Enter and Space activate the native button. The button uses `type="button"` and respects disabled fieldsets. Board contributes no form values and resetting a form leaves application data unchanged. Give custom action buttons an explicit type.
 
 ## Scrolling and focus
 
@@ -54,19 +54,17 @@ When columns overflow, scroll freely with a trackpad, scrollbar or swipe. Tab fo
 
 ## Optional movement
 
-The main entry supports reading, opening and application commands independently of dragging. Import `useBoardDrag` from the separate `@docouno/unica/dnd` entry for mouse and pen movement. Pass the returned callback ref to one Board. The hook requests a change. The application owns the records and decides when to render an accepted result.
+The main entry supports reading, opening and application commands independently of dragging. Import `useBoardDrag` from the separate `@docouno/unica/dnd` entry for pointer and keyboard movement. Pass the returned callback ref to one Board. The hook requests a change. The application owns the records and decides when to render an accepted result.
 
 ```tsx
 import { Board, BoardCard, BoardColumn } from '@docouno/unica';
 import { useBoardDrag, type BoardMove } from '@docouno/unica/dnd';
-import type { ReactNode } from 'react';
 
 type Task = { id: string; title: string; group: string };
 
-export function TaskQueue({ tasks, onMove, moveMenu }: {
+export function TaskQueue({ tasks, onMove }: {
   tasks: readonly Task[];
   onMove: (move: BoardMove) => void;
-  moveMenu: (task: Task) => ReactNode;
 }) {
   const ref = useBoardDrag({ order: 'manual', onMove });
   return (
@@ -74,7 +72,7 @@ export function TaskQueue({ tasks, onMove, moveMenu }: {
       {['Ready', 'Active'].map(group => (
         <BoardColumn key={group} columnId={group} title={group} empty="No tasks">
           {tasks.filter(task => task.group === group).map(task => (
-            <BoardCard key={task.id} cardId={task.id} title={task.title} actions={moveMenu(task)} />
+            <BoardCard key={task.id} cardId={task.id} title={task.title} />
           ))}
         </BoardColumn>
       ))}
@@ -86,12 +84,12 @@ export function TaskQueue({ tasks, onMove, moveMenu }: {
 | BoardDragOptions | Behavior |
 | --- | --- |
 | `order?: 'sorted' \| 'manual'` | Sorted by default. Sorted highlights a group. Manual shows a gap the height of the source. |
-| `disabled?: boolean` | Disable pointer movement and cancel an active gesture. Configure opening and menu commands independently. |
+| `disabled?: boolean` | Disable movement and cancel an active gesture. Configure opening and menu commands independently. |
 | `onMove: (move: BoardMove) => void` | Called once for a valid change. Validate permissions and membership again before saving. |
 
 Use unique nonempty column IDs and unique card IDs across the board. Sorted moves send `{ cardId, columnId }` and let the application sort the result. Unkeyed cards in sorted groups remain static. Manual moves also send `beforeId`, the ID of the next card after excluding the source, or `null` to append. Reordering within a group is supported. Every card in manual mode needs an ID, including possible neighbours. Missing or ambiguous keys prevent an unsafe insertion.
 
-Move about 5px from a card surface to lift it. The pointer remains an arrow and stays at the original grab point. The copy keeps the card's text, labels and layout. Its actions are hidden. Hold near a side to reveal more groups. In manual mode pausing at a vertical edge also scrolls the surrounding page.
+With a mouse or pen, move about 5px from a card surface to lift it. The pointer remains an arrow and stays at the original grab point. The copy keeps the card's text, labels and layout. Its actions are hidden. Hold near a side to reveal more groups. In manual mode pausing at a vertical edge also scrolls the surrounding page.
 
 The pointer chooses the column, including the space below its last card. In manual mode the moving card's edges control the gap. Drag up until the top edge crosses the middle of the card above, or down until the bottom edge crosses the middle of the card below. This works from any grab point. When entering another column, the top edge sets the initial position. If the gap makes the board taller, that space stays available until the gesture ends. Point at the heading to move to the start.
 
@@ -99,6 +97,8 @@ A blocked target shows its reason beside the copy. Escape, Tab, pointer cancella
 
 ### Equivalent commands
 
-Always offer a keyboard and touch path. The Workbench examples use a menu with the same permissions and ordering rules. Touch gestures scroll the board. A sorted menu lists destinations with the current group disabled. For manual order, offer the top, positions before neighbours and the bottom. Disable the current position. An empty group needs no submenu. Escape backs out of the menu.
+On a touch screen, a tap opens an interactive card. Swipe immediately to scroll. Hold for 380 ms to lift the card slightly above your finger, slide to the target and release. A stationary hold or a second contact cancels without opening or moving the card.
 
-After accepting a menu move, reveal the card and focus its action. If filtering removed it, focus the destination heading, then a neighbour or the board if the group disappeared. Announce the accepted result once. If a request fails, retain the accepted order and explain the refusal once. The hook provides pointer movement only. The application supplies commands, feedback and persistence.
+Focus a movable card or its title and press Space. Enter on an idle title still opens the record. Use Left and Right to change columns in visual order. In manual order, Up and Down change the insertion position. Press Enter or Space to submit, Escape to cancel or Tab to leave. The adapter announces pickup, the target and cancellation. It follows the card by key after a keyboard move while focus remains with it.
+
+The application owns the accepted order and announces success or failure once. If filtering removes the card, choose a meaningful focus fallback such as the destination heading. For people who cannot drag, provide equivalent single-pointer editing of the group and, for manual order, the position. Keyboard movement alone does not meet that requirement. Board does not create a menu or duplicate the cards in a selector.

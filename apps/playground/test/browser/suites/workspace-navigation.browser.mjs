@@ -12,6 +12,101 @@ const settleClick = (page) =>
   );
 
 export default {
+  'Workspace navigation connects folder icons to their own children in both directions': async ({
+    page,
+    mount,
+  }) => {
+    await mount('workspace-navigation', { textScale: 120 });
+    await update(page, { disabled: false });
+    for (const dir of ['ltr', 'rtl']) {
+      await page.getByRole('tree').evaluate((tree, value) => {
+        tree.dir = value;
+      }, dir);
+      const folder = row(page, 'Archive');
+      const toggle = folder.locator('.unica-tree-disclosure');
+      const iconBox = await folder.locator('.unica-navigation-icon').boundingBox();
+      const toggleBox = await toggle.boundingBox();
+      assert.equal(toggleBox.width, 28);
+      assert.equal(toggleBox.x + 14, iconBox.x + iconBox.width / 2);
+      const label = folder.locator('.unica-navigation-label');
+      const start = await label.boundingBox();
+      const icons = () =>
+        folder.evaluate((el) =>
+          ['.unica-navigation-icon', '.unica-navigation-caret'].map(
+            (selector) => getComputedStyle(el.querySelector(selector)).opacity,
+          ),
+        );
+      await row(page, 'Start').hover();
+      assert.deepEqual(await icons(), ['1', '0']);
+      await toggle.hover();
+      await folder.evaluate((el) =>
+        Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)),
+      );
+      const backgrounds = await folder.evaluate((el) => [
+        getComputedStyle(el).backgroundColor,
+        getComputedStyle(el.firstElementChild, '::after').backgroundColor,
+      ]);
+      assert.equal(backgrounds[0], 'rgba(0, 0, 0, 0)');
+      assert.notEqual(backgrounds[1], backgrounds[0]);
+      const path = folder.locator('.unica-navigation-icon path');
+      const open = await path.getAttribute('d');
+      await toggle.click();
+      assert.notEqual(await path.getAttribute('d'), open);
+      await toggle.click();
+      assert.equal(await path.getAttribute('d'), open);
+      const leafIcon = await row(page, 'File').locator('.unica-navigation-icon').boundingBox();
+      const lead = Math.abs(leafIcon.x + leafIcon.width / 2 - (iconBox.x + iconBox.width / 2));
+      assert.equal(lead, 26);
+      await label.hover();
+      assert.deepEqual(await icons(), ['0', '1']);
+      assert.deepEqual(await label.boundingBox(), start);
+      await folder.evaluate((el) =>
+        Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)),
+      );
+      const rowBackground = await folder.evaluate((el) => getComputedStyle(el).backgroundColor);
+      assert.notEqual(rowBackground, backgrounds[0]);
+      for (const [parent, child, last] of [
+        ['Folder', 'Archive', true],
+        ['Archive', 'File', false],
+        ['Archive', 'Locked', true],
+      ]) {
+        const icon = await row(page, parent).locator('.unica-navigation-icon').boundingBox();
+        const edge = await row(page, child).evaluate((el) => {
+          const shape = getComputedStyle(el.firstElementChild, '::before');
+          const line = getComputedStyle(el.parentElement, '::before');
+          const rect = el.getBoundingClientRect();
+          return {
+            x: getComputedStyle(el).direction === 'rtl' ? rect.right : rect.left,
+            gutter: -parseFloat(shape.insetInlineStart),
+            width: parseFloat(shape.inlineSize),
+            end: shape.borderEndStartRadius,
+            continues: line.content !== 'none',
+            stroke: shape.borderBlockEndWidth,
+          };
+        });
+        const guide = edge.x + (dir === 'rtl' ? edge.gutter : -edge.gutter);
+        assert.ok(Math.abs(guide - (icon.x + icon.width / 2)) < 1);
+        assert.equal(edge.gutter, 12);
+        assert.equal(edge.gutter - edge.width, 4);
+        assert.equal(edge.stroke, '1px');
+        assert.equal(edge.continues, !last);
+        assert.equal(parseFloat(edge.end) > 0, last);
+      }
+    }
+  },
+  'Workspace navigation suppresses text selection on repeated clicks without disabling row actions':
+    async ({ page, mount }) => {
+      await mount('workspace-navigation');
+      await update(page, { disabled: false });
+      const folder = row(page, 'Archive');
+      await folder.locator('.unica-tree-disclosure').dblclick();
+      assert.equal(await folder.getAttribute('aria-expanded'), 'true');
+      await folder.locator('.unica-navigation-label').dblclick();
+      assert.equal(await folder.getAttribute('aria-selected'), 'true');
+      assert.equal(await page.evaluate(() => getSelection().toString()), '');
+      await row(page, 'File').locator('.unica-navigation-label').dblclick();
+      assert.equal(await page.evaluate(() => getSelection().toString()), '');
+    },
   'Workspace navigation keeps disabled branches discoverable and their commands inert': async ({
     page,
     mount,

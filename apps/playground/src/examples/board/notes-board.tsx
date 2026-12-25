@@ -42,7 +42,6 @@ import {
   TableIcon,
 } from '@phosphor-icons/react';
 import { useBoardDrag } from '@docouno/unica/dnd';
-import { MoveMenu } from './move-menu.js';
 import { useExampleMoves } from './use-example-moves.js';
 import './notes-board.css';
 
@@ -212,7 +211,7 @@ export function NotesBoard({
   views?: boolean;
   subject?: { readonly 'data-wb-subject': '' } | undefined;
 }): ReactElement {
-  const { root, records, receipt, move } = useExampleMoves(
+  const { records, receipt, move } = useExampleMoves(
     () => (sample === 'architecture' ? notes.filter((note) => note.architecture) : notes),
     groups,
   );
@@ -260,7 +259,6 @@ export function NotesBoard({
                   cardId={readOnly ? undefined : note.id}
                   title={note.title}
                   onOpen={(event) => open(note, event.currentTarget)}
-                  actions={!readOnly && <MoveMenu item={note} groups={groups} move={move} />}
                   context={show.area && <Badge size="s">{note.area}</Badge>}
                   footer={
                     (team || due) && (
@@ -278,7 +276,7 @@ export function NotesBoard({
     </Board>
   );
   return (
-    <div ref={root} className="notes-view">
+    <div className="notes-view">
       {views ? (
         <Tabs value={view} onValueChange={setView} size="s">
           <div className="notes-toolbar">

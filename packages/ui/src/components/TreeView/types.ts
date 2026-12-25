@@ -1,3 +1,4 @@
+import type { TreeDrag } from '../../core/collections/drag.js';
 import type { ComponentPropsWithRef, ReactNode } from 'react';
 import type { GlyphSource } from '../../core/glyph.js';
 import type { MessageOverrides, TreeViewMessages } from '../../core/messages.js';
@@ -26,6 +27,8 @@ export type TreeViewProps = Omit<
     readonly defaultExpandedValues?: readonly string[] | undefined;
     readonly onExpandedValuesChange?: ((values: readonly string[]) => void) | undefined;
     readonly formatCount?: ((count: number) => string) | undefined;
+    readonly virtualized?: boolean | undefined;
+    readonly drag?: TreeDrag | undefined;
     readonly truncate?: boolean | undefined;
   };
 
@@ -43,6 +46,8 @@ export interface TreeItemProps extends Omit<
   readonly value: string;
   readonly label: string;
   readonly icon?: GlyphSource | undefined;
+  /** Optional counterpart of a custom icon when the branch is open. */
+  readonly expandedIcon?: GlyphSource | undefined;
   readonly count?: number | undefined;
   readonly branch?: boolean | undefined;
   readonly disabled?: boolean | undefined;

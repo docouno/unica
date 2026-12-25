@@ -14,6 +14,6 @@ export type DisclosureListProps = ListProps & {
 
 export type CollapsibleRowProps = Omit<ListItemProps, 'children' | 'aria-expanded'> &
   RecordSlots &
-  Pick<CollapsibleProps, 'open' | 'defaultOpen' | 'onOpenChange' | 'disabled'> & {
+  Pick<CollapsibleProps, 'open' | 'defaultOpen' | 'onOpenChange' | 'disabled' | 'lazyMount'> & {
     readonly children: ReactNode;
   };

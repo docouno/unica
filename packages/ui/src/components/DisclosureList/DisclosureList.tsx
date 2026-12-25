@@ -36,6 +36,7 @@ export function DisclosureList({
 /** One disclosure with sibling selection, actions and retained form controls. */
 export function CollapsibleRow({
   label,
+  dragId,
   selection,
   media,
   signal,
@@ -46,6 +47,7 @@ export function CollapsibleRow({
   open,
   defaultOpen,
   onOpenChange,
+  lazyMount,
   children,
   className,
   ...props
@@ -57,13 +59,14 @@ export function CollapsibleRow({
         className="unica-record-frame-body"
         size={size}
         disabled={disabled}
+        lazyMount={lazyMount}
         open={open}
         defaultOpen={defaultOpen}
         onOpenChange={onOpenChange}
       >
         <RecordHeader
           disclosure
-          {...{ label, selection, media, signal, meta, supporting, actions }}
+          {...{ label, dragId, selection, media, signal, meta, supporting, actions }}
         />
         <CollapsibleContent padded={false} className="unica-record-frame-panel">
           <RowSize value="s">

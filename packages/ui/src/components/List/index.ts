@@ -21,3 +21,6 @@ export type {
 } from './types.js';
 export { ListRecord } from './records.js';
 export type { ListRecordProps } from './types.js';
+export { VirtualList } from './VirtualList.js';
+export { DragHandle } from './DragHandle.js';
+export type { VirtualListProps, DragHandleProps } from './types.js';

@@ -13,6 +13,7 @@ import {
   ModalHeader,
   ModalTitle,
   ModalBody,
+  StatusDot,
   Timeline,
   TimelineAction,
   TimelineItem,
@@ -77,6 +78,9 @@ export default function ContentRecords(): ReactElement {
             open={open}
             onOpenChange={setOpen}
             label="Archive"
+            media={<StatusDot status="success" />}
+            signal="Ready"
+            supporting="Build"
             meta="Today"
             selection={<Checkbox name="review" aria-label="Select archive" />}
             actions={

@@ -23,6 +23,13 @@ async function waitClosed(page) {
   assert.equal(await trigger(page).getAttribute('aria-expanded'), 'false');
 }
 
+async function expectFallbackFocus(page) {
+  // Closing can be reported before the visibility observer confirms the fallback trigger.
+  const fallback = byId(page, 'fallback');
+  await fallback.and(page.locator(':focus')).waitFor();
+  await assertFocused(fallback);
+}
+
 async function paint(page) {
   await page.evaluate(
     () =>
@@ -141,7 +148,7 @@ export default {
       });
       await waitClosed(page);
       await expectChanges(page, [true, false]);
-      await assertFocused(byId(page, 'fallback'));
+      await expectFallbackFocus(page);
     },
 
   'Popover observes anchor visibility changes without treating opacity or visible descendants as lost':
@@ -174,7 +181,7 @@ export default {
       await trigger(page).evaluate((element) => element.classList.add('fixture-invisible'));
       await waitClosed(page);
       await expectChanges(page, [true, false, true, false]);
-      await assertFocused(byId(page, 'fallback'));
+      await expectFallbackFocus(page);
 
       await trigger(page).evaluate((element) => element.classList.remove('fixture-invisible'));
       await open(page, 'bottom');
@@ -188,7 +195,7 @@ export default {
       });
       await waitClosed(page);
       await expectChanges(page, [true, false, true, false, true, false]);
-      await assertFocused(byId(page, 'fallback'));
+      await expectFallbackFocus(page);
     },
 
   'Popover resolves logical inline sides, updates live RTL and falls back to vertical': async ({

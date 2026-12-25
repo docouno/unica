@@ -63,6 +63,11 @@
     list-style-type: decimal;
   }
 
+  .unica-list-preview::before,
+  .unica-list-slot {
+    border-radius: var(--_list-radius);
+  }
+
   .unica-list:not([data-unica-list-markers]) {
     list-style: none;
   }
@@ -79,6 +84,12 @@
 
   .unica-list-item-layout {
     display: contents;
+  }
+
+  /* Keep a measurable surface for custom draggable rows. Structured
+     content uses the flex layout below. */
+  :where([data-unica-virtual-key]) > .unica-list-item-layout:where(:has(> .unica-drag-handle)) {
+    display: flow-root;
   }
 
   .unica-list-item-layout > .unica-list {
@@ -105,16 +116,16 @@
     .unica-list[data-unica-list-dividers]
       > li:not([hidden])
       ~ .unica-list-item:not([hidden]):has(
-        > .unica-list-item-layout > .unica-list-item-action:is(a[href], button:enabled):hover
+        > .unica-list-item-layout:hover > .unica-list-item-action:is(a[href], button:enabled)
       ),
     .unica-list[data-unica-list-dividers]
       > .unica-list-item:not([hidden]):has(
-        > .unica-list-item-layout > .unica-list-item-action:is(a[href], button:enabled):hover
+        > .unica-list-item-layout:hover > .unica-list-item-action:is(a[href], button:enabled)
       )
       + .unica-list-item:not([hidden]),
     .unica-list[data-unica-list-dividers]
       > .unica-list-item:not([hidden]):has(
-        > .unica-list-item-layout > .unica-list-item-action:is(a[href], button:enabled):hover
+        > .unica-list-item-layout:hover > .unica-list-item-action:is(a[href], button:enabled)
       )
       + [hidden]
       + .unica-list-item:not([hidden]) {
@@ -178,10 +189,11 @@
     transition: background-color var(--_btn-state-duration) ease-out;
   }
 
-  /* Keep horizontal padding symmetric across interactive and sibling static rows. */
+  /* Keep the same insets in mixed lists and when a draggable row is lifted alone. */
   .unica-list:has(> .unica-list-item > .unica-list-item-layout > .unica-list-item-action)
     > .unica-list-item
-    > .unica-list-item-layout {
+    > .unica-list-item-layout,
+  .unica-list-item-layout:has(> .unica-drag-handle, > .unica-list-item-actions .unica-drag-handle) {
     &:has(> .unica-list-item-content:not([hidden])):has(> .unica-list-item-actions:not([hidden])) {
       column-gap: 0;
     }
@@ -214,7 +226,7 @@
   }
 
   .unica-list-item-title {
-    font-weight: 600;
+    font-weight: 500;
   }
 
   .unica-list-item-description,
@@ -340,13 +352,13 @@
   }
 
   @media (hover: hover) {
-    .unica-list-item-layout:has(> .unica-list-item-action:is(a[href], button:enabled):hover) {
-      background-color: color-mix(in srgb, var(--fg-primary) 9%, transparent);
+    .unica-list-item-layout:hover:has(> .unica-list-item-action:is(a[href], button:enabled)) {
+      background-color: color-mix(in srgb, var(--fg-primary) 7%, transparent);
     }
   }
 
   .unica-list-item-layout:has(> .unica-list-item-action:is(a[href], button:enabled):active) {
-    background-color: color-mix(in srgb, var(--fg-primary) 15%, transparent);
+    background-color: color-mix(in srgb, var(--fg-primary) 11%, transparent);
   }
 
   .unica-list-item-action:is(a[href], button:enabled):focus-visible {
@@ -422,5 +434,14 @@
       .unica-list-item-actions
     )[hidden]:not([hidden='until-found' i]) {
     display: none;
+  }
+}
+
+@layer unica.components {
+  .unica-virtual-list {
+    overflow: auto;
+    overflow-anchor: none;
+    min-block-size: 0;
+    block-size: min(384px, 60vh);
   }
 }

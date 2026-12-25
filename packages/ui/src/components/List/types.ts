@@ -1,3 +1,4 @@
+import type { ListDrag } from '../../core/collections/drag.js';
 import type {
   ComponentPropsWithRef,
   CSSProperties,
@@ -114,6 +115,8 @@ export type ListItemMetaProps = ComponentPropsWithRef<'span'>;
 export type ListItemActionsProps = ComponentPropsWithRef<'div'>;
 
 export interface RecordSlots {
+  /** Stable item key for dragging the header of a reorderable record. */
+  readonly dragId?: string | undefined;
   readonly label: ReactNode;
   readonly media?: ReactNode | undefined;
   readonly signal?: ReactNode | undefined;
@@ -128,3 +131,27 @@ export type ListRecordProps = Omit<ListItemProps, 'children'> &
     readonly href?: string | undefined;
     readonly current?: boolean | undefined;
   };
+
+export interface VirtualListProps<T> extends Pick<
+  ListOptions,
+  'dividers' | 'size' | 'reserveLeading' | 'style'
+> {
+  readonly items: readonly T[];
+  readonly getKey: (item: T) => string;
+  readonly renderItem: (item: T, index: number) => ReactNode;
+  readonly isTabbable?: ((item: T) => boolean) | undefined;
+  readonly estimateSize?: number | undefined;
+  readonly fixed?: boolean | undefined;
+  readonly overscan?: number | undefined;
+  readonly drag?: ListDrag | undefined;
+  readonly ref?: React.Ref<HTMLDivElement> | undefined;
+  readonly 'aria-label': string;
+  readonly className?: string | undefined;
+}
+
+export type DragHandleProps = Omit<
+  ComponentPropsWithRef<'button'>,
+  'type' | 'children' | 'dangerouslySetInnerHTML'
+> & {
+  readonly 'aria-label': string;
+};

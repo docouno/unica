@@ -28,11 +28,15 @@
   }
 
   .unica-record-frame:not(.unica-record-frame-details > [data-unica-record-frame-nested]:only-child)
-    > .unica-record-frame-row:not([hidden])
-    ~ .unica-record-frame-row:not([hidden]) {
-    margin-block-start: 1px;
+    > .unica-record-frame-row:not([hidden]) {
+    &:nth-child(n + 2 of .unica-record-frame-row:not([hidden])) {
+      margin-block-start: 1px;
+    }
 
-    &::before {
+    &:is(
+        :nth-child(n + 2 of .unica-record-frame-row:not([hidden])),
+        [data-unica-list-position]
+      ):not([data-unica-list-position='first'])::before {
       content: '';
       position: absolute;
       pointer-events: none;
@@ -83,6 +87,13 @@
   .unica-record-frame-body {
     display: flow-root;
     border-radius: var(--_record-inner-radius);
+  }
+
+  /* Only the header surface lifts. Its surrounding layout margin stays clear. */
+  .unica-record-frame-row > .unica-list-preview::before,
+  .unica-record-frame-row > .unica-list-slot {
+    inset: var(--_record-edge);
+    border-radius: var(--_record-header-radius);
   }
 
   .unica-record-frame-body:focus-visible {
@@ -231,7 +242,7 @@
     border-radius: var(--_record-header-radius);
   }
 
-  .unica-record-frame-link[aria-current='page'] {
+  .unica-record-frame-header:has(.unica-record-frame-link[aria-current='page']) {
     background: color-mix(in srgb, var(--fg-primary) 6%, transparent);
   }
 
@@ -257,8 +268,8 @@
     block-size: var(--_record-line);
   }
 
-  .unica-record-frame-static .unica-record-frame-media {
-    inline-size: var(--_record-icon);
+  :is(.unica-record-frame-static, .unica-record-frame-title) .unica-record-frame-media {
+    min-inline-size: var(--_record-icon);
     justify-content: center;
   }
 
@@ -304,6 +315,10 @@
       max-inline-size: 100%;
     }
 
+    .unica-record-frame-summary:has(.unica-record-frame-media) > .unica-record-frame-signal {
+      padding-inline-start: calc(var(--_record-icon) + var(--_record-gap));
+    }
+
     .unica-record-frame-meta {
       margin-inline-start: auto;
     }
@@ -313,6 +328,14 @@
   .unica-record-frame-support {
     padding-inline: var(--_record-step) var(--_record-inset);
     padding-block: var(--space-4) var(--space-8);
+  }
+
+  .unica-record-frame-title:has(.unica-record-frame-media) + .unica-record-frame-support {
+    padding-inline-start: calc(var(--_record-step) + var(--_record-icon) + var(--_record-gap));
+  }
+
+  .unica-record-frame-static:not(:has(.unica-record-frame-media)) + .unica-record-frame-support {
+    padding-inline-start: var(--_record-inset);
   }
 
   .unica-record-frame-static:has(+ .unica-record-frame-support) {
@@ -350,36 +373,44 @@
       text-decoration-line: none;
     }
 
-    .unica-record-frame-header:has(.unica-record-frame-title:enabled):hover {
+    .unica-record-frame-header:has(
+        .unica-record-frame-title:enabled,
+        .unica-record-frame-link[href],
+        .unica-record-frame-static[data-unica-drag-id]
+      ):hover {
+      --_record-stem: transparent;
       background: var(--neutral-hover-bg);
 
       & :is(.unica-record-frame-caret, .unica-record-frame-meta, .unica-record-frame-signal) {
         color: var(--neutral-hover-fg);
       }
     }
-
-    .unica-record-frame-link:hover {
-      background: color-mix(in srgb, var(--fg-primary) 9%, transparent);
-    }
   }
 
   .unica-record-frame-header:has(.unica-record-frame-actions [aria-expanded='true']) {
+    --_record-stem: transparent;
     background: var(--neutral-hover-bg);
   }
 
-  .unica-record-frame-header:has(.unica-record-frame-title:enabled:active) {
+  .unica-record-frame-header:has(
+    .unica-record-frame-title:enabled:active,
+    .unica-record-frame-link[href]:active
+  ) {
+    --_record-stem: transparent;
     background: color-mix(in oklab, var(--neutral-hover-bg) 94%, var(--fg-primary));
   }
 
-  .unica-record-frame-link:active {
-    background: color-mix(in srgb, var(--fg-primary) 15%, transparent);
+  /* The lifted surface supplies its own fill, including the action column. */
+  .unica-list-preview:popover-open > .unica-record-frame-body > .unica-record-frame-header {
+    background: transparent;
+    transition: none;
   }
 
   .unica-record-frame[data-unica-record-frame-branches]
     .unica-record-frame-details:not(
       :has(> [data-unica-record-frame-nested]:only-child:not([hidden]))
     ) {
-    padding: var(--_record-edge);
+    padding-block: var(--space-4) var(--space-16);
     padding-inline-start: calc(var(--_record-edge) + var(--_record-choice) + var(--_record-step));
     padding-inline-end: calc(var(--_record-edge) + var(--_record-end));
   }
@@ -389,10 +420,17 @@
     padding-inline: calc(var(--_record-choice) + var(--_record-step)) var(--_record-end);
   }
 
+  /* The child group already provides its own trailing action column. */
+  .unica-record-frame-details:has(
+    > [data-unica-record-frame-nested][data-unica-record-frame-align-actions]:only-child
+  ) {
+    padding-inline-end: 0;
+  }
+
   /* One connector per visible child. The final elbow ends at its first line. */
   .unica-record-frame[data-unica-record-frame-branches] {
-    --_record-branch: color-mix(in srgb, var(--fg-muted) 46%, transparent);
-    --_record-foot: var(--_record-edge);
+    --_record-branch: var(--border-default);
+    --_record-foot: var(--space-12);
 
     /* A linked leaf shares the first-line axis of a passive or expandable record. */
     & .unica-record-frame-link {
@@ -420,7 +458,11 @@
         );
         inset-block-start: calc((var(--_record-target) + var(--_record-icon)) / 2 + var(--space-2));
         inset-block-end: calc(-1 * var(--_record-edge));
-        border-inline-start: 1px solid var(--_record-branch);
+        inline-size: 1px;
+        /* Blend only the part inside the header. The gap below keeps the frame ink. */
+        background-color: var(--_record-stem, var(--_record-branch));
+        border-block-end: var(--_record-edge) solid var(--_record-branch);
+        transition: inherit;
       }
     }
 
@@ -432,7 +474,9 @@
       --_branch-mid: calc(var(--_record-edge) + var(--_record-target) / 2);
 
       &::after,
-      &:has(~ .unica-record-frame-row:not([hidden]))::before {
+      &:is(:has(~ .unica-record-frame-row:not([hidden])), [data-unica-list-position]):not(
+          [data-unica-list-position='last']
+        )::before {
         content: '';
         position: absolute;
         pointer-events: none;
@@ -448,7 +492,9 @@
         border-end-start-radius: var(--size-s-radius);
       }
 
-      &:has(~ .unica-record-frame-row:not([hidden]))::before {
+      &:is(:has(~ .unica-record-frame-row:not([hidden])), [data-unica-list-position]):not(
+          [data-unica-list-position='last']
+        )::before {
         inset-block: calc(var(--_branch-mid) - var(--size-s-radius)) 0;
       }
     }
@@ -506,6 +552,11 @@
 
     .unica-record-frame[data-unica-record-frame-branches] {
       --_record-branch: CanvasText;
+
+      & .unica-record-frame-header::before {
+        --_record-stem: CanvasText;
+        forced-color-adjust: none;
+      }
     }
 
     .unica-record-frame-title {

@@ -18,6 +18,7 @@ function isolate(value: ReactNode): ReactNode {
 
 export function RecordHeader({
   label,
+  dragId,
   media,
   signal,
   meta,
@@ -33,6 +34,13 @@ export function RecordHeader({
   readonly current?: boolean | undefined;
 }): ReactElement {
   const id = useId();
+  const move = dragId
+    ? ({
+        'data-unica-drag-id': dragId,
+        'aria-keyshortcuts': 'Control+Space',
+        draggable: false,
+      } as const)
+    : undefined;
   const alignActions = useContext(AlignActions);
   const description = [
     present(signal) && id + '-signal',
@@ -74,22 +82,26 @@ export function RecordHeader({
               aria-labelledby={id}
               aria-describedby={description || undefined}
             >
-              <button type="button" className="unica-record-frame-title">
+              <button type="button" className="unica-record-frame-title" {...move}>
                 <CaretGlyph direction="down" className="unica-record-frame-caret" weight="bold" />
                 {summary}
               </button>
             </CollapsibleTrigger>
           ) : typeof href === 'string' ? (
             <ListItemContent
+              {...move}
               as="a"
               href={href}
+              disclosure={!dragId}
               aria-current={current ? 'page' : undefined}
               className="unica-record-frame-link"
             >
               <ListItemTitle>{summary}</ListItemTitle>
             </ListItemContent>
           ) : (
-            <div className="unica-record-frame-static">{summary}</div>
+            <div className="unica-record-frame-static" {...move} tabIndex={move ? 0 : undefined}>
+              {summary}
+            </div>
           )}
           {present(supporting) && (
             <div className="unica-record-frame-support" id={id + '-support'}>
@@ -106,6 +118,7 @@ export function RecordHeader({
 /** A static or linked record with optional independent selection and actions. */
 export function ListRecord({
   label,
+  dragId,
   media,
   signal,
   meta,
@@ -121,7 +134,7 @@ export function ListRecord({
     <ListItem {...props} className={cx('unica-record-frame-row', className)}>
       <div className="unica-record-frame-body">
         <RecordHeader
-          {...{ label, media, signal, meta, supporting, selection, actions, href, current }}
+          {...{ label, dragId, media, signal, meta, supporting, selection, actions, href, current }}
         />
       </div>
     </ListItem>
