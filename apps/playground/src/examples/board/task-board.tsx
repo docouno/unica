@@ -1,7 +1,6 @@
 import { Badge, Board, BoardColumn, BoardCard, Icon, VisuallyHidden } from '@docouno/unica';
 import { CheckSquareIcon, LockSimpleIcon } from '@phosphor-icons/react';
 import { useBoardDrag, type BoardMove } from '@docouno/unica/dnd';
-import { MoveMenu } from './move-menu.js';
 import { useExampleMoves } from './use-example-moves.js';
 
 import { taskGroups, taskRecords } from './task-data.js';
@@ -11,7 +10,6 @@ export function TaskBoard({
   order = 'sorted',
   compact = false,
   readOnly = false,
-  menuOnly = false,
   subject,
   onMove,
 }: {
@@ -19,13 +17,12 @@ export function TaskBoard({
   order?: 'manual' | 'sorted';
   compact?: boolean;
   readOnly?: boolean;
-  menuOnly?: boolean;
   subject?: { readonly 'data-wb-subject': '' };
   onMove?: (move: BoardMove) => void;
 }) {
   const groups = taskGroups(sample);
-  const { root, records, move, receipt } = useExampleMoves(() => taskRecords(sample), groups);
-  const draggable = !readOnly && !menuOnly;
+  const { records, move, receipt } = useExampleMoves(() => taskRecords(sample), groups);
+  const draggable = !readOnly;
   const drag = useBoardDrag({
     order,
     disabled: !draggable,
@@ -35,7 +32,7 @@ export function TaskBoard({
     },
   });
   return (
-    <div ref={root} style={{ inlineSize: '100%', minInlineSize: 0 }}>
+    <div style={{ inlineSize: '100%', minInlineSize: 0 }}>
       <Board aria-label="Tasks by stage" ref={drag} {...subject}>
         {groups.map((group) => (
           <BoardColumn
@@ -61,16 +58,6 @@ export function TaskBoard({
                   cardId={draggable ? task.id : undefined}
                   title={task.title}
                   context={!compact && task.id}
-                  actions={
-                    !readOnly && (
-                      <MoveMenu
-                        item={task}
-                        groups={groups}
-                        move={move}
-                        ordered={order === 'manual' ? records : undefined}
-                      />
-                    )
-                  }
                   footer={
                     !compact &&
                     (task.label || task.checklist) && (

@@ -537,6 +537,9 @@ for (const theme of themes) {
       const hover = await style(rowPlate, 'background-color');
       assert.notEqual(hover, rest);
       await ratio('hover');
+      await owner.getByRole('button', { name: 'Assign operations reviewer' }).hover();
+      assert.equal(await style(rowPlate, 'background-color'), hover);
+      await link.hover();
       await page.mouse.down();
       try {
         assert.notEqual(await style(rowPlate, 'background-color'), hover);

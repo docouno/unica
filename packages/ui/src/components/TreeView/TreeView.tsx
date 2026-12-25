@@ -1,4 +1,8 @@
-import { useId, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { TreeWindow } from './TreeWindow.js';
+import type { Position } from './TreeWindow.js';
+import type { DragRow } from '../../core/collections/drag.js';
+import { useId, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent, ReactElement, ReactNode } from 'react';
 import { recoverRovingKey } from '../../core/collections/navigation.js';
 import type { CollectionItem } from '../../core/collections/navigation.js';
@@ -70,6 +74,8 @@ export function TreeView({
   onExpandedValuesChange,
   formatCount = countLabel,
   truncate = false,
+  virtualized = false,
+  drag,
   'aria-label': ariaLabel,
   'aria-labelledby': labelledBy,
   className,
@@ -83,7 +89,8 @@ export function TreeView({
 }: TreeViewProps): ReactElement {
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
-  const rootRef = useMemo(() => mergeRefs(root, ref), [ref]);
+  const rootRef = useMemo(() => mergeRefs<HTMLDivElement>(root, drag?.ref), [drag?.ref]);
+  useImperativeHandle(ref, () => root.current!, []);
   const [elements] = useState(() => new Map<string, HTMLDivElement>());
   const [current, select] = useControllableState<string | null>({
     value,
@@ -99,9 +106,73 @@ export function TreeView({
     defaultValue: defaultExpandedValues,
     onChange: onExpandedValuesChange,
   });
-  const expanded = useMemo(() => new Set(open), [open]);
+  const temporary = drag?.temporary ?? noExpansion;
+  const expanded = useMemo(() => new Set([...open, ...temporary]), [open, temporary]);
+  const reveal = useRef<((key: string) => void) | null>(null);
   const nodes = useMemo(() => readNavigation(children, TreeItem, 'TreeView'), [children]);
   const visible = useMemo(() => visibleNodes(nodes, expanded), [nodes, expanded]);
+  const needsModel = virtualized || !!drag;
+  const model = useMemo(() => {
+    const rows: DragRow[] = [];
+    const parents = new Map<string, string | null>();
+    function visit(items: readonly Node[]) {
+      for (const item of items) {
+        parents.set(item.key, item.parentKey);
+        rows.push({
+          id: item.key,
+          label: item.label,
+          branch: !!item.props.branch || !!item.children.length,
+          parentId: item.parentKey,
+          disabled: item.props.disabled,
+        });
+        visit(item.children);
+      }
+    }
+    if (needsModel) {
+      visit(nodes);
+    }
+    return { rows, parents };
+  }, [nodes, needsModel]);
+  const order = useMemo(
+    () => (needsModel ? visible.map((node) => node.key) : noExpansion),
+    [needsModel, visible],
+  );
+  const connect = drag?.connect;
+  useIsoLayoutEffect(() => {
+    connect?.({
+      rows: model.rows,
+      visible: order,
+      expanded,
+      expand: (keys) => requestOpen([...new Set([...open, ...keys])]),
+      reveal: (key) => reveal.current?.(key),
+    });
+  });
+  const synced = useRef<string | null>(null);
+  useIsoLayoutEffect(() => {
+    if (!virtualized || !current) {
+      synced.current = null;
+      return;
+    }
+    if (synced.current === current || !model.parents.has(current)) {
+      return;
+    }
+    synced.current = current;
+    const path: string[] = [];
+    for (let parent = model.parents.get(current); parent; parent = model.parents.get(parent)) {
+      if (!expanded.has(parent)) {
+        path.unshift(parent);
+      }
+    }
+    if (path.length) {
+      requestOpen([...open, ...path]);
+    }
+  }, [virtualized, current, model, expanded, open, requestOpen]);
+  function prepare(key: string) {
+    if (!virtualized) {
+      return;
+    }
+    flushSync(() => reveal.current?.(key));
+  }
   // Only keep keys and ancestry when focus leaves the collection. Old props may contain live editors or refs.
   const positions = useMemo(
     () => visible.map(({ key, label, parentKey }) => ({ key, label, parentKey })),
@@ -122,6 +193,8 @@ export function TreeView({
   }
   const roving = useRovingFocus<HTMLDivElement>({
     items: visible,
+    beforeNavigate: prepare,
+    navigateOnCurrent: virtualized,
     entryKey: last ?? current,
     orientation: 'vertical',
     wrap: false,
@@ -169,7 +242,7 @@ export function TreeView({
     event.preventDefault();
     roving.clearTypeahead();
     if (key === 'Enter' || key === ' ') {
-      if (!item.props.disabled && !event.repeat) {
+      if (!drag?.activeId && !item.props.disabled && !event.repeat) {
         activate(item.key);
       }
       return;
@@ -182,6 +255,7 @@ export function TreeView({
     if (forward) {
       const first = item.children[0];
       if (isOpen && first) {
+        prepare(first.key);
         elements.get(first.key)?.focus();
       } else if (branch && !isOpen && !item.props.disabled) {
         toggle(item.key);
@@ -189,6 +263,7 @@ export function TreeView({
     } else if (isOpen && !item.props.disabled) {
       toggle(item.key);
     } else if (item.parentKey !== null) {
+      prepare(item.parentKey);
       elements.get(item.parentKey)?.focus();
     }
   }
@@ -200,31 +275,46 @@ export function TreeView({
   const hasLabel = hasRenderableNode(label);
   const hasActions = hasRenderableNode(actions);
 
-  function rows(items: readonly Node[]): ReactElement[] {
-    return items.map((item) => (
+  function row(item: Node, content: ReactNode, position?: Position, last = false): ReactElement {
+    return (
       <TreeRow
         key={item.key}
         item={item}
+        position={position}
+        last={position ? position.pos === position.size : last}
+        movable={!!drag && !item.props.disabled && drag.enabled(item.key)}
         elements={elements}
         roving={roving.getItemProps(item.key, item.props)}
         formatCount={formatCount}
         selected={item.key === current}
         expanded={expanded.has(item.key)}
-        truncate={truncate}
+        truncate={truncate || virtualized}
         emptyBranch={emptyBranchText}
         onKeyDown={(event) => keyDown(event, item)}
         onToggle={() => toggle(item.key)}
         onSelect={() => activate(item.key)}
       >
-        {expanded.has(item.key) && rows(item.children)}
+        {content}
       </TreeRow>
-    ));
+    );
+  }
+  function rows(items: readonly Node[]): ReactElement[] {
+    return items.map((item, index) =>
+      row(
+        item,
+        expanded.has(item.key) && rows(item.children),
+        undefined,
+        index === items.length - 1,
+      ),
+    );
   }
 
   return (
     <div
       className="unica-tree-view"
-      data-unica-tree-truncate={dataFlag(truncate)}
+      data-unica-tree-truncate={dataFlag(truncate || virtualized)}
+      data-unica-tree-draggable={dataFlag(!!drag)}
+      data-unica-tree-moving={dataFlag(!!drag?.activeId)}
       hidden={hidden}
       dir={dir}
       lang={lang}
@@ -242,7 +332,11 @@ export function TreeView({
       <div
         {...attrs}
         ref={rootRef}
-        className={cx('unica-navigation-list', className)}
+        className={cx(
+          'unica-navigation-list unica-scrollbar',
+          virtualized && 'unica-tree-window',
+          className,
+        )}
         role={nodes.length ? 'tree' : 'group'}
         aria-label={ariaLabel}
         aria-labelledby={labelledBy ?? (ariaLabel || !hasLabel ? undefined : id)}
@@ -260,7 +354,18 @@ export function TreeView({
         }}
       >
         {nodes.length ? (
-          rows(nodes)
+          virtualized ? (
+            <TreeWindow
+              nodes={nodes}
+              expanded={expanded}
+              pins={[roving.tabStop, drag?.activeId]}
+              reveal={reveal}
+              selected={current}
+              render={row}
+            />
+          ) : (
+            rows(nodes)
+          )
         ) : (
           <div className="unica-tree-empty">{emptyContent ?? emptyTreeText}</div>
         )}

@@ -33,6 +33,7 @@ export interface RovingFocusOptions extends Omit<CollectionNavigationOptions, 'a
     ((missingKey: string, previous: readonly CollectionItem[]) => string | null) | undefined;
   readonly onRecoveryFallback?:
     ((document: Document, canRecover: () => boolean) => void) | undefined;
+  readonly beforeNavigate?: ((key: string) => void) | undefined;
   readonly onNavigate?: ((key: string) => void) | undefined;
   readonly focusOptions?: FocusOptions | undefined;
   /** A committed-DOM collection can publish after a child attaches or detaches. */
@@ -132,6 +133,7 @@ export function useRovingFocus<T extends HTMLElement>(options: RovingFocusOption
   const { onKeyDown: navigateKeyDown, clearTypeahead } = useCollectionNavigation(
     { ...options, activeKey: tabStop },
     (key) => {
+      optionsRef.current.beforeNavigate?.(key);
       const target = maps.nodes.get(key);
       if (!target) {
         return;

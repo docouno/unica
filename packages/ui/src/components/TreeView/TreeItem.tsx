@@ -1,6 +1,8 @@
+import type { Position } from './TreeWindow.js';
+import '../List/drag.css';
 import { useId, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent, ReactElement, ReactNode } from 'react';
-import { cx } from '../../core/cx.js';
+import { cx, dataFlag } from '../../core/cx.js';
 import { warnOnce } from '../../core/devWarning.js';
 import { mergeRefs } from '../../core/mergeRefs.js';
 import { useIsoLayoutEffect } from '../../core/useIsoLayoutEffect.js';
@@ -20,6 +22,9 @@ export const TreeItem: (props: TreeItemProps) => null = () => {
 };
 
 interface TreeRowProps {
+  readonly position?: Position | undefined;
+  readonly last: boolean;
+  readonly movable: boolean;
   readonly item: NavigationNode<TreeItemProps>;
   readonly elements: Map<string, HTMLDivElement>;
   readonly roving: RovingItemProps<HTMLDivElement>;
@@ -36,6 +41,9 @@ interface TreeRowProps {
 
 export function TreeRow({
   item,
+  last,
+  movable,
+  position,
   elements,
   roving,
   selected,
@@ -52,6 +60,7 @@ export function TreeRow({
     value,
     label,
     icon,
+    expandedIcon,
     count,
     branch,
     disabled,
@@ -102,7 +111,12 @@ export function TreeRow({
   }, [label, truncate]);
 
   return (
-    <div className="unica-tree-node" role="none">
+    <div
+      className="unica-tree-node"
+      role="none"
+      data-unica-tree-last={dataFlag(last)}
+      style={position?.style}
+    >
       <TooltipView
         focusOnAriaDisabled
         label={clipped ? label : ''}
@@ -116,6 +130,12 @@ export function TreeRow({
           ref={ref}
           className={cx('unica-navigation-row', 'unica-tree-item', className)}
           role="treeitem"
+          data-unica-tree-key={value}
+          data-unica-tree-movable={dataFlag(movable)}
+          aria-keyshortcuts={movable ? 'Control+Space' : attrs['aria-keyshortcuts']}
+          aria-posinset={position?.pos ?? attrs['aria-posinset']}
+          aria-setsize={position?.size ?? attrs['aria-setsize']}
+          aria-level={position?.level ?? attrs['aria-level']}
           aria-label={count === undefined ? label : `${label}, ${formatCount(count)}`}
           aria-expanded={isBranch ? open : undefined}
           aria-selected={selected}
@@ -164,7 +184,7 @@ export function TreeRow({
           )}
           <RowContent
             label={label}
-            icon={icon}
+            icon={open ? (expandedIcon ?? icon) : icon}
             count={count}
             labelRef={labelRef}
             fallbackIcon={<TreeGlyph branch={isBranch} expanded={open} />}
@@ -173,11 +193,11 @@ export function TreeRow({
       </TooltipView>
       {open &&
         (item.children.length > 0 ? (
-          <div role="group" id={id} className="unica-navigation-branch">
+          <div role="group" id={id} className="unica-tree-group">
             {children}
           </div>
         ) : (
-          <p className="unica-navigation-branch unica-tree-empty" id={id}>
+          <p className="unica-tree-group unica-tree-empty" id={id}>
             {emptyBranch}
           </p>
         ))}

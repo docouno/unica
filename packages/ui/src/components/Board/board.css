@@ -85,7 +85,12 @@
     background: inherit;
   }
   .unica-board-strip:not([data-unica-board-overflow])
-    :is(.unica-board-card, .unica-board-card a, .unica-board-card button) {
+    :is(
+      .unica-board-keyboard-slot,
+      .unica-board-card,
+      .unica-board-card a,
+      .unica-board-card button
+    ) {
     scroll-margin-block-start: calc(var(--_board-sticky-height, 42px) + var(--space-12));
   }
   .unica-board-heading > :not(.unica-board-column-name) {
@@ -178,6 +183,10 @@
     cursor: default;
     user-select: none;
     touch-action: manipulation;
+    -webkit-touch-callout: none;
+    & :is(a, .unica-board-card-actions) {
+      -webkit-touch-callout: default;
+    }
     & > button.unica-board-card-title {
       cursor: default;
     }
@@ -194,19 +203,28 @@
       }
     }
   }
-  .unica-board-stack .unica-board-card[data-unica-board-dragging] {
+  .unica-board-strip:not([data-unica-board-keyboard])
+    .unica-board-stack
+    .unica-board-card[data-unica-board-dragging] {
     opacity: 0.35;
   }
   .unica-board-card .unica-board-card-title:focus-visible,
   .unica-board-card .unica-board-card-title a:focus-visible {
     outline: none;
   }
+  .unica-board-card[tabindex]:focus-visible,
   .unica-board-card:has(
     > .unica-board-card-title:focus-visible,
     > .unica-board-card-title a:focus-visible
   ) {
     outline: 2px solid var(--focus-ring-color);
     outline-offset: 2px;
+  }
+  .unica-board-strip[data-unica-board-keyboard][data-unica-board-order='sorted']
+    .unica-board-card[data-unica-board-dragging] {
+    outline: 2px solid var(--focus-ring-color);
+    outline-offset: 2px;
+    border: 1px dashed var(--fg-primary);
   }
   /* Reserve the action's actual hit area, including larger touch controls. */
   .unica-board-card:has(> .unica-board-card-actions:not(:empty)):not(
@@ -260,6 +278,7 @@
     pointer-events: none;
   }
   @media (pointer: coarse) {
+    .unica-board-strip[data-unica-board-order] .unica-board-card[data-unica-board-card],
     .unica-board-card:has(> button.unica-board-card-title, > .unica-board-card-title a[href]) {
       min-block-size: 46px;
     }
@@ -357,8 +376,30 @@
   .unica-board-stack[data-unica-board-slot] > .unica-board-empty {
     display: none;
   }
+  .unica-board-strip[data-unica-board-keyboard][data-unica-board-order='manual']
+    > .unica-board-column
+    > .unica-board-stack
+    > .unica-board-card[data-unica-board-dragging] {
+    display: grid;
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+  }
+  .unica-board-strip[data-unica-board-keyboard] .unica-board-stack[data-unica-board-slot]::before {
+    content: none;
+  }
+  .unica-board-keyboard-slot {
+    outline: 2px solid var(--fg-primary);
+    outline-offset: -2px;
+  }
   .unica-board-stack[data-unica-board-slot]::before {
     content: '';
+  }
+  .unica-board-stack[data-unica-board-slot]::before,
+  .unica-board-keyboard-slot {
     box-sizing: border-box;
     flex: 0 0 var(--_board-slot-height);
     margin-block: var(--_board-slot-margin);
@@ -385,7 +426,8 @@
       outline: 2px solid Highlight;
       outline-offset: -2px;
     }
-    .unica-board-stack[data-unica-board-slot]::before {
+    .unica-board-stack[data-unica-board-slot]::before,
+    .unica-board-keyboard-slot {
       border-color: Highlight;
     }
   }

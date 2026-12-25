@@ -743,3 +743,11 @@ export type {
   SuggestionNavigationOptions,
 } from './components/SuggestionMenu/index.js';
 export { useSuggestionNavigation } from './components/SuggestionMenu/index.js';
+export { useVirtualizer } from './core/collections/useVirtualizer.js';
+export type {
+  Virtualizer,
+  VirtualizerOptions,
+  VirtualItem,
+} from './core/collections/useVirtualizer.js';
+export { VirtualList, DragHandle } from './components/List/index.js';
+export type { VirtualListProps, DragHandleProps } from './components/List/index.js';

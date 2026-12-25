@@ -1,4 +1,10 @@
-import { isInsideDisabledFieldset } from '../core/forms/observeControlPath.js';
+import {
+  guardConfirmation,
+  available,
+  horizontal,
+  trackPointer,
+  watchAvailability,
+} from './input.js';
 import { insertion, readColumns, columnAt } from './columns.js';
 import { createPan } from './pan.js';
 import { createPreview } from './preview.js';
@@ -8,18 +14,38 @@ interface Session {
   port: HTMLDivElement;
   card: HTMLElement;
   manual: boolean;
-  origin: PointerEvent;
-  finish: (lifted: boolean, move?: BoardMove) => void;
+  origin: PointerEvent | KeyboardEvent;
+  announce: (text: string) => void;
+  finish: (move?: BoardMove) => void;
 }
 
-export function begin({ port, card, manual, origin, finish }: Session): () => void {
+export function begin({ port, card, manual, origin, announce, finish }: Session): () => void {
   const view = port.ownerDocument.defaultView!;
   const controller = new view.AbortController();
   const options = { signal: controller.signal, capture: true };
-  const { pointerId } = origin;
+  const pointer = 'pointerId' in origin ? origin : null;
+  const keyboard = !pointer;
+  const touch = pointer?.pointerType === 'touch';
+  let x = pointer?.clientX ?? 0;
+  let y = pointer?.clientY ?? 0;
+  // The keyboard gap needs its own scroll target, even in an empty column.
+  const slot = manual && keyboard ? port.ownerDocument.createElement('div') : null;
+  if (slot) {
+    slot.className = 'unica-board-keyboard-slot';
+    slot.setAttribute('aria-hidden', 'true');
+  }
+  let moved = false;
   // The page can scroll between pointerdown and crossing the drag threshold.
   const start = card.getBoundingClientRect();
-  const grab = { x: origin.clientX - start.left, y: origin.clientY - start.top };
+  const grab = {
+    x: x - start.left,
+    y:
+      y -
+      start.top +
+      (touch
+        ? Math.min((16 * start.height) / (card.offsetHeight || start.height || 1), start.height / 4)
+        : 0),
+  };
   let columns: Column[];
   let source: Column;
   let pan: ReturnType<typeof createPan>;
@@ -27,8 +53,7 @@ export function begin({ port, card, manual, origin, finish }: Session): () => vo
   let preview: ReturnType<typeof createPreview>;
   let target: Column | undefined;
   let gap = 0;
-  let x = origin.clientX;
-  let y = origin.clientY;
+
   let frame = 0;
   let captured = false;
 
@@ -51,6 +76,7 @@ export function begin({ port, card, manual, origin, finish }: Session): () => vo
     target?.node.removeAttribute('data-unica-board-drop-target');
     target?.stack.removeAttribute('data-unica-board-slot');
     anchor()?.removeAttribute('data-unica-board-insert-before');
+    slot?.remove();
     target = column;
     gap = index;
     if (!column) {
@@ -62,6 +88,9 @@ export function begin({ port, card, manual, origin, finish }: Session): () => vo
     if (manual) {
       const peer = anchor();
       column.stack.dataset.unicaBoardSlot = peer ? 'before' : 'end';
+      if (slot) {
+        column.stack.insertBefore(slot, peer);
+      }
       peer?.setAttribute('data-unica-board-insert-before', '');
     }
   }
@@ -73,12 +102,13 @@ export function begin({ port, card, manual, origin, finish }: Session): () => vo
     controller.abort();
     observer.disconnect();
     view.cancelAnimationFrame(frame);
-    if (captured && port.hasPointerCapture(pointerId)) {
-      port.releasePointerCapture(pointerId);
-    }
-    if (preview) {
+    if (captured) {
       project();
-      preview.remove();
+      preview?.remove();
+      port.removeAttribute('data-unica-board-keyboard');
+      if (keyboard) {
+        announce(move ? '' : 'Move cancelled.');
+      }
       card.removeAttribute('data-unica-board-dragging');
       port.removeAttribute('data-unica-board-moving');
       if (manual) {
@@ -87,7 +117,10 @@ export function begin({ port, card, manual, origin, finish }: Session): () => vo
         port.style.removeProperty('--_unica-board-row-floor');
       }
     }
-    finish(captured, move);
+    if (keyboard && card.matches(':focus-within')) {
+      card.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+    }
+    finish(move);
   }
   const cancel = () => end();
   // Never reinterpret an old insertion index against a new collection.
@@ -98,6 +131,9 @@ export function begin({ port, card, manual, origin, finish }: Session): () => vo
     }
     if (record.type === 'attributes') {
       return node === port || node.matches('.unica-board-column,.unica-board-card');
+    }
+    if (slot && [...record.addedNodes, ...record.removedNodes].every((item) => item === slot)) {
+      return false;
     }
     if (node.matches('.unica-board-column')) {
       const added = record.addedNodes[0] as Element | undefined;
@@ -124,27 +160,23 @@ export function begin({ port, card, manual, origin, finish }: Session): () => vo
   function valid(): boolean {
     return (
       port.isConnected &&
-      (!captured || port.hasPointerCapture(pointerId)) &&
+      (!captured || !pointer || port.hasPointerCapture(pointer.pointerId)) &&
       (!preview || preview.isOpen()) &&
       !observer.takeRecords().some(changed) &&
-      !isInsideDisabledFieldset(port) &&
-      !port.closest('[hidden],[inert]') &&
+      available(port) &&
       !!card.dataset.unicaBoardCard
     );
   }
 
+  function canDrop(column: Column): boolean {
+    return !column.node.dataset.unicaBoardDropDisabled && !column.node.inert && !column.node.hidden;
+  }
   function locate(top = 0): void {
     if (!preview) {
       return;
     }
     const hit = columnAt(port, columns, x, y);
-    const allowed =
-      hit &&
-      !hit.node.dataset.unicaBoardDropDisabled &&
-      !hit.node.inert &&
-      (manual || hit !== source)
-        ? hit
-        : undefined;
+    const allowed = hit && canDrop(hit) && (manual || hit !== source) ? hit : undefined;
     const index =
       manual && allowed
         ? insertion(
@@ -162,45 +194,29 @@ export function begin({ port, card, manual, origin, finish }: Session): () => vo
     if (!valid()) {
       return cancel();
     }
-    locate(pan(time, x, y, manual ? target?.node : undefined));
+    if (moved) {
+      locate(pan(time, x, y, manual ? target?.node : undefined));
+    }
     frame = view.requestAnimationFrame(tick);
   }
-  function track(event: PointerEvent): void {
-    if (event.pointerId !== pointerId) {
-      return;
-    }
-    x = event.clientX;
-    y = event.clientY;
-    if (!(event.buttons & 1) || !valid()) {
+  function lift() {
+    if (!valid()) {
       return cancel();
     }
-    if (!preview) {
-      if (Math.hypot(x - origin.clientX, y - origin.clientY) < 5) {
-        return;
-      }
-      // Ordinary presses never scan the collection or measure scroll containers.
-      if (origin.defaultPrevented) {
-        return cancel();
-      }
-      const snapshot = readColumns(port, manual);
-      const group = snapshot?.find((column) => column.cards.includes(card));
-      if (!snapshot || !group) {
-        return cancel();
-      }
-      columns = snapshot;
-      source = group;
-      initial = source.cards.indexOf(card);
-      source.cards.splice(initial, 1);
-      try {
-        port.setPointerCapture(pointerId);
-        captured = true;
-      } catch {
-        return cancel();
-      }
+    const snapshot = readColumns(port, manual);
+    const group = snapshot?.find((column) => column.cards.includes(card));
+    if (!snapshot || !group) {
+      return cancel();
+    }
+    columns = snapshot;
+    source = group;
+    initial = source.cards.indexOf(card);
+    source.cards.splice(initial, 1);
+    captured = true;
+    const { height, marginBlock } = view.getComputedStyle(card);
+    if (pointer) {
       pan = createPan(port);
-      const { height, marginBlock } = view.getComputedStyle(card);
       preview = createPreview(card, source, grab);
-      // A synchronous beforetoggle handler can also cancel the session itself.
       if (controller.signal.aborted) {
         preview?.remove();
         return;
@@ -208,54 +224,122 @@ export function begin({ port, card, manual, origin, finish }: Session): () => vo
       if (!preview) {
         return cancel();
       }
-      port.dataset.unicaBoardMoving = '';
-      if (manual) {
-        port.style.setProperty('--_board-slot-height', height);
-        port.style.setProperty('--_board-slot-margin', marginBlock);
-        project(source, initial);
-      }
-      card.dataset.unicaBoardDragging = '';
-      locate();
+      preview.position(x, y);
+    } else {
+      port.dataset.unicaBoardKeyboard = '';
+    }
+    port.dataset.unicaBoardMoving = '';
+    if (manual) {
+      port.style.setProperty('--_board-slot-height', height);
+      port.style.setProperty('--_board-slot-margin', marginBlock);
+      project(source, initial);
+    }
+    card.dataset.unicaBoardDragging = '';
+
+    if (pointer) {
       frame = view.requestAnimationFrame(tick);
+    } else {
+      project(source, initial);
+      announce(
+        'Picked up ' +
+          card.querySelector('.unica-board-card-title')?.textContent +
+          '. Use arrows to move, Enter to place, Escape to cancel.',
+      );
     }
-    event.preventDefault();
   }
-  function release(event: PointerEvent): void {
-    if (event.pointerId !== pointerId) {
-      return;
-    }
-    if (!preview || !valid()) {
-      return cancel();
-    }
-    x = event.clientX;
-    y = event.clientY;
-    locate();
-    if (!target || (target === source && gap === initial)) {
+  function commit() {
+    if (!target || !canDrop(target) || (target === source && (!manual || gap === initial))) {
       return cancel();
     }
     const move = { cardId: card.dataset.unicaBoardCard!, columnId: target.id };
     end(manual ? { ...move, beforeId: anchor()?.dataset.unicaBoardCard ?? null } : move);
   }
-  view.addEventListener('pointermove', track, options);
-  view.addEventListener('pointerup', release, options);
-  view.addEventListener(
-    'pointercancel',
-    (event) => {
-      if (event.pointerId === pointerId) {
-        cancel();
+  function key(event: KeyboardEvent) {
+    if (event.key === 'Tab' || !valid()) {
+      return cancel();
+    }
+    if (event.altKey || event.metaKey || event.ctrlKey || event.isComposing) {
+      return;
+    }
+    const dx = horizontal(event, port);
+    const dy = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
+    if (!dx && !dy && !['Escape', 'Enter', ' '].includes(event.key)) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.key === 'Escape') {
+      return cancel();
+    }
+    if (!dx && !dy) {
+      if (!event.repeat) {
+        guardConfirmation(port, event.key);
+        commit();
       }
-    },
-    options,
-  );
-  port.addEventListener(
-    'lostpointercapture',
-    (event) => {
-      if (event.target === port && event.pointerId === pointerId) {
-        cancel();
+      return;
+    }
+    let i = columns.indexOf(target ?? source);
+    let next = columns[i + dx];
+    while (next && !canDrop(next)) {
+      announce(next.node.dataset.unicaBoardDropDisabled ?? 'Unavailable');
+      if (!dx) {
+        return;
       }
-    },
-    options,
-  );
+      i += dx;
+      next = columns[i + dx];
+    }
+    if (!next) {
+      return;
+    }
+    project(next, manual ? Math.max(0, Math.min(next.cards.length, gap + dy)) : 0);
+    const label = next.heading.querySelector('.unica-board-column-name')?.textContent ?? next.id;
+    const column = ', column ' + (columns.indexOf(next) + 1) + ' of ' + columns.length;
+    announce(
+      label + column + (manual ? ', position ' + (gap + 1) + ' of ' + (next.cards.length + 1) : ''),
+    );
+    (slot ?? next.heading).scrollIntoView({
+      block: 'nearest',
+      inline: 'nearest',
+      behavior: 'instant',
+    });
+  }
+
+  watchAvailability(port, controller.signal, cancel);
+  if (pointer) {
+    trackPointer({
+      port,
+      origin: pointer,
+      signal: controller.signal,
+      cancel,
+      lift,
+      move: (left, top) => {
+        x = left;
+        y = top;
+        if (!valid()) {
+          return cancel();
+        }
+        if (!moved) {
+          moved = true;
+          locate();
+        }
+      },
+      release: (left, top) => {
+        if (!preview || !valid()) {
+          return cancel();
+        }
+        x = left;
+        y = top;
+        locate();
+        commit();
+      },
+    });
+  } else {
+    view.addEventListener('keydown', key, options);
+    view.addEventListener('pointerdown', cancel, options);
+    view.addEventListener('blur', cancel, { signal: controller.signal });
+    card.addEventListener('focusout', cancel, options);
+    lift();
+  }
   // Space can synthesize a click on keyup when the title already has a pointer press.
   card.addEventListener(
     'click',
@@ -267,22 +351,5 @@ export function begin({ port, card, manual, origin, finish }: Session): () => vo
     },
     options,
   );
-  view.addEventListener(
-    'keydown',
-    (event) => {
-      if (event.key === 'Tab') {
-        cancel();
-      }
-      if (event.key === 'Escape') {
-        if (preview) {
-          event.preventDefault();
-          event.stopPropagation();
-        }
-        cancel();
-      }
-    },
-    options,
-  );
-  view.addEventListener('blur', cancel, { signal: controller.signal });
   return cancel;
 }

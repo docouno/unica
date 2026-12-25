@@ -1,3 +1,5 @@
+import { ReadingQueue } from './reading-queue.js';
+import ReadingQueueSource from './reading-queue.tsx?raw';
 import { defineComponent } from '../../workbench/types.js';
 import { choice, eventProp, toggle } from '../control-props.js';
 import { BorderedRecords } from '../disclosure-list/disclosure-list.examples.js';
@@ -219,6 +221,23 @@ export function ProjectDocuments() {
     },
   ],
   compositions: [
+    {
+      id: 'window',
+      title: 'A reading queue with 10,000 records',
+      mode: 'live',
+      reset: true,
+      caption:
+        'Drag a record or hold it on touch. Focus its move button and press Space, an arrow and Enter to reorder by keyboard.',
+      code: ReadingQueueSource.replace('record: (typeof records)[number]', 'record'),
+      render: withOverlaySurface(
+        ({ ctx }) => (
+          <div {...ctx.subject} style={{ width: '100%', minWidth: 0 }}>
+            <ReadingQueue />
+          </div>
+        ),
+        'border-box',
+      ),
+    },
     {
       id: 'service-configuration',
       title: 'Record with menu and switch',

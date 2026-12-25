@@ -1,9 +1,8 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import type { BoardMove } from '@docouno/unica/dnd';
 
 export type ExampleGroup = { id: string; title: string; dropDisabledReason?: string };
 export type ExampleItem = { id: string; title: string; group: string };
-export type ExampleMove = (intent: BoardMove, restoreFocus?: boolean) => void;
 
 // Local examples own ordering, permissions and feedback. Board only proposes a destination.
 export function useExampleMoves<T extends ExampleItem>(
@@ -12,11 +11,7 @@ export function useExampleMoves<T extends ExampleItem>(
 ) {
   const [records, setRecords] = useState(initial);
   const [receipt, setReceipt] = useState('');
-  const root = useRef<HTMLDivElement>(null);
-  const move: ExampleMove = (
-    { cardId: id, columnId: destination, beforeId },
-    restoreFocus = false,
-  ) => {
+  const move = ({ cardId: id, columnId: destination, beforeId }: BoardMove) => {
     const item = records.find((record) => record.id === id);
     const group = groups.find((candidate) => candidate.id === destination);
     if (
@@ -55,29 +50,6 @@ export function useExampleMoves<T extends ExampleItem>(
         (beforeId !== undefined ? ', position ' + position : '') +
         '.',
     );
-    if (!restoreFocus) {
-      return;
-    }
-    const owner = root.current;
-    owner?.ownerDocument.defaultView?.requestAnimationFrame(() => {
-      if (!owner.isConnected) {
-        return;
-      }
-      const button = Array.from(owner.querySelectorAll<HTMLButtonElement>('[data-move]')).find(
-        (el) => el.dataset.move === id,
-      );
-      const groupHeading = Array.from(owner.querySelectorAll<HTMLElement>('[data-group]'))
-        .find((el) => el.dataset.group === destination)
-        ?.querySelector<HTMLElement>('h2,h3');
-      const target =
-        button ?? groupHeading ?? owner.querySelector<HTMLElement>('[data-move], [role="group"]');
-      target?.focus({ preventScroll: true });
-      (target?.closest('article') ?? target)?.scrollIntoView({
-        block: 'nearest',
-        inline: 'nearest',
-        behavior: 'instant',
-      });
-    });
   };
-  return { root, records, receipt, move };
+  return { records, receipt, move };
 }

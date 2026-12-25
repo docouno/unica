@@ -1,5 +1,7 @@
+import { withOverlaySurface } from '../shared/with-overlay-surface.js';
+import { Library } from './library.js';
+import LibrarySource from './library.tsx?raw';
 import { Card, Text, TreeItem, TreeView } from '@docouno/unica';
-import { FileTextIcon, FolderSimpleIcon } from '@phosphor-icons/react/ssr';
 import { useState } from 'react';
 import type { ReactElement } from 'react';
 import { defineComponent } from '../../workbench/types.js';
@@ -24,16 +26,12 @@ function DocumentTree({
       truncate={truncate}
       onActivate={onActivate}
     >
-      <TreeItem value="research" label="Research" icon={FolderSimpleIcon}>
-        <TreeItem value="brief" label="Interview brief" icon={FileTextIcon} />
-        <TreeItem
-          value="notes"
-          label="Interview notes and participant consent"
-          icon={FileTextIcon}
-        />
+      <TreeItem value="research" label="Research">
+        <TreeItem value="brief" label="Interview brief" />
+        <TreeItem value="notes" label="Interview notes and participant consent" />
       </TreeItem>
-      <TreeItem value="analysis" label="Analysis" icon={FolderSimpleIcon} branch />
-      <TreeItem value="archive" label="Archive" icon={FolderSimpleIcon} branch disabled />
+      <TreeItem value="analysis" label="Analysis" branch />
+      <TreeItem value="archive" label="Archive" branch disabled />
     </TreeView>
   );
 }
@@ -101,6 +99,26 @@ export default defineComponent({
     },
   ],
   compositions: [
+    {
+      id: 'window',
+      title: 'A library with 10,000 interviews',
+      mode: 'live',
+      reset: true,
+      caption:
+        'Drag a row into a folder, or hold it on touch. With the keyboard, press Control + Space, choose a position with the arrows and press Enter. Escape cancels.',
+      code: LibrarySource.replace(/interface Entry [^}]+}\s*/, '')
+        .replace('files: Entry[]', 'files')
+        .replace('Map<string | null, Entry[]>', 'Map')
+        .replace('rows(parent: string | null): React.ReactNode', 'rows(parent)'),
+      render: withOverlaySurface(
+        ({ ctx }) => (
+          <div {...ctx.subject} style={{ width: '100%', minWidth: 0 }}>
+            <Library />
+          </div>
+        ),
+        'border-box',
+      ),
+    },
     {
       id: 'file-preview',
       title: 'Tree with a file preview',
